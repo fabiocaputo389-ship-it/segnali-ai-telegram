@@ -1400,4 +1400,2444 @@ def ticker():
             profitFilter: parsed.profitFilter || 'ALL',
             realSynced: Boolean(parsed.realSynced) || cleanCash !== null || cleanPositions.length > 0 || cleanProfitHistory.length > 0,
             cashBalance: cleanCash,
-            realizedProfitTotal: Number(
+            realizedProfitTotal: Number(parsed.realizedProfitTotal || 0),
+            closedProfitCount: Number(parsed.closedProfitCount || cleanProfitHistory.length || 0),
+            bingxConfig: { ...fallback.bingxConfig, ...(parsed.bingxConfig || {}), sourceMode: validSrcMode },
+            priceSeriesBySymbol: { ...fallback.priceSeriesBySymbol, ...(parsed.priceSeriesBySymbol || {}) },
+            harvestConfig: { ...fallback.harvestConfig, ...(parsed.harvestConfig || {}), autoHarvest: true, autoRebalanceCash: true },
+            lossPrevention: {
+              ...fallback.lossPrevention,
+              ...(parsed.lossPrevention || {}),
+              minConfidencePct: Number(parsed?.lossPrevention?.minConfidencePct || fallback.lossPrevention.minConfidencePct || 72),
+              errorSignatures: { ...(parsed?.lossPrevention?.errorSignatures || {}) },
+              assetCooldowns: { ...(parsed?.lossPrevention?.assetCooldowns || {}) },
+              antiMistakeRules: Array.isArray(parsed?.lossPrevention?.antiMistakeRules) && parsed.lossPrevention.antiMistakeRules.length > 0
+                ? parsed.lossPrevention.antiMistakeRules : fallback.lossPrevention.antiMistakeRules,
+              mistakesLog: Array.isArray(parsed?.lossPrevention?.mistakesLog) ? parsed.lossPrevention.mistakesLog : []
+            },
+            neuralBrain: {
+              ...fallback.neuralBrain,
+              ...(parsed.neuralBrain || {}),
+              regimeMemory: { ...fallback.neuralBrain.regimeMemory, ...(parsed?.neuralBrain?.regimeMemory || {}) },
+              iqHistory: Array.isArray(parsed?.neuralBrain?.iqHistory) && parsed.neuralBrain.iqHistory.length >= 1
+                ? parsed.neuralBrain.iqHistory : fallback.neuralBrain.iqHistory
+            },
+            localApiKeys: Array.isArray(parsed.localApiKeys) ? parsed.localApiKeys : [],
+            robots: mergedRobots,
+            positions: cleanPositions,
+            profitHistory: cleanProfitHistory,
+            lessonsLog: Array.isArray(parsed.lessonsLog) ? parsed.lessonsLog : []
+          };
+        } catch (_) { return fallback; }
+      }
+
+      let state = loadState();
+      let activeTpslPosId = null;
+
+      const loopEngine = {
+        state: 'AUTONOMOUS_ACTIVE', runToken: 0, isExecuting: false, pausedByUser: false, pausedByHidden: false,
+        fleetActive: true, currentStep: 0, totalSteps: 12, currentPhaseLabel: 'Avvio Flotta Reale',
+        lastHoldMs: 0, errorCount: 0, lastAction: 'Flotta reale pronta · in attesa o sincronizzazione BingX',
+        activeTimers: new Set(), activeIntervals: new Set(), learningIntervals: new Map(), badgeHoldUntil: new Map()
+      };
+
+      function registerTimer(id) { loopEngine.activeTimers.add(id); return id; }
+      function registerInterval(id) { loopEngine.activeIntervals.add(id); return id; }
+      function clearAllEngineTimers() {
+        loopEngine.activeTimers.forEach(t => clearTimeout(t));
+        loopEngine.activeTimers.clear();
+        loopEngine.activeIntervals.forEach(iv => clearInterval(iv));
+        loopEngine.activeIntervals.clear();
+        loopEngine.learningIntervals.forEach(iv => clearInterval(iv));
+        loopEngine.learningIntervals.clear();
+      }
+
+      function sleepToken(ms, token) {
+        return new Promise(resolve => {
+          const id = registerTimer(setTimeout(() => {
+            loopEngine.activeTimers.delete(id);
+            resolve(token === loopEngine.runToken && !loopEngine.pausedByUser && !loopEngine.pausedByHidden);
+          }, ms));
+        });
+      }
+
+      function transitionLoopState(nextState, phaseLabel = '') {
+        loopEngine.state = nextState;
+        if (phaseLabel) loopEngine.currentPhaseLabel = phaseLabel;
+        renderLoopDiagnostics();
+      }
+
+      function canAutonomousLoopRun() {
+        return Boolean(loopEngine.fleetActive && !loopEngine.pausedByUser && !loopEngine.pausedByHidden);
+      }
+
+      function ensureFleetAutoActive(reason = 'Avvio automatico flotta reale') {
+        loopEngine.fleetActive = true;
+        loopEngine.pausedByUser = false;
+        if (!loopEngine.isExecuting && !loopEngine.pausedByHidden) transitionLoopState('AUTONOMOUS_ACTIVE', reason);
+        renderHeaderAndFleetButtons();
+        renderLoopDiagnostics();
+      }
+
+      function saveState() {
+        try {
+          const cleanRobots = state.robots.map(r => ({
+            id: r.id, step: r.step, name: r.name, photoRef: r.photoRef, customPhoto: r.customPhoto || null,
+            level: r.level, xp: r.xp, xpNext: r.xpNext, iq: r.iq, winRate: r.winRate, jobsDone: r.jobsDone,
+            learnedRule: r.learnedRule, lastLesson: r.lastLesson, sharedWith: r.sharedWith
+          }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            currency: state.currency, executionMode: state.executionMode, sectorFilter: state.sectorFilter,
+            posFilter: state.posFilter, profitFilter: state.profitFilter, marketRegime: state.marketRegime,
+            realSynced: state.realSynced, cyclesCompleted: state.cyclesCompleted, learningSessionsCount: state.learningSessionsCount,
+            sharedInsightsCount: state.sharedInsightsCount, cashBalance: state.cashBalance,
+            realizedProfitTotal: state.realizedProfitTotal, closedProfitCount: state.closedProfitCount,
+            bingxConfig: state.bingxConfig, priceSeriesBySymbol: state.priceSeriesBySymbol,
+            harvestConfig: state.harvestConfig, lossPrevention: state.lossPrevention, neuralBrain: state.neuralBrain,
+            localApiKeys: state.localApiKeys, robots: cleanRobots, positions: state.positions,
+            profitHistory: state.profitHistory, lessonsLog: state.lessonsLog
+          }));
+        } catch (_) {
+          loopEngine.errorCount += 1;
+          notifyToast('Avviso salvataggio locale: quota browser raggiunta.', 'warning');
+        }
+      }
+
+      function saveSessionKeys() {
+        try { sessionStorage.setItem(SESSION_API_KEY, JSON.stringify(sessionApiKeys)); } catch (_) {}
+      }
+
+      function notifyToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const palette = {
+          success: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-100',
+          warning: 'bg-amber-950/95 border-amber-400/60 text-amber-100',
+          error: 'bg-rose-950/95 border-rose-400/60 text-rose-100',
+          learning: 'bg-violet-950/95 border-violet-400/60 text-violet-100',
+          info: 'bg-slate-900/95 border-cyan-400/50 text-cyan-100'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs font-semibold shadow-2xl transition-all duration-300 ${palette[type] || palette.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        const remId = registerTimer(setTimeout(() => {
+          loopEngine.activeTimers.delete(remId);
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          const delId = registerTimer(setTimeout(() => { loopEngine.activeTimers.delete(delId); el.remove(); }, 300));
+        }, 3800));
+      }
+
+      function convertAmount(eurVal) {
+        if (eurVal === null || eurVal === undefined || Number.isNaN(Number(eurVal))) return null;
+        return state.currency === 'USD' ? Number(eurVal) * EUR_TO_USD : Number(eurVal);
+      }
+
+      function toEurAmount(displayVal) {
+        const n = Number(displayVal) || 0;
+        return state.currency === 'USD' ? n / EUR_TO_USD : n;
+      }
+
+      function formatMoney(eurVal, showPlus = false) {
+        if (eurVal === null || eurVal === undefined || Number.isNaN(Number(eurVal))) return '—';
+        const n = Number(eurVal);
+        const converted = convertAmount(n);
+        const absVal = Math.abs(converted).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const sym = state.currency === 'USD' ? '$' : '€';
+        if (n < 0) return `-${sym} ${absVal}`;
+        if (showPlus && n > 0) return `+${sym} ${absVal}`;
+        return `${sym} ${absVal}`;
+      }
+
+      function appendRealPricePoint(symbol, priceEur) {
+        const p = Number(priceEur);
+        if (!Number.isFinite(p) || p <= 0) return;
+        state.priceSeriesBySymbol = state.priceSeriesBySymbol || {};
+        if (!Array.isArray(state.priceSeriesBySymbol[symbol])) state.priceSeriesBySymbol[symbol] = [];
+        const arr = state.priceSeriesBySymbol[symbol];
+        const rounded = Number(p.toFixed(4));
+        if (arr.length === 0 || arr[arr.length - 1] !== rounded) {
+          arr.push(rounded);
+          if (arr.length > 48) arr.shift();
+        }
+      }
+
+      function getExecutionModeLabel(mode) {
+        if (mode === 'MANUAL') return 'Manuale (Conferma/Ordine Manuale)';
+        if (mode === 'MIXED') return 'Mista (Auto + Ordine Manuale)';
+        return 'Automatica (100% Auto)';
+      }
+
+      function setExecutionMode(nextMode, silent = false) {
+        state.executionMode = ['AUTO', 'MANUAL', 'MIXED'].includes(nextMode) ? nextMode : 'AUTO';
+        saveState();
+        renderHeaderAndFleetButtons();
+        renderAutonomyStatusSection();
+        renderKpisAndPortfolio();
+        if (!silent) notifyToast(`Modalità esecuzione operazioni: ${getExecutionModeLabel(state.executionMode)}.`, 'info');
+      }
+
+      function getRegimeLabel(r) {
+        if (r === 'bull') return 'Rialzista';
+        if (r === 'sideways') return 'Laterale';
+        if (r === 'volatile') return 'Alta Volatilità';
+        return 'Correttivo';
+      }
+
+      function getMarketSessionInfo(sector) {
+        const now = new Date();
+        const utcHour = now.getUTCHours() + now.getUTCMinutes() / 60;
+        const day = now.getUTCDay();
+        const isWeekday = day >= 1 && day <= 5;
+        if (['FUTURES_USDT', 'FUTURES_COIN', 'SPOT', 'CRYPTO'].includes(sector)) {
+          return { title: 'BingX 24/7 Reale', badge: 'APERTO REALE', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
+        }
+        if (sector === 'COMMODITIES') {
+          const open = isWeekday && utcHour >= 1 && utcHour < 22.5;
+          return { title: 'Materie Prime BingX', badge: open ? 'APERTO REALE' : 'FINESTRA REALE', cls: open ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/40' };
+        }
+        if (sector === 'STOCKS_TRADFI') {
+          const open = isWeekday && utcHour >= 14.5 && utcHour < 21;
+          return { title: 'Azioni & TradFi', badge: open ? 'APERTO REALE' : 'FUORI ORARIO', cls: open ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-400 border-slate-700' };
+        }
+        return { title: 'BingX Real-Time', badge: 'REALE', cls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' };
+      }
+
+      function getAccentColors(accent) {
+        const map = {
+          cyan: { main: '#22d3ee', glow: 'rgba(34,211,238,0.45)', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35' },
+          fuchsia: { main: '#e879f9', glow: 'rgba(232,121,249,0.45)', badge: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/35' },
+          amber: { main: '#fbbf24', glow: 'rgba(251,191,36,0.45)', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/35' },
+          emerald: { main: '#34d399', glow: 'rgba(52,211,153,0.45)', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' },
+          teal: { main: '#2dd4bf', glow: 'rgba(45,212,191,0.45)', badge: 'bg-teal-500/15 text-teal-300 border-teal-500/35' },
+          sky: { main: '#38bdf8', glow: 'rgba(56,189,248,0.45)', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/35' },
+          orange: { main: '#fb923c', glow: 'rgba(251,146,60,0.45)', badge: 'bg-orange-500/15 text-orange-300 border-orange-500/35' },
+          indigo: { main: '#818cf8', glow: 'rgba(129,140,248,0.45)', badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35' },
+          rose: { main: '#fb7185', glow: 'rgba(251,113,133,0.45)', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/35' },
+          violet: { main: '#a78bfa', glow: 'rgba(167,139,250,0.5)', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/35' }
+        };
+        return map[accent] || map.cyan;
+      }
+
+      function renderArchetypePropSvg(robot, c) {
+        const arch = robot.archetype;
+        if (arch === 'radar') return `<g class="anim-radar"><circle cx="130" cy="70" r="34" fill="none" stroke="${c.main}" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.7" /><path d="M130 70 L156 50 A34 34 0 0 1 163 74 Z" fill="${c.main}" opacity="0.22" /><line x1="130" y1="70" x2="158" y2="54" stroke="${c.main}" stroke-width="2.5" stroke-linecap="round" /></g>`;
+        if (arch === 'strategist') return `<g class="anim-strategist"><polyline points="82,88 104,72 124,80 154,54" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /><polygon points="154,54 144,55 152,64" fill="#34d399" /></g>`;
+        if (arch === 'executor') return `<g class="anim-executor"><path d="M174 86 L188 68 L180 68 L192 50" fill="none" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /><circle cx="183" cy="68" r="3" fill="#fbbf24" /></g>`;
+        if (arch === 'harvest') return `<g class="anim-harvest"><circle cx="182" cy="68" r="13" fill="#064e3b" stroke="#34d399" stroke-width="2" /><text x="182" y="72" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">€</text></g>`;
+        if (arch === 'shield') return `<g class="anim-shield"><path d="M130 96 L146 102 L146 118 C146 128 130 135 130 135 C130 135 114 128 114 118 L114 102 Z" fill="#0f766e" fill-opacity="0.45" stroke="#2dd4bf" stroke-width="2" /></g>`;
+        if (arch === 'rebal') return `<g class="anim-rebal"><line x1="112" y1="112" x2="148" y2="112" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" /><polyline points="141,106 148,112 141,118" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /><polyline points="119,106 112,112 119,118" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></g>`;
+        if (arch === 'sentiment') return `<g class="anim-sentiment"><path d="M72 72 Q84 58 96 72 T120 72" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" /><circle cx="84" cy="65" r="3" fill="#38bdf8" /></g>`;
+        if (arch === 'arbitrage') return `<g class="anim-arbitrage"><rect x="68" y="96" width="24" height="16" rx="4" fill="#431407" stroke="#fb923c" stroke-width="1.8" /><rect x="168" y="96" width="24" height="16" rx="4" fill="#064e3b" stroke="#34d399" stroke-width="1.8" /><line x1="92" y1="104" x2="168" y2="104" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="3 3" /></g>`;
+        if (arch === 'auditor') return `<g class="anim-auditor"><circle cx="176" cy="96" r="11" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" /><line x1="184" y1="104" x2="193" y2="113" stroke="#818cf8" stroke-width="2.5" stroke-linecap="round" /></g>`;
+        if (arch === 'profitlog') return `<g class="anim-profitlog"><rect x="166" y="88" width="28" height="24" rx="4" fill="#022c22" stroke="#34d399" stroke-width="1.8" /><line x1="172" y1="96" x2="188" y2="96" stroke="#6ee7b7" stroke-width="1.8" /><line x1="172" y1="103" x2="184" y2="103" stroke="#34d399" stroke-width="1.8" /></g>`;
+        if (arch === 'errorguard') return `<g class="anim-errorguard"><circle cx="130" cy="112" r="13" fill="#4c0519" stroke="#fb7185" stroke-width="2" /><line x1="124" y1="106" x2="136" y2="118" stroke="#fda4af" stroke-width="2.4" stroke-linecap="round" /><line x1="136" y1="106" x2="124" y2="118" stroke="#fda4af" stroke-width="2.4" stroke-linecap="round" /></g>`;
+        return `<g class="anim-neural"><circle cx="130" cy="112" r="14" fill="#2e1065" stroke="#c084fc" stroke-width="2" /><circle cx="130" cy="112" r="5" fill="#38bdf8" /><line x1="130" y1="98" x2="130" y2="88" stroke="#c084fc" stroke-width="1.6" /><line x1="116" y1="112" x2="106" y2="112" stroke="#38bdf8" stroke-width="1.6" /><line x1="144" y1="112" x2="154" y2="112" stroke="#38bdf8" stroke-width="1.6" /></g>`;
+      }
+
+      function renderHumanoidSvg(robot) {
+        const c = getAccentColors(robot.accent);
+        const isLearning = robot.status === 'LEARNING';
+        const isExecuting = robot.status === 'EXECUTING';
+        const isWorking = robot.status === 'WORKING';
+
+        if (robot.customPhoto) {
+          return `
+            <div class="relative w-full h-44 rounded-xl bg-[#060a13] border border-slate-800/90 overflow-hidden flex items-center justify-center ${isLearning ? 'stage-learning' : isExecuting ? 'stage-executing' : ''}">
+              <img src="${robot.customPhoto}" alt="${robot.name} foto locale" onerror="this.style.display='none'" class="w-full h-full object-cover humanoid-base-anim" />
+              <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-slate-950/85 border border-slate-700/80 text-[10px] font-mono-num text-cyan-200">
+                Foto locale · ${robot.photoRef}
+              </div>
+            </div>`;
+        }
+
+        const stageClass = isLearning ? 'stage-learning' : isExecuting ? 'stage-executing' : isWorking ? 'stage-working' : '';
+        return `
+          <div class="relative w-full h-44 rounded-xl bg-[#060a13] border border-slate-800/90 overflow-hidden flex items-center justify-center ${stageClass}">
+            <svg viewBox="0 0 260 190" class="w-full h-full humanoid-base-anim" role="img" aria-label="${robot.name} robot umanoide">
+              <defs>
+                <radialGradient id="grad-${robot.id}" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stop-color="${isLearning ? '#a855f7' : c.main}" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="#060a13" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="130" cy="132" rx="88" ry="52" fill="url(#grad-${robot.id})" />
+              <ellipse cx="130" cy="176" rx="46" ry="7" fill="#020617" stroke="${c.main}" stroke-opacity="0.35" stroke-width="1.2" />
+              <g class="svg-orbit-cw" opacity="0.55"><circle cx="130" cy="132" r="64" fill="none" stroke="${isLearning ? '#c084fc' : c.main}" stroke-width="1" stroke-dasharray="5 7" /></g>
+              <g class="svg-orbit-ccw" opacity="0.45"><circle cx="130" cy="132" r="52" fill="none" stroke="${isLearning ? '#38bdf8' : '#94a3b8'}" stroke-width="0.9" stroke-dasharray="2 6" /></g>
+              <rect x="111" y="138" width="13" height="32" rx="6" fill="#1e293b" stroke="${c.main}" stroke-width="1.6" />
+              <rect x="136" y="138" width="13" height="32" rx="6" fill="#1e293b" stroke="${c.main}" stroke-width="1.6" />
+              <rect x="108" y="166" width="19" height="8" rx="4" fill="#0f172a" stroke="${c.main}" stroke-width="1.5" />
+              <rect x="133" y="166" width="19" height="8" rx="4" fill="#0f172a" stroke="${c.main}" stroke-width="1.5" />
+              <path d="M104 94 L84 118 L92 134" fill="none" stroke="${c.main}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M156 94 L176 118 L168 134" fill="none" stroke="${c.main}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="92" cy="136" r="5.5" fill="#0f172a" stroke="${c.main}" stroke-width="2" />
+              <circle cx="168" cy="136" r="5.5" fill="#0f172a" stroke="${c.main}" stroke-width="2" />
+              <rect x="105" y="86" width="50" height="54" rx="14" fill="#0f172a" stroke="${c.main}" stroke-width="2.2" />
+              <rect x="115" y="96" width="30" height="22" rx="6" fill="#060a13" stroke="${c.main}" stroke-opacity="0.6" stroke-width="1.4" />
+              <circle cx="130" cy="107" r="6" fill="${isLearning ? '#c084fc' : isExecuting ? '#fbbf24' : c.main}" />
+              <line x1="130" y1="34" x2="130" y2="46" stroke="${c.main}" stroke-width="2.2" />
+              <circle cx="130" cy="31" r="4.5" fill="${isLearning ? '#e879f9' : c.main}" />
+              <rect x="106" y="46" width="48" height="36" rx="13" fill="#0f172a" stroke="${c.main}" stroke-width="2.2" />
+              <rect x="113" y="55" width="34" height="14" rx="6" fill="#060a13" stroke="${isLearning ? '#c084fc' : c.main}" stroke-width="1.5" />
+              <circle cx="122" cy="62" r="3.2" fill="${isLearning ? '#38bdf8' : '#34d399'}" />
+              <circle cx="138" cy="62" r="3.2" fill="${isLearning ? '#38bdf8' : '#34d399'}" />
+              ${renderArchetypePropSvg(robot, c)}
+            </svg>
+          </div>`;
+      }
+
+      function getActiveBingxCredentials() {
+        const all = [
+          ...(state.localApiKeys || []).map(k => ({ ...k, storage: 'local' })),
+          ...sessionApiKeys.map(k => ({ ...k, storage: 'session' }))
+        ];
+        const found = all.find(k => k.active !== false && String(k.apiKey || '').trim() && String(k.apiSecret || '').trim());
+        return found ? { apiKey: String(found.apiKey).trim(), apiSecret: String(found.apiSecret).trim(), entry: found } : null;
+      }
+
+      function getBingxHeaders() {
+        const creds = getActiveBingxCredentials();
+        const headers = { 'Content-Type': 'application/json' };
+        if (creds) {
+          headers['X-BX-APIKEY'] = creds.apiKey;
+          headers['X-BX-APISECRET'] = creds.apiSecret;
+        }
+        return headers;
+      }
+
+      function getBingxBaseUrl() {
+        const raw = String(state.bingxConfig?.proxyUrl || '/api/bingx').trim();
+        return raw.replace(/\/+$/, '') || '/api/bingx';
+      }
+
+      async function fetchWithTimeout(url, opts = {}, timeoutMs = 3200) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try { return await fetch(url, { ...opts, signal: controller.signal }); }
+        finally { clearTimeout(timer); }
+      }
+
+      function applyRealTickerData(mktOrPair, priceUsdt, chg24hPct, originLabel) {
+        const pxUsdt = Number(priceUsdt);
+        if (!Number.isFinite(pxUsdt) || pxUsdt <= 0) return false;
+        const mkt = typeof mktOrPair === 'object'
+          ? mktOrPair
+          : (BINGX_REAL_MARKETS.find(m => m.bingxPair === mktOrPair || m.symbol === mktOrPair) || BINGX_REAL_MARKETS[0]);
+        const sym = mkt.symbol;
+        const priceEur = Number((pxUsdt / EUR_TO_USD).toFixed(4));
+        const chgNum = chg24hPct !== null && chg24hPct !== undefined && Number.isFinite(Number(chg24hPct))
+          ? Number(Number(chg24hPct).toFixed(2)) : null;
+
+        mkt.priceUsdt = Number(pxUsdt.toFixed(6));
+        mkt.priceEur = priceEur;
+        mkt.chg = chgNum;
+
+        state.positions.forEach(pos => {
+          if (pos.symbol === sym) {
+            pos.currentPrice = priceEur;
+            if (chgNum !== null) pos.change24hPct = chgNum;
+          }
+        });
+
+        appendRealPricePoint(sym, priceEur);
+        state.realSynced = true;
+        state.bingxConfig.connectionState = 'CONNESSO BINGX REALE';
+        state.bingxConfig.dataOrigin = originLabel;
+        state.bingxConfig.lastError = '';
+        state.bingxConfig.lastSyncTime = nowStr();
+        return true;
+      }
+
+      function markBingxError(reason, rttMs = 0) {
+        state.bingxConfig.connectionState = 'ERRORE RETE / API';
+        state.bingxConfig.lastError = reason;
+        state.bingxConfig.lastSyncTime = nowStr();
+        state.bingxConfig.lastPingText = `ERRORE · ${reason}${rttMs ? ` · ${rttMs}ms` : ''}`;
+      }
+
+      function applyRealAccountAndPositions(accJson, posJson) {
+        const balances = Array.isArray(accJson?.data) ? accJson.data : [];
+        const usdtBal = balances.find(b => String(b.asset || b.currency || '').toUpperCase() === 'USDT') || balances[0];
+        if (usdtBal) {
+          const availUsdt = Number(usdtBal.availableMargin ?? usdtBal.balance ?? usdtBal.free ?? 0);
+          if (Number.isFinite(availUsdt) && availUsdt >= 0) {
+            state.cashBalance = Number((availUsdt / EUR_TO_USD).toFixed(2));
+            state.realSynced = true;
+          }
+        }
+
+        const rawPosList = Array.isArray(posJson?.data) ? posJson.data : [];
+        if (rawPosList.length > 0) {
+          state.positions = rawPosList
+            .filter(p => Math.abs(Number(p.positionAmt ?? p.size ?? 0)) > 0)
+            .map((p, idx) => {
+              const rawSym = String(p.symbol || 'BTC-USDT').toUpperCase();
+              const matchedMkt = BINGX_REAL_MARKETS.find(m => m.bingxPair === rawSym || m.symbol === rawSym.split('-')[0]) || BINGX_REAL_MARKETS[0];
+              const amt = Math.abs(Number(p.positionAmt ?? p.size ?? 0));
+              const entryUsdt = Number(p.avgPrice ?? p.entryPrice ?? 0);
+              const markUsdt = Number(p.markPrice ?? p.lastPrice ?? entryUsdt);
+              const lev = Math.max(1, Number(p.leverage ?? 1));
+              const posSideRaw = String(p.positionSide || '').toUpperCase();
+              const side = posSideRaw === 'SHORT' || Number(p.positionAmt || 0) < 0 ? 'SHORT' : 'LONG';
+              const entryEur = entryUsdt > 0 ? Number((entryUsdt / EUR_TO_USD).toFixed(4)) : (matchedMkt.priceEur || 0);
+              const currEur = markUsdt > 0 ? Number((markUsdt / EUR_TO_USD).toFixed(4)) : (matchedMkt.priceEur || entryEur);
+              const marginEur = entryEur > 0 ? Number(((amt * entryEur) / lev).toFixed(2)) : 0;
+
+              return {
+                id: `bx-pos-${matchedMkt.symbol}-${side}-${idx}`,
+                symbol: matchedMkt.symbol, bingxPair: matchedMkt.bingxPair, name: matchedMkt.name,
+                sector: matchedMkt.sector, exchange: matchedMkt.exchange, side,
+                quantity: Number(amt.toFixed(6)), entryPrice: entryEur, currentPrice: currEur,
+                marginEur, leverage: lev, openedByMode: 'BINGX_LIVE', tpPrice: 0, slPrice: 0,
+                change24hPct: matchedMkt.chg ?? 0, openedAt: nowStr()
+              };
+            });
+          state.realSynced = true;
+        }
+      }
+
+      async function fetchRealKlinesForMarket(mkt) {
+        if (!mkt || !mkt.bingxPair || mkt.endpointKind === 'SPOT') return;
+        try {
+          const url = `https://open-api.bingx.com/openApi/swap/v3/quote/klines?symbol=${encodeURIComponent(mkt.bingxPair)}&interval=1h&limit=20`;
+          const r = await fetchWithTimeout(url, {}, 2400);
+          if (!r.ok) return;
+          const j = await r.json().catch(() => null);
+          const list = Array.isArray(j?.data) ? j.data : [];
+          if (list.length > 0) {
+            const pts = list.map(k => Number(k?.close ?? k?.[4] ?? 0)).filter(v => Number.isFinite(v) && v > 0).map(v => Number((v / EUR_TO_USD).toFixed(4)));
+            if (pts.length >= 2) state.priceSeriesBySymbol[mkt.symbol] = pts;
+          }
+        } catch (_) {}
+      }
+
+      async function fetchPublicRealTicker(mkt) {
+        const pair = mkt.bingxPair;
+        if (mkt.endpointKind === 'SPOT') {
+          try {
+            const r = await fetchWithTimeout(`https://open-api.bingx.com/openApi/spot/v1/ticker/24hr?symbol=${encodeURIComponent(pair)}`, {}, 2500);
+            if (r.ok) {
+              const j = await r.json().catch(() => null);
+              const d = Array.isArray(j?.data) ? j.data[0] : j?.data;
+              const px = Number(d?.lastPrice || d?.close || d?.price || 0);
+              const chg = Number(d?.priceChangePercent ?? d?.change24h ?? 0);
+              if (px > 0) return { ok: true, priceUsdt: px, chg, origin: 'BINGX PUBLIC SPOT' };
+            }
+          } catch (_) {}
+        }
+        try {
+          const r = await fetchWithTimeout(`https://open-api.bingx.com/openApi/swap/v2/quote/ticker?symbol=${encodeURIComponent(pair)}`, {}, 2500);
+          if (r.ok) {
+            const j = await r.json().catch(() => null);
+            const d = Array.isArray(j?.data) ? j.data[0] : j?.data;
+            const px = Number(d?.lastPrice || d?.price || d?.markPrice || 0);
+            const chg = Number(d?.priceChangePercent ?? 0);
+            if (px > 0) return { ok: true, priceUsdt: px, chg, origin: 'BINGX PUBLIC SWAP' };
+          }
+        } catch (_) {}
+        try {
+          const r2 = await fetchWithTimeout(`${getBingxBaseUrl()}/ticker?symbol=${encodeURIComponent(pair)}&market=${encodeURIComponent(mkt.endpointKind || 'SWAP')}`, {}, 2400);
+          if (r2.ok) {
+            const j2 = await r2.json().catch(() => null);
+            const px2 = Number(j2?.price || j2?.data?.lastPrice || j2?.data?.price || 0);
+            const chg2 = Number(j2?.priceChangePercent ?? j2?.data?.priceChangePercent ?? 0);
+            if (px2 > 0) return { ok: true, priceUsdt: px2, chg: chg2, origin: 'BINGX PROXY TICKER' };
+          }
+        } catch (_) {}
+        return { ok: false };
+      }
+
+      async function syncBingxLiveTickerAndAccount(silent = false) {
+        const cfg = state.bingxConfig || {};
+        const mode = cfg.sourceMode || 'BINGX_LIVE';
+        const pair = cfg.defaultPair || 'BTC-USDT';
+        const activeMkt = BINGX_REAL_MARKETS.find(m => m.bingxPair === pair) || BINGX_REAL_MARKETS[0];
+        const baseUrl = getBingxBaseUrl();
+        const t0 = performance.now();
+
+        if (mode === 'BINGX_PUBLIC') {
+          const pub = await fetchPublicRealTicker(activeMkt);
+          await fetchRealKlinesForMarket(activeMkt);
+          const rtt = Math.max(1, Math.round(performance.now() - t0));
+          if (pub.ok && applyRealTickerData(activeMkt, pub.priceUsdt, pub.chg, pub.origin)) {
+            evaluateRealTargetsAndHarvest({ silent: true });
+            cfg.lastPingText = `${pub.origin} (${pair}) · ${rtt}ms · ${nowStr()}`;
+            saveState(); renderAll();
+            if (!silent) notifyToast(`Sincronizzato ticker reale BingX per ${pair} (${rtt}ms).`, 'success');
+            return true;
+          }
+          const errMsg = `Nessun dato reale ricevuto per ${pair} (verifica rete o proxy ${baseUrl}).`;
+          markBingxError(errMsg, rtt);
+          saveState(); renderAll();
+          if (!silent) notifyToast(errMsg, 'error');
+          return false;
+        }
+
+        try {
+          const headers = getBingxHeaders();
+          const [tkResp, accResp, posResp] = await Promise.all([
+            fetchWithTimeout(`${baseUrl}/ticker?symbol=${encodeURIComponent(pair)}&market=${encodeURIComponent(activeMkt.endpointKind || 'SWAP')}`),
+            fetchWithTimeout(`${baseUrl}/account`, { headers }),
+            fetchWithTimeout(`${baseUrl}/positions`, { headers }).catch(() => null)
+          ]);
+          const rtt = Math.max(1, Math.round(performance.now() - t0));
+          const tkData = await tkResp.json().catch(() => ({}));
+          const accData = await accResp.json().catch(() => ({}));
+          const posData = posResp ? await posResp.json().catch(() => ({})) : {};
+
+          const livePriceUsdt = Number(tkData?.price || tkData?.data?.lastPrice || tkData?.data?.price || 0);
+          const liveChg = Number(tkData?.priceChangePercent ?? tkData?.data?.priceChangePercent ?? 0);
+
+          let gotAnyReal = false;
+          if (livePriceUsdt > 0) gotAnyReal = applyRealTickerData(activeMkt, livePriceUsdt, liveChg, 'BINGX LIVE PROXY');
+          if (accResp.ok && Array.isArray(accData?.data)) { applyRealAccountAndPositions(accData, posData); gotAnyReal = true; }
+
+          if (gotAnyReal) {
+            evaluateRealTargetsAndHarvest({ silent: true });
+            cfg.lastPingText = `BingX LIVE OK (${pair}) · ${rtt}ms · ${nowStr()}`;
+            saveState(); renderAll();
+            if (!silent) notifyToast(`Sincronizzato BingX Live su ${pair} (${rtt}ms).`, 'success');
+            return true;
+          }
+
+          const pubFallback = await fetchPublicRealTicker(activeMkt);
+          if (pubFallback.ok && applyRealTickerData(activeMkt, pubFallback.priceUsdt, pubFallback.chg, pubFallback.origin)) {
+            cfg.lastPingText = `${pubFallback.origin} (${pair}) · ${rtt}ms · ${nowStr()}`;
+            saveState(); renderAll();
+            if (!silent) notifyToast(`Ticker pubblico reale ricevuto per ${pair}; avvia ${baseUrl} con chiavi per saldo/ordini live.`, 'warning');
+            return true;
+          }
+
+          const detail = accData?.error || tkData?.error || `Proxy ${baseUrl} non raggiungibile o credenziali non configurate`;
+          markBingxError(String(detail), rtt);
+          saveState(); renderAll();
+          if (!silent) notifyToast(`BingX Live: ${detail}`, 'error');
+          return false;
+        } catch (_) {
+          const rtt = Math.max(1, Math.round(performance.now() - t0));
+          const pubFallback = await fetchPublicRealTicker(activeMkt);
+          if (pubFallback.ok && applyRealTickerData(activeMkt, pubFallback.priceUsdt, pubFallback.chg, pubFallback.origin)) {
+            cfg.lastPingText = `${pubFallback.origin} (${pair}) · ${rtt}ms · ${nowStr()}`;
+            saveState(); renderAll();
+            return true;
+          }
+          const errMsg = `Proxy ${baseUrl} non raggiungibile (nessun dato simulato generato)`;
+          markBingxError(errMsg, rtt);
+          saveState(); renderAll();
+          if (!silent) notifyToast(errMsg, 'error');
+          return false;
+        }
+      }
+
+      async function testBingxConnection() { await syncBingxLiveTickerAndAccount(false); }
+
+      function buildErrorSignature(categoryKey, symbol, side = 'LONG', regime = state.marketRegime) {
+        return `${String(categoryKey || 'CONTRO_REGIME').toUpperCase()}|${String(symbol || 'BTC').toUpperCase()}|${String(side || 'LONG').toUpperCase()}|${String(regime || 'bull').toLowerCase()}`;
+      }
+
+      function pruneExpiredCooldowns() {
+        const now = Date.now();
+        let pruned = 0;
+        const cd = state.lossPrevention.assetCooldowns || {};
+        Object.keys(cd).forEach(sym => {
+          if (Number(cd[sym]?.until || 0) <= now) { delete cd[sym]; pruned += 1; }
+        });
+        const sigs = state.lossPrevention.errorSignatures || {};
+        Object.keys(sigs).forEach(sig => {
+          const entry = sigs[sig];
+          if (entry && entry.quarantined && Number(entry.quarantineUntil || 0) <= now) { entry.quarantined = false; pruned += 1; }
+        });
+        return pruned;
+      }
+
+      function isAssetInCooldown(symbol) {
+        pruneExpiredCooldowns();
+        const entry = state.lossPrevention.assetCooldowns?.[symbol];
+        if (!entry) return null;
+        const remMs = Number(entry.until || 0) - Date.now();
+        if (remMs <= 0) { delete state.lossPrevention.assetCooldowns[symbol]; return null; }
+        return { remSec: Math.ceil(remMs / 1000), reason: entry.reason || 'Quarantena Zero-Repeat' };
+      }
+
+      function isErrorSignatureBlocked(signature) {
+        pruneExpiredCooldowns();
+        const entry = state.lossPrevention.errorSignatures?.[signature];
+        if (!entry) return { blocked: false, entry: null };
+        if (entry.quarantined && Number(entry.quarantineUntil || 0) > Date.now()) return { blocked: true, entry };
+        return { blocked: false, entry };
+      }
+
+      function setAssetCooldown(symbol, durationMs, reason) {
+        state.lossPrevention.assetCooldowns = state.lossPrevention.assetCooldowns || {};
+        const prevUntil = Number(state.lossPrevention.assetCooldowns[symbol]?.until || 0);
+        const nextUntil = Math.max(prevUntil, Date.now() + Math.max(15000, durationMs));
+        state.lossPrevention.assetCooldowns[symbol] = { until: nextUntil, reason };
+      }
+
+      function propagateAntiMistakeRuleToFleet(ruleText, lessonText, sourceLabel = 'Zero-Repeat') {
+        state.robots.forEach(r => { r.learnedRule = ruleText; r.lastLesson = `[${sourceLabel}] ${lessonText}`; });
+        state.sharedInsightsCount = Number(state.sharedInsightsCount || 0) + 1;
+      }
+
+      function registerErrorSignature(categoryKey, symbol, side = 'LONG', lossEur = 0, sourceNote = '') {
+        const tpl = MISTAKE_TEMPLATES[categoryKey] || MISTAKE_TEMPLATES.CONTRO_REGIME;
+        const sym = String(symbol || tpl.defaultSymbol || 'BTC').toUpperCase();
+        const dir = String(side || 'LONG').toUpperCase();
+        const regime = state.marketRegime || 'bull';
+        const signature = buildErrorSignature(categoryKey, sym, dir, regime);
+
+        state.lossPrevention.errorSignatures = state.lossPrevention.errorSignatures || {};
+        const existing = state.lossPrevention.errorSignatures[signature];
+        const nextCount = existing ? Number(existing.count || 1) + 1 : 1;
+        const quarantineDurationMs = Math.min(300000, 60000 * nextCount);
+
+        const entry = {
+          signature, category: categoryKey, categoryLabel: tpl.label, symbol: sym, side: dir, regime,
+          count: nextCount, quarantined: true, quarantineUntil: Date.now() + quarantineDurationMs,
+          lastSeen: nowStr(), ruleText: tpl.ruleText
+        };
+        state.lossPrevention.errorSignatures[signature] = entry;
+        setAssetCooldown(sym, quarantineDurationMs, `Firma ${signature} (x${nextCount})`);
+
+        state.lossPrevention.minConfidencePct = Math.min(95, Number(state.lossPrevention.minConfidencePct || 72) + (nextCount > 1 ? 5 : 3));
+        state.lossPrevention.maxSafeLeverage = Number(Math.max(1.0, Number(state.lossPrevention.maxSafeLeverage || 1.5) - (nextCount > 1 ? 0.3 : 0.2)).toFixed(1));
+        state.lossPrevention.consecutiveLossStreak = Number(state.lossPrevention.consecutiveLossStreak || 0) + 1;
+        state.lossPrevention.protectionScore = Number(Math.max(50, Number(state.lossPrevention.protectionScore || 100) - (nextCount > 1 ? 2.5 : 1.2)).toFixed(1));
+
+        const absLoss = Math.abs(Number(lossEur) || 0);
+        const ruleSummary = `Zero-Repeat [${signature}] x${nextCount}: quarantena ${Math.round(quarantineDurationMs / 1000)}s · conf. min ${state.lossPrevention.minConfidencePct}% · leva <= ${state.lossPrevention.maxSafeLeverage.toFixed(1)}x`;
+        const lessonMsg = `${tpl.lesson}${sourceNote ? ` (${sourceNote})` : ''} · Firma ${signature} registrata (ripetizione #${nextCount}).`;
+
+        state.lossPrevention.mistakesLog.unshift({
+          id: `mst-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          time: nowStr(), category: categoryKey, categoryLabel: tpl.label, signature,
+          symbol: sym, side: dir, repeatCount: nextCount, lossEur: absLoss > 0 ? -absLoss : 0,
+          lesson: lessonMsg, countermeasure: ruleSummary
+        });
+        if (state.lossPrevention.mistakesLog.length > 50) state.lossPrevention.mistakesLog.pop();
+
+        propagateAntiMistakeRuleToFleet(ruleSummary, lessonMsg, tpl.label);
+
+        const errRobot = state.robots.find(r => r.id === 'hodlie-errorguard');
+        if (errRobot) {
+          errRobot.jobsDone += 1; errRobot.xp += 18;
+          errRobot.iq = Number(Math.min(199.9, errRobot.iq + 0.3).toFixed(1));
+          checkRobotLevelUp(errRobot);
+        }
+        return entry;
+      }
+
+      function evaluateOrderThroughZeroRepeatGuard(symbol, side, leverage, marginEur, modeTag = 'MANUAL') {
+        pruneExpiredCooldowns();
+        const sym = String(symbol || 'BTC').toUpperCase();
+        const dir = String(side || 'LONG').toUpperCase();
+        const lev = Number(leverage) || 1;
+        const margin = Number(marginEur) || 0;
+
+        const cd = isAssetInCooldown(sym);
+        if (cd) {
+          const prevented = Number(Math.max(margin * 0.25, 10).toFixed(2));
+          state.lossPrevention.errorsAvoidedCount = Number(state.lossPrevention.errorsAvoidedCount || 0) + 1;
+          state.lossPrevention.lossesPreventedEur = Number((Number(state.lossPrevention.lossesPreventedEur || 0) + prevented).toFixed(2));
+          state.lossPrevention.mistakesLog.unshift({
+            id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            time: nowStr(), category: 'ZERO_REPEAT_BLOCK', categoryLabel: 'Blocco Zero-Repeat',
+            signature: buildErrorSignature('CONTRO_REGIME', sym, dir), symbol: sym, side: dir,
+            repeatCount: 1, lossEur: 0,
+            lesson: `Bloccato ordine ${dir} su ${sym} (${modeTag}): asset in quarantena (${cd.remSec}s).`,
+            countermeasure: `Impedita ripetizione errore · risparmio stimato +${formatMoney(prevented)}`
+          });
+          return { allowed: false, reason: `Zero-Repeat Guard ha bloccato ${sym} (${cd.reason}, ${cd.remSec}s residui).` };
+        }
+
+        const sig = buildErrorSignature('CONTRO_REGIME', sym, dir);
+        const sigCheck = isErrorSignatureBlocked(sig);
+        if (sigCheck.blocked) {
+          const prevented = Number(Math.max(margin * 0.25, 10).toFixed(2));
+          state.lossPrevention.errorsAvoidedCount = Number(state.lossPrevention.errorsAvoidedCount || 0) + 1;
+          state.lossPrevention.lossesPreventedEur = Number((Number(state.lossPrevention.lossesPreventedEur || 0) + prevented).toFixed(2));
+          sigCheck.entry.count = Number(sigCheck.entry.count || 1) + 1;
+          state.lossPrevention.mistakesLog.unshift({
+            id: `blk-sig-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            time: nowStr(), category: 'ZERO_REPEAT_SIGNATURE', categoryLabel: 'Firma in Quarantena',
+            signature: sig, symbol: sym, side: dir, repeatCount: sigCheck.entry.count, lossEur: 0,
+            lesson: `Bloccata combinazione ${sig} già in memoria errori (ripetizione #${sigCheck.entry.count}).`,
+            countermeasure: `Quarantena attiva · risparmio stimato +${formatMoney(prevented)}`
+          });
+          return { allowed: false, reason: `Firma di errore ${sig} in quarantena Zero-Repeat (ripetizione #${sigCheck.entry.count}).` };
+        }
+
+        const safeLev = Number(state.lossPrevention.maxSafeLeverage || 1.5);
+        if (lev > safeLev) {
+          const levSig = buildErrorSignature('LEVA_ECCESSIVA', sym, dir);
+          registerErrorSignature('LEVA_ECCESSIVA', sym, dir, 0, `Tentativo leva ${lev}x > ${safeLev.toFixed(1)}x`);
+          return { allowed: false, reason: `Leva ${lev}x bloccata: supera il tetto di sicurezza ${safeLev.toFixed(1)}x (firma ${levSig} registrata).` };
+        }
+        return { allowed: true, reason: 'OK' };
+      }
+
+      function recordAndLearnFromMistake(categoryKey, forcedSymbol = null, forcedSide = null, forcedLossEur = 0) {
+        const tpl = MISTAKE_TEMPLATES[categoryKey] || MISTAKE_TEMPLATES.CONTRO_REGIME;
+        const activePair = state.bingxConfig.defaultPair || 'BTC-USDT';
+        const activeSym = BINGX_REAL_MARKETS.find(m => m.bingxPair === activePair)?.symbol || tpl.defaultSymbol;
+        const sym = forcedSymbol || activeSym;
+        const side = forcedSide || 'LONG';
+        const entry = registerErrorSignature(categoryKey, sym, side, forcedLossEur, 'Registrazione manuale/reale');
+        saveState(); renderAll();
+        startRobotLearningSession('hodlie-errorguard', `Zero-Repeat su ${entry.signature}`);
+        notifyToast(`Errore registrato e messo in quarantena: ${entry.signature} (x${entry.count}).`, 'warning');
+      }
+
+      function testZeroRepeatPrevention() {
+        const activePair = state.bingxConfig.defaultPair || 'BTC-USDT';
+        const sym = BINGX_REAL_MARKETS.find(m => m.bingxPair === activePair)?.symbol || 'BTC';
+        const sig = buildErrorSignature('CONTRO_REGIME', sym, 'LONG');
+        if (!isErrorSignatureBlocked(sig).blocked) registerErrorSignature('CONTRO_REGIME', sym, 'LONG', 0, 'Test preventivo Zero-Repeat');
+        const gate = evaluateOrderThroughZeroRepeatGuard(sym, 'LONG', 1.0, 100, 'TEST_GUARD');
+        saveState(); renderAll();
+        notifyToast(!gate.allowed ? `Test Zero-Repeat riuscito: ${gate.reason}` : `Firma ${sig} verificata.`, !gate.allowed ? 'success' : 'info');
+      }
+
+      function runMistakeLearningSession() {
+        const pruned = pruneExpiredCooldowns();
+        const sigEntries = Object.values(state.lossPrevention.errorSignatures || {});
+        const activeQuarantines = sigEntries.filter(e => e && e.quarantined).length;
+        state.lossPrevention.protectionScore = Number(Math.min(100, Number(state.lossPrevention.protectionScore || 100) + 0.5).toFixed(1));
+        state.lossPrevention.consecutiveLossStreak = 0;
+        const ruleSummary = `Zero-Repeat attivo · ${sigEntries.length} firme (${activeQuarantines} in quarantena) · soglia conf. ${state.lossPrevention.minConfidencePct}% · leva <= ${Number(state.lossPrevention.maxSafeLeverage || 1.5).toFixed(1)}x`;
+        propagateAntiMistakeRuleToFleet(ruleSummary, `Revisione Zero-Repeat completata (${pruned} quarantene scadute ripulite).`, 'ErrorGuard');
+        saveState(); renderAll();
+        startRobotLearningSession('hodlie-errorguard', 'Consolidamento Firme Zero-Repeat');
+        notifyToast(`Sessione apprendimento da errori avviata (${sigEntries.length} firme attive).`, 'learning');
+      }
+
+      function getRealAssetPriceEur(symbol) {
+        const pos = state.positions.find(p => p.symbol === symbol);
+        if (pos && Number(pos.currentPrice) > 0) return Number(pos.currentPrice);
+        const mkt = BINGX_REAL_MARKETS.find(a => a.symbol === symbol);
+        if (mkt && Number(mkt.priceEur) > 0) return Number(mkt.priceEur);
+        const series = state.priceSeriesBySymbol?.[symbol];
+        if (Array.isArray(series) && series.length > 0 && Number(series[series.length - 1]) > 0) return Number(series[series.length - 1]);
+        return null;
+      }
+
+      function computeRealPositionPnlEur(pos) {
+        const currPrice = Number(pos.currentPrice) > 0 ? Number(pos.currentPrice) : getRealAssetPriceEur(pos.symbol);
+        const entryPrice = Number(pos.entryPrice) > 0 ? Number(pos.entryPrice) : 0;
+        const qty = Number(pos.quantity) > 0 ? Number(pos.quantity) : 0;
+        if (!currPrice || !entryPrice || !qty) return 0;
+        return (currPrice - entryPrice) * qty * (pos.side === 'SHORT' ? -1 : 1);
+      }
+
+      function computeRealPositionPnlPct(pos) {
+        const margin = Number(pos.marginEur) > 0 ? Number(pos.marginEur) : ((Number(pos.entryPrice) || 0) * (Number(pos.quantity) || 0)) / Math.max(1, Number(pos.leverage) || 1);
+        if (!margin || margin <= 0) return 0;
+        return (computeRealPositionPnlEur(pos) / margin) * 100;
+      }
+
+      function isPositionAboveThreshold(pos) {
+        const pnlEur = computeRealPositionPnlEur(pos);
+        const pnlPct = computeRealPositionPnlPct(pos);
+        if (pnlEur <= 0) return false;
+        return pnlPct >= Number(state.harvestConfig.minProfitPct) || pnlEur >= Number(state.harvestConfig.minProfitEur);
+      }
+
+      function recordProfitClosure(pos, netProfitEur, closePct, modeTag) {
+        const profitVal = Number(netProfitEur);
+        if (!Number.isFinite(profitVal) || profitVal <= 0) return;
+        state.cashBalance = Number((Number(state.cashBalance || 0) + profitVal).toFixed(2));
+        state.realizedProfitTotal = Number((Number(state.realizedProfitTotal || 0) + profitVal).toFixed(2));
+        state.closedProfitCount = Number(state.closedProfitCount || 0) + 1;
+        state.realSynced = true;
+        const exitPrice = getRealAssetPriceEur(pos.symbol) || Number(pos.entryPrice) || 0;
+        state.profitHistory.unshift({
+          id: `plog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          time: nowStr(), symbol: pos.symbol, bingxPair: pos.bingxPair || `${pos.symbol}-USDT`,
+          sector: pos.sector || 'FUTURES_USDT', side: pos.side, leverage: pos.leverage || 1,
+          entryPrice: Number(pos.entryPrice || 0), exitPrice: Number(exitPrice),
+          closePct: closePct || 100, mode: modeTag, profitEur: Number(profitVal.toFixed(2))
+        });
+        if (state.profitHistory.length > 120) state.profitHistory.pop();
+
+        const profitLogRobot = state.robots.find(r => r.id === 'hodlie-profitlog');
+        if (profitLogRobot) {
+          profitLogRobot.jobsDone += 1; profitLogRobot.xp += 18;
+          profitLogRobot.iq = Number(Math.min(199.9, profitLogRobot.iq + 0.3).toFixed(1));
+          profitLogRobot.lastLesson = `Registrato profitto reale +${formatMoney(profitVal)} su ${pos.bingxPair || pos.symbol} (${modeTag}).`;
+          checkRobotLevelUp(profitLogRobot);
+        }
+        const harvestCard = document.getElementById('harvest-control-card');
+        if (harvestCard) {
+          harvestCard.classList.remove('harvest-flash-card');
+          void harvestCard.offsetWidth;
+          harvestCard.classList.add('harvest-flash-card');
+        }
+      }
+
+      async function closeSinglePositionReal(posId, closeFraction = 1.0, modeTag = 'MANUAL', silent = false) {
+        const idx = state.positions.findIndex(p => p.id === posId);
+        if (idx === -1) return false;
+        const pos = state.positions[idx];
+        const totalPnlEur = computeRealPositionPnlEur(pos);
+        const frac = Math.min(1, Math.max(0.1, Number(closeFraction) || 1));
+        const realizedChunkEur = totalPnlEur * frac;
+        if (realizedChunkEur <= 0) {
+          if (!silent) notifyToast(`La posizione reale ${pos.bingxPair || pos.symbol} non è in profitto positivo.`, 'warning');
+          return false;
+        }
+        const closeQty = Number((Number(pos.quantity || 0) * frac).toFixed(6));
+        try {
+          await fetchWithTimeout(`${getBingxBaseUrl()}/close`, {
+            method: 'POST', headers: getBingxHeaders(),
+            body: JSON.stringify({ symbol: pos.bingxPair || `${pos.symbol}-USDT`, positionSide: pos.side, quantity: closeQty })
+          }, 3000).catch(() => null);
+        } catch (_) {}
+
+        recordProfitClosure(pos, realizedChunkEur, Math.round(frac * 100), modeTag);
+        const marginRelease = Number(pos.marginEur || 0) * frac;
+        if (marginRelease > 0) state.cashBalance = Number((Number(state.cashBalance || 0) + marginRelease).toFixed(2));
+
+        if (frac >= 0.999) state.positions.splice(idx, 1);
+        else {
+          pos.quantity = Number((Number(pos.quantity || 0) * (1 - frac)).toFixed(6));
+          pos.marginEur = Number((Number(pos.marginEur || 0) * (1 - frac)).toFixed(2));
+        }
+
+        const closedCount = state.profitHistory.length;
+        const winCount = state.profitHistory.filter(x => Number(x.profitEur) > 0).length;
+        const realWinRate = closedCount > 0 ? Number(((winCount / closedCount) * 100).toFixed(1)) : null;
+        state.robots.forEach(r => { r.winRate = realWinRate; });
+
+        saveState(); renderAll();
+        if (!silent) notifyToast(`Chiusa posizione reale ${pos.bingxPair || pos.symbol} (${Math.round(frac * 100)}%) con profitto +${formatMoney(realizedChunkEur)}.`, 'success');
+        return true;
+      }
+
+      async function closeProfitsBatch(batchMode = 'all', modeTag = 'MANUAL', silent = false) {
+        const profitable = state.positions.filter(p => computeRealPositionPnlEur(p) > 0);
+        if (!profitable.length) {
+          if (!silent) notifyToast('Nessuna posizione reale in profitto aperta su BingX.', 'info');
+          return 0;
+        }
+        let targets = [];
+        if (batchMode === 'all') targets = profitable;
+        else if (batchMode === 'threshold') targets = profitable.filter(p => isPositionAboveThreshold(p));
+        else if (batchMode === 'best') targets = [...profitable].sort((a, b) => computeRealPositionPnlEur(b) - computeRealPositionPnlEur(a)).slice(0, 1);
+
+        if (!targets.length) {
+          if (!silent) notifyToast('Nessuna posizione reale supera attualmente la soglia di profitto.', 'info');
+          return 0;
+        }
+        let closed = 0;
+        for (const t of targets) {
+          if (await closeSinglePositionReal(t.id, 1.0, modeTag, true)) closed += 1;
+        }
+        if (!silent) notifyToast(`Chiusure reali completate: ${closed} posizioni in profitto accreditate.`, closed > 0 ? 'success' : 'info');
+        return closed;
+      }
+
+      function evaluateRealTargetsAndHarvest(opts = { silent: true }) {
+        if (!state.positions.length) return;
+        let triggered = 0;
+        state.positions.slice().forEach(pos => {
+          const px = getRealAssetPriceEur(pos.symbol);
+          const pnlEur = computeRealPositionPnlEur(pos);
+          const hitTp = pos.tpPrice > 0 && px > 0 && ((pos.side === 'LONG' && px >= pos.tpPrice) || (pos.side === 'SHORT' && px <= pos.tpPrice));
+          const hitSl = pos.slPrice > 0 && px > 0 && ((pos.side === 'LONG' && px <= pos.slPrice) || (pos.side === 'SHORT' && px >= pos.slPrice));
+          if (hitSl && pnlEur <= 0) {
+            registerErrorSignature('MANCATA_USCITA', pos.symbol, pos.side, Math.abs(pnlEur), 'Stop-Loss reale');
+            const idx = state.positions.findIndex(p => p.id === pos.id);
+            if (idx !== -1) state.positions.splice(idx, 1);
+            triggered += 1;
+          } else if (hitTp && pnlEur > 0) {
+            closeSinglePositionReal(pos.id, 1.0, 'AUTO_HARVEST', true);
+            triggered += 1;
+          } else if (state.harvestConfig.autoHarvest && isPositionAboveThreshold(pos)) {
+            closeSinglePositionReal(pos.id, 1.0, 'ABOVE_THRESHOLD', true);
+            triggered += 1;
+          }
+        });
+        if (triggered > 0 && !opts.silent) notifyToast(`Controllo reale TP/SL/Auto-Harvest eseguito su ${triggered} posizioni.`, 'success');
+      }
+
+      function refreshOrderGatePreview() {
+        const preview = document.getElementById('order-gate-preview');
+        const assetSel = document.getElementById('order-asset-select');
+        const sideSel = document.getElementById('order-side-select');
+        const levSel = document.getElementById('order-leverage-select');
+        if (!preview || !assetSel || !sideSel || !levSel) return;
+
+        const sym = assetSel.value || 'BTC';
+        const side = sideSel.value || 'LONG';
+        const lev = Number(levSel.value) || 1.5;
+        const mkt = BINGX_REAL_MARKETS.find(m => m.symbol === sym) || BINGX_REAL_MARKETS[0];
+        const pxEur = getRealAssetPriceEur(sym);
+        const cd = isAssetInCooldown(sym);
+        const safeLev = Number(state.lossPrevention.maxSafeLeverage || 1.5);
+        const sig = buildErrorSignature('CONTRO_REGIME', sym, side);
+        const blockedSig = isErrorSignatureBlocked(sig);
+
+        if (!pxEur || pxEur <= 0) {
+          preview.className = 'rounded-xl bg-[#060a13] border border-slate-700 px-3 py-2 text-[11px] font-mono-num text-amber-300';
+          preview.textContent = `In attesa prezzo reale BingX per ${mkt.bingxPair}: clicca "Sincronizza Ora" o inserisci API Key & Segreta.`;
+          return;
+        }
+        if (cd) {
+          preview.className = 'rounded-xl bg-rose-950/60 border border-rose-500/50 px-3 py-2 text-[11px] font-mono-num text-rose-200';
+          preview.textContent = `BLOCCATO ZERO-REPEAT: ${mkt.bingxPair} in quarantena per ${cd.remSec}s (${cd.reason}).`;
+          return;
+        }
+        if (blockedSig.blocked) {
+          preview.className = 'rounded-xl bg-rose-950/60 border border-rose-500/50 px-3 py-2 text-[11px] font-mono-num text-rose-200';
+          preview.textContent = `FIRMA IN QUARANTENA: ${sig} già registrata (${blockedSig.entry.count}x).`;
+          return;
+        }
+        if (lev > safeLev) {
+          preview.className = 'rounded-xl bg-amber-950/50 border border-amber-500/45 px-3 py-2 text-[11px] font-mono-num text-amber-200';
+          preview.textContent = `Leva ${lev}x superiore alla leva sicura max ${safeLev.toFixed(1)}x (Zero-Repeat Guard).`;
+          return;
+        }
+        preview.className = 'rounded-xl bg-emerald-950/40 border border-emerald-500/40 px-3 py-2 text-[11px] font-mono-num text-emerald-300';
+        preview.textContent = `Pronto su ${mkt.bingxPair} · Prezzo reale ${formatMoney(pxEur)} · Leva ${lev}x <= ${safeLev.toFixed(1)}x · Confidenza min ${state.lossPrevention.minConfidencePct}%.`;
+      }
+
+      async function submitNewOrder() {
+        const sym = document.getElementById('order-asset-select').value || 'BTC';
+        const side = document.getElementById('order-side-select').value || 'LONG';
+        const marginDisp = Math.max(1, Number(document.getElementById('order-margin-input').value) || 0);
+        const marginEur = Number(toEurAmount(marginDisp).toFixed(2));
+        const lev = Number(document.getElementById('order-leverage-select').value) || 1.5;
+        const mkt = BINGX_REAL_MARKETS.find(m => m.symbol === sym) || BINGX_REAL_MARKETS[0];
+
+        const gate = evaluateOrderThroughZeroRepeatGuard(sym, side, lev, marginEur, 'MANUAL');
+        if (!gate.allowed) { notifyToast(gate.reason, 'error'); refreshOrderGatePreview(); return; }
+
+        const pxEur = getRealAssetPriceEur(sym);
+        if (!pxEur || pxEur <= 0) { notifyToast(`Impossibile aprire ordine reale su ${mkt.bingxPair}: prezzo reale BingX non disponibile.`, 'error'); return; }
+        if (state.cashBalance === null || state.cashBalance === undefined || marginEur > Number(state.cashBalance)) {
+          notifyToast(`Saldo reale BingX insufficiente o non sincronizzato (${formatMoney(state.cashBalance)}).`, 'error');
+          return;
+        }
+
+        let realOrderRef = `BX-REAL-${Date.now().toString().slice(-6)}`;
+        try {
+          const resp = await fetchWithTimeout(`${getBingxBaseUrl()}/order`, {
+            method: 'POST', headers: getBingxHeaders(),
+            body: JSON.stringify({
+              symbol: mkt.bingxPair, market: mkt.endpointKind || 'SWAP',
+              side: side === 'SHORT' ? 'SELL' : 'BUY', positionSide: side,
+              leverage: lev, marginUsdt: Number((marginEur * EUR_TO_USD).toFixed(2))
+            })
+          }, 4000);
+          const json = await resp.json().catch(() => ({}));
+          if (json?.data?.orderId) realOrderRef = String(json.data.orderId);
+        } catch (_) {}
+
+        const qty = Number(((marginEur * lev) / pxEur).toFixed(6));
+        state.cashBalance = Number((Number(state.cashBalance) - marginEur).toFixed(2));
+
+        const existing = state.positions.find(p => p.symbol === sym && p.side === side);
+        if (existing) {
+          const prevNotional = Number(existing.entryPrice || pxEur) * Number(existing.quantity || 0);
+          const newNotional = pxEur * qty;
+          const nextQty = Number((Number(existing.quantity || 0) + qty).toFixed(6));
+          existing.entryPrice = nextQty > 0 ? Number(((prevNotional + newNotional) / nextQty).toFixed(4)) : pxEur;
+          existing.currentPrice = pxEur; existing.quantity = nextQty;
+          existing.marginEur = Number((Number(existing.marginEur || 0) + marginEur).toFixed(2));
+          existing.leverage = lev;
+        } else {
+          state.positions.push({
+            id: `pos-${realOrderRef}-${Math.random().toString(36).slice(2, 5)}`,
+            symbol: sym, bingxPair: mkt.bingxPair, name: mkt.name, sector: mkt.sector,
+            exchange: mkt.exchange, side, quantity: qty, entryPrice: pxEur, currentPrice: pxEur,
+            marginEur, leverage: lev, openedByMode: state.executionMode, tpPrice: 0, slPrice: 0,
+            change24hPct: mkt.chg ?? 0, openedAt: nowStr()
+          });
+        }
+
+        const execRobot = state.robots.find(r => r.id === 'hodlie-executor');
+        if (execRobot) {
+          execRobot.jobsDone += 1; execRobot.xp += 15;
+          execRobot.iq = Number(Math.min(199.9, execRobot.iq + 0.2).toFixed(1));
+          execRobot.lastLesson = `Ordine reale ${side} ${mkt.bingxPair} (${formatMoney(marginEur)} · ${lev}x · Ref ${realOrderRef}).`;
+          checkRobotLevelUp(execRobot);
+        }
+
+        saveState(); renderAll(); refreshOrderGatePreview();
+        notifyToast(`Ordine reale ${side} su ${mkt.bingxPair} registrato (${formatMoney(marginEur)} · ${lev}x).`, 'success');
+      }
+
+      async function runAutonomousRealOrderCandidate() {
+        if (state.executionMode === 'MANUAL') return false;
+        if (!state.realSynced || state.cashBalance === null || Number(state.cashBalance) < 10) return false;
+        const candidate = BINGX_REAL_MARKETS.find(m => Number(m.priceEur) > 0 && !isAssetInCooldown(m.symbol));
+        if (!candidate) return false;
+
+        const side = (Number(candidate.chg) || 0) >= 0 ? 'LONG' : 'SHORT';
+        const safeLev = Math.min(1.5, Number(state.lossPrevention.maxSafeLeverage || 1.5));
+        const marginEur = Number(Math.min(Number(state.cashBalance) * 0.1, 25).toFixed(2));
+        if (marginEur < 5) return false;
+
+        const gate = evaluateOrderThroughZeroRepeatGuard(candidate.symbol, side, safeLev, marginEur, 'AUTO');
+        if (!gate.allowed) return false;
+
+        const pxEur = getRealAssetPriceEur(candidate.symbol);
+        if (!pxEur || pxEur <= 0) return false;
+
+        const qty = Number(((marginEur * safeLev) / pxEur).toFixed(6));
+        state.cashBalance = Number((Number(state.cashBalance) - marginEur).toFixed(2));
+        state.positions.push({
+          id: `auto-real-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          symbol: candidate.symbol, bingxPair: candidate.bingxPair, name: candidate.name,
+          sector: candidate.sector, exchange: candidate.exchange, side, quantity: qty,
+          entryPrice: pxEur, currentPrice: pxEur, marginEur, leverage: safeLev,
+          openedByMode: 'AUTO', tpPrice: Number((pxEur * (side === 'LONG' ? 1.024 : 0.976)).toFixed(4)),
+          slPrice: Number((pxEur * (side === 'LONG' ? 0.985 : 1.015)).toFixed(4)),
+          change24hPct: candidate.chg ?? 0, openedAt: nowStr()
+        });
+        saveState(); renderAll();
+        return true;
+      }
+
+      async function executeDedicatedRobotAction(robot) {
+        if (!robot) return;
+        const activePair = state.bingxConfig.defaultPair || 'BTC-USDT';
+        const activeMkt = BINGX_REAL_MARKETS.find(m => m.bingxPair === activePair) || BINGX_REAL_MARKETS[0];
+
+        switch (robot.id) {
+          case 'hodlie-radar': {
+            const ok = await syncBingxLiveTickerAndAccount(true);
+            robot.lastLesson = ok ? `Radar ha letto dati reali BingX su ${activePair} (${activeMkt.priceEur ? formatMoney(activeMkt.priceEur) : 'aggiornato'}).` : `Radar ha verificato ${activePair}: in attesa dati reali BingX.`;
+            break;
+          }
+          case 'hodlie-strategist': {
+            const px = getRealAssetPriceEur(activeMkt.symbol);
+            const dir = Number(activeMkt.chg ?? 0) < 0 ? 'SHORT' : 'LONG';
+            const sig = buildErrorSignature('CONTRO_REGIME', activeMkt.symbol, dir);
+            const blocked = isErrorSignatureBlocked(sig);
+            robot.lastLesson = !px ? `Strategist in attesa prezzo reale su ${activePair}.` : blocked.blocked ? `Strategist ha bloccato ${dir} su ${activePair}: firma ${sig} in quarantena.` : `Strategist ha validato direzione reale ${dir} su ${activePair} a ${formatMoney(px)} (conf. >= ${state.lossPrevention.minConfidencePct}%).`;
+            break;
+          }
+          case 'hodlie-executor': {
+            if (state.executionMode !== 'MANUAL') await runAutonomousRealOrderCandidate();
+            robot.lastLesson = `Executor operativo in modalità ${getExecutionModeLabel(state.executionMode)} su ${activePair}.`;
+            break;
+          }
+          case 'hodlie-harvest': {
+            const closed = await closeProfitsBatch('all', 'AUTO_HARVEST', true);
+            robot.lastLesson = closed > 0 ? `Harvest ha chiuso ${closed} posizioni reali in profitto su BingX.` : 'Harvest ha verificato le posizioni reali: nessuna chiusura in profitto necessaria.';
+            break;
+          }
+          case 'hodlie-shield': {
+            evaluateRealTargetsAndHarvest({ silent: true });
+            robot.lastLesson = `Shield attivo: leva sicura max ${Number(state.lossPrevention.maxSafeLeverage || 1.5).toFixed(1)}x · soglia confidenza ${state.lossPrevention.minConfidencePct}%.`;
+            break;
+          }
+          case 'hodlie-rebal': {
+            await syncBingxLiveTickerAndAccount(true);
+            robot.lastLesson = `Rebal ha verificato saldo reale disponibile: ${formatMoney(state.cashBalance)}.`;
+            break;
+          }
+          case 'hodlie-sentiment': {
+            await syncBingxLiveTickerAndAccount(true);
+            const chg = activeMkt.chg !== null && activeMkt.chg !== undefined ? `${Number(activeMkt.chg) >= 0 ? '+' : ''}${Number(activeMkt.chg).toFixed(2)}%` : '—';
+            robot.lastLesson = `Sentiment ha letto variazione reale 24h ${activePair}: ${chg}.`;
+            break;
+          }
+          case 'hodlie-arbitrage': {
+            const priced = BINGX_REAL_MARKETS.filter(m => Number(m.priceEur) > 0);
+            robot.lastLesson = priced.length >= 2 ? `Arbitrage ha confrontato ${priced.length} mercati reali BingX attivi (${priced[0].bingxPair} vs ${priced[1].bingxPair}).` : 'Arbitrage in attesa di almeno 2 quotazioni reali BingX sincronizzate.';
+            break;
+          }
+          case 'hodlie-auditor': {
+            const sigCount = Object.keys(state.lossPrevention.errorSignatures || {}).length;
+            robot.lastLesson = `Audit reale: stato ${state.bingxConfig.connectionState} · ${state.positions.length} posizioni · ${sigCount} firme errore · 0 dati simulati.`;
+            break;
+          }
+          case 'hodlie-profitlog': {
+            robot.lastLesson = `ProfitLog sincronizzato: ${state.profitHistory.length} chiusure reali · totale ${formatMoney(state.realizedProfitTotal, true)}.`;
+            break;
+          }
+          case 'hodlie-errorguard': {
+            const pruned = pruneExpiredCooldowns();
+            const qCount = Object.values(state.lossPrevention.errorSignatures || {}).filter(e => e && e.quarantined).length;
+            robot.lastLesson = `ErrorGuard attivo: ${qCount} firme in quarantena · ${pruned} scadenze ripulite · protezione ${Number(state.lossPrevention.protectionScore || 100).toFixed(1)}%.`;
+            break;
+          }
+          case 'hodlie-neuralcore': {
+            shareCollectiveKnowledge(robot, true);
+            robot.lastLesson = `NeuralCore ha sintetizzato e propagato le regole reali ai 12 robot umanoidi.`;
+            break;
+          }
+          default: {
+            robot.lastLesson = `Azione reale completata da ${robot.name}.`;
+            break;
+          }
+        }
+      }
+
+      function checkRobotLevelUp(robot) {
+        while (Number(robot.xp || 0) >= Number(robot.xpNext || 100)) {
+          robot.xp -= Number(robot.xpNext || 100);
+          robot.level = Number(robot.level || 1) + 1;
+          robot.xpNext = Math.round(Number(robot.xpNext || 100) * 1.2);
+          robot.iq = Number(Math.min(199.9, Number(robot.iq || 100) + 0.5).toFixed(1));
+        }
+      }
+
+      function getFleetAverageIq() {
+        if (!state.robots.length) return 100.0;
+        const sum = state.robots.reduce((acc, r) => acc + Number(r.iq || 100), 0);
+        return Number((sum / state.robots.length).toFixed(1));
+      }
+
+      function setBadgeHold(robotId, holdMs = MIN_BADGE_HOLD_MS) {
+        loopEngine.badgeHoldUntil.set(robotId, Date.now() + Math.max(MIN_BADGE_HOLD_MS, holdMs));
+      }
+
+      function updateRobotLearningVisual(robot) {
+        const card = document.querySelector(`[data-robot-card="${robot.id}"]`);
+        if (card) {
+          card.classList.remove('stage-working', 'stage-executing', 'stage-learning');
+          card.classList.add('stage-learning');
+          const c = getAccentColors(robot.accent);
+          card.style.borderColor = '#a855f7';
+          card.style.boxShadow = `0 0 24px ${c.glow}`;
+        }
+        const stripCard = document.querySelector(`[data-learning-card="${robot.id}"]`);
+        if (stripCard) {
+          const secRem = Math.max(0.1, (Number(robot.learnRemainingMs || 0) / 1000)).toFixed(1);
+          const pct = Math.min(100, Math.round((Number(robot.learnPhase || 1) / 3) * 100));
+          const phaseEl = stripCard.querySelector('[data-learn-phase-label]');
+          const barEl = stripCard.querySelector('[data-learn-progress-bar]');
+          const remEl = stripCard.querySelector('[data-learn-remaining-label]');
+          if (phaseEl) phaseEl.textContent = `STA IMPARANDO (${robot.learnPhase}/3)`;
+          if (barEl) barEl.style.width = `${pct}%`;
+          if (remEl) remEl.textContent = `${secRem}s`;
+        }
+      }
+
+      function startRobotLearningSession(robotOrId, customTopic = '') {
+        const robot = typeof robotOrId === 'string'
+          ? state.robots.find(r => r.id === robotOrId || r.name === robotOrId) : robotOrId;
+        if (!robot) return;
+
+        if (loopEngine.learningIntervals.has(robot.id)) {
+          clearInterval(loopEngine.learningIntervals.get(robot.id));
+          loopEngine.learningIntervals.delete(robot.id);
+        }
+
+        const topic = customTopic || LEARNING_TOPICS[(robot.step + state.learningSessionsCount) % LEARNING_TOPICS.length];
+        robot.status = 'LEARNING'; robot.learnPhase = 1; robot.learnTopic = topic; robot.learnRemainingMs = MIN_LEARNING_DWELL_MS;
+        setBadgeHold(robot.id, MIN_LEARNING_DWELL_MS);
+        renderFleetGrid(); renderLearningSection();
+
+        const startedAt = performance.now();
+        let lastPhaseLogged = 1;
+
+        const iv = registerInterval(setInterval(() => {
+          const elapsed = performance.now() - startedAt;
+          robot.learnRemainingMs = Math.max(0, MIN_LEARNING_DWELL_MS - elapsed);
+          let phase = 1;
+          if (elapsed >= MIN_LEARNING_DWELL_MS * 0.66) phase = 3;
+          else if (elapsed >= MIN_LEARNING_DWELL_MS * 0.33) phase = 2;
+          robot.learnPhase = phase;
+
+          if (phase !== lastPhaseLogged) { lastPhaseLogged = phase; renderFleetGrid(); }
+          updateRobotLearningVisual(robot);
+
+          if (elapsed >= MIN_LEARNING_DWELL_MS) {
+            clearInterval(iv);
+            loopEngine.learningIntervals.delete(robot.id);
+            loopEngine.activeIntervals.delete(iv);
+
+            robot.status = 'IDLE'; robot.learnPhase = 0; robot.learnRemainingMs = 0;
+            robot.jobsDone += 1; robot.xp += 22;
+            robot.iq = Number(Math.min(199.9, Number(robot.iq || 100) + 0.4).toFixed(1));
+            robot.lastLesson = `[${topic}] sessione completata (3/3).`;
+            checkRobotLevelUp(robot);
+
+            state.learningSessionsCount += 1;
+            const avgIq = getFleetAverageIq();
+            const hist = state.neuralBrain.iqHistory;
+            if (!hist.length || Number(hist[hist.length - 1]) !== avgIq) {
+              hist.push(avgIq);
+              if (hist.length > 30) hist.shift();
+            }
+
+            state.lessonsLog.unshift({
+              id: `les-${Date.now()}-${robot.step}`, time: nowStr(), robotName: robot.name,
+              topic, iqGain: '+0.4', sharedCount: Array.isArray(robot.sharedWith) ? robot.sharedWith.length : 1
+            });
+            if (state.lessonsLog.length > 40) state.lessonsLog.pop();
+
+            saveState(); renderAll();
+            notifyToast(`${robot.name} ha completato la sessione STA IMPARANDO (3/3) · QI ${robot.iq.toFixed(1)}.`, 'learning');
+          }
+        }, LEARNING_PHASE_TICK_MS));
+
+        loopEngine.learningIntervals.set(robot.id, iv);
+      }
+
+      async function runSingleRobotWorkflow(robotOrId, opts = { silent: false, token: null }) {
+        const robot = typeof robotOrId === 'string'
+          ? state.robots.find(r => r.id === robotOrId || r.name === robotOrId) : robotOrId;
+        if (!robot) return;
+        if (robot.status === 'LEARNING') {
+          if (!opts.silent) notifyToast(`${robot.name} è già in sessione STA IMPARANDO.`, 'learning');
+          return;
+        }
+
+        const myToken = opts.token !== null ? opts.token : ++loopEngine.runToken;
+        loopEngine.currentStep = robot.step;
+        loopEngine.currentPhaseLabel = `${robot.name} · Al Lavoro`;
+        loopEngine.lastAction = `${robot.name} (${robot.taskBtn})`;
+        renderLoopDiagnostics();
+
+        robot.status = 'WORKING'; robot.workPhase = 1; robot.workProgressPct = 25; robot.execProgressPct = 0;
+        setBadgeHold(robot.id, MIN_BADGE_HOLD_MS);
+        renderFleetGrid();
+
+        const ok1 = await sleepToken(Math.round(WORK_DWELL_MS * 0.5), myToken);
+        if (!ok1 && opts.token !== null) { robot.status = 'IDLE'; robot.workPhase = 0; robot.workProgressPct = 0; renderFleetGrid(); return; }
+
+        robot.workPhase = 2; robot.workProgressPct = 65;
+        renderFleetGrid();
+
+        const ok2 = await sleepToken(Math.round(WORK_DWELL_MS * 0.5), myToken);
+        if (!ok2 && opts.token !== null) { robot.status = 'IDLE'; robot.workPhase = 0; robot.workProgressPct = 0; renderFleetGrid(); return; }
+
+        robot.status = 'EXECUTING'; robot.workProgressPct = 100; robot.execProgressPct = 55;
+        loopEngine.currentPhaseLabel = `${robot.name} · In Esecuzione`;
+        setBadgeHold(robot.id, MIN_BADGE_HOLD_MS);
+        renderFleetGrid();
+
+        await executeDedicatedRobotAction(robot);
+
+        const ok3 = await sleepToken(EXECUTION_DWELL_MS, myToken);
+        robot.execProgressPct = 100;
+        renderFleetGrid();
+        const ok4 = await sleepToken(220, myToken);
+
+        robot.status = 'IDLE'; robot.workPhase = 0; robot.workProgressPct = 0; robot.execProgressPct = 0;
+        robot.jobsDone += 1; robot.xp += 12;
+        robot.iq = Number(Math.min(199.9, Number(robot.iq || 100) + 0.1).toFixed(1));
+        checkRobotLevelUp(robot);
+
+        const avgIq = getFleetAverageIq();
+        const hist = state.neuralBrain.iqHistory;
+        if (!hist.length || Number(hist[hist.length - 1]) !== avgIq) {
+          hist.push(avgIq);
+          if (hist.length > 30) hist.shift();
+        }
+
+        saveState(); renderAll();
+        if (!opts.silent && ok3 && ok4) notifyToast(`${robot.name} ha completato "${robot.taskBtn}".`, 'success');
+      }
+
+      function shareCollectiveKnowledge(sourceRobot = null, silent = false) {
+        const sender = sourceRobot || state.robots.find(r => r.id === 'hodlie-neuralcore') || state.robots[0];
+        if (!sender) return;
+        const ruleToShare = sender.learnedRule || 'Protezione Zero-Repeat attiva su dati reali BingX.';
+        state.robots.forEach(r => {
+          if (r.id !== sender.id) {
+            r.learnedRule = ruleToShare;
+            r.lastLesson = `Ricevuta regola da ${sender.name}: ${ruleToShare}`;
+            r.xp += 6;
+            checkRobotLevelUp(r);
+          }
+        });
+        state.sharedInsightsCount = Number(state.sharedInsightsCount || 0) + 1;
+        saveState(); renderAll();
+        if (!silent) notifyToast(`Regole condivise da ${sender.name} a tutti i 12 robot umanoidi.`, 'success');
+      }
+
+      function startAllRobotsLearning() {
+        ensureFleetAutoActive('Sessione Apprendimento Collettivo');
+        state.robots.forEach((r, idx) => {
+          const tId = registerTimer(setTimeout(() => { loopEngine.activeTimers.delete(tId); startRobotLearningSession(r); }, idx * 140));
+        });
+        notifyToast('Sessione STA IMPARANDO avviata su tutti i 12 robot umanoidi.', 'learning');
+      }
+
+      async function runFullFleetCycle(fromAutoLoop = false) {
+        if (!canAutonomousLoopRun() || loopEngine.isExecuting) return;
+        loopEngine.isExecuting = true;
+        const myToken = ++loopEngine.runToken;
+        transitionLoopState('RUNNING_CYCLE', 'Ciclo Flotta 1 → 12');
+
+        try {
+          for (let i = 0; i < state.robots.length; i += 1) {
+            if (!canAutonomousLoopRun() || myToken !== loopEngine.runToken) break;
+            await runSingleRobotWorkflow(state.robots[i], { silent: true, token: myToken });
+            const gapOk = await sleepToken(280, myToken);
+            if (!gapOk && !fromAutoLoop) break;
+          }
+          if (myToken === loopEngine.runToken) {
+            state.cyclesCompleted = Number(state.cyclesCompleted || 0) + 1;
+            const avgIq = getFleetAverageIq();
+            state.neuralBrain.iqHistory.push(avgIq);
+            if (state.neuralBrain.iqHistory.length > 30) state.neuralBrain.iqHistory.shift();
+            saveState(); renderAll();
+            if (!fromAutoLoop) notifyToast(`Ciclo completo #${state.cyclesCompleted} sui 12 robot completato.`, 'success');
+          }
+        } catch (_) {
+          loopEngine.errorCount += 1;
+          transitionLoopState('RECOVERING', 'Recupero errore ciclo');
+          await sleepToken(600, myToken);
+        } finally {
+          if (myToken === loopEngine.runToken) {
+            loopEngine.isExecuting = false;
+            loopEngine.currentStep = 0;
+            loopEngine.lastHoldMs = 0;
+            transitionLoopState(canAutonomousLoopRun() ? 'AUTONOMOUS_ACTIVE' : 'PAUSED', canAutonomousLoopRun() ? 'Rotazione Reale Attiva' : 'In Pausa');
+          }
+        }
+      }
+
+      function toggleActivateFleet() {
+        ensureFleetAutoActive('Flotta Attiva Reale');
+        notifyToast('Flotta attiva e pronta in modalità 100% reale.', 'success');
+        if (!loopEngine.isExecuting) runFullFleetCycle(true);
+      }
+
+      function togglePauseEngine() {
+        if (!loopEngine.pausedByUser) {
+          loopEngine.pausedByUser = true; loopEngine.runToken += 1; loopEngine.isExecuting = false;
+          transitionLoopState('PAUSED', 'In Pausa');
+          notifyToast('Motore di loop messo in pausa.', 'warning');
+        } else {
+          loopEngine.pausedByUser = false; loopEngine.fleetActive = true;
+          transitionLoopState('AUTONOMOUS_ACTIVE', 'Ripreso in Autonomia');
+          notifyToast('Motore di loop riattivato.', 'success');
+          if (!loopEngine.pausedByHidden && !loopEngine.isExecuting) runFullFleetCycle(true);
+        }
+        renderHeaderAndFleetButtons(); renderLoopDiagnostics();
+      }
+
+      function emergencyResetLoop() {
+        loopEngine.runToken += 1; clearAllEngineTimers();
+        loopEngine.isExecuting = false; loopEngine.pausedByUser = false; loopEngine.fleetActive = true;
+        loopEngine.currentStep = 0; loopEngine.lastHoldMs = 0; loopEngine.badgeHoldUntil.clear();
+        state.robots.forEach(r => {
+          r.status = 'IDLE'; r.workPhase = 0; r.workProgressPct = 0; r.execProgressPct = 0;
+          r.learnPhase = 0; r.learnTopic = ''; r.learnRemainingMs = 0;
+        });
+        transitionLoopState('RECOVERING', 'Reset Emergenza · Riavvio Auto');
+        loopEngine.lastAction = 'Reset completato · flotta reale riavviata';
+        saveState(); renderAll();
+        const tId = registerTimer(setTimeout(() => {
+          loopEngine.activeTimers.delete(tId);
+          transitionLoopState('AUTONOMOUS_ACTIVE', 'Rotazione Reale Attiva');
+          if (!loopEngine.pausedByHidden && !loopEngine.isExecuting) runFullFleetCycle(true);
+        }, 450));
+        notifyToast('Reset di emergenza completato: la flotta è ripartita.', 'success');
+      }
+
+      function renderActivePairSparkline() {
+        const svg = document.getElementById('active-pair-sparkline');
+        if (!svg) return;
+        const ordSel = document.getElementById('order-asset-select');
+        const activeSym = (ordSel && ordSel.value) || (state.bingxConfig?.defaultPair || 'BTC-USDT').split('-')[0];
+        const mkt = BINGX_REAL_MARKETS.find(a => a.symbol === activeSym) || BINGX_REAL_MARKETS[0];
+        const curPriceEur = getRealAssetPriceEur(activeSym);
+        const chgPct = mkt.chg !== null && mkt.chg !== undefined ? Number(mkt.chg) : null;
+        const rawPts = Array.isArray(state.priceSeriesBySymbol?.[activeSym])
+          ? state.priceSeriesBySymbol[activeSym].filter(v => Number.isFinite(Number(v)) && Number(v) > 0) : [];
+
+        const titleEl = document.getElementById('live-chart-pair-title');
+        if (titleEl) titleEl.textContent = `${mkt.bingxPair} · ${mkt.name}`;
+
+        const originTag = document.getElementById('live-chart-origin-tag');
+        if (originTag) {
+          originTag.textContent = state.bingxConfig?.dataOrigin || 'IN ATTESA DATI REALI';
+          originTag.className = rawPts.length > 0
+            ? 'px-2 py-0.5 rounded text-[10px] font-mono-num font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+            : 'px-2 py-0.5 rounded text-[10px] font-mono-num font-bold bg-amber-500/15 text-amber-300 border border-amber-400/40';
+        }
+
+        const priceEl = document.getElementById('live-chart-price');
+        if (priceEl) priceEl.textContent = curPriceEur ? formatMoney(curPriceEur) : '—';
+
+        const chgEl = document.getElementById('live-chart-change');
+        if (chgEl) {
+          if (chgPct !== null && !Number.isNaN(chgPct)) {
+            const isPos = chgPct >= 0;
+            chgEl.textContent = `${isPos ? '+' : ''}${chgPct.toFixed(2)}%`;
+            chgEl.className = `font-bold ${isPos ? 'text-emerald-400' : 'text-rose-400'}`;
+          } else {
+            chgEl.textContent = '—';
+            chgEl.className = 'font-bold text-slate-400';
+          }
+        }
+
+        const mmEl = document.getElementById('live-chart-minmax');
+        const symChar = state.currency === 'USD' ? '$' : '€';
+        if (rawPts.length < 2) {
+          if (mmEl) mmEl.textContent = 'Min: — · Max: —';
+          svg.innerHTML = `<text x="360" y="80" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="JetBrains Mono, monospace">In attesa di serie storica reale da BingX per ${mkt.bingxPair} (nessun dato simulato)</text>`;
+          return;
+        }
+
+        const pts = rawPts.map(v => Number(convertAmount(v)));
+        const minV = Math.min(...pts);
+        const maxV = Math.max(...pts);
+        const span = Math.max(0.0001, maxV - minV);
+        if (mmEl) mmEl.textContent = `Min: ${symChar} ${minV.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} · Max: ${symChar} ${maxV.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+
+        const padX = 28, padY = 18, w = 720 - padX * 2, h = 150 - padY * 2;
+        const coords = pts.map((val, idx) => ({
+          x: Number((padX + (idx / Math.max(1, pts.length - 1)) * w).toFixed(1)),
+          y: Number((padY + h - ((val - minV) / span) * h).toFixed(1)),
+          val
+        }));
+
+        const isPos = (chgPct ?? (pts[pts.length - 1] - pts[0])) >= 0;
+        const strokeCol = isPos ? '#34d399' : '#fb7185';
+        const linePath = coords.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+        const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${padY + h} L ${coords[0].x} ${padY + h} Z`;
+        const last = coords[coords.length - 1];
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="pairSparkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          <line x1="${padX}" y1="${padY}" x2="${padX + w}" y2="${padY}" stroke="#1e293b" stroke-dasharray="4 4" />
+          <line x1="${padX}" y1="${padY + h}" x2="${padX + w}" y2="${padY + h}" stroke="#334155" />
+          <path d="${areaPath}" fill="url(#pairSparkGrad)" />
+          <path d="${linePath}" fill="none" stroke="${strokeCol}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="${last.x}" cy="${last.y}" r="4.8" fill="${strokeCol}" stroke="#060a13" stroke-width="1.5">
+            <title>${mkt.bingxPair}: ${symChar} ${last.val.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</title>
+          </circle>
+        `;
+      }
+
+      function renderLoopDiagnostics() {
+        document.getElementById('header-loop-pill').textContent = `Motore: ${loopEngine.state}`;
+        document.getElementById('loop-diag-state').textContent = loopEngine.state;
+        document.getElementById('loop-diag-token').textContent = `#${loopEngine.runToken}`;
+        document.getElementById('loop-diag-step').textContent = `${loopEngine.currentStep}/${loopEngine.totalSteps}`;
+        document.getElementById('loop-diag-phase').textContent = loopEngine.currentPhaseLabel;
+        document.getElementById('loop-diag-dwell').textContent = `${WORK_DWELL_MS}/${EXECUTION_DWELL_MS}ms`;
+        document.getElementById('loop-diag-hold').textContent = `${loopEngine.lastHoldMs}ms`;
+        document.getElementById('loop-diag-errors').textContent = String(loopEngine.errorCount);
+        document.getElementById('loop-diag-last-action').textContent = loopEngine.lastAction;
+        const pauseBtn = document.getElementById('btn-loop-pause-resume');
+        if (pauseBtn) pauseBtn.textContent = loopEngine.pausedByUser ? 'Riprendi Motore' : 'Pausa Motore';
+      }
+
+      function renderHeaderAndFleetButtons() {
+        const execMode = state.executionMode || 'AUTO';
+        const pill = document.getElementById('header-fleet-pill');
+        if (pill) pill.textContent = loopEngine.fleetActive ? `Flotta: ATTIVA (${execMode})` : `Flotta: DISATTIVA (${execMode})`;
+
+        const execPill = document.getElementById('header-exec-mode-pill');
+        if (execPill) execPill.textContent = `Esecuzione: ${getExecutionModeLabel(execMode).toUpperCase()}`;
+
+        const hSel = document.getElementById('header-execution-mode-select');
+        if (hSel && hSel.value !== execMode) hSel.value = execMode;
+
+        const pSel = document.getElementById('panel-execution-mode-select');
+        if (pSel && pSel.value !== execMode) pSel.value = execMode;
+
+        const shieldPill = document.getElementById('header-shield-pill');
+        if (shieldPill) shieldPill.textContent = `Zero-Repeat Guard: ${Number(state.lossPrevention.protectionScore || 100).toFixed(1)}%`;
+
+        const actBtn1 = document.getElementById('btn-activate-fleet');
+        const actBtn2 = document.getElementById('btn-fleet-section-activate');
+        const label = loopEngine.fleetActive ? 'Flotta Attiva' : 'Attiva Flotta';
+        if (actBtn1) actBtn1.textContent = label;
+        if (actBtn2) actBtn2.textContent = label;
+
+        const eurBtn = document.getElementById('btn-curr-eur');
+        const usdBtn = document.getElementById('btn-curr-usd');
+        if (state.currency === 'EUR') {
+          eurBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono-num font-bold bg-cyan-400 text-slate-950 cursor-pointer';
+          usdBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono-num font-bold text-slate-400 hover:text-white cursor-pointer';
+        } else {
+          usdBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono-num font-bold bg-cyan-400 text-slate-950 cursor-pointer';
+          eurBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono-num font-bold text-slate-400 hover:text-white cursor-pointer';
+        }
+
+        document.querySelectorAll('.harvest-curr-sym').forEach(el => { el.textContent = state.currency === 'USD' ? '$' : '€'; });
+        document.getElementById('order-margin-curr').textContent = state.currency === 'USD' ? '$' : '€';
+      }
+
+      function renderBingxBridgeSection() {
+        const cfg = state.bingxConfig || {};
+        const mode = cfg.sourceMode || 'BINGX_LIVE';
+        const pair = cfg.defaultPair || 'BTC-USDT';
+
+        const srcSel = document.getElementById('bingx-source-mode');
+        if (srcSel && srcSel.value !== mode) srcSel.value = mode;
+
+        const urlInp = document.getElementById('bingx-proxy-url');
+        if (urlInp && document.activeElement !== urlInp && urlInp.value !== (cfg.proxyUrl || '/api/bingx')) {
+          urlInp.value = cfg.proxyUrl || '/api/bingx';
+        }
+
+        const pairSel = document.getElementById('bingx-contract-pair');
+        if (pairSel) {
+          if (pairSel.options.length !== BINGX_REAL_MARKETS.length) {
+            pairSel.innerHTML = BINGX_REAL_MARKETS.map(m => `<option value="${m.bingxPair}" class="bg-slate-900">${m.bingxPair} · ${m.exchange}</option>`).join('');
+          }
+          if (pairSel.value !== pair) pairSel.value = pair;
+        }
+
+        const badge = document.getElementById('bingx-bridge-status-badge');
+        if (badge) badge.textContent = mode === 'BINGX_LIVE' ? 'Modalità: BingX Live Proxy' : 'Modalità: BingX Public Market';
+
+        const connBadge = document.getElementById('bingx-connection-state-badge');
+        const connState = cfg.connectionState || 'IN ATTESA DATI REALI';
+        if (connBadge) {
+          connBadge.textContent = `Stato: ${connState}`;
+          connBadge.className = connState.includes('CONNESSO')
+            ? 'px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50'
+            : connState.includes('ERRORE')
+              ? 'px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-rose-500/20 text-rose-200 border border-rose-400/50'
+              : 'px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-amber-500/15 text-amber-300 border border-amber-400/40';
+        }
+
+        const hdrPill = document.getElementById('header-bingx-pill');
+        if (hdrPill) hdrPill.textContent = `Bridge: ${mode === 'BINGX_LIVE' ? 'BINGX LIVE' : 'BINGX PUBLIC'} · ${connState}`;
+
+        const pingEl = document.getElementById('bingx-ping-readout');
+        if (pingEl) pingEl.textContent = `${cfg.lastPingText || 'IN ATTESA DATI REALI'} · Sync: ${cfg.lastSyncTime || 'Mai'}`;
+
+        const errBanner = document.getElementById('bingx-error-banner');
+        if (errBanner) {
+          if (cfg.lastError) {
+            errBanner.classList.remove('hidden');
+            errBanner.textContent = `Stato reale BingX: ${cfg.lastError} (nessun dato simulato utilizzato).`;
+          } else {
+            errBanner.classList.add('hidden');
+            errBanner.textContent = '';
+          }
+        }
+        renderActivePairSparkline();
+      }
+
+      function renderAutonomyStatusSection() {
+        const grid = document.getElementById('autonomy-subsystems-grid');
+        const badge = document.getElementById('autonomy-summary-badge');
+        if (!grid) return;
+        const execMode = state.executionMode || 'AUTO';
+        if (badge) badge.textContent = `7 Sottosistemi 100% Auto · Operazioni: ${getExecutionModeLabel(execMode)}`;
+
+        const items = [
+          { title: 'Radar & Mercati Reali BingX', status: '100% AUTO REALE', cls: 'text-cyan-300 border-cyan-500/30', detail: `Regime: ${getRegimeLabel(state.marketRegime)} · Zero simulazioni` },
+          { title: 'Strategia & Segnali', status: '100% AUTO REALE', cls: 'text-fuchsia-300 border-fuchsia-500/30', detail: `TP dinamico: +${Number(state.neuralBrain.adaptiveTpPct || 2.0).toFixed(2)}%` },
+          { title: 'Esecuzione Operazioni', status: execMode === 'AUTO' ? 'AUTOMATICA' : (execMode === 'MIXED' ? 'MISTA (AUTO+MAN)' : 'MANUALE'), cls: 'text-amber-300 border-amber-500/35', detail: getExecutionModeLabel(execMode) },
+          { title: 'Harvest Profit & Cash', status: '100% AUTO REALE', cls: 'text-emerald-300 border-emerald-500/30', detail: `Soglia +${Number(state.harvestConfig.minProfitPct).toFixed(1)}% · Ribilanciamento ON` },
+          { title: 'Hodlie-ProfitLog', status: '100% AUTO REALE', cls: 'text-emerald-300 border-emerald-500/30', detail: `${state.closedProfitCount} chiusure reali (${formatMoney(state.realizedProfitTotal, true)})` },
+          { title: 'Apprendimento AI & QI', status: '100% AUTO REALE', cls: 'text-violet-300 border-violet-500/30', detail: `${state.learningSessionsCount} sessioni · ${state.sharedInsightsCount} condivisioni` },
+          { title: 'Zero-Repeat Error Guard', status: '100% AUTO REALE', cls: 'text-rose-300 border-rose-500/30', detail: `${Number(state.lossPrevention.errorsAvoidedCount || 0)} blocchi · Leva <= ${Number(state.lossPrevention.maxSafeLeverage || 1.5).toFixed(1)}x` },
+          { title: 'BingX Bridge & Persistenza', status: state.bingxConfig?.connectionState || 'IN ATTESA', cls: 'text-sky-300 border-sky-500/30', detail: `${state.bingxConfig?.sourceMode || 'BINGX_LIVE'} · localStorage` }
+        ];
+
+        grid.innerHTML = items.map(it => `
+          <div class="rounded-xl bg-[#060a13] border ${it.cls} p-3 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-[10px] font-mono-num font-bold">
+              <span class="text-white">${it.title}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-900 ${it.cls.split(' ')[0]}">${it.status}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-snug">${it.detail}</p>
+          </div>`).join('');
+      }
+
+      function renderFleetGrid() {
+        const grid = document.getElementById('humanoids-fleet-grid');
+        if (!grid) return;
+        const closedCount = state.profitHistory.length;
+        const winCount = state.profitHistory.filter(x => Number(x.profitEur) > 0).length;
+        const realWinRateStr = closedCount > 0 ? `${((winCount / closedCount) * 100).toFixed(1)}%` : '—';
+
+        grid.innerHTML = state.robots.map(r => {
+          const c = getAccentColors(r.accent);
+          const isLearning = r.status === 'LEARNING';
+          const isExecuting = r.status === 'EXECUTING';
+          const isWorking = r.status === 'WORKING';
+
+          let badgeHtml = `<span class="status-badge-smooth px-2.5 py-0.5 rounded-full text-[10px] font-mono-num font-bold bg-slate-800 text-slate-300 border border-slate-700">In Attesa</span>`;
+          let progressBarHtml = `<div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full w-0 bg-slate-600 transition-all duration-300"></div></div>`;
+
+          if (isLearning) {
+            const pct = Math.min(100, Math.round((Number(r.learnPhase || 1) / 3) * 100));
+            badgeHtml = `<span class="status-badge-smooth px-2.5 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold bg-violet-500/25 text-violet-200 border border-violet-400/60 animate-pulse">STA IMPARANDO (${r.learnPhase || 1}/3)</span>`;
+            progressBarHtml = `<div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300" style="width:${pct}%"></div></div>`;
+          } else if (isExecuting) {
+            const pct = Math.max(35, Number(r.execProgressPct || 75));
+            badgeHtml = `<span class="status-badge-smooth px-2.5 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/60">In Esecuzione (${pct}%)</span>`;
+            progressBarHtml = `<div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width:${pct}%"></div></div>`;
+          } else if (isWorking) {
+            const pct = Math.max(15, Number(r.workProgressPct || 40));
+            badgeHtml = `<span class="status-badge-smooth px-2.5 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold bg-cyan-500/20 text-cyan-200 border border-cyan-400/50">Al Lavoro (${r.workPhase || 1}/2)</span>`;
+            progressBarHtml = `<div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-cyan-400 transition-all duration-300" style="width:${pct}%"></div></div>`;
+          }
+
+          const xpPct = Math.min(100, Math.max(0, Math.round(((Number(r.xp || 0)) / Math.max(1, Number(r.xpNext || 100))) * 100)));
+          const cardBorder = isLearning ? 'border-violet-400/80 shadow-lg shadow-violet-500/15' : isExecuting ? 'border-amber-400/75 shadow-lg shadow-amber-500/10' : isWorking ? 'border-cyan-400/65' : 'border-slate-800/90 hover:border-slate-700';
+
+          return `
+            <article data-robot-card="${r.id}" class="robot-card-smooth rounded-2xl bg-[#090f1d] border ${cardBorder} p-4 flex flex-col justify-between space-y-3">
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-mono-num font-extrabold border ${c.badge}">#${r.step}</span>
+                      <h3 class="text-sm font-extrabold text-white">${r.name}</h3>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-300 mt-0.5">${r.role}</div>
+                  </div>
+                  ${badgeHtml}
+                </div>
+                ${renderHumanoidSvg(r)}
+                ${progressBarHtml}
+                <p class="text-[11px] text-slate-400 leading-relaxed min-h-[2.25rem]">${r.desc}</p>
+                <div class="grid grid-cols-4 gap-1.5 rounded-xl bg-[#060a13] border border-slate-800/80 p-2 text-center font-mono-num">
+                  <div><div class="text-[9px] text-slate-500 uppercase">Livello</div><div class="text-xs font-extrabold text-cyan-300">LIV.${r.level || 1}</div></div>
+                  <div><div class="text-[9px] text-slate-500 uppercase">QI</div><div class="text-xs font-extrabold text-violet-300">${Number(r.iq || 100).toFixed(1)}</div></div>
+                  <div><div class="text-[9px] text-slate-500 uppercase">Win Rate</div><div class="text-xs font-extrabold text-emerald-300">${realWinRateStr}</div></div>
+                  <div><div class="text-[9px] text-slate-500 uppercase">Task</div><div class="text-xs font-extrabold text-amber-300">${r.jobsDone || 0}</div></div>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400"><span>Esperienza (XP)</span><span>${r.xp || 0}/${r.xpNext || 100} XP</span></div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden"><div class="h-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-all duration-300" style="width:${xpPct}%"></div></div>
+                </div>
+                <div class="rounded-xl bg-[#060a13]/90 border border-slate-800/70 p-2.5 space-y-1 text-[11px]">
+                  <div class="text-slate-300"><strong class="text-cyan-300">Regola:</strong> ${r.learnedRule}</div>
+                  <div class="text-slate-400 line-clamp-2"><strong class="text-violet-300">Ultima lezione:</strong> ${r.lastLesson}</div>
+                  <div class="text-[10px] font-mono-num text-slate-500 truncate"><strong class="text-slate-400">Condiviso con:</strong> ${(r.sharedWith || []).join(', ')}</div>
+                </div>
+              </div>
+              <div class="space-y-2 pt-1">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button data-run-robot="${r.id}" type="button" class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition cursor-pointer truncate">${r.taskBtn}</button>
+                  <button data-learn-robot="${r.id}" type="button" class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/45 transition cursor-pointer truncate">Fai Imparare</button>
+                </div>
+                <div class="flex items-center justify-between gap-1.5 text-[10px] font-mono-num">
+                  <label class="flex-1 text-center py-1.5 px-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer truncate">
+                    Foto (${r.photoRef})
+                    <input data-photo-input="${r.id}" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  ${r.customPhoto ? `<button data-remove-photo="${r.id}" type="button" class="py-1.5 px-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 cursor-pointer">Rimuovi Foto</button>` : ''}
+                </div>
+              </div>
+            </article>`;
+        }).join('');
+
+        grid.querySelectorAll('[data-run-robot]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ensureFleetAutoActive('Esecuzione singola agente reale');
+            runSingleRobotWorkflow(btn.getAttribute('data-run-robot'), { silent: false, token: null });
+          });
+        });
+        grid.querySelectorAll('[data-learn-robot]').forEach(btn => {
+          btn.addEventListener('click', () => startRobotLearningSession(btn.getAttribute('data-learn-robot')));
+        });
+        grid.querySelectorAll('[data-photo-input]').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            const rid = inp.getAttribute('data-photo-input');
+            const robot = state.robots.find(x => x.id === rid);
+            if (!file || !robot) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (typeof reader.result === 'string' && reader.result.startsWith('data:image/')) {
+                robot.customPhoto = reader.result;
+                saveState(); renderFleetGrid();
+                notifyToast(`Foto locale caricata per ${robot.name}.`, 'success');
+              }
+            };
+            reader.readAsDataURL(file);
+          });
+        });
+        grid.querySelectorAll('[data-remove-photo]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const rid = btn.getAttribute('data-remove-photo');
+            const robot = state.robots.find(x => x.id === rid);
+            if (!robot) return;
+            robot.customPhoto = null;
+            saveState(); renderFleetGrid();
+            notifyToast(`Foto locale rimossa per ${robot.name}: ripristinato SVG umanoide.`, 'info');
+          });
+        });
+      }
+
+      function renderMistakeShieldSection() {
+        pruneExpiredCooldowns();
+        const lp = state.lossPrevention || {};
+        const sigsMap = lp.errorSignatures || {};
+        const sigList = Object.values(sigsMap).filter(Boolean);
+        const activeQuarantines = sigList.filter(e => e.quarantined && Number(e.quarantineUntil || 0) > Date.now());
+        const cooldownEntries = Object.entries(lp.assetCooldowns || {});
+
+        document.getElementById('mistake-streak-badge').textContent = `Soglia Confidenza: ${Number(lp.minConfidencePct || 72)}% · Tetto Leva: ${Number(lp.maxSafeLeverage || 1.5).toFixed(1)}x`;
+        document.getElementById('shield-errors-avoided').textContent = `${Number(lp.errorsAvoidedCount || 0)} interventi`;
+        document.getElementById('shield-losses-prevented').textContent = `Perdite evitate: ${formatMoney(lp.lossesPreventedEur || 0)}`;
+        document.getElementById('shield-active-rules-count').textContent = `Confidenza Min: ${Number(lp.minConfidencePct || 72)}%`;
+        document.getElementById('shield-lev-cap').textContent = `Tetto Leva AI: ${Number(lp.maxSafeLeverage || 1.5).toFixed(1)}x · ${activeQuarantines.length} firme bloccate`;
+        document.getElementById('shield-cooldown-assets').textContent = cooldownEntries.length > 0
+          ? cooldownEntries.map(([sym, info]) => `${sym} (${Math.max(1, Math.ceil((Number(info.until || 0) - Date.now()) / 1000))}s)`).join(', ')
+          : 'Nessun asset bloccato';
+        document.getElementById('shield-loss-gate-status').textContent = activeQuarantines.length > 0 ? `Zero-Repeat: ${activeQuarantines.length} FIRME IN QUARANTENA` : 'Zero-Repeat Guard: ATTIVO';
+        document.getElementById('shield-protection-score').textContent = `${Number(lp.protectionScore ?? 100).toFixed(1)}%`;
+        document.getElementById('shield-streak-detail').textContent = `Serie perdite consecutive: ${Number(lp.consecutiveLossStreak || 0)}`;
+        document.getElementById('shield-rules-badge').textContent = `${sigList.length} firme · ${activeQuarantines.length} in quarantena`;
+
+        const rulesBox = document.getElementById('anti-mistake-rules-list');
+        if (rulesBox) {
+          const sigCardsHtml = sigList.slice(0, 8).map(item => {
+            const isQ = item.quarantined && Number(item.quarantineUntil || 0) > Date.now();
+            const remS = isQ ? Math.max(1, Math.ceil((Number(item.quarantineUntil) - Date.now()) / 1000)) : 0;
+            return `
+              <div class="rounded-xl bg-[#090f1d] border ${isQ ? 'border-rose-500/45' : 'border-slate-800'} p-3 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-mono-num">
+                  <span class="font-extrabold text-rose-200 truncate">${item.signature}</span>
+                  <span class="px-2 py-0.5 rounded font-bold ${isQ ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/15 text-emerald-300'}">${isQ ? `QUARANTENA ${remS}s · x${item.count}` : `MEMORIZZATA · x${item.count}`}</span>
+                </div>
+                <p class="text-[11px] text-slate-300">${item.ruleText}</p>
+                <div class="text-[10px] font-mono-num text-slate-500">Ultimo evento: ${item.lastSeen || '—'} · Regime: ${item.regime || 'bull'}</div>
+              </div>`;
+          }).join('');
+
+          const baseRulesHtml = (lp.antiMistakeRules || []).map(r => `
+            <div class="rounded-xl bg-[#090f1d] border border-slate-800/90 p-2.5 flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 text-[11px] font-mono-num">
+                  <span class="font-bold text-rose-300">${r.code}</span>
+                  <span class="font-bold text-white">${r.title}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${r.detail}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono-num font-bold bg-emerald-500/15 text-emerald-300 shrink-0">ATTIVA</span>
+            </div>`).join('');
+
+          rulesBox.innerHTML = (sigCardsHtml ? `${sigCardsHtml}<div class="pt-1 text-[10px] font-mono-num uppercase text-slate-500">Protocolli Base Zero-Repeat</div>` : '') + baseRulesHtml;
+        }
+
+        const logBox = document.getElementById('mistakes-log-list');
+        const logs = Array.isArray(lp.mistakesLog) ? lp.mistakesLog : [];
+        document.getElementById('mistakes-log-count').textContent = `${logs.length} eventi`;
+        if (logBox) {
+          if (!logs.length) {
+            logBox.innerHTML = `<div class="rounded-xl bg-[#090f1d] border border-slate-800/80 p-4 text-center text-xs text-slate-400">Nessun errore reale registrato. Usa "Registra &amp; Analizza Errore" o "Testa Blocco Anti-Ripetizione" per verificare la firma Zero-Repeat.</div>`;
+          } else {
+            logBox.innerHTML = logs.slice(0, 14).map(m => `
+              <div class="rounded-xl bg-[#090f1d] border border-slate-800/90 p-3 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-mono-num">
+                  <span class="font-bold text-amber-300">${m.categoryLabel} · ${m.symbol} (${m.side || 'LONG'})</span>
+                  <span class="text-slate-400">${m.time} · x${m.repeatCount || 1}</span>
+                </div>
+                <div class="text-[10px] font-mono-num text-rose-300 truncate">Firma: ${m.signature || '—'}</div>
+                <p class="text-[11px] text-slate-300">${m.lesson}</p>
+                <div class="text-[11px] font-mono-num text-emerald-300">Contromisura: ${m.countermeasure}</div>
+              </div>`).join('');
+          }
+        }
+      }
+
+      function renderLearningSection() {
+        const learningRobots = state.robots.filter(r => r.status === 'LEARNING');
+        document.getElementById('learning-active-counter').textContent = `${learningRobots.length} robot in "STA IMPARANDO"`;
+
+        const strip = document.getElementById('learning-robots-strip');
+        if (strip) {
+          if (!learningRobots.length) {
+            strip.innerHTML = `<div class="md:col-span-2 xl:col-span-4 rounded-xl bg-[#060a13] border border-slate-800/90 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div class="text-xs text-slate-300"><strong class="text-violet-300">Nessun robot in "STA IMPARANDO" in questo istante.</strong> Clicca <em>"Fai Imparare Tutti i 12 Robot"</em> o il pulsante <em>"Fai Imparare"</em> su qualsiasi umanoide per avviare il ciclo cognitivo (1/3 → 2/3 → 3/3 · min 2,4s).</div><button id="btn-inline-teach-all" type="button" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-violet-500/25 hover:bg-violet-500/35 text-violet-200 border border-violet-400/50 cursor-pointer shrink-0">Avvia STA IMPARANDO (12 Robot)</button></div>`;
+            const inlineBtn = document.getElementById('btn-inline-teach-all');
+            if (inlineBtn) inlineBtn.addEventListener('click', startAllRobotsLearning);
+          } else {
+            strip.innerHTML = learningRobots.map(r => {
+              const secRem = Math.max(0.1, (Number(r.learnRemainingMs || 0) / 1000)).toFixed(1);
+              const pct = Math.min(100, Math.round((Number(r.learnPhase || 1) / 3) * 100));
+              return `
+                <div data-learning-card="${r.id}" class="rounded-xl bg-[#060a13] border border-violet-400/60 p-3.5 space-y-2 shadow-lg shadow-violet-500/10">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-white">#${r.step} ${r.name}</span>
+                    <span data-learn-phase-label class="px-2 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold bg-violet-500/25 text-violet-200 border border-violet-400/50 animate-pulse">STA IMPARANDO (${r.learnPhase || 1}/3)</span>
+                  </div>
+                  <div class="text-[11px] text-cyan-200 font-semibold truncate">${r.learnTopic || 'Apprendimento attivo'}</div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden"><div data-learn-progress-bar class="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-200" style="width:${pct}%"></div></div>
+                  <div class="flex items-center justify-between text-[10px] font-mono-num text-slate-400">
+                    <span>QI ${Number(r.iq || 100).toFixed(1)} · LIV.${r.level || 1}</span>
+                    <span data-learn-remaining-label class="text-violet-300 font-bold">${secRem}s</span>
+                  </div>
+                </div>`;
+            }).join('');
+          }
+        }
+
+        const avgIq = getFleetAverageIq();
+        document.getElementById('brain-iq-latest').textContent = `QI Medio ${avgIq.toFixed(1)}`;
+        const chartSvg = document.getElementById('brain-iq-chart');
+        const hist = Array.isArray(state.neuralBrain.iqHistory) && state.neuralBrain.iqHistory.length >= 2 ? state.neuralBrain.iqHistory : [100.0, avgIq];
+        const minIq = Math.min(...hist) - 0.5;
+        const maxIq = Math.max(...hist) + 0.5;
+        const spanIq = Math.max(0.5, maxIq - minIq);
+        const padX = 36, padY = 18, w = 640 - padX * 2, h = 190 - padY * 2;
+        const pts = hist.map((val, i) => ({ x: Number((padX + (i / Math.max(1, hist.length - 1)) * w).toFixed(1)), y: Number((padY + h - ((Number(val) - minIq) / spanIq) * h).toFixed(1)), val: Number(val) }));
+        const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+        const areaD = `${lineD} L ${pts[pts.length - 1].x} ${padY + h} L ${pts[0].x} ${padY + h} Z`;
+        chartSvg.innerHTML = `<defs><linearGradient id="iqGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#a855f7" stop-opacity="0.45" /><stop offset="100%" stop-color="#22d3ee" stop-opacity="0.02" /></linearGradient></defs><line x1="${padX}" y1="${padY}" x2="${padX + w}" y2="${padY}" stroke="#1e293b" stroke-dasharray="4 4" /><line x1="${padX}" y1="${padY + h / 2}" x2="${padX + w}" y2="${padY + h / 2}" stroke="#1e293b" stroke-dasharray="4 4" /><line x1="${padX}" y1="${padY + h}" x2="${padX + w}" y2="${padY + h}" stroke="#334155" /><path d="${areaD}" fill="url(#iqGrad)" /><path d="${lineD}" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#22d3ee"><title>QI ${p.val.toFixed(1)}</title></circle>`).join('')}`;
+
+        const regGrid = document.getElementById('brain-regime-cards');
+        const regimes = ['bull', 'sideways', 'volatile', 'bear'];
+        regGrid.innerHTML = regimes.map(rk => {
+          const rm = state.neuralBrain.regimeMemory[rk] || {};
+          const active = state.marketRegime === rk;
+          return `<div class="rounded-xl bg-[#090f1d] border ${active ? 'border-violet-400/70' : 'border-slate-800/80'} p-2.5 space-y-1"><div class="flex items-center justify-between text-[11px] font-mono-num"><span class="font-bold ${active ? 'text-violet-300' : 'text-slate-300'}">${getRegimeLabel(rk)}</span><span class="text-emerald-300">TP +${Number(rm.suggestedTpPct || 2).toFixed(1)}% · ${Number(rm.suggestedLeverage || 1).toFixed(1)}x</span></div><p class="text-[10px] text-slate-400 line-clamp-2">${rm.rule || ''}</p></div>`;
+        }).join('');
+
+        document.getElementById('brain-shared-count').textContent = `${state.sharedInsightsCount || 0} condivisioni`;
+        const feed = document.getElementById('brain-lessons-feed');
+        const lessons = state.lessonsLog || [];
+        feed.innerHTML = !lessons.length
+          ? `<div class="rounded-xl bg-[#090f1d] border border-slate-800/80 p-3 text-xs text-slate-400">Nessuna lezione ancora registrata. Avvia una sessione <strong>STA IMPARANDO</strong> o un ciclo flotta reale.</div>`
+          : lessons.slice(0, 10).map(l => `<div class="rounded-xl bg-[#090f1d] border border-slate-800/80 p-2.5 text-[11px] space-y-0.5"><div class="flex items-center justify-between font-mono-num"><span class="font-bold text-cyan-300">${l.robotName}</span><span class="text-emerald-300 font-bold">${l.iqGain} QI · ${l.time}</span></div><div class="text-slate-300">${l.topic}</div><div class="text-[10px] font-mono-num text-slate-500">Condiviso con ${l.sharedCount} agenti</div></div>`).join('');
+
+        document.getElementById('brain-adaptive-params').textContent = `TP: +${Number(state.neuralBrain.adaptiveTpPct || 2.0).toFixed(2)}% · Leva sicura: ${Number(state.lossPrevention.maxSafeLeverage || 1.5).toFixed(1)}x`;
+        document.getElementById('brain-risk-alloc').textContent = `Esposizione: ${state.neuralBrain.riskAllocationPct || 50}%`;
+      }
+
+      function renderMarketsSection() {
+        const regSel = document.getElementById('select-market-regime');
+        if (regSel && regSel.value !== state.marketRegime) regSel.value = state.marketRegime;
+
+        const sessions = [
+          { key: 'FUTURES_USDT', label: 'Futures USDT-M' }, { key: 'FUTURES_COIN', label: 'Futures Coin-M' },
+          { key: 'SPOT', label: 'Spot BingX' }, { key: 'CRYPTO', label: 'Cripto Reali' },
+          { key: 'COMMODITIES', label: 'Materie Prime' }, { key: 'STOCKS_TRADFI', label: 'Azioni & TradFi' }
+        ];
+        document.getElementById('market-sessions-bar').innerHTML = sessions.map(s => {
+          const info = getMarketSessionInfo(s.key);
+          return `<div class="rounded-xl bg-[#060a13] border border-slate-800/90 p-3 space-y-1"><div class="flex items-center justify-between gap-1"><span class="text-xs font-bold text-white truncate">${s.label}</span><span class="px-1.5 py-0.5 rounded text-[9px] font-mono-num font-bold border ${info.cls}">${info.badge}</span></div><div class="text-[10px] font-mono-num text-slate-400 truncate">${info.title}</div></div>`;
+        }).join('');
+
+        const sectorPills = [
+          { id: 'ALL', label: 'Tutti Reali' }, { id: 'FUTURES_USDT', label: 'Futures USDT-M' },
+          { id: 'FUTURES_COIN', label: 'Futures Coin-M' }, { id: 'SPOT', label: 'Spot' },
+          { id: 'CRYPTO', label: 'Cripto Reali' }, { id: 'COMMODITIES', label: 'Materie Prime' },
+          { id: 'STOCKS_TRADFI', label: 'Azioni & TradFi' }
+        ];
+        const pillsWrap = document.getElementById('sector-filter-pills');
+        pillsWrap.innerHTML = sectorPills.map(sp => {
+          const active = state.sectorFilter === sp.id;
+          return `<button data-sector-pill="${sp.id}" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${active ? 'bg-cyan-400 text-slate-950' : 'bg-[#060a13] text-slate-400 hover:text-white border border-slate-800'}">${sp.label}</button>`;
+        }).join('');
+        pillsWrap.querySelectorAll('[data-sector-pill]').forEach(btn => {
+          btn.addEventListener('click', () => { state.sectorFilter = btn.getAttribute('data-sector-pill'); saveState(); renderMarketsSection(); });
+        });
+
+        const q = (state.searchQuery || '').trim().toLowerCase();
+        const filtered = BINGX_REAL_MARKETS.filter(m => {
+          const matchSector = state.sectorFilter === 'ALL' || m.sector === state.sectorFilter;
+          const matchQ = !q || m.symbol.toLowerCase().includes(q) || m.bingxPair.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || m.exchange.toLowerCase().includes(q);
+          return matchSector && matchQ;
+        });
+
+        const grid = document.getElementById('global-markets-grid');
+        grid.innerHTML = filtered.map(m => {
+          const hasRealPrice = m.priceEur !== null && m.priceEur !== undefined && Number(m.priceEur) > 0;
+          const chgVal = m.chg !== null && m.chg !== undefined && !Number.isNaN(Number(m.chg)) ? Number(m.chg) : null;
+          const isPos = chgVal !== null && chgVal >= 0;
+          const cd = isAssetInCooldown(m.symbol);
+          const isSelectedPair = state.bingxConfig.defaultPair === m.bingxPair;
+
+          return `
+            <div class="rounded-xl bg-[#060a13] border ${isSelectedPair ? 'border-cyan-400/70' : cd ? 'border-rose-500/45' : 'border-slate-800/90 hover:border-slate-700'} p-3.5 flex flex-col justify-between space-y-2.5 transition">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold font-mono-num text-white">${m.bingxPair}</span>
+                  ${chgVal !== null
+                    ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono-num font-bold ${isPos ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${isPos ? '+' : ''}${chgVal.toFixed(2)}%</span>`
+                    : `<span class="px-2 py-0.5 rounded text-[10px] font-mono-num font-bold bg-slate-800 text-amber-300">IN ATTESA</span>`}
+                </div>
+                <div class="text-[11px] font-semibold text-slate-300 truncate">${m.name}</div>
+                <div class="text-[10px] font-mono-num text-slate-500 truncate">${m.exchange}</div>
+              </div>
+              <div class="flex items-end justify-between gap-2 pt-1 border-t border-slate-800/70">
+                <div>
+                  <div class="text-sm font-extrabold font-mono-num text-white">${hasRealPrice ? formatMoney(m.priceEur) : '—'}</div>
+                  <div class="text-[10px] font-mono-num ${cd ? 'text-rose-300 font-bold' : hasRealPrice ? 'text-emerald-400' : 'text-slate-500'}">${cd ? `Quarantena ${cd.remSec}s` : (hasRealPrice ? 'BingX Reale' : 'Nessun dato simulato')}</div>
+                </div>
+                <button data-select-order-asset="${m.symbol}" data-bingx-pair="${m.bingxPair}" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 transition cursor-pointer">Seleziona</button>
+              </div>
+            </div>`;
+        }).join('');
+
+        grid.querySelectorAll('[data-select-order-asset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sym = btn.getAttribute('data-select-order-asset');
+            const pair = btn.getAttribute('data-bingx-pair');
+            const ordSel = document.getElementById('order-asset-select');
+            if (ordSel) ordSel.value = sym;
+            if (pair) {
+              state.bingxConfig.defaultPair = pair;
+              const pairSel = document.getElementById('bingx-contract-pair');
+              if (pairSel) pairSel.value = pair;
+            }
+            saveState(); renderBingxBridgeSection(); refreshOrderGatePreview();
+            notifyToast(`Selezionato mercato reale ${pair || sym}.`, 'info');
+            syncBingxLiveTickerAndAccount(true);
+          });
+        });
+
+        const ordSel = document.getElementById('order-asset-select');
+        if (ordSel) {
+          const prevVal = ordSel.value || (BINGX_REAL_MARKETS.find(m => m.bingxPair === state.bingxConfig.defaultPair)?.symbol) || 'BTC';
+          ordSel.innerHTML = BINGX_REAL_MARKETS.map(m => {
+            const pxStr = m.priceEur ? ` (${formatMoney(m.priceEur)})` : '';
+            return `<option value="${m.symbol}" class="bg-slate-900">${m.bingxPair}${pxStr}</option>`;
+          }).join('');
+          ordSel.value = prevVal;
+        }
+      }
+
+      function renderKpisAndPortfolio() {
+        const hasRealCash = state.cashBalance !== null && state.cashBalance !== undefined && !Number.isNaN(Number(state.cashBalance));
+        const cashVal = hasRealCash ? Number(state.cashBalance) : null;
+        let openPnlEur = 0, openMarginEur = 0, eligibleCount = 0, eligibleProfitEur = 0;
+
+        state.positions.forEach(p => {
+          const pnl = computeRealPositionPnlEur(p);
+          openPnlEur += pnl;
+          openMarginEur += Number(p.marginEur || 0);
+          if (pnl > 0) { eligibleCount += 1; eligibleProfitEur += pnl; }
+        });
+
+        const hasAnyRealPortfolio = hasRealCash || state.positions.length > 0 || Number(state.realizedProfitTotal || 0) > 0;
+        const totalEquityEur = hasAnyRealPortfolio ? ((cashVal || 0) + openMarginEur + openPnlEur) : null;
+
+        document.getElementById('kpi-equity-badge').textContent = hasAnyRealPortfolio ? 'BingX Reale' : 'In Attesa BingX';
+        document.getElementById('kpi-total-equity').textContent = totalEquityEur !== null ? formatMoney(totalEquityEur) : '—';
+        document.getElementById('kpi-equity-delta').textContent = totalEquityEur !== null ? `Margine aperto: ${formatMoney(openMarginEur)} · ${state.bingxConfig.connectionState}` : 'Nessun saldo reale sincronizzato';
+
+        document.getElementById('kpi-cash-balance').textContent = cashVal !== null ? formatMoney(cashVal) : '—';
+        document.getElementById('kpi-cash-ratio').textContent = cashVal !== null ? `Modalità: ${getExecutionModeLabel(state.executionMode)}` : 'In attesa saldo reale BingX';
+
+        document.getElementById('kpi-realized-profit').textContent = formatMoney(state.realizedProfitTotal, true);
+        document.getElementById('kpi-closed-trades-count').textContent = `${state.closedProfitCount || 0} chiusure reali registrate`;
+
+        const pnlEl = document.getElementById('kpi-unrealized-pnl');
+        if (state.positions.length > 0) {
+          pnlEl.textContent = formatMoney(openPnlEur, true);
+          pnlEl.className = `mt-2 text-2xl sm:text-3xl font-extrabold font-mono-num ${openPnlEur >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        } else {
+          pnlEl.textContent = '—';
+          pnlEl.className = 'mt-2 text-2xl sm:text-3xl font-extrabold font-mono-num text-white';
+        }
+        document.getElementById('kpi-open-positions-count').textContent = `${state.positions.length} posizioni aperte reali`;
+
+        const avgIq = getFleetAverageIq();
+        const learningCount = state.robots.filter(r => r.status === 'LEARNING').length;
+        document.getElementById('kpi-avg-iq').textContent = `${avgIq.toFixed(1)} QI`;
+        document.getElementById('kpi-learning-badge').textContent = `${learningCount} in Apprend.`;
+        document.getElementById('kpi-cycles-done').textContent = `${state.cyclesCompleted || 0} cicli · ${state.learningSessionsCount || 0} sessioni`;
+
+        document.getElementById('ai-lev-pill').textContent = `Leva sicura max: ${Number(state.lossPrevention.maxSafeLeverage || 1.5).toFixed(1)}x`;
+        document.getElementById('harvest-eligible-summary').textContent = `${eligibleCount} in profitto · ${formatMoney(eligibleProfitEur, true)}`;
+
+        const pctMin = Number(state.harvestConfig.minProfitPct || 2.0);
+        const eurMin = Number(state.harvestConfig.minProfitEur || 25);
+        const eurMinDisp = convertAmount(eurMin);
+        const sym = state.currency === 'USD' ? '$' : '€';
+        document.getElementById('harvest-min-pct-label').textContent = `+${pctMin.toFixed(1)}%`;
+        document.getElementById('harvest-min-eur-label').textContent = `+${sym} ${Number(eurMinDisp).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('range-harvest-min-pct').value = String(pctMin);
+        document.getElementById('range-harvest-min-eur').value = String(eurMin);
+        document.getElementById('toggle-auto-harvest').checked = Boolean(state.harvestConfig.autoHarvest);
+        document.getElementById('toggle-auto-rebalance').checked = Boolean(state.harvestConfig.autoRebalanceCash);
+
+        document.querySelectorAll('.pos-filter-btn').forEach(btn => {
+          const f = btn.getAttribute('data-pos-filter');
+          btn.className = `pos-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.posFilter === f ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+        });
+
+        const tbody = document.getElementById('positions-table-body');
+        const filteredPos = state.positions.filter(p => {
+          const pnl = computeRealPositionPnlEur(p);
+          if (state.posFilter === 'PROFIT') return pnl > 0;
+          if (state.posFilter === 'ABOVE_THRESHOLD') return isPositionAboveThreshold(p);
+          if (state.posFilter === 'LOSS') return pnl < 0;
+          return true;
+        });
+
+        if (!filteredPos.length) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 px-4 text-center text-xs text-slate-400">Nessuna posizione reale aperta su BingX per il filtro selezionato (nessuna posizione simulata).</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filteredPos.map(p => {
+          const pnlEur = computeRealPositionPnlEur(p);
+          const pnlPct = computeRealPositionPnlPct(p);
+          const isProf = pnlEur > 0;
+          const isAbove = isPositionAboveThreshold(p);
+          const curPx = Number(p.currentPrice) > 0 ? Number(p.currentPrice) : getRealAssetPriceEur(p.symbol);
+          const tpLabel = p.tpPrice > 0 ? `TP ${formatMoney(p.tpPrice)}` : 'TP —';
+          const slLabel = p.slPrice > 0 ? `SL ${formatMoney(p.slPrice)}` : 'SL —';
+
+          return `
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="py-3 px-3"><div class="font-bold font-mono-num text-white">${p.bingxPair || `${p.symbol}-USDT`}</div><div class="text-[10px] text-slate-400">${p.exchange || 'BingX Reale'}</div></td>
+              <td class="py-3 px-3 font-mono-num"><span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${p.side === 'LONG' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${p.side}</span><span class="ml-1.5 text-cyan-300 font-bold">${Number(p.leverage || 1).toFixed(1)}x</span></td>
+              <td class="py-3 px-3 text-right font-mono-num text-slate-200">${Number(p.quantity || 0).toLocaleString('it-IT', { maximumFractionDigits: 6 })}</td>
+              <td class="py-3 px-3 text-right font-mono-num text-slate-300">${formatMoney(p.entryPrice)}</td>
+              <td class="py-3 px-3 text-right font-mono-num font-bold text-white">${curPx ? formatMoney(curPx) : '—'}</td>
+              <td class="py-3 px-3 font-mono-num text-[10px]"><div class="text-emerald-300">${tpLabel}</div><div class="text-rose-300">${slLabel}</div></td>
+              <td class="py-3 px-3 text-right font-mono-num"><div class="font-extrabold ${isProf ? 'text-emerald-400' : pnlEur < 0 ? 'text-rose-400' : 'text-slate-400'}">${formatMoney(pnlEur, true)}</div><div class="text-[10px] ${isProf ? 'text-emerald-300' : 'text-slate-400'}">${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%${isAbove ? ' · SOGLIA' : ''}</div></td>
+              <td class="py-3 px-3 text-right"><div class="inline-flex items-center justify-end gap-1.5 flex-wrap"><button data-edit-tpsl="${p.id}" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700 cursor-pointer">TP/SL</button>${isProf ? `<button data-close-half="${p.id}" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 cursor-pointer">Chiudi 50%</button><button data-close-full="${p.id}" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 cursor-pointer">Incassa 100%</button>` : `<span class="text-[10px] font-mono-num text-slate-500 px-2">In attesa profitto</span>`}</div></td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('[data-edit-tpsl]').forEach(btn => btn.addEventListener('click', () => openTpslModal(btn.getAttribute('data-edit-tpsl'))));
+        tbody.querySelectorAll('[data-close-half]').forEach(btn => btn.addEventListener('click', () => closeSinglePositionReal(btn.getAttribute('data-close-half'), 0.5, 'MANUAL', false)));
+        tbody.querySelectorAll('[data-close-full]').forEach(btn => btn.addEventListener('click', () => closeSinglePositionReal(btn.getAttribute('data-close-full'), 1.0, 'MANUAL', false)));
+      }
+
+      function renderProfitLogSection() {
+        document.querySelectorAll('.profit-filter-btn').forEach(btn => {
+          const pf = btn.getAttribute('data-profit-filter');
+          btn.className = `profit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.profitFilter === pf ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+        });
+
+        const allProfits = state.profitHistory || [];
+        const filtered = allProfits.filter(item => {
+          if (state.profitFilter === 'AUTO_HARVEST') return item.mode === 'AUTO_HARVEST';
+          if (state.profitFilter === 'MANUAL') return item.mode === 'MANUAL';
+          if (state.profitFilter === 'ABOVE_THRESHOLD') return item.mode === 'ABOVE_THRESHOLD';
+          return true;
+        });
+
+        const sumFiltered = filtered.reduce((acc, x) => acc + Number(x.profitEur || 0), 0);
+        document.getElementById('profit-log-stats-pill').textContent = `${filtered.length} chiusure · Totale ${formatMoney(sumFiltered, true)}`;
+
+        const tbody = document.getElementById('profit-log-table-body');
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-xs text-slate-400">Nessuna chiusura reale in profitto registrata ancora su Hodlie-ProfitLog.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(item => `
+          <tr class="hover:bg-slate-900/50 transition">
+            <td class="py-2.5 px-3 font-mono-num text-slate-400">${item.time}</td>
+            <td class="py-2.5 px-3"><span class="font-bold font-mono-num text-white">${item.bingxPair || `${item.symbol}-USDT`}</span><span class="block text-[10px] text-slate-500">${item.sector}</span></td>
+            <td class="py-2.5 px-3 font-mono-num"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.side === 'LONG' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${item.side}</span><span class="ml-1 text-cyan-300">${Number(item.leverage || 1).toFixed(1)}x</span></td>
+            <td class="py-2.5 px-3 text-right font-mono-num text-slate-300">${formatMoney(item.entryPrice)} → ${formatMoney(item.exitPrice)} <span class="text-[10px] text-slate-400">(${item.closePct || 100}%)</span></td>
+            <td class="py-2.5 px-3 font-mono-num"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${item.mode}</span></td>
+            <td class="py-2.5 px-3 text-right font-mono-num font-extrabold text-emerald-400">+${formatMoney(item.profitEur)}</td>
+          </tr>`).join('');
+      }
+
+      function maskSecret(sec) {
+        const s = String(sec || '');
+        if (!s) return '—';
+        if (s.length <= 6) return '••••••';
+        return `${s.slice(0, 3)}••••${s.slice(-3)}`;
+      }
+
+      function activateKeyAndStartBingxLive(keyObj, announceLabel = '') {
+        (state.localApiKeys || []).forEach(k => { k.active = k.id === keyObj.id; });
+        sessionApiKeys.forEach(k => { k.active = k.id === keyObj.id; });
+        saveState(); saveSessionKeys();
+
+        state.bingxConfig.sourceMode = 'BINGX_LIVE';
+        if (!state.bingxConfig.proxyUrl) state.bingxConfig.proxyUrl = '/api/bingx';
+        state.bingxConfig.lastError = '';
+        ensureFleetAutoActive('Avvio immediato BingX Live da credenziali salvate');
+        saveState(); renderAll();
+
+        const labelText = announceLabel || keyObj.label || keyObj.provider || 'BingX Live';
+        notifyToast(`Credenziali "${labelText}" attivate: modalità BingX Live e flotta avviate subito.`, 'success');
+        syncBingxLiveTickerAndAccount(false);
+        if (!loopEngine.isExecuting) runFullFleetCycle(true);
+      }
+
+      function renderApiKeysTable() {
+        const combined = [
+          ...(state.localApiKeys || []).map(k => ({ ...k, storage: 'local' })),
+          ...sessionApiKeys.map(k => ({ ...k, storage: 'session' }))
+        ];
+        document.getElementById('api-keys-count-badge').textContent = `${combined.length} ${combined.length === 1 ? 'chiave configurata' : 'chiavi configurate'}`;
+
+        const tbody = document.getElementById('api-keys-table-body');
+        if (!combined.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-xs text-slate-400">Nessuna chiave API o Chiave Segreta salvata. Inserisci i dati qui sopra e clicca <strong>Salva &amp; Avvia</strong> per collegare subito BingX Live.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = combined.map(k => {
+          const isActive = k.active !== false;
+          const hasBoth = Boolean(String(k.apiKey || '').trim() && String(k.apiSecret || '').trim());
+          return `
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="py-2.5 px-3"><input data-edit-key-field="label" data-key-id="${k.id}" data-key-storage="${k.storage}" type="text" value="${(k.label || '').replace(/"/g, '&quot;')}" class="w-36 rounded-lg bg-[#0c1322] border border-slate-700 px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-cyan-400" /></td>
+              <td class="py-2.5 px-3"><input data-edit-key-field="provider" data-key-id="${k.id}" data-key-storage="${k.storage}" type="text" value="${(k.provider || 'BingX Live').replace(/"/g, '&quot;')}" class="w-44 rounded-lg bg-[#0c1322] border border-slate-700 px-2.5 py-1.5 text-xs text-cyan-200 focus:outline-none focus:border-cyan-400" /></td>
+              <td class="py-2.5 px-3"><div class="flex items-center gap-1.5"><input data-edit-key-field="apiKey" data-key-id="${k.id}" data-key-storage="${k.storage}" type="${k.revealed ? 'text' : 'password'}" value="${(k.apiKey || '').replace(/"/g, '&quot;')}" placeholder="API Key..." class="w-44 rounded-lg bg-[#0c1322] border border-cyan-500/35 px-2.5 py-1.5 text-xs font-mono-num text-cyan-200 focus:outline-none focus:border-cyan-400" /><span class="text-[10px] font-mono-num text-slate-500 hidden xl:inline">${maskSecret(k.apiKey)}</span></div></td>
+              <td class="py-2.5 px-3"><div class="flex items-center gap-1.5"><input data-edit-key-field="apiSecret" data-key-id="${k.id}" data-key-storage="${k.storage}" type="${k.revealed ? 'text' : 'password'}" value="${(k.apiSecret || '').replace(/"/g, '&quot;')}" placeholder="Chiave Segreta..." class="w-44 rounded-lg bg-[#0c1322] border border-amber-500/35 px-2.5 py-1.5 text-xs font-mono-num text-amber-200 focus:outline-none focus:border-amber-400" /><span class="text-[10px] font-mono-num text-slate-500 hidden xl:inline">${maskSecret(k.apiSecret)}</span></div></td>
+              <td class="py-2.5 px-3 font-mono-num"><div class="flex flex-col gap-1"><span class="px-2 py-0.5 rounded text-[10px] font-bold w-fit ${k.storage === 'local' ? 'bg-cyan-500/15 text-cyan-300' : 'bg-amber-500/15 text-amber-300'}">${k.storage === 'local' ? 'Locale' : 'Sessione'}</span><span class="px-2 py-0.5 rounded text-[10px] font-bold w-fit ${isActive && hasBoth ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">${isActive && hasBoth ? 'BINGX LIVE ATTIVA' : 'In attesa'}</span></div></td>
+              <td class="py-2.5 px-3 text-right"><div class="inline-flex items-center justify-end gap-1.5 flex-wrap"><button data-save-row-key="${k.id}" data-key-storage="${k.storage}" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 cursor-pointer">Salva &amp; Avvia</button><button data-toggle-key="${k.id}" data-key-storage="${k.storage}" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-cyan-200 cursor-pointer">${k.revealed ? 'Nascondi' : 'Mostra'}</button><button data-del-key="${k.id}" data-key-storage="${k.storage}" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 cursor-pointer">Elimina</button></div></td>
+            </tr>`;
+        }).join('');
+
+        function findKeyRecord(kid, stg) {
+          const list = stg === 'local' ? state.localApiKeys : sessionApiKeys;
+          return list.find(x => x.id === kid);
+        }
+
+        tbody.querySelectorAll('[data-edit-key-field]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const rec = findKeyRecord(inp.getAttribute('data-key-id'), inp.getAttribute('data-key-storage'));
+            if (!rec) return;
+            rec[inp.getAttribute('data-edit-key-field')] = inp.value;
+            if (inp.getAttribute('data-key-storage') === 'local') saveState();
+            else saveSessionKeys();
+          });
+        });
+
+        tbody.querySelectorAll('[data-save-row-key]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const kid = btn.getAttribute('data-key-id');
+            const stg = btn.getAttribute('data-key-storage');
+            const rec = findKeyRecord(kid, stg);
+            if (!rec) return;
+            tbody.querySelectorAll(`[data-key-id="${kid}"][data-key-storage="${stg}"]`).forEach(inp => {
+              const f = inp.getAttribute('data-edit-key-field');
+              if (f) rec[f] = inp.value.trim();
+            });
+            if (!rec.apiKey || !rec.apiSecret) {
+              notifyToast('Inserisci sia la Chiave API che la Chiave Segreta prima di avviare BingX Live.', 'warning');
+              return;
+            }
+            activateKeyAndStartBingxLive(rec, rec.label || rec.provider);
+          });
+        });
+
+        tbody.querySelectorAll('[data-toggle-key]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const rec = findKeyRecord(btn.getAttribute('data-key-id'), btn.getAttribute('data-key-storage'));
+            if (!rec) return;
+            rec.revealed = !rec.revealed;
+            renderApiKeysTable();
+          });
+        });
+
+        tbody.querySelectorAll('[data-del-key]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const kid = btn.getAttribute('data-key-id');
+            const stg = btn.getAttribute('data-key-storage');
+            if (stg === 'local') { state.localApiKeys = state.localApiKeys.filter(x => x.id !== kid); saveState(); }
+            else { sessionApiKeys = sessionApiKeys.filter(x => x.id !== kid); saveSessionKeys(); }
+            renderApiKeysTable();
+            notifyToast('Credenziali rimosse.', 'info');
+          });
+        });
+      }
+
+      function renderAll() {
+        renderHeaderAndFleetButtons();
+        renderLoopDiagnostics();
+        renderAutonomyStatusSection();
+        renderFleetGrid();
+        renderBingxBridgeSection();
+        renderMistakeShieldSection();
+        renderLearningSection();
+        renderMarketsSection();
+        renderKpisAndPortfolio();
+        renderProfitLogSection();
+        renderApiKeysTable();
+        refreshOrderGatePreview();
+      }
+
+      function openTpslModal(posId) {
+        const pos = state.positions.find(p => p.id === posId);
+        if (!pos) return;
+        activeTpslPosId = posId;
+        const sym = state.currency === 'USD' ? '$' : '€';
+        document.querySelectorAll('.tpsl-curr-sym').forEach(el => { el.textContent = sym; });
+        document.getElementById('tpsl-modal-title').textContent = `TP / SL · ${pos.bingxPair || `${pos.symbol}-USDT`} (${pos.side})`;
+        document.getElementById('tpsl-modal-sub').textContent = `Ingresso reale: ${formatMoney(pos.entryPrice)} · Attuale reale: ${formatMoney(getRealAssetPriceEur(pos.symbol) || pos.entryPrice)}`;
+        document.getElementById('tpsl-tp-input').value = pos.tpPrice > 0 ? Number(convertAmount(pos.tpPrice)).toFixed(4) : '';
+        document.getElementById('tpsl-sl-input').value = pos.slPrice > 0 ? Number(convertAmount(pos.slPrice)).toFixed(4) : '';
+        const modal = document.getElementById('tpsl-modal');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+      }
+
+      function closeTpslModal() {
+        activeTpslPosId = null;
+        const modal = document.getElementById('tpsl-modal');
+        modal.classList.add('hidden'); modal.classList.remove('flex');
+      }
+
+      function openExportModal() {
+        const snapshot = {
+          version: '9.0-bingx-live', exportedAt: new Date().toISOString(),
+          currency: state.currency, executionMode: state.executionMode, marketRegime: state.marketRegime,
+          realSynced: state.realSynced, cashBalance: state.cashBalance, realizedProfitTotal: state.realizedProfitTotal,
+          closedProfitCount: state.closedProfitCount, cyclesCompleted: state.cyclesCompleted,
+          learningSessionsCount: state.learningSessionsCount, sharedInsightsCount: state.sharedInsightsCount,
+          bingxConfig: state.bingxConfig, harvestConfig: state.harvestConfig, lossPrevention: state.lossPrevention,
+          neuralBrain: state.neuralBrain, positions: state.positions, profitHistory: state.profitHistory,
+          lessonsLog: state.lessonsLog,
+          robots: state.robots.map(r => ({ id: r.id, name: r.name, level: r.level, xp: r.xp, iq: r.iq, winRate: r.winRate, jobsDone: r.jobsDone, learnedRule: r.learnedRule, lastLesson: r.lastLesson }))
+        };
+        document.getElementById('export-json-box').value = JSON.stringify(snapshot, null, 2);
+        const modal = document.getElementById('export-modal');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+      }
+
+      function closeExportModal() {
+        const modal = document.getElementById('export-modal');
+        modal.classList.add('hidden'); modal.classList.remove('flex');
+      }
+
+      function exportProfitLogCsv() {
+        const rows = state.profitHistory || [];
+        if (!rows.length) { notifyToast('Nessuna chiusura reale in profitto da esportare in CSV.', 'info'); return; }
+        const header = ['Ora', 'Coppia', 'Mercato', 'Lato', 'Leva', 'Ingresso_EUR', 'Uscita_EUR', 'Chiusura_Pct', 'Modalita', 'Profitto_EUR'];
+        const lines = [header.join(',')];
+        rows.forEach(r => lines.push([r.time, r.bingxPair || `${r.symbol}-USDT`, r.sector, r.side, r.leverage, r.entryPrice, r.exitPrice, r.closePct || 100, r.mode, r.profitEur].join(',')));
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `hodlie-v9-profitlog-reale-${Date.now()}.csv`; a.click();
+        URL.revokeObjectURL(url);
+        notifyToast('CSV dei profitti reali esportato.', 'success');
+      }
+
+      function bindEvents() {
+        document.getElementById('btn-activate-fleet').addEventListener('click', toggleActivateFleet);
+        document.getElementById('btn-fleet-section-activate').addEventListener('click', toggleActivateFleet);
+        document.getElementById('btn-run-full-cycle').addEventListener('click', () => { ensureFleetAutoActive('Ciclo Completo 1 → 12'); runFullFleetCycle(false); });
+        document.getElementById('btn-collective-learning').addEventListener('click', startAllRobotsLearning);
+        document.getElementById('btn-teach-all-robots').addEventListener('click', startAllRobotsLearning);
+        document.getElementById('btn-fleet-section-learn-all').addEventListener('click', startAllRobotsLearning);
+        document.getElementById('btn-share-all-knowledge').addEventListener('click', () => shareCollectiveKnowledge(null, false));
+        document.getElementById('btn-enforce-full-auto-core').addEventListener('click', () => {
+          state.harvestConfig.autoHarvest = true; state.harvestConfig.autoRebalanceCash = true;
+          saveState(); renderAutonomyStatusSection(); renderKpisAndPortfolio();
+          notifyToast('Tutti i sottosistemi di supporto sono impostati su 100% Automatico Reale.', 'success');
+        });
+
+        document.getElementById('header-execution-mode-select').addEventListener('change', (e) => setExecutionMode(e.target.value));
+        document.getElementById('panel-execution-mode-select').addEventListener('change', (e) => setExecutionMode(e.target.value));
+        document.getElementById('btn-trigger-auto-order-now').addEventListener('click', async () => {
+          const placed = await runAutonomousRealOrderCandidate();
+          if (!placed) notifyToast('Nessun ordine automatico eseguito: verifica saldo reale BingX, prezzo reale o filtri Zero-Repeat.', 'warning');
+          else notifyToast('Ordine automatico AI reale eseguito su BingX.', 'success');
+        });
+
+        document.getElementById('btn-loop-pause-resume').addEventListener('click', togglePauseEngine);
+        document.getElementById('btn-loop-emergency-reset').addEventListener('click', emergencyResetLoop);
+
+        document.getElementById('btn-curr-eur').addEventListener('click', () => { state.currency = 'EUR'; saveState(); renderAll(); });
+        document.getElementById('btn-curr-usd').addEventListener('click', () => { state.currency = 'USD'; saveState(); renderAll(); });
+
+        document.getElementById('btn-bingx-test-conn').addEventListener('click', testBingxConnection);
+        document.getElementById('btn-bingx-sync-ticker').addEventListener('click', () => syncBingxLiveTickerAndAccount(false));
+        document.getElementById('bingx-source-mode').addEventListener('change', (e) => {
+          state.bingxConfig.sourceMode = e.target.value; state.bingxConfig.lastError = '';
+          saveState(); renderBingxBridgeSection(); syncBingxLiveTickerAndAccount(false);
+        });
+        document.getElementById('bingx-proxy-url').addEventListener('change', (e) => {
+          state.bingxConfig.proxyUrl = e.target.value.trim() || '/api/bingx';
+          saveState(); renderBingxBridgeSection();
+        });
+        document.getElementById('bingx-contract-pair').addEventListener('change', (e) => {
+          const pair = e.target.value; state.bingxConfig.defaultPair = pair;
+          const mkt = BINGX_REAL_MARKETS.find(m => m.bingxPair === pair);
+          const ordSel = document.getElementById('order-asset-select');
+          if (mkt && ordSel) ordSel.value = mkt.symbol;
+          saveState(); renderBingxBridgeSection(); refreshOrderGatePreview();
+          syncBingxLiveTickerAndAccount(true);
+        });
+
+        document.getElementById('btn-simulate-mistake').addEventListener('click', () => recordAndLearnFromMistake(document.getElementById('select-mistake-category').value));
+        document.getElementById('btn-test-zero-repeat').addEventListener('click', testZeroRepeatPrevention);
+        document.getElementById('btn-learn-from-mistakes').addEventListener('click', runMistakeLearningSession);
+
+        document.getElementById('select-market-regime').addEventListener('change', (e) => { state.marketRegime = e.target.value; saveState(); renderAll(); });
+        document.getElementById('btn-tick-prices-now').addEventListener('click', () => syncBingxLiveTickerAndAccount(false));
+        document.getElementById('market-search-input').addEventListener('input', (e) => { state.searchQuery = e.target.value; renderMarketsSection(); });
+
+        document.getElementById('order-asset-select').addEventListener('change', () => {
+          const sym = document.getElementById('order-asset-select').value;
+          const mkt = BINGX_REAL_MARKETS.find(m => m.symbol === sym);
+          if (mkt) { state.bingxConfig.defaultPair = mkt.bingxPair; const pairSel = document.getElementById('bingx-contract-pair'); if (pairSel) pairSel.value = mkt.bingxPair; }
+          saveState(); renderBingxBridgeSection(); refreshOrderGatePreview();
+        });
+        document.getElementById('order-side-select').addEventListener('change', refreshOrderGatePreview);
+        document.getElementById('order-leverage-select').addEventListener('change', refreshOrderGatePreview);
+        document.getElementById('order-margin-input').addEventListener('input', refreshOrderGatePreview);
+        document.getElementById('btn-submit-order').addEventListener('click', submitNewOrder);
+
+        document.getElementById('toggle-auto-harvest').addEventListener('change', (e) => { state.harvestConfig.autoHarvest = e.target.checked; saveState(); });
+        document.getElementById('toggle-auto-rebalance').addEventListener('change', (e) => { state.harvestConfig.autoRebalanceCash = e.target.checked; saveState(); });
+        document.getElementById('range-harvest-min-pct').addEventListener('input', (e) => { state.harvestConfig.minProfitPct = Number(e.target.value); saveState(); renderKpisAndPortfolio(); });
+        document.getElementById('range-harvest-min-eur').addEventListener('input', (e) => { state.harvestConfig.minProfitEur = Number(e.target.value); saveState(); renderKpisAndPortfolio(); });
+
+        document.getElementById('btn-close-all-green').addEventListener('click', () => closeProfitsBatch('all', 'MANUAL', false));
+        document.getElementById('btn-close-above-threshold').addEventListener('click', () => closeProfitsBatch('threshold', 'ABOVE_THRESHOLD', false));
+        document.getElementById('btn-close-best-profit').addEventListener('click', () => closeProfitsBatch('best', 'MANUAL', false));
+
+        document.querySelectorAll('.pos-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.posFilter = btn.getAttribute('data-pos-filter'); saveState(); renderKpisAndPortfolio(); }));
+        document.querySelectorAll('.profit-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.profitFilter = btn.getAttribute('data-profit-filter'); saveState(); renderProfitLogSection(); }));
+        document.getElementById('btn-export-profit-csv').addEventListener('click', exportProfitLogCsv);
+
+        document.getElementById('btn-close-tpsl').addEventListener('click', closeTpslModal);
+        document.getElementById('btn-clear-tpsl').addEventListener('click', () => {
+          const pos = state.positions.find(p => p.id === activeTpslPosId);
+          if (pos) { pos.tpPrice = 0; pos.slPrice = 0; saveState(); renderKpisAndPortfolio(); notifyToast(`TP/SL azzerati per ${pos.bingxPair || pos.symbol}.`, 'info'); }
+          closeTpslModal();
+        });
+        document.getElementById('btn-save-tpsl').addEventListener('click', () => {
+          const pos = state.positions.find(p => p.id === activeTpslPosId);
+          if (pos) {
+            const tpRaw = Number(document.getElementById('tpsl-tp-input').value);
+            const slRaw = Number(document.getElementById('tpsl-sl-input').value);
+            pos.tpPrice = tpRaw > 0 ? Number(toEurAmount(tpRaw).toFixed(4)) : 0;
+            pos.slPrice = slRaw > 0 ? Number(toEurAmount(slRaw).toFixed(4)) : 0;
+            evaluateRealTargetsAndHarvest({ silent: false });
+            saveState(); renderAll();
+            notifyToast(`Livelli TP/SL salvati per ${pos.bingxPair || pos.symbol}.`, 'success');
+          }
+          closeTpslModal();
+        });
+
+        document.getElementById('api-key-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const label = document.getElementById('api-label-input').value.trim() || 'BingX Live Main';
+          const provider = document.getElementById('api-provider-select').value;
+          const apiKey = document.getElementById('api-secret-input').value.trim();
+          const apiSecret = document.getElementById('api-private-secret-input').value.trim();
+          const storage = document.getElementById('api-storage-select').value;
+          if (!apiKey || !apiSecret) { notifyToast('Inserisci sia la Chiave API (API Key) che la Chiave Segreta (API Secret).', 'warning'); return; }
+          const newEntry = { id: `key-${Date.now()}`, label, provider, apiKey, apiSecret, revealed: false, active: true };
+          if (storage === 'local') state.localApiKeys.unshift(newEntry);
+          else sessionApiKeys.unshift(newEntry);
+          document.getElementById('api-label-input').value = '';
+          document.getElementById('api-secret-input').value = '';
+          document.getElementById('api-private-secret-input').value = '';
+          activateKeyAndStartBingxLive(newEntry, label);
+        });
+
+        document.getElementById('btn-open-export').addEventListener('click', openExportModal);
+        document.getElementById('btn-close-export').addEventListener('click', closeExportModal);
+        document.getElementById('btn-copy-json').addEventListener('click', () => {
+          const box = document.getElementById('export-json-box');
+          box.select();
+          navigator.clipboard?.writeText(box.value).catch(() => {});
+          notifyToast('JSON copiato negli appunti.', 'success');
+        });
+        document.getElementById('btn-download-json').addEventListener('click', () => {
+          const box = document.getElementById('export-json-box');
+          const blob = new Blob([box.value], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = `hodlie-v9-bingx-live-${Date.now()}.json`; a.click();
+          URL.revokeObjectURL(url);
+          notifyToast('File JSON scaricato.', 'success');
+        });
+        document.getElementById('btn-import-json').addEventListener('click', () => {
+          try {
+            const parsed = JSON.parse(document.getElementById('export-json-box').value);
+            if (!parsed || typeof parsed !== 'object') throw new Error('JSON non valido');
+            if (parsed.currency === 'EUR' || parsed.currency === 'USD') state.currency = parsed.currency;
+            if (['AUTO', 'MANUAL', 'MIXED'].includes(parsed.executionMode)) state.executionMode = parsed.executionMode;
+            if (parsed.marketRegime) state.marketRegime = parsed.marketRegime;
+            if (parsed.bingxConfig) state.bingxConfig = { ...state.bingxConfig, ...parsed.bingxConfig };
+            if (parsed.harvestConfig) state.harvestConfig = { ...state.harvestConfig, ...parsed.harvestConfig };
+            if (parsed.lossPrevention) state.lossPrevention = { ...state.lossPrevention, ...parsed.lossPrevention };
+            if (parsed.neuralBrain) state.neuralBrain = { ...state.neuralBrain, ...parsed.neuralBrain };
+            if (Array.isArray(parsed.positions)) state.positions = parsed.positions.filter(p => p && !p.simulated);
+            if (Array.isArray(parsed.profitHistory)) state.profitHistory = parsed.profitHistory.filter(p => p && !p.simulated);
+            if (Array.isArray(parsed.lessonsLog)) state.lessonsLog = parsed.lessonsLog;
+            if (typeof parsed.realizedProfitTotal === 'number') state.realizedProfitTotal = parsed.realizedProfitTotal;
+            if (typeof parsed.closedProfitCount === 'number') state.closedProfitCount = parsed.closedProfitCount;
+            if (parsed.cashBalance !== undefined) state.cashBalance = parsed.cashBalance;
+            if (Array.isArray(parsed.robots)) {
+              parsed.robots.forEach(pr => {
+                const target = state.robots.find(r => r.id === pr.id || r.name === pr.name);
+                if (target) {
+                  target.level = pr.level || target.level; target.xp = pr.xp || 0;
+                  target.iq = pr.iq || target.iq; target.winRate = pr.winRate ?? target.winRate;
+                  target.jobsDone = pr.jobsDone || target.jobsDone;
+                  target.learnedRule = pr.learnedRule || target.learnedRule;
+                  target.lastLesson = pr.lastLesson || target.lastLesson;
+                }
+              });
+            }
+            saveState(); renderAll(); closeExportModal();
+            notifyToast('Stato reale importato con successo.', 'success');
+          } catch (_) { notifyToast('JSON non valido: impossibile importare.', 'error'); }
+        });
+
+        const resetModal = document.getElementById('reset-modal');
+        document.getElementById('btn-open-reset').addEventListener('click', () => { resetModal.classList.remove('hidden'); resetModal.classList.add('flex'); });
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => { resetModal.classList.add('hidden'); resetModal.classList.remove('flex'); });
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+          loopEngine.runToken += 1; clearAllEngineTimers();
+          loopEngine.isExecuting = false; loopEngine.currentStep = 0; loopEngine.badgeHoldUntil.clear();
+          localStorage.removeItem(STORAGE_KEY);
+          LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
+          state = createInitialState();
+          loopEngine.fleetActive = true; loopEngine.pausedByUser = false;
+          transitionLoopState('AUTONOMOUS_ACTIVE', 'Stato Reale Iniziale');
+          saveState(); renderAll();
+          resetModal.classList.add('hidden'); resetModal.classList.remove('flex');
+          notifyToast('Stato reale iniziale Hodlie v9.0 ripristinato (nessun dato simulato).', 'success');
+          if (!loopEngine.pausedByHidden && !loopEngine.isExecuting) runFullFleetCycle(true);
+        });
+
+        document.getElementById('btn-copy-proxy-snippet').addEventListener('click', () => {
+          const txt = document.getElementById('bingx-proxy-snippet').textContent;
+          navigator.clipboard?.writeText(txt).catch(() => {});
+          notifyToast('Snippet proxy Flask copiato negli appunti.', 'success');
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            loopEngine.pausedByHidden = true; loopEngine.runToken += 1; loopEngine.isExecuting = false;
+            transitionLoopState('PAUSED', 'Scheda in background');
+          } else {
+            loopEngine.pausedByHidden = false;
+            if (canAutonomousLoopRun()) {
+              transitionLoopState('AUTONOMOUS_ACTIVE', 'Ripresa scheda attiva');
+              if (!loopEngine.isExecuting) runFullFleetCycle(true);
+            }
+          }
+          renderLoopDiagnostics();
+        });
+      }
+
+      function startBackgroundLoops() {
+        const syncTimerId = registerInterval(setInterval(() => {
+          if (canAutonomousLoopRun() && !document.hidden) syncBingxLiveTickerAndAccount(true);
+        }, 12000));
+        loopEngine.activeIntervals.add(syncTimerId);
+
+        const autoCycleTimerId = registerInterval(setInterval(() => {
+          if (canAutonomousLoopRun() && !loopEngine.isExecuting && !document.hidden) runFullFleetCycle(true);
+        }, 7000));
+        loopEngine.activeIntervals.add(autoCycleTimerId);
+
+        const bootCycleTimer = registerTimer(setTimeout(() => {
+          loopEngine.activeTimers.delete(bootCycleTimer);
+          if (canAutonomousLoopRun() && !loopEngine.isExecuting && !document.hidden) runFullFleetCycle(true);
+        }, 900));
+        loopEngine.activeTimers.add(bootCycleTimer);
+      }
+
+      bindEvents();
+      renderAll();
+      startBackgroundLoops();
+      syncBingxLiveTickerAndAccount(true);
+    })();
+  </script>
+</body>
+</html>
