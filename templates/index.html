@@ -3,1243 +3,1401 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ApexScan Pro Live - Segnali Reali, Posizioni BingX &amp; Tutti i Mercati</title>
+  <title>Hodlie Humanoid Trading Fleet v9.0 — BingX Live Bridge (100% Dati Reali)</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
-          colors: {
-            obsidian: { 950: '#000000', 900: '#08080A', 850: '#0E0E11', 800: '#141418', 700: '#1E1E24' },
-            emeraldNeon: '#00FF66',
-            rubyNeon: '#FF334B',
-            goldNeon: '#FFD700'
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
           }
         }
       }
-    }
+    };
   </script>
   <style>
-    body { background-color: #000000; color: #FFFFFF; font-family: 'Inter', sans-serif; overflow-x: hidden; }
-    button, [role="button"] { touch-action: manipulation; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #000000; }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 215, 0, 0.35); border-radius: 9999px; }
-    @keyframes neonGlowPulse {
-      0%, 100% { box-shadow: 0 0 25px rgba(255, 215, 0, 0.45), inset 0 0 12px rgba(255, 215, 0, 0.15); border-color: rgba(255, 215, 0, 0.85); }
-      50% { box-shadow: 0 0 40px rgba(255, 215, 0, 0.8), inset 0 0 20px rgba(255, 215, 0, 0.3); border-color: #FFD700; }
+    * { box-sizing: border-box; }
+    body {
+      background-color: #060a13;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
     }
-    .priority-signal-box { background: linear-gradient(180deg, rgba(20, 17, 7, 0.98) 0%, rgba(10, 9, 4, 0.99) 100%); border: 2px solid #FFD700; animation: neonGlowPulse 3s infinite ease-in-out; }
-    .terminal-card { background: linear-gradient(180deg, rgba(14, 14, 17, 0.98) 0%, rgba(8, 8, 10, 0.99) 100%); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 8px 32px -6px rgba(0, 0, 0, 0.95); }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    @keyframes tickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-    .ticker-wrapper { display: flex; width: max-content; animation: tickerScroll 28s linear infinite; }
-    .ticker-wrapper:hover { animation-play-state: paused; }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes idleFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.012); }
+    }
+
+    @keyframes scanSweep {
+      0% { transform: rotate(-16deg); }
+      50% { transform: rotate(16deg); }
+      100% { transform: rotate(-16deg); }
+    }
+
+    @keyframes strategyTilt {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      40% { transform: translateY(-6px) rotate(-1.8deg); }
+      75% { transform: translateY(-2px) rotate(1.8deg); }
+    }
+
+    @keyframes execPulse {
+      0%, 100% { transform: translate(0px, 0px) scale(1.02); }
+      35% { transform: translate(3px, -6px) scale(1.045); }
+      70% { transform: translate(-2px, -2px) scale(1.03); }
+    }
+
+    @keyframes harvestSurge {
+      0%, 100% { transform: translateY(0px) scale(1.02); }
+      30% { transform: translateY(-8px) scale(1.06); }
+      65% { transform: translateY(-3px) scale(1.035); }
+    }
+
+    @keyframes shieldBrace {
+      0%, 100% { transform: translateY(0px) scale(1.015); }
+      50% { transform: translateY(-5px) scale(1.035); }
+    }
+
+    @keyframes sentimentRipple {
+      0%, 100% { transform: rotate(-2deg) translateY(0px); }
+      50% { transform: rotate(2deg) translateY(-6px); }
+    }
+
+    @keyframes arbBalance {
+      0%, 100% { transform: translateX(0px) translateY(-2px); }
+      50% { transform: translateX(3px) translateY(-6px); }
+    }
+
+    @keyframes auditSweep {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(-1.2deg); }
+    }
+
+    @keyframes neuralCorePulse {
+      0%, 100% { transform: translateY(-2px) scale(1.025); }
+      50% { transform: translateY(-8px) scale(1.065); }
+    }
+
+    @keyframes profitLedgerGlow {
+      0%, 100% { transform: translateY(0px) scale(1.02); }
+      50% { transform: translateY(-7px) scale(1.055); }
+    }
+
+    @keyframes learningAuraGlow {
+      0%, 100% {
+        filter: drop-shadow(0 0 9px rgba(168, 85, 247, 0.55));
+      }
+      50% {
+        filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.92));
+      }
+    }
+
+    @keyframes executingAuraGlow {
+      0%, 100% {
+        filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.45));
+      }
+      50% {
+        filter: drop-shadow(0 0 20px rgba(34, 211, 238, 0.85));
+      }
+    }
+
+    @keyframes orbitClockwise {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes orbitCounter {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes flashProfitCard {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85); }
+      70% { box-shadow: 0 0 0 16px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    .humanoid-base-anim {
+      animation: idleFloat 3.2s ease-in-out infinite;
+      transform-origin: 50% 65%;
+    }
+
+    .stage-working .anim-radar { animation: scanSweep 1.1s ease-in-out infinite; transform-origin: 50% 55%; }
+    .stage-working .anim-strategist { animation: strategyTilt 1.15s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-executor { animation: execPulse 0.9s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-harvest { animation: harvestSurge 0.85s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-shield { animation: shieldBrace 1.15s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-sentiment { animation: sentimentRipple 1.1s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-arbitrage { animation: arbBalance 1.05s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-auditor { animation: auditSweep 1.15s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-neural { animation: neuralCorePulse 0.95s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-profitlog { animation: profitLedgerGlow 0.9s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-rebal { animation: arbBalance 1.05s ease-in-out infinite; transform-origin: 50% 60%; }
+    .stage-working .anim-errorguard { animation: shieldBrace 0.95s ease-in-out infinite; transform-origin: 50% 60%; }
+
+    .stage-executing .humanoid-base-anim {
+      animation: execPulse 0.85s ease-in-out infinite, executingAuraGlow 1.1s ease-in-out infinite;
+      transform-origin: 50% 60%;
+    }
+
+    .stage-learning .humanoid-base-anim {
+      animation: learningAuraGlow 1.05s ease-in-out infinite;
+    }
+
+    .robot-card-smooth {
+      transition: border-color 360ms ease, box-shadow 360ms ease, transform 360ms ease;
+    }
+
+    .status-badge-smooth {
+      transition: background-color 320ms ease, color 320ms ease, border-color 320ms ease;
+    }
+
+    .svg-orbit-cw {
+      transform-origin: 130px 132px;
+      animation: orbitClockwise 14s linear infinite;
+    }
+    .svg-orbit-ccw {
+      transform-origin: 130px 132px;
+      animation: orbitCounter 10s linear infinite;
+    }
+
+    .harvest-flash-card {
+      animation: flashProfitCard 1.15s ease-out;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060a13;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-[#FFD700]/30 selection:text-white pb-16 sm:pb-6">
+<body class="min-h-screen bg-[#060a13] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
 
-  <!-- HEADER -->
-  <header class="sticky top-0 z-30 bg-[#000000]/95 backdrop-blur-md border-b border-white/15 px-3 sm:px-5 py-2.5">
-    <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFD700] via-[#FFA500] to-[#CC8400] text-black flex items-center justify-center font-extrabold text-lg border border-[#FFD700]">📊</div>
+  <!-- Modale Esportazione / Importazione JSON -->
+  <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#0c1322] border border-slate-700/80 shadow-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2">
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">APEXSCAN <span class="text-[#FFD700]">Live BingX &amp; Tutti i Mercati</span></h1>
-            <span id="modeStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white/10 text-white/80 border border-white/20">
-              <span id="modeDot" class="w-1.5 h-1.5 rounded-full bg-[#FFD700]"></span> <span id="modeText">MANUALE</span>
-            </span>
-          </div>
-          <div class="flex items-center gap-2 text-[11px] font-mono text-white/70 mt-0.5">
-            <span id="liveCetClock" class="text-white font-semibold tabular-nums">--:--:-- CET</span>
-            <span>|</span>
-            <span id="liveUtcClock" class="text-cyan-300 font-semibold tabular-nums">--:--:-- UTC</span>
-            <span>|</span>
-            <span class="text-[#00FF66]">FEED REALE BINGX</span>
-          </div>
+          <span class="text-[11px] font-mono-num uppercase tracking-wider text-cyan-300 font-bold">Backup &amp; Ripristino Stato Reale v9.0</span>
+          <h3 class="text-lg font-extrabold text-white">Esportazione / Importazione JSON — Hodlie v9.0 BingX Live</h3>
         </div>
-      </div>
-
-      <div class="flex items-center gap-2 flex-wrap">
-        <div class="flex items-center bg-[#08080A] p-1 rounded-xl border border-white/20 gap-1">
-          <span class="text-[11px] font-mono font-bold text-white/70 px-1.5">Mercato:</span>
-          <button id="btnMarketFutures" onclick="switchMarketType('FUTURES')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0066FF] text-white">FUTURES</button>
-          <button id="btnMarketStandard" onclick="switchMarketType('STANDARD_FUTURES')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white/60 hover:text-white">STD FUTURES</button>
-          <button id="btnMarketSpot" onclick="switchMarketType('SPOT')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white/60 hover:text-white">SPOT</button>
-        </div>
-
-        <button onclick="toggleApiModal()" class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 hover:bg-cyan-500/30 transition-all flex items-center gap-1.5">
-          <span>🔑</span> <span id="apiStatusText">Collega API</span>
+        <button id="btn-close-export" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+          Chiudi
         </button>
-
-        <div class="flex items-center bg-[#08080A] p-1 rounded-xl border border-white/20 gap-1">
-          <button id="btnModeManual" onclick="switchMode('MANUAL')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white/20 text-white">MANUALE</button>
-          <button id="btnModeAuto" onclick="switchMode('AUTO')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white/60 hover:text-white">AUTO ⚡</button>
-        </div>
       </div>
-    </div>
-  </header>
-
-  <!-- TICKER MARQUEE -->
-  <div class="bg-[#08080A] border-b border-white/10 overflow-hidden py-2 px-2">
-    <div class="max-w-[1920px] mx-auto flex items-center gap-3">
-      <span class="text-[10px] font-mono font-extrabold uppercase bg-[#FFD700]/20 text-[#FFD700] px-2 py-1 rounded border border-[#FFD700]/40 shrink-0">
-        🔥 Feed Live:
-      </span>
-      <div class="overflow-hidden w-full relative">
-        <div id="liveTickerMarquee" class="ticker-wrapper font-mono text-xs text-white flex items-center gap-6">
-          <span class="text-white/50">Caricamento ticker reale...</span>
-        </div>
+      <p class="text-xs text-slate-400">
+        Copia, scarica o incolla uno snapshot JSON per ripristinare i 12 robot umanoidi, le firme di errore Zero-Repeat, il registro chiusure reali in profitto, la configurazione BingX Live, la modalità operazioni e il cervello AI.
+      </p>
+      <textarea id="export-json-box" rows="10"
+        class="w-full rounded-xl bg-[#060a13] border border-slate-800 p-3 text-xs font-mono-num text-emerald-300 focus:outline-none focus:border-cyan-500"></textarea>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button id="btn-import-json" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">
+          Importa JSON
+        </button>
+        <button id="btn-download-json" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700 cursor-pointer">
+          Scarica .JSON
+        </button>
+        <button id="btn-copy-json" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer">
+          Copia negli Appunti
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- MAIN -->
-  <main class="flex-1 max-w-[1920px] w-full mx-auto px-3 sm:px-5 py-4 flex flex-col gap-4">
-
-    <!-- TABELLA IN CIMA: MODIFICA IMPORTO (MIN 2$) E SCORE SEGNALI -->
-    <div class="terminal-card rounded-2xl p-3 font-mono text-xs overflow-x-auto">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr class="border-b border-white/15 text-[10px] uppercase text-white/60">
-            <th class="py-1.5 px-2">Parametro</th>
-            <th class="py-1.5 px-2">Controllo Rapido</th>
-            <th class="py-1.5 px-2">Valore Attivo</th>
-            <th class="py-1.5 px-2">Effetto sul Terminale</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-white/10">
-          <tr>
-            <td class="py-2 px-2 font-bold text-[#FFD700] whitespace-nowrap">Importo Operativo (Min 2 USDT)</td>
-            <td class="py-2 px-2">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <input type="number" id="topTableAmountInput" min="2" step="0.5" value="2" oninput="onTopTableAmountChange(this.value)" onblur="onTopTableAmountBlur(this.value)" class="w-24 bg-black border border-[#FFD700]/50 rounded-lg px-2 py-1 text-xs font-extrabold text-white tabular-nums outline-none focus:border-[#FFD700]" />
-                <button onclick="setMarginUsdt(2)" class="px-2 py-1 rounded bg-white/10 hover:bg-[#FFD700] hover:text-black text-[10px] font-bold">2$</button>
-                <button onclick="setMarginUsdt(5)" class="px-2 py-1 rounded bg-white/10 hover:bg-[#FFD700] hover:text-black text-[10px] font-bold">5$</button>
-                <button onclick="setMarginUsdt(10)" class="px-2 py-1 rounded bg-white/10 hover:bg-[#FFD700] hover:text-black text-[10px] font-bold">10$</button>
-              </div>
-            </td>
-            <td class="py-2 px-2 font-extrabold text-[#FFD700] tabular-nums whitespace-nowrap" id="tableActiveAmount">2.00 USDT</td>
-            <td class="py-2 px-2 text-white/75">Parte da minimo 2.00 USDT, ricalcola taglia (`size`), `EV`, `Kelly` e leva dinamica (`20x` su `&le; 2$` con leva default `10x`) per l'esecuzione su BingX.</td>
-          </tr>
-          <tr>
-            <td class="py-2 px-2 font-bold text-[#00FF66] whitespace-nowrap">Score Minimo Segnali (%)</td>
-            <td class="py-2 px-2">
-              <div class="flex items-center gap-2">
-                <input type="range" id="topTableScoreRange" min="50" max="95" step="1" value="80" oninput="onTopTableScoreChange(this.value)" class="w-28 accent-[#00FF66] cursor-pointer" />
-                <input type="number" id="topTableScoreInput" min="50" max="95" step="1" value="80" oninput="onTopTableScoreChange(this.value)" class="w-16 bg-black border border-[#00FF66]/50 rounded-lg px-2 py-1 text-xs font-extrabold text-white text-right tabular-nums outline-none focus:border-[#00FF66]" />
-              </div>
-            </td>
-            <td class="py-2 px-2 font-extrabold text-[#00FF66] tabular-nums whitespace-nowrap" id="tableActiveScore">80%</td>
-            <td class="py-2 px-2 text-white/75">Filtra o evidenzia i segnali sotto soglia e blocca l'esecuzione automatica in modalità `AUTO` se il segnale è `NEUTRO` o sotto soglia.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- FILTRI CATEGORIA MERCATI + STILE + IMPORTO DA 2$ + ANALIZZA GRAFICO -->
-    <div class="terminal-card rounded-2xl p-3.5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 flex-wrap" id="categoryFilterBar">
-          <button onclick="setCategoryFilter('Tutti')" id="catTutti" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FFD700] text-black">Tutti i Mercati</button>
-          <button onclick="setCategoryFilter('Materie Prime')" id="catMateriePrime" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white/75 hover:text-white">🥇 Materie Prime</button>
-          <button onclick="setCategoryFilter('Forex / Valute')" id="catForexValute" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white/75 hover:text-white">💱 Forex</button>
-          <button onclick="setCategoryFilter('Azioni & Indici (TradFi)')" id="catAzioniIndiciTradFi" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white/75 hover:text-white">📈 Azioni &amp; Indici</button>
-          <button onclick="setCategoryFilter('Criptovalute')" id="catCriptovalute" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white/75 hover:text-white">🪙 Cripto</button>
+  <!-- Modale Modifica TP / SL Posizione Reale -->
+  <div id="tpsl-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-[#0c1322] border border-cyan-500/40 shadow-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-mono-num uppercase tracking-wider text-cyan-300 font-bold">Gestione Rischio Posizione Reale</span>
+          <h3 id="tpsl-modal-title" class="text-lg font-extrabold text-white">Imposta Take-Profit &amp; Stop-Loss</h3>
         </div>
+        <button id="btn-close-tpsl" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+          Chiudi
+        </button>
+      </div>
+      <p id="tpsl-modal-sub" class="text-xs text-slate-400"></p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="tpsl-tp-input" class="block text-[11px] font-semibold text-emerald-300 mb-1">Take-Profit Target (<span class="tpsl-curr-sym">€</span>)</label>
+          <input id="tpsl-tp-input" type="number" step="0.0001" min="0"
+            class="w-full rounded-xl bg-[#060a13] border border-emerald-500/40 px-3 py-2 text-xs font-mono-num font-bold text-emerald-200 focus:outline-none" />
+        </div>
+        <div>
+          <label for="tpsl-sl-input" class="block text-[11px] font-semibold text-rose-300 mb-1">Stop-Loss Target (<span class="tpsl-curr-sym">€</span>)</label>
+          <input id="tpsl-sl-input" type="number" step="0.0001" min="0"
+            class="w-full rounded-xl bg-[#060a13] border border-rose-500/40 px-3 py-2 text-xs font-mono-num font-bold text-rose-200 focus:outline-none" />
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-400">
+        Lascia 0 per disattivare il livello. Quando il prezzo reale BingX tocca TP o SL durante la sincronizzazione, la posizione viene gestita automaticamente.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btn-clear-tpsl" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+          Azzera TP/SL
+        </button>
+        <button id="btn-save-tpsl" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-extrabold bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer">
+          Salva TP / SL
+        </button>
+      </div>
+    </div>
+  </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <div class="flex items-center gap-1.5 bg-black/80 border border-[#FFD700]/40 rounded-xl px-2.5 py-1">
-            <span class="text-[11px] font-mono text-[#FFD700] font-bold">Importo Min 2$:</span>
-            <input type="number" id="quickAmountInput" min="2" step="0.5" value="2" oninput="onQuickAmountChange(this.value)" onblur="onQuickAmountBlur(this.value)" class="w-20 bg-transparent text-xs font-mono font-extrabold text-white outline-none tabular-nums" />
+  <!-- Modale Conferma Ripristino Iniziale -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-[#0c1322] border border-rose-500/40 shadow-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-3 h-3 rounded-full bg-rose-500 animate-pulse"></span>
+        <h3 class="text-lg font-extrabold text-white">Ripristina Stato Reale Iniziale Hodlie v9.0</h3>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        Vuoi reimpostare <code class="font-mono-num text-cyan-300">hodlie_v9_0_bingx_state</code> allo stato reale iniziale (senza alcun dato simulato)? Verranno azzerati saldi/posizioni/cronologie non sincronizzati da BingX mantenendo i 12 robot umanoidi e le regole Zero-Repeat.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btn-cancel-reset" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+          Annulla
+        </button>
+        <button id="btn-confirm-reset" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-400 text-white cursor-pointer">
+          Ripristina Ora
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-[1520px] mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-6">
+
+    <!-- 1. INTESTAZIONE & CONTROLLI FLOTTA / LOOP / MODALITÀ OPERAZIONI -->
+    <header class="rounded-2xl bg-[#0c1322] border border-slate-800/90 p-4 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono-num font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+              HODLIE v9.0 · BINGX LIVE BRIDGE (100% DATI REALI)
+            </span>
+            <span id="header-bingx-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono-num font-bold bg-sky-500/15 text-sky-300 border border-sky-400/40">
+              Bridge: BINGX LIVE · IN ATTESA DATI REALI
+            </span>
+            <span id="header-fleet-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50">
+              Flotta: ATTIVA (AUTO)
+            </span>
+            <span id="header-exec-mode-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono-num font-bold bg-amber-500/15 text-amber-200 border border-amber-400/40">
+              Esecuzione: AUTOMATICA (100% AUTO)
+            </span>
+            <span id="header-loop-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono-num font-bold bg-violet-500/15 text-violet-300 border border-violet-500/35">
+              Motore: AUTONOMOUS_ACTIVE
+            </span>
+            <span id="header-shield-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono-num font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35">
+              Zero-Repeat Guard: 100,0%
+            </span>
           </div>
 
-          <input type="text" id="quickSymbolInput" list="symbolSuggestions" value="PAXG-USDT" placeholder="Es. PAXG-USDT, BTC-USDT..." class="bg-black border border-white/30 rounded-xl px-3 py-1.5 text-xs font-mono text-white outline-none focus:border-[#FFD700] w-36" />
-          <datalist id="symbolSuggestions">
-            <option value="PAXG-USDT"></option>
-            <option value="BTC-USDT"></option>
-            <option value="ETH-USDT"></option>
-            <option value="SOL-USDT"></option>
-            <option value="EUR-USDT"></option>
-          </datalist>
-          <button onclick="avviaAnalizzaGraficoSelezionato()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-extrabold hover:brightness-110 transition-all">
-            📊 Analizza grafico
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
+            Hodlie Humanoid Trading Fleet v9.0
+            <span class="block sm:inline text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-emerald-300 to-violet-300">
+              — BingX Live Bridge (100% Dati Reali)
+            </span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 max-w-4xl">
+            Opera esclusivamente su dati reali BingX (<strong class="text-violet-300">BingX Live Proxy</strong> <code class="font-mono-num text-cyan-300">/api/bingx</code> firmato HMAC-SHA256 sul server oppure <strong class="text-sky-300">BingX Public Market</strong> reale). <strong class="text-rose-300">Nessun dato simulato, valore fittizio o fallback simulato è mai generato.</strong> Inserisci e salva la tua <strong class="text-cyan-300">API Key</strong> e <strong class="text-amber-300">Chiave Segreta</strong> nella sezione dedicata per avviare subito la connessione BingX Live e la flotta di 12 robot.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-[#060a13] border border-amber-500/40 rounded-xl px-2.5 py-1.5">
+            <label for="header-execution-mode-select" class="text-[11px] text-amber-200 font-bold">Operazioni</label>
+            <select id="header-execution-mode-select"
+              class="bg-transparent text-xs font-mono-num font-bold text-amber-300 focus:outline-none cursor-pointer">
+              <option value="AUTO" selected class="bg-slate-900">Automatica (100% Auto)</option>
+              <option value="MANUAL" class="bg-slate-900">Manuale (Conferma/Ordine Manuale)</option>
+              <option value="MIXED" class="bg-slate-900">Mista (Auto + Ordine Manuale)</option>
+            </select>
+          </div>
+
+          <button id="btn-activate-fleet" type="button"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+            Flotta Attiva
+          </button>
+
+          <button id="btn-run-full-cycle" type="button"
+            class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-105 text-slate-950 transition cursor-pointer">
+            Ciclo Completo (1 → 12)
+          </button>
+
+          <button id="btn-collective-learning" type="button"
+            class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/50 transition cursor-pointer">
+            Sessione Apprendimento
+          </button>
+
+          <div class="flex items-center rounded-xl bg-[#060a13] border border-slate-800 p-1">
+            <button id="btn-curr-eur" type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-mono-num font-bold bg-cyan-400 text-slate-950 cursor-pointer">
+              EUR (€)
+            </button>
+            <button id="btn-curr-usd" type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-mono-num font-bold text-slate-400 hover:text-white cursor-pointer">
+              USD ($)
+            </button>
+          </div>
+
+          <button id="btn-open-export" type="button"
+            class="px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            JSON
+          </button>
+
+          <button id="btn-open-reset" type="button"
+            class="px-3 py-2.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition cursor-pointer">
+            Ripristina
           </button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-        <div class="flex items-center gap-1.5 overflow-x-auto">
-          <button onclick="setTradingStyle('Scalping')" id="styleScalping" class="px-3 py-1 rounded-lg text-xs font-bold bg-[#FFD700] text-black">Scalping</button>
-          <button onclick="setTradingStyle('Day Trading')" id="styleDayTrading" class="px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-white/70 hover:text-white">Day Trading</button>
-          <button onclick="setTradingStyle('Swing Trading')" id="styleSwingTrading" class="px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-white/70 hover:text-white">Swing Trading</button>
-          <button onclick="setTradingStyle('Long Term')" id="styleLongTerm" class="px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-white/70 hover:text-white">Long Term</button>
+      <div class="rounded-xl bg-[#060a13] border border-slate-800/90 p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono-num">
+          <span class="text-slate-400">Stato:</span>
+          <span id="loop-diag-state" class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-bold">AUTONOMOUS_ACTIVE</span>
+          <span class="text-slate-400">Token:</span>
+          <span id="loop-diag-token" class="text-amber-300 font-bold">#0</span>
+          <span class="text-slate-400">Step:</span>
+          <span id="loop-diag-step" class="text-emerald-300 font-bold">0/12</span>
+          <span class="text-slate-400">Fase:</span>
+          <span id="loop-diag-phase" class="text-violet-300 font-bold">Avvio Flotta Reale</span>
+          <span class="text-slate-400">Dwell:</span>
+          <span id="loop-diag-dwell" class="text-sky-300 font-bold">1850/1650ms</span>
+          <span class="text-slate-400">Hold:</span>
+          <span id="loop-diag-hold" class="text-cyan-200 font-bold">0ms</span>
+          <span class="text-slate-400">Errori:</span>
+          <span id="loop-diag-errors" class="text-rose-300 font-bold">0</span>
         </div>
-        <div class="text-[11px] font-mono text-white/70">
-          Importo: <strong class="text-[#FFD700]" id="topMarginSummary">2.00 USDT</strong>
-          <span class="text-white/40 mx-1">•</span>
-          Leva: <strong class="text-cyan-300" id="topLeverageSummary">20x</strong>
-          <span class="text-white/40 mx-1">•</span>
-          Score Min: <strong class="text-[#00FF66]" id="topMinScoreSummary">80%</strong>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="loop-diag-last-action" class="text-[11px] font-mono-num text-slate-400 truncate max-w-xs sm:max-w-md">
+            Flotta reale pronta · in attesa o sincronizzazione BingX
+          </span>
+          <button id="btn-loop-pause-resume" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/40 transition cursor-pointer">
+            Pausa Motore
+          </button>
+          <button id="btn-loop-emergency-reset" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/45 transition cursor-pointer">
+            Reset Emergenza Loop
+          </button>
         </div>
       </div>
-    </div>
 
-    <!-- VISTA 1: SEGNALI & TELEMETRIA -->
-    <div id="viewSignals" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-      <section class="xl:col-span-9 space-y-4">
-        <div class="priority-signal-box rounded-2xl p-4">
-          <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-[#FFD700]/30">
-            <div>
-              <h2 class="text-sm font-extrabold uppercase tracking-wider text-white">⚡ SEGNALI OPERATIVI IN TEMPO REALE</h2>
-              <p class="text-[11px] text-[#FFD700]" id="signalsSubtitle">Filtro 1h/4h attivo • Ordini da minimo 2.00 USDT su BingX • SL 1.8x ATR • R:R, EV, Kelly &amp; Score</p>
-            </div>
-            <span class="px-2.5 py-1 rounded-md text-[11px] font-mono font-extrabold bg-[#FFD700] text-black">LIVE</span>
-          </div>
-          <div id="signalsCardsContainer" class="space-y-4">
-            <div class="text-xs font-mono text-white/70 py-4 text-center">Scansione candele in corso...</div>
-          </div>
+      <nav aria-label="Navigazione sezioni" class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <a href="#section-autonomy-status" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 transition">0. Stato Autonomia Globale</a>
+        <a href="#section-fleet" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-800 transition">1. 12 Robot Umanoidi</a>
+        <a href="#section-bingx-bridge" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 border border-sky-500/30 transition">BingX Live Bridge &amp; Grafico</a>
+        <a href="#section-mistake-shield" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-rose-300 border border-slate-800 transition">2. Zero-Repeat Error Guard</a>
+        <a href="#section-learning-live" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-violet-300 border border-slate-800 transition">3. Sta Imparando &amp; Cervello AI</a>
+        <a href="#section-markets" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-800 transition">4. Mercati Reali BingX</a>
+        <a href="#section-trading-harvest" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-slate-800 transition">5. Operazioni Reali &amp; Profitto</a>
+        <a href="#section-profit-log" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-500/30 transition">6. Hodlie-ProfitLog</a>
+        <a href="#section-api-keys" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/35 transition">7. Chiavi API &amp; Segreta</a>
+        <a href="#section-summary" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">8. Riassunto &amp; Proxy Server</a>
+      </nav>
+    </header>
+
+    <!-- 2. KPI PRINCIPALI REALI -->
+    <section aria-label="Indicatori principali reali" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <div class="rounded-2xl bg-[#0c1322] border border-slate-800/90 p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400">
+          <span>Patrimonio Totale Reale</span>
+          <span id="kpi-equity-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono-num bg-slate-800 text-amber-300">In Attesa BingX</span>
         </div>
-      </section>
+        <div id="kpi-total-equity" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-num text-white">—</div>
+        <div id="kpi-equity-delta" class="mt-1 text-xs font-mono-num text-slate-400">Nessun dato reale sincronizzato</div>
+      </div>
 
-      <aside class="xl:col-span-3 terminal-card rounded-2xl overflow-hidden">
-        <div class="px-4 py-3 border-b border-white/15 bg-[#08080A]">
-          <h2 class="text-sm font-bold text-white flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-[#FFD700] animate-ping"></span> Feed Esecuzioni &amp; Chiusure
+      <div class="rounded-2xl bg-[#0c1322] border border-slate-800/90 p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400">
+          <span>Liquidità Disponibile Reale</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-num bg-emerald-500/15 text-emerald-300">Cash Reale</span>
+        </div>
+        <div id="kpi-cash-balance" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-num text-emerald-300">—</div>
+        <div id="kpi-cash-ratio" class="mt-1 text-xs font-mono-num text-slate-400">In attesa saldo reale BingX</div>
+      </div>
+
+      <div class="rounded-2xl bg-[#0c1322] border border-emerald-500/30 p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between text-xs font-semibold text-emerald-300">
+          <span>Profitto Realizzato (Chiusure)</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-num bg-emerald-500/20 text-emerald-200">ProfitLog</span>
+        </div>
+        <div id="kpi-realized-profit" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-num text-emerald-400">€ 0,00</div>
+        <div id="kpi-closed-trades-count" class="mt-1 text-xs font-mono-num text-slate-300">0 chiusure reali registrate</div>
+      </div>
+
+      <div class="rounded-2xl bg-[#0c1322] border border-slate-800/90 p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400">
+          <span>P&amp;L Aperto Non Realizzato</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-num bg-sky-500/15 text-sky-300">Posizioni Reali</span>
+        </div>
+        <div id="kpi-unrealized-pnl" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-num text-white">—</div>
+        <div id="kpi-open-positions-count" class="mt-1 text-xs font-mono-num text-slate-400">0 posizioni aperte reali</div>
+      </div>
+
+      <div class="rounded-2xl bg-[#0c1322] border border-violet-500/30 p-4 sm:p-5 shadow-lg sm:col-span-2 xl:col-span-1">
+        <div class="flex items-center justify-between text-xs font-semibold text-violet-300">
+          <span>QI Medio &amp; Zero-Repeat</span>
+          <span id="kpi-learning-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono-num bg-violet-500/20 text-violet-200">0 in Apprend.</span>
+        </div>
+        <div id="kpi-avg-iq" class="mt-2 text-2xl sm:text-3xl font-extrabold font-mono-num text-violet-300">100.0 QI</div>
+        <div id="kpi-cycles-done" class="mt-1 text-xs font-mono-num text-slate-400">0 cicli · 0 sessioni</div>
+      </div>
+    </section>
+
+    <!-- 3. SEZIONE 0: STATO AUTONOMIA GLOBALE -->
+    <section id="section-autonomy-status" class="rounded-2xl bg-gradient-to-br from-emerald-950/30 via-[#0c1322] to-[#0c1322] border border-emerald-500/35 p-4 sm:p-6 shadow-xl space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-800/80">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/45">
+              STATO AUTONOMIA GLOBALE · SOLO DATI REALI BINGX
+            </span>
+            <span id="autonomy-summary-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+              7 Sottosistemi 100% Auto · Operazioni: Automatica (100% Auto)
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">
+            Stato Autonomia Globale
           </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Solo l’esecuzione delle operazioni reali è configurabile tra <strong class="text-amber-300">Automatica</strong>, <strong class="text-cyan-300">Manuale</strong> e <strong class="text-emerald-300">Mista</strong>; tutti gli altri sottosistemi restano 100% automatici senza mai usare dati simulati.
+          </p>
         </div>
-        <div id="alertsFeedContainer" class="p-3 space-y-2 max-h-[720px] overflow-y-auto font-mono text-[11px]">
-          <div class="p-2 rounded bg-white/5 text-white/70">[System] Motore live attivo (minimo 2.00 USDT su BingX, filtro 1h/4h).</div>
-        </div>
-      </aside>
-    </div>
 
-    <!-- VISTA 2: POSIZIONI BINGX & PNL REALE -->
-    <section id="viewPositions" class="hidden terminal-card rounded-2xl p-4 sm:p-5 space-y-5 font-mono text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
+        <button id="btn-enforce-full-auto-core" type="button"
+          class="px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition cursor-pointer shrink-0">
+          Ripristina Tutto il Resto 100% Auto
+        </button>
+      </div>
+
+      <div id="autonomy-subsystems-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- 4. SEZIONE 1: FLOTTA DI 12 ROBOT UMANOIDI ANIMATI -->
+    <section id="section-fleet" class="rounded-2xl bg-[#0c1322] border border-slate-800/90 p-4 sm:p-6 shadow-xl space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-800/80">
         <div>
-          <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-[#FFD700]">CONTO REALE BINGX &amp; ANALISI PNL</h2>
-          <p id="bingxConnectionStatus" class="text-[11px] text-white/70">Sincronizzazione con account BingX...</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+              12 ROBOT UMANOIDI · UN UMANOIDE PER OGNI AZIONE DEL TRADING REALE
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num bg-violet-500/15 text-violet-300 border border-violet-500/35">
+              SVG Multi-Strato Animati + Foto Locali ('28640_2.jpg', '28639_2.jpg', '28643.jpg', '28640.jpg', '28639.jpg') + STA IMPARANDO
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">
+            Flotta Umanoide Hodlie v9.0 — 12 Agenti Operativi Completi
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Ogni robot umanoide esegue la propria azione reale su BingX, mostra lo stato <strong class="text-violet-300">STA IMPARANDO</strong> (<code class="font-mono-num text-violet-200">1/3 → 2/3 → 3/3</code>) con dwell time anti-sfarfallio (<code class="font-mono-num text-cyan-300">&gt;= 2400ms</code>), transizione <strong class="text-amber-300">Al Lavoro → In Esecuzione</strong>, azione mirata, apprendimento individuale e upload/rimozione foto locale salvata in <code class="font-mono-num text-cyan-300">localStorage</code>.
+          </p>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="refreshBingxTelemetry()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">Aggiorna Ora</button>
-          <button onclick="toggleApiModal()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 text-xs font-bold">🔑 Chiavi API</button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-fleet-section-activate" type="button"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition cursor-pointer">
+            Flotta Attiva
+          </button>
+          <button id="btn-fleet-section-learn-all" type="button"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/50 transition cursor-pointer">
+            Fai Imparare Tutti i 12 Robot
+          </button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-3.5">
-          <span class="text-[10px] text-white/60 uppercase block">WALLET BALANCE</span>
-          <strong id="pnlWalletBalance" class="text-lg text-[#00FF66] font-extrabold tabular-nums mt-1 block">$0.00</strong>
+      <div id="humanoids-fleet-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- 5. PONTE BINGX LIVE, TICKER REALE & GRAFICO PREZZO ATTIVO -->
+    <section id="section-bingx-bridge" class="rounded-2xl bg-gradient-to-br from-sky-950/35 via-[#0c1322] to-[#0c1322] border border-sky-500/40 p-4 sm:p-6 shadow-xl space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-3 border-b border-slate-800/80">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-sky-500/20 text-sky-200 border border-sky-400/45">
+              BINGX LIVE BRIDGE · 100% REALE (NO SIMULAZIONE)
+            </span>
+            <span id="bingx-bridge-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-violet-500/20 text-violet-200 border border-violet-400/50">
+              Modalità: BingX Live Proxy
+            </span>
+            <span id="bingx-connection-state-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-amber-500/15 text-amber-300 border border-amber-400/40">
+              Stato: IN ATTESA DATI REALI
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">
+            Ponte BingX Live, Ticker Reale &amp; Grafico Prezzo Attivo
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Usa <strong class="text-violet-300">BingX Live Proxy</strong> (<code class="font-mono-num text-cyan-300">/api/bingx</code> firmato HMAC-SHA256 sul backend) per saldo reale, posizioni reali, ordini reali e ticker reali, oppure <strong class="text-sky-300">BingX Public Market</strong> per letture di mercato pubbliche reali BingX (con eventuale fallback sul proxy configurato, mai simulato).
+          </p>
         </div>
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-3.5">
-          <span class="text-[10px] text-white/60 uppercase block">PNL APERTO (UPNL)</span>
-          <strong id="pnlUnrealized" class="text-lg text-[#00FF66] font-extrabold tabular-nums mt-1 block">+$0.0000</strong>
-        </div>
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-3.5">
-          <span class="text-[10px] text-white/60 uppercase block">PNL NETTO OGGI</span>
-          <strong id="pnlNetToday" class="text-lg text-white font-extrabold tabular-nums mt-1 block">$0.0000</strong>
-        </div>
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-3.5">
-          <span class="text-[10px] text-white/60 uppercase block">COMMISSIONI / FUNDING OGGI</span>
-          <strong id="pnlFeesToday" class="text-lg text-cyan-300 font-extrabold tabular-nums mt-1 block">+$0.0000</strong>
-        </div>
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-3.5">
-          <span class="text-[10px] text-white/60 uppercase block">PNL LORDO TRADE OGGI</span>
-          <strong id="pnlGrossToday" class="text-lg text-white font-extrabold tabular-nums mt-1 block">$0.0000</strong>
-        </div>
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-3.5">
-          <span class="text-[10px] text-white/60 uppercase block">PNL NETTO MESE</span>
-          <strong id="pnlNetMonth" class="text-lg text-white font-extrabold tabular-nums mt-1 block">$0.0000</strong>
-        </div>
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-3.5 sm:col-span-2 lg:col-span-2">
-          <span class="text-[10px] text-white/60 uppercase block">MARGINE DISPONIBILE</span>
-          <strong id="pnlAvailableMargin" class="text-lg text-[#FFD700] font-extrabold tabular-nums mt-1 block">$0.00</strong>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="bingx-ping-readout" class="px-3 py-1.5 rounded-xl text-xs font-mono-num font-bold bg-[#060a13] border border-slate-800 text-cyan-300">
+            IN ATTESA DATI REALI · Mai sincronizzato
+          </span>
+          <button id="btn-bingx-test-conn" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-sky-400 hover:bg-sky-300 text-slate-950 transition cursor-pointer">
+            Test Connessione
+          </button>
+          <button id="btn-bingx-sync-ticker" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition cursor-pointer">
+            Sincronizza Ora
+          </button>
         </div>
       </div>
 
-      <div class="bg-[#000000] border border-white/15 rounded-xl p-4 space-y-3">
-        <h3 class="text-xs font-extrabold uppercase text-white">POSIZIONI APERTE SU BINGX (AVANZAMENTO TP / SL / FINE CANDELA)</h3>
-        <div id="bingxOpenPositionsBox" class="text-white/70">Nessuna posizione aperta su BingX.</div>
+      <div id="bingx-error-banner" class="hidden rounded-xl bg-rose-950/50 border border-rose-500/50 px-4 py-3 text-xs font-mono-num text-rose-200"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-xl bg-[#060a13] border border-slate-800/90 p-4">
+        <div>
+          <label for="bingx-source-mode" class="block text-[11px] font-semibold text-sky-300 mb-1">Modalità Bridge Reale</label>
+          <select id="bingx-source-mode"
+            class="w-full rounded-xl bg-[#0c1322] border border-sky-500/40 px-3 py-2 text-xs font-mono-num font-bold text-white focus:outline-none">
+            <option value="BINGX_LIVE" selected class="bg-slate-900">BingX Live Proxy (/api/bingx)</option>
+            <option value="BINGX_PUBLIC" class="bg-slate-900">BingX Public Market (Reale)</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="bingx-proxy-url" class="block text-[11px] font-semibold text-slate-400 mb-1">Base URL Proxy Backend BingX</label>
+          <input id="bingx-proxy-url" type="text" value="/api/bingx"
+            class="w-full rounded-xl bg-[#0c1322] border border-slate-700 px-3 py-2 text-xs font-mono-num text-cyan-200 focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div>
+          <label for="bingx-contract-pair" class="block text-[11px] font-semibold text-slate-400 mb-1">Mercato / Coppia Reale Attiva</label>
+          <select id="bingx-contract-pair"
+            class="w-full rounded-xl bg-[#0c1322] border border-slate-700 px-3 py-2 text-xs font-mono-num font-bold text-emerald-300 focus:outline-none"></select>
+        </div>
       </div>
 
-      <div class="bg-[#000000] border border-white/15 rounded-xl p-4 space-y-4">
-        <h3 class="text-xs font-extrabold uppercase text-[#FFD700]">PARAMETRI AUTO-TRADE, SCORE SEGNALI &amp; CHIUSURA FINE TIMEFRAME</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div class="rounded-xl bg-[#060a13] border border-slate-800/90 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <label class="text-[10px] text-white/60 uppercase block mb-1">MAX POSIZIONI APERTE</label>
-            <input type="number" id="autoMaxPositions" min="1" max="20" value="1" oninput="saveAutoTradeSettings()" class="w-full bg-[#08080A] border border-white/25 rounded-lg px-3 py-2 text-white font-bold outline-none focus:border-[#FFD700]" />
-          </div>
-          <div>
-            <label class="text-[10px] text-white/60 uppercase block mb-1">STOP LOSS GIORNALIERO ($)</label>
-            <input type="number" id="autoDailyLossLimit" step="0.1" min="0" value="0.5" oninput="saveAutoTradeSettings()" class="w-full bg-[#08080A] border border-white/25 rounded-lg px-3 py-2 text-white font-bold outline-none focus:border-[#FFD700]" />
-          </div>
-          <div>
-            <label class="text-[10px] text-white/60 uppercase block mb-1">CHIUSURA A FINE CANDELA TF</label>
-            <select id="autoCloseOnCandleEnd" onchange="saveAutoTradeSettings()" class="w-full bg-[#08080A] border border-white/25 rounded-lg px-3 py-2 text-white font-bold outline-none focus:border-[#FFD700]">
-              <option value="ON">Attiva (Fine Candela Reale)</option>
-              <option value="OFF">Disattiva</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-[10px] text-white/60 uppercase block mb-1">FILTRO AUTO-TRADE</label>
-            <select id="autoTradeFilter" onchange="saveAutoTradeSettings()" class="w-full bg-[#08080A] border border-white/25 rounded-lg px-3 py-2 text-white font-bold outline-none focus:border-[#FFD700]">
-              <option value="ALL_VALID">Tutti i Setup Validati (No NEUTRO)</option>
-              <option value="HIGH_CERTAINTY">Solo Certezza &ge; 80%</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-[10px] text-white/60 uppercase block mb-1">SOGLIA MINIMA SCORE SEGNALI (%)</label>
             <div class="flex items-center gap-2">
-              <input type="range" id="minScoreRange" min="50" max="95" step="1" value="80" oninput="onMinScoreInput(this.value)" class="w-full accent-[#FFD700] cursor-pointer" />
-              <input type="number" id="minScoreInput" min="50" max="95" step="1" value="80" oninput="onMinScoreInput(this.value)" class="w-20 bg-[#08080A] border border-white/25 rounded-lg px-2 py-1.5 text-white font-bold text-right tabular-nums outline-none focus:border-[#FFD700]" />
+              <span id="live-chart-pair-title" class="text-sm font-extrabold font-mono-num text-white">BTC-USDT</span>
+              <span id="live-chart-origin-tag" class="px-2 py-0.5 rounded text-[10px] font-mono-num font-bold bg-amber-500/15 text-amber-300 border border-amber-400/40">IN ATTESA DATI REALI</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Serie storica reale ricevuta da BingX (nessun dato simulato).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 font-mono-num text-xs">
+            <div>
+              <span class="text-slate-400">Prezzo Reale: </span>
+              <span id="live-chart-price" class="font-extrabold text-white">—</span>
+            </div>
+            <div>
+              <span class="text-slate-400">Var 24h: </span>
+              <span id="live-chart-change" class="font-bold text-slate-400">—</span>
+            </div>
+            <div class="hidden md:block text-[11px] text-slate-400">
+              <span id="live-chart-minmax">Min: — · Max: —</span>
             </div>
           </div>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <svg id="active-pair-sparkline" viewBox="0 0 720 150" class="w-full h-36 rounded-xl bg-[#090f1d] border border-slate-800/80"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SEZIONE 2: ZERO-REPEAT AUTO-ERROR GUARD -->
+    <section id="section-mistake-shield" class="rounded-2xl bg-gradient-to-br from-rose-950/35 via-[#0c1322] to-[#0c1322] border border-rose-500/40 p-4 sm:p-6 shadow-xl space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-800/80">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-rose-500/20 text-rose-200 border border-rose-400/45">
+              ZERO-REPEAT AUTO-ERROR GUARD · FIRME ERRORE &amp; QUARANTENA AUTOMATICA
+            </span>
+            <span id="mistake-streak-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+              Soglia Confidenza: 72% · Tetto Leva: 1,5x
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">
+            Motore Automatico Anti-Ripetizione Errori &amp; Scudo Anti-Perdita
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Ogni errore viene classificato con firma univoca <code class="font-mono-num text-rose-200">errorSignature</code> (<strong class="text-white">categoria|asset|lato|regime</strong>), mette in quarantena automatica la combinazione errata, alza la <strong class="text-amber-300">soglia minima di confidenza</strong> e riduce la <strong class="text-cyan-300">leva sicura massima</strong>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="select-mistake-category"
+            class="rounded-xl bg-[#060a13] border border-rose-500/40 px-3 py-2 text-xs font-bold text-rose-200 focus:outline-none">
+            <option value="CONTRO_REGIME" class="bg-slate-900">Errore: Contro-Regime</option>
+            <option value="ENTRATA_SPIKE" class="bg-slate-900">Errore: Entrata Prematura / Spike</option>
+            <option value="LEVA_ECCESSIVA" class="bg-slate-900">Errore: Leva Eccessiva</option>
+            <option value="MANCATA_USCITA" class="bg-slate-900">Errore: Mancata Uscita / Drawdown</option>
+            <option value="VOLATILITA_ESTREMA" class="bg-slate-900">Errore: Volatilità Estrema</option>
+          </select>
+          <button id="btn-simulate-mistake" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-rose-500/25 hover:bg-rose-500/35 text-rose-100 border border-rose-400/50 transition cursor-pointer">
+            Registra &amp; Analizza Errore
+          </button>
+          <button id="btn-test-zero-repeat" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer">
+            Testa Blocco Anti-Ripetizione
+          </button>
+          <button id="btn-learn-from-mistakes" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition cursor-pointer">
+            Apprendimento da Errori
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="rounded-xl bg-[#060a13] border border-rose-500/30 p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-300">Errori Evitati Automaticamente</div>
+          <div id="shield-errors-avoided" class="mt-1 text-xl font-extrabold font-mono-num text-white">0 interventi</div>
+          <div id="shield-losses-prevented" class="mt-0.5 text-[11px] font-mono-num text-emerald-300">Perdite evitate: € 0,00</div>
+        </div>
+
+        <div class="rounded-xl bg-[#060a13] border border-amber-500/30 p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Soglia Confidenza &amp; Tetto Leva</div>
+          <div id="shield-active-rules-count" class="mt-1 text-xl font-extrabold font-mono-num text-amber-300">Confidenza Min: 72%</div>
+          <div id="shield-lev-cap" class="mt-0.5 text-[11px] font-mono-num text-slate-300">Tetto Leva AI: 1,5x · 0 firme bloccate</div>
+        </div>
+
+        <div class="rounded-xl bg-[#060a13] border border-cyan-500/30 p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Quarantena Firme &amp; Asset</div>
+          <div id="shield-cooldown-assets" class="mt-1 text-sm font-extrabold font-mono-num text-cyan-200 truncate">Nessun asset bloccato</div>
+          <div id="shield-loss-gate-status" class="mt-0.5 text-[11px] font-mono-num text-emerald-300">Zero-Repeat Guard: ATTIVO</div>
+        </div>
+
+        <div class="rounded-xl bg-[#060a13] border border-emerald-500/30 p-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Indice Protezione Perdite</div>
+          <div id="shield-protection-score" class="mt-1 text-xl font-extrabold font-mono-num text-emerald-400">100,0%</div>
+          <div id="shield-streak-detail" class="mt-0.5 text-[11px] font-mono-num text-slate-300">Serie perdite consecutive: 0</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 rounded-xl bg-[#060a13] border border-rose-500/30 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-rose-300">Firme di Errore &amp; Regole Anti-Ripetizione (Zero-Repeat)</h3>
+            <span id="shield-rules-badge" class="text-[11px] font-mono-num text-emerald-300">0 firme attive</span>
+          </div>
+          <div id="anti-mistake-rules-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-6 rounded-xl bg-[#060a13] border border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">Registro Errori Analizzati &amp; Blocchi Automatici</h3>
+            <span id="mistakes-log-count" class="text-[11px] font-mono-num text-slate-400">0 eventi</span>
+          </div>
+          <div id="mistakes-log-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SEZIONE 3: MONITOR "STA IMPARANDO" & CERVELLO AI COLLETTIVO -->
+    <section id="section-learning-live" class="rounded-2xl bg-[#0c1322] border border-violet-500/30 p-4 sm:p-6 shadow-xl space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-800/80">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-violet-500/20 text-violet-200 border border-violet-400/40">
+              APPRENDIMENTO CONTINUO · STA IMPARANDO + CERVELLO AI
+            </span>
+            <span id="learning-active-counter" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+              0 robot in "STA IMPARANDO"
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">
+            Monitor Attivo — Robot "STA IMPARANDO" &amp; Cervello AI Neural Core
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Ogni robot in stato <strong class="text-violet-300">STA IMPARANDO</strong> resta nella fase cognitiva per il dwell time minimo (<code class="font-mono-num text-cyan-300">2,4s</code>) lungo le fasi <code class="font-mono-num text-violet-200">1/3 → 2/3 → 3/3</code> con condivisione delle regole ai <strong class="text-cyan-300">12 robot</strong>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-teach-all-robots" type="button"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-violet-500 to-cyan-500 hover:brightness-110 text-slate-950 transition cursor-pointer">
+            Fai Imparare Tutti i 12 Robot
+          </button>
+          <button id="btn-share-all-knowledge" type="button"
+            class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700 transition cursor-pointer">
+            Sincronizza Regole ai 12 Robot
+          </button>
+        </div>
+      </div>
+
+      <div id="learning-robots-strip" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+        <div class="lg:col-span-7 rounded-xl bg-[#060a13] border border-slate-800/90 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Evoluzione Intelligenza Collettiva (QI Medio Flotta)</h3>
+              <p class="text-[11px] text-slate-400">Grafico SVG aggiornato a ogni ciclo, sessione di apprendimento ed errore analizzato.</p>
+            </div>
+            <div id="brain-iq-latest" class="text-sm font-mono-num font-extrabold text-violet-300">QI Medio 100.0</div>
+          </div>
+          <div class="w-full overflow-x-auto">
+            <svg id="brain-iq-chart" viewBox="0 0 640 190" class="w-full h-44 rounded-xl bg-[#090f1d] border border-slate-800/80"></svg>
+          </div>
+          <div id="brain-regime-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="lg:col-span-5 rounded-xl bg-[#060a13] border border-slate-800/90 p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-white">Memoria Lezioni &amp; Regole Condivise</h3>
+              <span id="brain-shared-count" class="text-[11px] font-mono-num text-cyan-300">0 condivisioni</span>
+            </div>
+            <div id="brain-lessons-feed" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+          <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono-num text-slate-400">
+            <span id="brain-adaptive-params">TP: +2.00% · Leva sicura: 1.5x</span>
+            <span id="brain-risk-alloc">Esposizione: 50%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. SEZIONE 4: MERCATI REALI BINGX -->
+    <section id="section-markets" class="rounded-2xl bg-[#0c1322] border border-slate-800/90 p-4 sm:p-6 shadow-xl space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-3 border-b border-slate-800/80">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35">
+            MERCATI REALI BINGX · FUTURES USDT-M · FUTURES COIN-M · SPOT BINGX · MATERIE PRIME · AZIONI/TRADFI · CRIPTO REALI
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">Radar Mercati Reali BingX</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="select-market-regime" class="text-xs font-semibold text-slate-400">Regime:</label>
+          <select id="select-market-regime"
+            class="rounded-xl bg-[#060a13] border border-slate-700 px-3 py-2 text-xs font-bold text-cyan-300 focus:outline-none">
+            <option value="bull" selected class="bg-slate-900">Rialzista (Trend Long)</option>
+            <option value="sideways" class="bg-slate-900">Laterale (Range)</option>
+            <option value="volatile" class="bg-slate-900">Alta Volatilità (Difesa)</option>
+            <option value="bear" class="bg-slate-900">Correttivo (Cautela)</option>
+          </select>
+
+          <button id="btn-tick-prices-now" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition cursor-pointer">
+            Sincronizza Mercati Reali
+          </button>
+        </div>
+      </div>
+
+      <div id="market-sessions-bar" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"></div>
+
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-1">
+        <div id="sector-filter-pills" class="flex flex-wrap items-center gap-1.5"></div>
+        <input id="market-search-input" type="search" placeholder="Cerca coppia BingX reale (es. BTC-USDT, ETH-USDT, XAU-USDT, NVDA-USDT)..."
+          class="w-full md:w-80 rounded-xl bg-[#060a13] border border-slate-800 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+      </div>
+
+      <div id="global-markets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- 9. SEZIONE 5: ESECUZIONE ORDINI REALI, CHIUSURA IN PROFITTO & POSIZIONI APERTE REALI -->
+    <section id="section-trading-harvest" class="space-y-5">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="xl:col-span-5 rounded-2xl bg-[#0c1322] border border-amber-500/30 p-4 sm:p-6 shadow-xl flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                HODLIE-EXECUTOR · ORDINI REALI BINGX
+              </span>
+              <span id="ai-lev-pill" class="text-[11px] font-mono-num font-bold text-cyan-300">Leva sicura max: 1,5x</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white">Esecuzione Ordini Reali: Auto / Manuale / Mista</h2>
+            <p class="text-xs text-slate-400">
+              Invia ordini reali su BingX tramite il proxy firmato <code class="font-mono-num text-cyan-300">/api/bingx/order</code> in modalità <strong class="text-amber-300">Automatica</strong>, <strong class="text-cyan-300">Manuale</strong> o <strong class="text-emerald-300">Mista</strong>, rispettando Zero-Repeat Guard e tetto leva.
+            </p>
+
+            <div>
+              <label for="panel-execution-mode-select" class="block text-[11px] font-semibold text-amber-200 mb-1">Modalità Esecuzione Operazioni</label>
+              <select id="panel-execution-mode-select"
+                class="w-full rounded-xl bg-[#060a13] border border-amber-500/45 px-3 py-2 text-xs font-mono-num font-bold text-amber-300 focus:outline-none focus:border-amber-400">
+                <option value="AUTO">Automatica (100% Auto)</option>
+                <option value="MANUAL">Manuale (Conferma/Ordine Manuale)</option>
+                <option value="MIXED">Mista (Auto + Ordine Manuale)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label for="order-asset-select" class="block text-[11px] font-semibold text-slate-400 mb-1">Mercato / Asset Reale BingX</label>
+                <select id="order-asset-select"
+                  class="w-full rounded-xl bg-[#060a13] border border-slate-700 px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-500"></select>
+              </div>
+              <div>
+                <label for="order-side-select" class="block text-[11px] font-semibold text-slate-400 mb-1">Direzione</label>
+                <select id="order-side-select"
+                  class="w-full rounded-xl bg-[#060a13] border border-slate-700 px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
+                  <option value="LONG" class="bg-slate-900">LONG (Rialzo)</option>
+                  <option value="SHORT" class="bg-slate-900">SHORT (Ribasso)</option>
+                </select>
+              </div>
+              <div>
+                <label for="order-margin-input" class="block text-[11px] font-semibold text-slate-400 mb-1">Margine (<span id="order-margin-curr">€</span>)</label>
+                <input id="order-margin-input" type="number" min="1" step="10" value="100"
+                  class="w-full rounded-xl bg-[#060a13] border border-slate-700 px-3 py-2 text-xs font-mono-num font-bold text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label for="order-leverage-select" class="block text-[11px] font-semibold text-slate-400 mb-1">Leva</label>
+                <select id="order-leverage-select"
+                  class="w-full rounded-xl bg-[#060a13] border border-slate-700 px-3 py-2 text-xs font-mono-num font-bold text-cyan-300 focus:outline-none focus:border-cyan-500">
+                  <option value="1" class="bg-slate-900">1,0x (Spot / Protetta)</option>
+                  <option value="1.5" selected class="bg-slate-900">1,5x (Bilanciata)</option>
+                  <option value="2" class="bg-slate-900">2,0x (Dinamica)</option>
+                  <option value="3" class="bg-slate-900">3,0x (Soggetta a Zero-Repeat)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="order-gate-preview" class="rounded-xl bg-[#060a13] border border-slate-800 px-3 py-2 text-[11px] font-mono-num text-amber-300">
+              In attesa dati reali BingX per verifica ordine
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button id="btn-submit-order" type="button"
+              class="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-orange-400 hover:brightness-105 text-slate-950 transition cursor-pointer">
+              Esegui Ordine Manuale Ora
+            </button>
+            <button id="btn-trigger-auto-order-now" type="button"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/50 transition cursor-pointer">
+              Esegui Ordine Automatico AI Ora
+            </button>
+          </div>
+        </div>
+
+        <div id="harvest-control-card" class="xl:col-span-7 rounded-2xl bg-gradient-to-br from-emerald-950/40 via-[#0c1322] to-[#0c1322] border border-emerald-500/40 p-4 sm:p-6 shadow-xl flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/45">
+                  HODLIE-HARVEST · CHIUSURA POSIZIONI REALI IN PROFITTO
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+                  Accredito Cash Reale
+                </span>
+              </div>
+              <div id="harvest-eligible-summary" class="text-xs font-mono-num font-bold text-emerald-300">
+                0 in profitto · € 0,00
+              </div>
+            </div>
+
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-white">Chiusura Posizioni Reali in Profitto &amp; Auto-Harvest</h2>
+              <p class="text-xs text-slate-300 mt-0.5">
+                Chiude le posizioni reali in profitto sopra soglia o in verde e registra il guadagno su <strong class="text-emerald-300">Hodlie-ProfitLog</strong>.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-center justify-between gap-3 rounded-xl bg-[#060a13]/90 border border-emerald-500/30 p-3 cursor-pointer">
+                <div>
+                  <div class="text-xs font-bold text-white">Auto-Harvest sui Cicli &amp; Sync</div>
+                  <div class="text-[11px] text-slate-400">Chiude automaticamente posizioni reali sopra soglia</div>
+                </div>
+                <input id="toggle-auto-harvest" type="checkbox" checked class="w-4 h-4 accent-emerald-400 cursor-pointer" />
+              </label>
+
+              <label class="flex items-center justify-between gap-3 rounded-xl bg-[#060a13]/90 border border-cyan-500/30 p-3 cursor-pointer">
+                <div>
+                  <div class="text-xs font-bold text-white">Ribilanciamento Automatico Cash</div>
+                  <div class="text-[11px] text-slate-400">Monitora liquidità reale disponibile</div>
+                </div>
+                <input id="toggle-auto-rebalance" type="checkbox" checked class="w-4 h-4 accent-cyan-400 cursor-pointer" />
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl bg-[#060a13]/90 border border-slate-800 p-3">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="font-semibold text-slate-300">Soglia Profitto Minima (%)</span>
+                  <span id="harvest-min-pct-label" class="font-mono-num font-bold text-emerald-300">+2,0%</span>
+                </div>
+                <input id="range-harvest-min-pct" type="range" min="0.5" max="15" step="0.5" value="2.0"
+                  class="w-full accent-emerald-400 cursor-pointer" />
+              </div>
+
+              <div class="rounded-xl bg-[#060a13]/90 border border-slate-800 p-3">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="font-semibold text-slate-300">Soglia Profitto Minima (<span class="harvest-curr-sym">€</span>)</span>
+                  <span id="harvest-min-eur-label" class="font-mono-num font-bold text-emerald-300">+€ 25,00</span>
+                </div>
+                <input id="range-harvest-min-eur" type="range" min="5" max="1000" step="5" value="25"
+                  class="w-full accent-emerald-400 cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+            <button id="btn-close-all-green" type="button"
+              class="py-3 px-3.5 rounded-xl text-xs font-black bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+              Chiudi Tutte in Verde
+            </button>
+            <button id="btn-close-above-threshold" type="button"
+              class="py-3 px-3.5 rounded-xl text-xs font-extrabold bg-teal-400 hover:bg-teal-300 text-slate-950 transition cursor-pointer">
+              Chiudi Sopra Soglia
+            </button>
+            <button id="btn-close-best-profit" type="button"
+              class="py-3 px-3.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
+              Chiudi Miglior Profitto
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-[#0c1322] border border-slate-800/90 p-4 sm:p-6 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <label class="text-[10px] text-white/60 uppercase block mb-1">VISUALIZZAZIONE SOTTO SOGLIA</label>
-            <select id="hideBelowScoreSelect" onchange="saveScoreSettings()" class="w-full bg-[#08080A] border border-white/25 rounded-lg px-3 py-2 text-white font-bold outline-none focus:border-[#FFD700]">
-              <option value="HIDE_BELOW">Nascondi segnali sotto soglia</option>
-              <option value="SHOW_TAGGED">Mostra tutti (evidenzia sotto soglia)</option>
+            <h3 class="text-lg font-extrabold text-white">Posizioni Aperte Reali BingX</h3>
+            <p class="text-xs text-slate-400">Mostra solo posizioni reali ricevute o aperte in modalità reale (nessuna posizione simulata).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-pos-filter="ALL" type="button" class="pos-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-400 text-slate-950 cursor-pointer">Tutte</button>
+            <button data-pos-filter="PROFIT" type="button" class="pos-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-emerald-300 hover:bg-slate-700 cursor-pointer">Solo in Profitto</button>
+            <button data-pos-filter="ABOVE_THRESHOLD" type="button" class="pos-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-teal-300 hover:bg-slate-700 cursor-pointer">Sopra Soglia</button>
+            <button data-pos-filter="LOSS" type="button" class="pos-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-rose-300 hover:bg-slate-700 cursor-pointer">In Perdita</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[920px]">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] font-mono-num uppercase text-slate-400">
+                <th class="py-2.5 px-3">Coppia &amp; Mercato</th>
+                <th class="py-2.5 px-3">Lato / Leva</th>
+                <th class="py-2.5 px-3 text-right">Quantità</th>
+                <th class="py-2.5 px-3 text-right">Prezzo Ingresso</th>
+                <th class="py-2.5 px-3 text-right">Prezzo Reale</th>
+                <th class="py-2.5 px-3">TP / SL</th>
+                <th class="py-2.5 px-3 text-right">P&amp;L Aperto</th>
+                <th class="py-2.5 px-3 text-right">Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="positions-table-body" class="divide-y divide-slate-800/70 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. SEZIONE 6: HODLIE-PROFITLOG -->
+    <section id="section-profit-log" class="rounded-2xl bg-[#0c1322] border border-emerald-500/35 p-4 sm:p-6 shadow-xl space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-3 border-b border-slate-800/80">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/45">
+              HODLIE-PROFITLOG · STORICO CHIUSURE REALI IN PROFITTO
+            </span>
+            <span id="profit-log-stats-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+              0 chiusure · Totale € 0,00
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">Registro Operazioni Chiuse con Profitto Reale</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-profit-filter="ALL" type="button" class="profit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-400 text-slate-950 cursor-pointer">Tutte</button>
+            <button data-profit-filter="AUTO_HARVEST" type="button" class="profit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-emerald-300 hover:bg-slate-700 cursor-pointer">Auto-Harvest</button>
+            <button data-profit-filter="MANUAL" type="button" class="profit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-cyan-300 hover:bg-slate-700 cursor-pointer">Manuali</button>
+            <button data-profit-filter="ABOVE_THRESHOLD" type="button" class="profit-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-teal-300 hover:bg-slate-700 cursor-pointer">Sopra Soglia</button>
+          </div>
+          <button id="btn-export-profit-csv" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/50 transition cursor-pointer">
+            Esporta CSV Profitti
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[780px]">
+          <thead>
+            <tr class="border-b border-slate-800 text-[11px] font-mono-num uppercase text-slate-400">
+              <th class="py-2.5 px-3">Ora</th>
+              <th class="py-2.5 px-3">Coppia &amp; Mercato</th>
+              <th class="py-2.5 px-3">Lato / Leva</th>
+              <th class="py-2.5 px-3 text-right">Ingresso → Uscita</th>
+              <th class="py-2.5 px-3">Modalità</th>
+              <th class="py-2.5 px-3 text-right">Profitto Reale</th>
+            </tr>
+          </thead>
+          <tbody id="profit-log-table-body" class="divide-y divide-slate-800/70 text-xs"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 11. SEZIONE 7: TABELLA COMPLETA CHIAVI API (API KEY + CHIAVE SEGRETA) CON AVVIO IMMEDIATO BINGX LIVE -->
+    <section id="section-api-keys" class="rounded-2xl bg-[#0c1322] border border-amber-500/35 p-4 sm:p-6 shadow-xl space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-3 border-b border-slate-800/80">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">
+              CREDENZIALI BINGX LIVE · API KEY + CHIAVE SEGRETA + AVVIO AUTOMATICO IMMEDIATO
+            </span>
+            <span id="api-keys-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+              0 chiavi configurate
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">Tabella Chiavi API &amp; Chiave Segreta BingX</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Inserisci o modifica direttamente in tabella la <strong class="text-cyan-300">Chiave API</strong> e la <strong class="text-amber-300">Chiave Segreta (API Secret)</strong>. Non appena salvi o attivi una coppia di chiavi, la dashboard passa automaticamente a <strong class="text-emerald-300">BingX Live</strong> e avvia subito la sincronizzazione reale e la flotta di 12 robot. In produzione firma le richieste con <code class="font-mono-num text-emerald-300">HMAC-SHA256</code> sul proxy backend <code class="font-mono-num text-cyan-300">/api/bingx</code>.
+          </p>
+        </div>
+      </div>
+
+      <form id="api-key-form" class="grid grid-cols-1 md:grid-cols-12 gap-3 rounded-xl bg-[#060a13] border border-slate-800 p-4">
+        <div class="md:col-span-2">
+          <label for="api-label-input" class="block text-[11px] font-semibold text-slate-400 mb-1">Etichetta</label>
+          <input id="api-label-input" type="text" placeholder="Es. BingX Live Main"
+            class="w-full rounded-xl bg-[#0c1322] border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div class="md:col-span-2">
+          <label for="api-provider-select" class="block text-[11px] font-semibold text-slate-400 mb-1">Mercato / Provider</label>
+          <select id="api-provider-select"
+            class="w-full rounded-xl bg-[#0c1322] border border-slate-700 px-3 py-2 text-xs font-bold text-cyan-300 focus:outline-none">
+            <option value="BingX Futures USDT-M & Coin-M" selected class="bg-slate-900">BingX Futures USDT-M &amp; Coin-M</option>
+            <option value="BingX Spot & Cripto Reali" class="bg-slate-900">BingX Spot &amp; Cripto Reali</option>
+            <option value="BingX Materie Prime & TradFi" class="bg-slate-900">BingX Materie Prime &amp; TradFi</option>
+            <option value="BingX Proxy Backend /api/bingx" class="bg-slate-900">BingX Proxy Backend /api/bingx</option>
+          </select>
+        </div>
+        <div class="md:col-span-3">
+          <label for="api-secret-input" class="block text-[11px] font-semibold text-cyan-300 mb-1">Chiave API (API Key)</label>
+          <input id="api-secret-input" type="password" autocomplete="off" placeholder="Inserisci BingX API Key..."
+            class="w-full rounded-xl bg-[#0c1322] border border-slate-700 px-3 py-2 text-xs font-mono-num text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div class="md:col-span-3">
+          <label for="api-private-secret-input" class="block text-[11px] font-semibold text-amber-300 mb-1">Chiave Segreta (API Secret)</label>
+          <input id="api-private-secret-input" type="password" autocomplete="off" placeholder="Inserisci BingX API Secret..."
+            class="w-full rounded-xl bg-[#0c1322] border border-slate-700 px-3 py-2 text-xs font-mono-num text-white focus:outline-none focus:border-amber-400" />
+        </div>
+        <div class="md:col-span-2 flex flex-col justify-between gap-2">
+          <label for="api-storage-select" class="block text-[11px] font-semibold text-slate-400">Archiviazione</label>
+          <div class="flex items-center gap-1.5">
+            <select id="api-storage-select"
+              class="flex-1 rounded-xl bg-[#0c1322] border border-slate-700 px-2 py-2 text-xs font-bold text-amber-300 focus:outline-none">
+              <option value="local" class="bg-slate-900">Locale</option>
+              <option value="session" class="bg-slate-900">Sessione</option>
             </select>
+            <button type="submit"
+              class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition cursor-pointer shrink-0">
+              Salva &amp; Avvia
+            </button>
           </div>
         </div>
+      </form>
+
+      <div class="overflow-x-auto rounded-xl bg-[#060a13] border border-slate-800/90">
+        <table class="w-full text-left border-collapse min-w-[980px]">
+          <thead>
+            <tr class="border-b border-slate-800 text-[11px] font-mono-num uppercase text-slate-400 bg-[#090f1d]">
+              <th class="py-2.5 px-3">Etichetta</th>
+              <th class="py-2.5 px-3">Mercato / Provider</th>
+              <th class="py-2.5 px-3">Chiave API (API Key)</th>
+              <th class="py-2.5 px-3">Chiave Segreta (API Secret)</th>
+              <th class="py-2.5 px-3">Archivio / Stato</th>
+              <th class="py-2.5 px-3 text-right">Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="api-keys-table-body" class="divide-y divide-slate-800/70 text-xs"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- VISTA 3: TELEMETRIA LIVE & CONFIGURAZIONE RISCHIO -->
-    <section id="viewTelemetry" class="hidden terminal-card rounded-2xl p-4 sm:p-5 space-y-4 font-mono text-xs">
-      <div class="border-b border-white/15 pb-3">
-        <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-cyan-300">⚡ TELEMETRIA QUANTISTICA, IMPORTO (DA 2$) &amp; LEVA</h2>
-        <p class="text-[11px] text-white/70">Parametri reali applicati al calcolo di Size, R:R, EV e Kelly</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-4 space-y-3">
-          <label class="text-xs font-bold text-[#FFD700] block">💰 IMPORTO / MARGINE OPERATIVO (MINIMO 2 USDT)</label>
-          <div class="grid grid-cols-5 gap-1.5">
-            <button onclick="setMarginUsdt(2)" id="marBtn2" class="py-1.5 rounded-lg border border-[#FFD700] bg-[#FFD700]/20 text-[#FFD700] font-bold">2 $</button>
-            <button onclick="setMarginUsdt(5)" id="marBtn5" class="py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold">5 $</button>
-            <button onclick="setMarginUsdt(10)" id="marBtn10" class="py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold">10 $</button>
-            <button onclick="setMarginUsdt(25)" id="marBtn25" class="py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold">25 $</button>
-            <button onclick="setMarginUsdt(100)" id="marBtn100" class="py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold">100 $</button>
-          </div>
-          <input type="number" id="customMarginInput" min="2" step="0.5" value="2" oninput="onCustomMarginChange(this.value)" onblur="onCustomMarginBlur(this.value)" placeholder="Importo USDT da 2$ in su..." class="w-full bg-[#08080A] border border-white/25 rounded-lg px-3 py-2 text-white outline-none focus:border-[#FFD700] tabular-nums" />
-          <p class="text-[11px] text-cyan-300" id="marginUsdtLabel">2.00 USDT • Leva effettiva: 20x</p>
-        </div>
-
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-4 space-y-3">
-          <label class="text-xs font-bold text-cyan-300 block">⚡ LEVA OPERATIVA</label>
-          <div class="grid grid-cols-5 gap-1.5">
-            <button onclick="setLeverage(1)" id="levBtn1" class="py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold">1x</button>
-            <button onclick="setLeverage(5)" id="levBtn5" class="py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold">5x</button>
-            <button onclick="setLeverage(10)" id="levBtn10" class="py-1.5 rounded-lg border border-[#FFD700] bg-[#FFD700]/20 text-[#FFD700] font-bold">10x</button>
-            <button onclick="setLeverage(20)" id="levBtn20" class="py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold">20x</button>
-            <button onclick="setLeverage(50)" id="levBtn50" class="py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold">50x</button>
-          </div>
-          <input type="number" id="customLeverageInput" min="1" max="125" step="1" placeholder="Leva personalizzata..." class="w-full bg-[#08080A] border border-white/25 rounded-lg px-3 py-2 text-white outline-none focus:border-[#FFD700] tabular-nums" />
-          <p class="text-[11px] text-white/70">Importo &le; $2.00 con leva default 10x passa automaticamente a 20x per aprire la posizione su BingX.</p>
-        </div>
-      </div>
-
-      <div id="telemetryLiveMetricsBox" class="bg-[#000000] border border-white/15 rounded-xl p-4 text-white/80">
-        Caricamento telemetria live...
-      </div>
-    </section>
-
-    <!-- VISTA 4: GRAFICI & ANALISI DETTAGLIATA -->
-    <section id="viewCharts" class="hidden terminal-card rounded-2xl p-4 sm:p-5 space-y-4 font-mono text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
+    <!-- 12. SEZIONE 8: RIASSUNTO PROGETTO v9.0 & PROXY SERVER -->
+    <section id="section-summary" class="rounded-2xl bg-[#0c1322] border border-slate-800/90 p-4 sm:p-6 shadow-xl space-y-5">
+      <div class="border-b border-slate-800/80 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 id="chartViewSymbolTitle" class="text-base font-extrabold text-[#FFD700]">GRAFICO &amp; PARAMETRI CERTI</h2>
-          <p id="chartViewMeta" class="text-[11px] text-white/70">Seleziona un asset dalla scheda Segnali o dalla barra in alto.</p>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-slate-800 text-cyan-300 border border-slate-700">
+            RIASSUNTO DEFINITIVO &amp; PROXY BACKEND · HODLIE v9.0 LIVE
+          </span>
+          <h2 class="text-xl font-extrabold text-white mt-1.5">Riassunto Operativo &amp; Proxy Python / Flask HMAC-SHA256</h2>
         </div>
-        <button onclick="setBottomTab('signals')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">← Torna ai Segnali</button>
-      </div>
-
-      <div id="chartDetailsContent" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-[#000000] border border-white/15 rounded-xl p-4 space-y-2.5">
-          <div class="flex justify-between"><span class="text-white/65">Prezzo Live:</span><strong id="chPrice" class="text-cyan-300">--</strong></div>
-          <div class="flex justify-between"><span class="text-white/65">Direzione:</span><strong id="chSide" class="text-[#00FF66]">--</strong></div>
-          <div class="flex justify-between"><span class="text-white/65">Zona Ingresso:</span><strong id="chEntryZone" class="text-white">--</strong></div>
-          <div class="flex justify-between"><span class="text-white/65">Stop Loss (SL):</span><strong id="chSl" class="text-[#FF334B]">--</strong></div>
-          <div class="flex justify-between"><span class="text-white/65">TP1 / TP2 / TP3:</span><strong id="chTps" class="text-[#FFD700]">--</strong></div>
-          <div class="flex justify-between"><span class="text-white/65">EMA9 / EMA21 / RSI14:</span><strong id="chInd" class="text-white">--</strong></div>
-        </div>
-
-        <div class="bg-[#000000] border border-red-500/30 rounded-xl p-4 space-y-2.5">
-          <div class="text-xs font-extrabold text-[#FF334B]">⚠️ IDEA DI OPERAZIONE CONTRARIA (ALTO RISCHIO)</div>
-          <p id="chCounterDesc" class="text-[11px] text-white/80">--</p>
-          <div class="flex justify-between"><span class="text-white/65">Direzione Contraria:</span><strong id="chCounterSide" class="text-white">--</strong></div>
-          <div class="flex justify-between"><span class="text-white/65">Ingresso / SL / TP:</span><strong id="chCounterLevels" class="text-white">--</strong></div>
-          <div class="pt-2 flex gap-2">
-            <button id="chExecBuyBtn" onclick="executeQuickFromChart('BUY')" class="flex-1 py-2 rounded-xl bg-[#00FF66] text-black font-extrabold">ESEGUI BUY + SL/TP</button>
-            <button id="chExecSellBtn" onclick="executeQuickFromChart('SELL')" class="flex-1 py-2 rounded-xl bg-[#FF334B] text-white font-extrabold">ESEGUI SELL + SL/TP</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- BOTTOM NAVIGATION BAR -->
-  <nav class="sticky bottom-0 z-30 bg-[#08080A]/95 backdrop-blur-md border-t border-white/15 px-2 py-1.5 font-mono text-xs">
-    <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1.5">
-      <button id="navSignals" onclick="setBottomTab('signals')" class="py-2 rounded-xl font-extrabold bg-[#FFD700] text-black flex items-center justify-center gap-1.5">
-        <span>•</span> <span>Segnali</span>
-      </button>
-      <button id="navPositions" onclick="setBottomTab('positions')" class="py-2 rounded-xl font-bold bg-white/5 text-white/75 hover:text-white flex items-center justify-center gap-1.5">
-        <span>💼</span> <span>Posizioni</span>
-      </button>
-      <button id="navTelemetry" onclick="setBottomTab('telemetry')" class="py-2 rounded-xl font-bold bg-white/5 text-white/75 hover:text-white flex items-center justify-center gap-1.5">
-        <span>⚡</span> <span>Telemetria</span>
-      </button>
-      <button id="navCharts" onclick="setBottomTab('charts')" class="py-2 rounded-xl font-bold bg-white/5 text-white/75 hover:text-white flex items-center justify-center gap-1.5">
-        <span>📈</span> <span>Grafici</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- MODALE API -->
-  <div id="apiModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-sm p-3 overflow-y-auto">
-    <div class="bg-[#08080A] border border-[#FFD700]/40 rounded-2xl w-full max-w-[500px] shadow-2xl overflow-hidden my-auto">
-      <div class="px-5 py-3.5 border-b border-white/15 flex items-center justify-between bg-[#000000]">
-        <div>
-          <h2 class="text-base font-extrabold font-mono text-[#FFD700]">🔑 Configurazione API Key BingX</h2>
-          <p class="text-xs text-white/70">Variabili Render lette automaticamente; opzionalmente puoi sovrascriverle qui</p>
-        </div>
-        <button onclick="toggleApiModal()" class="p-2 rounded-xl bg-white/10 text-white hover:bg-[#FF334B] transition-colors">&#10005;</button>
-      </div>
-      <div class="p-5 space-y-4 text-xs font-mono">
-        <div id="renderEnvNotice" class="p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[#00FF66] text-[11px]">
-          Verifica variabili d'ambiente Render in corso...
-        </div>
-        <div class="space-y-1.5">
-          <label class="block text-white/80 font-bold">BingX API Key (Override opzionale):</label>
-          <input type="text" id="userApiKeyInput" placeholder="Lascia vuoto per usare BINGX_API_KEY da Render..." class="w-full bg-[#000000] border border-white/30 rounded-lg px-3 py-2 text-white font-mono text-xs focus:border-[#FFD700] outline-none" />
-        </div>
-        <div class="space-y-1.5">
-          <label class="block text-white/80 font-bold">BingX Secret Key (Override opzionale):</label>
-          <input type="password" id="userSecretKeyInput" placeholder="Lascia vuoto per usare BINGX_SECRET_KEY da Render..." class="w-full bg-[#000000] border border-white/30 rounded-lg px-3 py-2 text-white font-mono text-xs focus:border-[#FFD700] outline-none" />
-        </div>
-        <button onclick="saveUserApiKeys()" class="w-full py-2.5 rounded-xl text-xs font-bold bg-[#FFD700] text-black shadow-lg hover:bg-amber-400 transition-all">
-          Salva e Sincronizza Conto
-        </button>
-        <button onclick="clearUserApiKeys()" class="w-full py-1.5 rounded-xl text-xs font-bold bg-red-500/20 text-[#FF334B] border border-red-500/40 hover:bg-red-500/30 transition-all">
-          Usa Solo Variabili Render
+        <button id="btn-copy-proxy-snippet" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-400 hover:bg-cyan-300 text-slate-950 transition cursor-pointer shrink-0">
+          Copia Snippet Proxy Flask
         </button>
       </div>
-    </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+        <div class="rounded-xl bg-[#060a13] border border-cyan-500/30 p-4 space-y-1.5">
+          <h3 class="font-extrabold text-cyan-300">1. Flotta Autonoma di 12 Robot Umanoidi</h3>
+          <p class="text-slate-300 leading-relaxed">
+            Tutti i 12 robot umanoidi SVG animati operano per ciascuna azione del trading reale con stato <strong>STA IMPARANDO</strong> (<code class="font-mono-num text-violet-200">1/3 → 2/3 → 3/3</code>), upload/ripristino foto locale e sincronizzazione regole.
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-[#060a13] border border-rose-500/30 p-4 space-y-1.5">
+          <h3 class="font-extrabold text-rose-300">2. Zero-Repeat Auto-Error Guard &amp; TP/SL</h3>
+          <p class="text-slate-300 leading-relaxed">
+            Classifica ogni errore con <code class="font-mono-num text-rose-200">errorSignature</code>, mette in quarantena le combinazioni errate, alza la soglia di confidenza e gestisce <strong>Take-Profit / Stop-Loss</strong> e chiusure reali in profitto su <strong>Hodlie-ProfitLog</strong>.
+          </p>
+        </div>
+
+        <div class="rounded-xl bg-[#060a13] border border-violet-500/30 p-4 space-y-1.5">
+          <h3 class="font-extrabold text-violet-300">3. 100% Reale su BingX &amp; Sicurezza</h3>
+          <p class="text-slate-300 leading-relaxed">
+            Nessun dato simulato: usa <strong>BingX Live Proxy</strong> (<code class="font-mono-num text-cyan-300">/api/bingx</code>) o <strong>BingX Public Market</strong> reale per Futures USDT-M, Coin-M, Spot, Materie Prime e Azioni/TradFi.
+          </p>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-[#060a13] border border-slate-800 p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono-num font-bold text-emerald-300">app.py — Proxy BingX Multi-Mercato (Flask + HMAC-SHA256)</span>
+          <span class="text-[11px] font-mono-num text-slate-400">Endpoint: /api/bingx/ticker · /api/bingx/klines · /api/bingx/account · /api/bingx/positions · /api/bingx/order · /api/bingx/close</span>
+        </div>
+        <pre id="bingx-proxy-snippet" class="text-[11px] font-mono-num text-cyan-200 overflow-x-auto leading-relaxed p-2 rounded-lg bg-[#090f1d]">import hashlib, hmac, os, time, requests
+from urllib.parse import urlencode
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+BASE_URL = os.getenv("BINGX_BASE_URL", "https://open-api.bingx.com").rstrip("/")
+
+def sign_query(params: dict, api_secret: str) -> str:
+    clean = {k: str(v) for k, v in (params or {}).items() if v is not None and str(v) != ""}
+    clean["timestamp"] = str(int(time.time() * 1000))
+    query = urlencode(clean)
+    sig = hmac.new(api_secret.encode("utf-8"), query.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{query}&amp;signature={sig}"
+
+@app.get("/api/bingx/ticker")
+def ticker():
+    symbol = request.args.get("symbol", "BTC-USDT")
+    r = requests.get(f"{BASE_URL}/openApi/swap/v2/quote/ticker", params={"symbol": symbol}, timeout=6)
+    d = r.json().get("data") or {}
+    return jsonify({"price": float(d.get("lastPrice") or 0), "priceChangePercent": float(d.get("priceChangePercent") or 0)})</pre>
+      </div>
+    </section>
   </div>
 
   <script>
-    const MIN_ORDER_USDT = 2.0;
-    const storedMargin = parseFloat(localStorage.getItem('bingx_margin_usdt') || String(MIN_ORDER_USDT));
-    const initialMargin = (!isNaN(storedMargin) && storedMargin >= MIN_ORDER_USDT) ? storedMargin : MIN_ORDER_USDT;
+    (function () {
+      'use strict';
 
-    let state = {
-      activeTab: 'signals',
-      selectedCategory: 'Tutti',
-      tradingStyle: 'Scalping',
-      marketType: 'FUTURES',
-      tradingMode: 'MANUAL',
-      selectedLeverage: 10,
-      selectedMarginUsdt: initialMargin,
-      minSignalScore: Number(localStorage.getItem('bingx_min_signal_score') || 80),
-      hideBelowScore: localStorage.getItem('bingx_hide_below_score') || 'HIDE_BELOW',
-      envKeysConfigured: false,
-      keySource: 'none',
-      marketData: {},
-      signalsCache: [],
-      selectedAssetDetail: null,
-      livePositions: [],
-      closedOnCandleSlots: new Set(),
-      autoSettings: {
-        maxPositions: 1,
-        dailyLossLimit: 0.5,
-        closeOnCandleEnd: 'ON',
-        filterMode: 'ALL_VALID'
-      }
-    };
+      const STORAGE_KEY = 'hodlie_v9_0_bingx_state';
+      const LEGACY_KEYS = ['hodlie_v9_0_final_state', 'hodlie_v8_5_final_state', 'hodlie_v8_0_final_state', 'hodlie_v7_0_final_state'];
+      const SESSION_API_KEY = 'hodlie_v9_0_session_api_keys';
+      const EUR_TO_USD = 1.09;
 
-    function getEffectiveLeverage() {
-      if (state.marketType === 'SPOT') return 1;
-      if (state.selectedMarginUsdt > 0 && state.selectedMarginUsdt <= MIN_ORDER_USDT && state.selectedLeverage === 10) {
-        return 20;
-      }
-      return Math.max(1, state.selectedLeverage);
-    }
+      const WORK_DWELL_MS = 1850;
+      const EXECUTION_DWELL_MS = 1650;
+      const MIN_BADGE_HOLD_MS = 1400;
+      const MIN_LEARNING_DWELL_MS = 2400;
+      const LEARNING_PHASE_TICK_MS = 240;
 
-    function setBottomTab(tab) {
-      state.activeTab = tab;
-      ['signals', 'positions', 'telemetry', 'charts'].forEach(t => {
-        const viewEl = document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1));
-        const navEl = document.getElementById('nav' + t.charAt(0).toUpperCase() + t.slice(1));
-        if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
-        if (navEl) {
-          navEl.className = t === tab
-            ? "py-2 rounded-xl font-extrabold bg-[#FFD700] text-black flex items-center justify-center gap-1.5"
-            : "py-2 rounded-xl font-bold bg-white/5 text-white/75 hover:text-white flex items-center justify-center gap-1.5";
-        }
-      });
-      if (tab === 'positions') refreshBingxTelemetry();
-      if (tab === 'telemetry') renderTelemetryTab();
-      if (tab === 'charts') renderChartTab();
-    }
+      const LOCAL_ROBOT_PHOTO_REFS = ['28640_2.jpg', '28639_2.jpg', '28643.jpg', '28640.jpg', '28639.jpg'];
 
-    function setCategoryFilter(cat) {
-      state.selectedCategory = cat;
-      const mapIds = {
-        'Tutti': 'catTutti',
-        'Materie Prime': 'catMateriePrime',
-        'Forex / Valute': 'catForexValute',
-        'Azioni & Indici (TradFi)': 'catAzioniIndiciTradFi',
-        'Criptovalute': 'catCriptovalute'
+      const BINGX_REAL_MARKETS = [
+        { symbol: 'BTC', bingxPair: 'BTC-USDT', endpointKind: 'SWAP', name: 'Bitcoin Perpetual USDT-M', sector: 'FUTURES_USDT', exchange: 'BingX Futures USDT-M', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'ETH', bingxPair: 'ETH-USDT', endpointKind: 'SWAP', name: 'Ethereum Perpetual USDT-M', sector: 'FUTURES_USDT', exchange: 'BingX Futures USDT-M', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'SOL', bingxPair: 'SOL-USDT', endpointKind: 'SWAP', name: 'Solana Perpetual USDT-M', sector: 'FUTURES_USDT', exchange: 'BingX Futures USDT-M', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'XRP', bingxPair: 'XRP-USDT', endpointKind: 'SWAP', name: 'Ripple Perpetual USDT-M', sector: 'FUTURES_USDT', exchange: 'BingX Futures USDT-M', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'DOGE', bingxPair: 'DOGE-USDT', endpointKind: 'SWAP', name: 'Dogecoin Perpetual USDT-M', sector: 'FUTURES_USDT', exchange: 'BingX Futures USDT-M', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'BTCUSD', bingxPair: 'BTC-USD', endpointKind: 'SWAP', name: 'Bitcoin Coin-M Perpetual', sector: 'FUTURES_COIN', exchange: 'BingX Futures Coin-M', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'ETHUSD', bingxPair: 'ETH-USD', endpointKind: 'SWAP', name: 'Ethereum Coin-M Perpetual', sector: 'FUTURES_COIN', exchange: 'BingX Futures Coin-M', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'BNBUSDT', bingxPair: 'BNB-USDT', endpointKind: 'SPOT', name: 'BNB Spot BingX', sector: 'SPOT', exchange: 'BingX Spot', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'AVAX', bingxPair: 'AVAX-USDT', endpointKind: 'SWAP', name: 'Avalanche Real Market', sector: 'CRYPTO', exchange: 'BingX Cripto Reale', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'LINK', bingxPair: 'LINK-USDT', endpointKind: 'SWAP', name: 'Chainlink Real Market', sector: 'CRYPTO', exchange: 'BingX Cripto Reale', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'XAU', bingxPair: 'XAU-USDT', endpointKind: 'SWAP', name: 'Oro Spot/Perpetual (XAU)', sector: 'COMMODITIES', exchange: 'BingX Materie Prime', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'XAG', bingxPair: 'XAG-USDT', endpointKind: 'SWAP', name: 'Argento Perpetual (XAG)', sector: 'COMMODITIES', exchange: 'BingX Materie Prime', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'WTI', bingxPair: 'WTI-USDT', endpointKind: 'SWAP', name: 'Petrolio Greggio WTI', sector: 'COMMODITIES', exchange: 'BingX Materie Prime', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'NVDA', bingxPair: 'NVDA-USDT', endpointKind: 'SWAP', name: 'NVIDIA Stock Perpetual', sector: 'STOCKS_TRADFI', exchange: 'BingX Azioni & TradFi', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'TSLA', bingxPair: 'TSLA-USDT', endpointKind: 'SWAP', name: 'Tesla Stock Perpetual', sector: 'STOCKS_TRADFI', exchange: 'BingX Azioni & TradFi', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'AAPL', bingxPair: 'AAPL-USDT', endpointKind: 'SWAP', name: 'Apple Stock Perpetual', sector: 'STOCKS_TRADFI', exchange: 'BingX Azioni & TradFi', priceEur: null, priceUsdt: null, chg: null },
+        { symbol: 'SP500', bingxPair: 'SP500-USDT', endpointKind: 'SWAP', name: 'S&P 500 Index Perpetual', sector: 'STOCKS_TRADFI', exchange: 'BingX Indici & TradFi', priceEur: null, priceUsdt: null, chg: null }
+      ];
+
+      const MISTAKE_TEMPLATES = {
+        CONTRO_REGIME: { label: 'Contro-Regime', defaultSymbol: 'WTI', ruleText: 'Blocca gli ingressi contrari al trend reale confermato.', lesson: 'Operare contro il trend reale aumenta il rischio di stop ravvicinati.' },
+        ENTRATA_SPIKE: { label: 'Entrata Prematura / Spike', defaultSymbol: 'SOL', ruleText: 'Richiede conferma reale del movimento prima di aprire ordini.', lesson: 'Entrare su spike improvvisi espone a ritracciamenti immediati.' },
+        LEVA_ECCESSIVA: { label: 'Leva Eccessiva', defaultSymbol: 'BTC', ruleText: 'Applica il tetto di leva sicura calcolato da Zero-Repeat Guard.', lesson: 'Una leva eccessiva riduce il margine di sicurezza sulle oscillazioni reali.' },
+        MANCATA_USCITA: { label: 'Mancata Uscita / Drawdown', defaultSymbol: 'ETH', ruleText: 'Attiva Auto-Harvest e Stop-Loss sulle posizioni reali aperte.', lesson: 'Non consolidare i profitti o non rispettare lo stop espone a drawdown.' },
+        VOLATILITA_ESTREMA: { label: 'Volatilità Estrema', defaultSymbol: 'NVDA', ruleText: 'Alza la soglia minima di confidenza durante fasi altamente volatili.', lesson: 'In alta volatilità serve maggiore conferma prima di impegnare margine.' }
       };
-      Object.entries(mapIds).forEach(([k, id]) => {
-        const btn = document.getElementById(id);
-        if (btn) {
-          btn.className = k === cat
-            ? "px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FFD700] text-black"
-            : "px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-white/75 hover:text-white";
-        }
-      });
-      pollMarketData();
-    }
 
-    function setTradingStyle(style) {
-      state.tradingStyle = style;
-      ['Scalping', 'Day Trading', 'Swing Trading', 'Long Term'].forEach(s => {
-        const btn = document.getElementById('style' + s.replace(/\s+/g, ''));
-        if (btn) {
-          btn.className = s === style
-            ? "px-3 py-1 rounded-lg text-xs font-bold bg-[#FFD700] text-black"
-            : "px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-white/70 hover:text-white";
-        }
-      });
-      pollMarketData();
-    }
+      const LEARNING_TOPICS = [
+        'Filtro anti-ripetizione firme errorSignature',
+        'Taratura dinamica soglia confidenza reale',
+        'Riduzione automatica leva su errore ripetuto',
+        'Consolidamento profitti reali con Auto-Harvest',
+        'Analisi spread & klines reali BingX',
+        'Sincronizzazione regole anti-errore tra i 12 robot'
+      ];
 
-    function avviaAnalizzaGraficoSelezionato() {
-      const raw = (document.getElementById('quickSymbolInput').value || 'PAXG-USDT').trim().toUpperCase();
-      const sym = raw.includes('-') ? raw : `${raw}-USDT`;
-      openChartForSymbol(sym);
-    }
-
-    function getPrecisionDecimals(val) {
-      if (val >= 1000) return 2;
-      if (val >= 10) return 3;
-      if (val >= 1) return 4;
-      if (val >= 0.01) return 5;
-      return 7;
-    }
-
-    function formatPrice(val) {
-      return Number(val || 0).toFixed(getPrecisionDecimals(Number(val || 0)));
-    }
-
-    function getStoredApiKeys() {
-      return {
-        apiKey: localStorage.getItem('bingx_user_api_key') || '',
-        secretKey: localStorage.getItem('bingx_user_secret_key') || ''
-      };
-    }
-
-    function updateApiStatusUI() {
-      const keys = getStoredApiKeys();
-      const btn = document.getElementById('apiStatusText');
-      const notice = document.getElementById('renderEnvNotice');
-
-      if (keys.apiKey && keys.secretKey) {
-        if (btn) btn.textContent = "API Custom 🟢";
-        if (notice) notice.textContent = "🟢 Stai usando credenziali personalizzate salvate nel browser.";
-      } else if (state.envKeysConfigured) {
-        if (btn) btn.textContent = "API Render 🟢";
-        if (notice) notice.textContent = "🟢 Variabili d'ambiente Render rilevate e attive sul server.";
-      } else {
-        if (btn) btn.textContent = "Collega API";
-        if (notice) notice.textContent = "🟡 Nessuna chiave rilevata su Render: imposta BINGX_API_KEY e BINGX_SECRET_KEY oppure inseriscile qui.";
+      function nowStr() {
+        return new Date().toTimeString().slice(0, 8);
       }
-    }
 
-    async function syncServerModeAndEnvKeys() {
+      function createInitialState() {
+        const seriesInit = {};
+        BINGX_REAL_MARKETS.forEach(m => { seriesInit[m.symbol] = []; });
+
+        return {
+          currency: 'EUR',
+          executionMode: 'AUTO',
+          sectorFilter: 'ALL',
+          posFilter: 'ALL',
+          profitFilter: 'ALL',
+          marketRegime: 'bull',
+          searchQuery: '',
+          realSynced: false,
+          cyclesCompleted: 0,
+          learningSessionsCount: 0,
+          sharedInsightsCount: 0,
+          cashBalance: null,
+          realizedProfitTotal: 0,
+          closedProfitCount: 0,
+          bingxConfig: {
+            sourceMode: 'BINGX_LIVE',
+            proxyUrl: '/api/bingx',
+            defaultPair: 'BTC-USDT',
+            connectionState: 'IN ATTESA DATI REALI',
+            dataOrigin: 'IN ATTESA DATI REALI',
+            lastError: '',
+            lastPingText: 'IN ATTESA DATI REALI · Mai sincronizzato',
+            lastSyncTime: 'Mai sincronizzato'
+          },
+          priceSeriesBySymbol: seriesInit,
+          harvestConfig: {
+            autoHarvest: true,
+            autoRebalanceCash: true,
+            minProfitPct: 2.0,
+            minProfitEur: 25.0
+          },
+          lossPrevention: {
+            protectionScore: 100.0,
+            minConfidencePct: 72,
+            errorsAvoidedCount: 0,
+            lossesPreventedEur: 0,
+            consecutiveLossStreak: 0,
+            maxSafeLeverage: 1.5,
+            assetCooldowns: {},
+            errorSignatures: {},
+            antiMistakeRules: [
+              { id: 'amr-1', code: 'ZERO-REP-01', title: 'Quarantena Automatica per Firma Errore (errorSignature)', detail: 'Mette in quarantena automatica la combinazione categoria|asset|lato|regime già registrata.', active: true },
+              { id: 'amr-2', code: 'CONF-GATE-02', title: 'Innalzamento Dinamico Soglia Confidenza', detail: 'Alza automaticamente la confidenza minima richiesta quando viene rilevato o ripetuto un errore.', active: true },
+              { id: 'amr-3', code: 'BRAKE-LEV-03', title: 'Riduzione Automatica Leva Sicura', detail: 'Riduce il tetto di leva sicura quando si verificano errori o ripetizioni.', active: true }
+            ],
+            mistakesLog: []
+          },
+          neuralBrain: {
+            adaptiveTpPct: 2.0,
+            suggestedLeverage: 1.5,
+            trendSensitivity: 1.0,
+            riskAllocationPct: 50,
+            regimeMemory: {
+              bull: { suggestedTpPct: 2.4, suggestedLeverage: 1.5, riskPct: 60, rule: 'Rialzista: monitora trend reale BingX con protezione Zero-Repeat.' },
+              sideways: { suggestedTpPct: 1.6, suggestedLeverage: 1.0, riskPct: 45, rule: 'Laterale: opera solo su conferme reali BingX.' },
+              volatile: { suggestedTpPct: 1.8, suggestedLeverage: 1.0, riskPct: 35, rule: 'Alta volatilità: riduce leva reale e alza soglia confidenza.' },
+              bear: { suggestedTpPct: 2.0, suggestedLeverage: 1.0, riskPct: 35, rule: 'Correttivo: tutela capitale e verifica segnali reali.' }
+            },
+            iqHistory: [100.0]
+          },
+          localApiKeys: [],
+          robots: [
+            { id: 'hodlie-radar', step: 1, name: 'Hodlie-Radar', role: 'Scansione Mercati & Volatilità', taskBtn: 'Scansiona Mercati', desc: 'Interroga esclusivamente i dati reali BingX (Futures, Spot, Materie Prime, Azioni/TradFi) senza mai generare dati simulati.', accent: 'cyan', archetype: 'radar', photoRef: LOCAL_ROBOT_PHOTO_REFS[0], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Zero dati simulati: accetta solo dati reali BingX.', lastLesson: 'In attesa di dati reali BingX.', sharedWith: ['Hodlie-Strategist', 'Hodlie-ErrorGuard'] },
+            { id: 'hodlie-strategist', step: 2, name: 'Hodlie-Strategist', role: 'Strategia & Segnali LONG/SHORT', taskBtn: 'Genera Segnali', desc: 'Valuta direzioni LONG/SHORT reali escludendo le firme errorSignature in quarantena.', accent: 'fuchsia', archetype: 'strategist', photoRef: LOCAL_ROBOT_PHOTO_REFS[1], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Scarta combinazioni già bloccate da Zero-Repeat Guard.', lastLesson: 'In attesa di dati reali BingX.', sharedWith: ['Hodlie-Executor', 'Hodlie-ErrorGuard'] },
+            { id: 'hodlie-executor', step: 3, name: 'Hodlie-Executor', role: 'Esecuzione Ordini Auto/Manuali', taskBtn: 'Esegui Ordine', desc: 'Invia ordini reali su BingX via proxy /api/bingx/order in modalità Auto, Manuale o Mista.', accent: 'amber', archetype: 'executor', photoRef: LOCAL_ROBOT_PHOTO_REFS[2], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Controlla Zero-Repeat e tetto leva prima di ogni ordine reale.', lastLesson: 'In attesa di connessione reale BingX.', sharedWith: ['Hodlie-Auditor', 'Hodlie-ErrorGuard'] },
+            { id: 'hodlie-harvest', step: 4, name: 'Hodlie-Harvest', role: 'Chiusura Posizioni in Profitto & Auto-Harvest', taskBtn: 'Chiudi in Profitto', desc: 'Monitora posizioni reali in profitto sopra soglia o TP per chiusura reale e accredito.', accent: 'emerald', archetype: 'harvest', photoRef: LOCAL_ROBOT_PHOTO_REFS[3], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Chiude solo posizioni reali con profitto verificato.', lastLesson: 'Nessuna posizione reale in profitto al momento.', sharedWith: ['Hodlie-ProfitLog', 'Hodlie-Rebal'] },
+            { id: 'hodlie-shield', step: 5, name: 'Hodlie-Shield', role: 'Protezione Capitale, Stop & Loss Prevention Gate', taskBtn: 'Proteggi Capitale', desc: 'Sorveglia soglia confidenza, tetto leva e Stop-Loss sulle posizioni reali.', accent: 'teal', archetype: 'shield', photoRef: LOCAL_ROBOT_PHOTO_REFS[4], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Abbassa la leva sicura dopo errori reali registrati.', lastLesson: 'Scudo capitale reale attivo.', sharedWith: ['Hodlie-ErrorGuard', 'Hodlie-NeuralCore'] },
+            { id: 'hodlie-rebal', step: 6, name: 'Hodlie-Rebal', role: 'Ribilanciamento Portafoglio & Cash', taskBtn: 'Ribilancia Cash', desc: 'Verifica il saldo reale restituito da BingX senza inventare liquidità simulata.', accent: 'cyan', archetype: 'rebal', photoRef: LOCAL_ROBOT_PHOTO_REFS[0], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Usa solo il saldo reale sincronizzato da BingX.', lastLesson: 'In attesa saldo reale BingX.', sharedWith: ['Hodlie-Shield', 'Hodlie-Harvest'] },
+            { id: 'hodlie-sentiment', step: 7, name: 'Hodlie-Sentiment', role: 'Sentiment, Flussi & Notizie di Mercato', taskBtn: 'Analizza Sentiment', desc: 'Legge esclusivamente le variazioni reali 24h restituite dai mercati BingX.', accent: 'sky', archetype: 'sentiment', photoRef: LOCAL_ROBOT_PHOTO_REFS[1], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Nessuna stima simulata se il feed reale è assente.', lastLesson: 'In attesa feed reale BingX.', sharedWith: ['Hodlie-Radar', 'Hodlie-Strategist'] },
+            { id: 'hodlie-arbitrage', step: 8, name: 'Hodlie-Arbitrage', role: 'Spread, Correlazioni & Efficienza Prezzi', taskBtn: 'Controlla Spread', desc: 'Confronta solo le quotazioni reali ricevute per le coppie BingX.', accent: 'orange', archetype: 'arbitrage', photoRef: LOCAL_ROBOT_PHOTO_REFS[2], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Confronta solo prezzi reali verificati.', lastLesson: 'In attesa prezzi reali.', sharedWith: ['Hodlie-Auditor', 'Hodlie-Executor'] },
+            { id: 'hodlie-auditor', step: 9, name: 'Hodlie-Auditor', role: 'Audit Rischi, Slippage & Qualità Esecuzione', taskBtn: 'Audita Esecuzione', desc: 'Verifica integrità dello stato reale, assenza di dati simulati e risposte del bridge BingX.', accent: 'indigo', archetype: 'auditor', photoRef: LOCAL_ROBOT_PHOTO_REFS[3], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Segnala errori reali di rete o API senza mascherarli.', lastLesson: 'Audit modalità reale: zero dati simulati.', sharedWith: ['Hodlie-ErrorGuard', 'Hodlie-NeuralCore'] },
+            { id: 'hodlie-profitlog', step: 10, name: 'Hodlie-ProfitLog', role: 'Registro Operazioni Chiuse con Profitto & Export CSV', taskBtn: 'Registra Profitti', desc: 'Cataloga esclusivamente chiusure reali in profitto con esportazione CSV.', accent: 'emerald', archetype: 'profitlog', photoRef: LOCAL_ROBOT_PHOTO_REFS[4], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Registra solo profitti reali verificati.', lastLesson: 'Registro profitti reali pronto.', sharedWith: ['Hodlie-Harvest', 'Hodlie-NeuralCore'] },
+            { id: 'hodlie-errorguard', step: 11, name: 'Hodlie-ErrorGuard', role: 'Apprendimento Automatico dagli Errori & Zero-Repeat Guard', taskBtn: 'Blocca Ripetizioni', desc: 'Cataloga firme errorSignature reali e blocca la ripetizione di errori già avvenuti.', accent: 'rose', archetype: 'errorguard', photoRef: LOCAL_ROBOT_PHOTO_REFS[0], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Quarantena automatica su firme errorSignature reali.', lastLesson: 'Zero-Repeat Guard attivo.', sharedWith: ['Tutti i 12 Robot'] },
+            { id: 'hodlie-neuralcore', step: 12, name: 'Hodlie-NeuralCore', role: 'Cervello AI Collettivo, QI & Apprendimento Inter-Agente', taskBtn: 'Sintetizza Flotta', desc: 'Propaga regole anti-errore e parametri reali a tutti i 12 robot umanoidi.', accent: 'violet', archetype: 'neural', photoRef: LOCAL_ROBOT_PHOTO_REFS[1], customPhoto: null, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0, learnPhase: 0, learnTopic: '', learnRemainingMs: 0, level: 1, xp: 0, xpNext: 100, iq: 100.0, winRate: null, jobsDone: 0, learnedRule: 'Propaga regole reali senza introdurre simulazioni.', lastLesson: 'Coordinamento flotta reale attivo.', sharedWith: ['Tutti i 12 Robot'] }
+          ],
+          positions: [],
+          profitHistory: [],
+          lessonsLog: []
+        };
+      }
+
+      let sessionApiKeys = [];
       try {
-        const res = await fetch('/api/get-mode');
-        const json = await res.json();
-        if (json.code === 0) {
-          state.envKeysConfigured = Boolean(json.envKeysConfigured);
-          state.keySource = json.keySource || 'none';
-          updateApiStatusUI();
+        const rawSess = sessionStorage.getItem(SESSION_API_KEY);
+        if (rawSess) {
+          const parsedSess = JSON.parse(rawSess);
+          if (Array.isArray(parsedSess)) sessionApiKeys = parsedSess;
         }
-      } catch (e) {}
-    }
+      } catch (_) { sessionApiKeys = []; }
 
-    function toggleApiModal() {
-      const modal = document.getElementById('apiModal');
-      const keys = getStoredApiKeys();
-      document.getElementById('userApiKeyInput').value = keys.apiKey;
-      document.getElementById('userSecretKeyInput').value = keys.secretKey;
-      updateApiStatusUI();
-      modal.classList.toggle('hidden');
-      modal.classList.toggle('flex');
-    }
-
-    function saveUserApiKeys() {
-      const apiKey = document.getElementById('userApiKeyInput').value.trim();
-      const secretKey = document.getElementById('userSecretKeyInput').value.trim();
-      if (!apiKey || !secretKey) return alert("Inserisci API Key e Secret Key oppure lascia vuoto per usare Render.");
-      localStorage.setItem('bingx_user_api_key', apiKey);
-      localStorage.setItem('bingx_user_secret_key', secretKey);
-      updateApiStatusUI();
-      toggleApiModal();
-      refreshBingxTelemetry();
-    }
-
-    function clearUserApiKeys() {
-      localStorage.removeItem('bingx_user_api_key');
-      localStorage.removeItem('bingx_user_secret_key');
-      updateApiStatusUI();
-      toggleApiModal();
-      refreshBingxTelemetry();
-    }
-
-    function applyMarginAmount(rawVal, syncQuickInput = true, syncCustomInput = true) {
-      const parsed = parseFloat(rawVal);
-      if (isNaN(parsed)) return;
-      const clamped = Math.max(MIN_ORDER_USDT, parsed);
-      state.selectedMarginUsdt = clamped;
-      localStorage.setItem('bingx_margin_usdt', String(clamped));
-
-      const qInp = document.getElementById('quickAmountInput');
-      const cInp = document.getElementById('customMarginInput');
-      const tInp = document.getElementById('topTableAmountInput');
-      const tAct = document.getElementById('tableActiveAmount');
-      if (syncQuickInput && qInp && String(qInp.value) !== String(clamped)) qInp.value = clamped;
-      if (syncCustomInput && cInp && String(cInp.value) !== String(clamped)) cInp.value = clamped;
-      if (tInp && String(tInp.value) !== String(clamped)) tInp.value = clamped;
-      if (tAct) tAct.textContent = `${clamped.toFixed(2)} USDT`;
-
-      document.querySelectorAll('[id^="marBtn"]').forEach(b => {
-        b.className = "py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold";
-      });
-      const preset = document.getElementById(`marBtn${clamped}`);
-      if (preset) {
-        preset.className = "py-1.5 rounded-lg border border-[#FFD700] bg-[#FFD700]/20 text-[#FFD700] font-bold";
-      }
-
-      updateRiskLabels();
-      pollMarketData();
-    }
-
-    function onQuickAmountChange(val) {
-      if (val === '' || parseFloat(val) < MIN_ORDER_USDT) return;
-      applyMarginAmount(val, false, true);
-    }
-
-    function onQuickAmountBlur(val) {
-      const parsed = parseFloat(val);
-      if (isNaN(parsed) || parsed < MIN_ORDER_USDT) {
-        applyMarginAmount(MIN_ORDER_USDT, true, true);
-      }
-    }
-
-    function onTopTableAmountChange(val) {
-      if (val === '' || parseFloat(val) < MIN_ORDER_USDT) return;
-      applyMarginAmount(val, true, true);
-    }
-
-    function onTopTableAmountBlur(val) {
-      const parsed = parseFloat(val);
-      if (isNaN(parsed) || parsed < MIN_ORDER_USDT) {
-        applyMarginAmount(MIN_ORDER_USDT, true, true);
-      }
-    }
-
-    function updateRiskLabels() {
-      const effLev = getEffectiveLeverage();
-      document.getElementById('topMarginSummary').textContent = `${Number(state.selectedMarginUsdt).toFixed(2)} USDT`;
-      document.getElementById('topLeverageSummary').textContent = `${effLev}x`;
-      document.getElementById('topMinScoreSummary').textContent = `${state.minSignalScore}%`;
-      const mLabel = document.getElementById('marginUsdtLabel');
-      if (mLabel) mLabel.textContent = `${Number(state.selectedMarginUsdt).toFixed(2)} USDT • Leva effettiva: ${effLev}x`;
-    }
-
-    function setMarginUsdt(usdt) {
-      applyMarginAmount(usdt, true, true);
-    }
-
-    function onCustomMarginChange(val) {
-      if (val === '' || parseFloat(val) < MIN_ORDER_USDT) return;
-      applyMarginAmount(val, true, false);
-    }
-
-    function onCustomMarginBlur(val) {
-      const parsed = parseFloat(val);
-      if (isNaN(parsed) || parsed < MIN_ORDER_USDT) {
-        applyMarginAmount(MIN_ORDER_USDT, true, true);
-      }
-    }
-
-    function setLeverage(lev) {
-      state.selectedLeverage = Number(lev) || 10;
-      const inp = document.getElementById('customLeverageInput');
-      if (inp) inp.value = '';
-      document.querySelectorAll('[id^="levBtn"]').forEach(b => {
-        b.className = "py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold";
-      });
-      const active = document.getElementById(`levBtn${lev}`);
-      if (active) active.className = "py-1.5 rounded-lg border border-[#FFD700] bg-[#FFD700]/20 text-[#FFD700] font-bold";
-      updateRiskLabels();
-      pollMarketData();
-    }
-
-    function onCustomLeverageChange(val) {
-      const num = parseInt(val, 10);
-      if (!isNaN(num) && num > 0) {
-        state.selectedLeverage = num;
-        document.querySelectorAll('[id^="levBtn"]').forEach(b => {
-          b.className = "py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold";
-        });
-        updateRiskLabels();
-      }
-    }
-
-    function onMinScoreInput(val) {
-      let num = parseInt(val, 10);
-      if (isNaN(num)) return;
-      num = Math.max(50, Math.min(95, num));
-      state.minSignalScore = num;
-      localStorage.setItem('bingx_min_signal_score', String(num));
-
-      const r = document.getElementById('minScoreRange');
-      const n = document.getElementById('minScoreInput');
-      const tr = document.getElementById('topTableScoreRange');
-      const tn = document.getElementById('topTableScoreInput');
-      const ta = document.getElementById('tableActiveScore');
-      const topSum = document.getElementById('topMinScoreSummary');
-      if (r && String(r.value) !== String(num)) r.value = num;
-      if (n && String(n.value) !== String(num)) n.value = num;
-      if (tr && String(tr.value) !== String(num)) tr.value = num;
-      if (tn && String(tn.value) !== String(num)) tn.value = num;
-      if (ta) ta.textContent = `${num}%`;
-      if (topSum) topSum.textContent = `${num}%`;
-
-      renderSignalsList();
-    }
-
-    function onTopTableScoreChange(val) {
-      onMinScoreInput(val);
-    }
-
-    function saveScoreSettings() {
-      const sel = document.getElementById('hideBelowScoreSelect');
-      if (sel) {
-        state.hideBelowScore = sel.value;
-        localStorage.setItem('bingx_hide_below_score', state.hideBelowScore);
-      }
-      renderSignalsList();
-      logFeed(`[SCORE SEGNALI] Soglia minima: ${state.minSignalScore}% | Modalità: ${state.hideBelowScore}`);
-    }
-
-    function saveAutoTradeSettings() {
-      state.autoSettings = {
-        maxPositions: parseInt(document.getElementById('autoMaxPositions').value, 10) || 1,
-        dailyLossLimit: parseFloat(document.getElementById('autoDailyLossLimit').value) || 0,
-        closeOnCandleEnd: document.getElementById('autoCloseOnCandleEnd').value,
-        filterMode: document.getElementById('autoTradeFilter').value
-      };
-      logFeed(`[AUTO-TRADE] Max Pos: ${state.autoSettings.maxPositions} | SL Giornaliero: $${state.autoSettings.dailyLossLimit} | Fine Candela: ${state.autoSettings.closeOnCandleEnd}`);
-    }
-
-    async function switchMarketType(mtype) {
-      try {
-        const res = await fetch('/api/set-market-type', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ marketType: mtype })
-        });
-        const data = await res.json();
-        if (data.code === 0) {
-          state.marketType = data.marketType;
-          document.getElementById('btnMarketFutures').className = mtype === 'FUTURES' ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0066FF] text-white" : "px-2.5 py-1 rounded-lg text-xs font-bold text-white/60 hover:text-white";
-          document.getElementById('btnMarketStandard').className = mtype === 'STANDARD_FUTURES' ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-black" : "px-2.5 py-1 rounded-lg text-xs font-bold text-white/60 hover:text-white";
-          document.getElementById('btnMarketSpot').className = mtype === 'SPOT' ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FFD700] text-black" : "px-2.5 py-1 rounded-lg text-xs font-bold text-white/60 hover:text-white";
-          updateRiskLabels();
-          await pollMarketData();
-        }
-      } catch (e) {}
-    }
-
-    async function switchMode(mode) {
-      try {
-        const res = await fetch('/api/set-mode', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode })
-        });
-        const data = await res.json();
-        if (data.code === 0) {
-          state.tradingMode = data.mode;
-          document.getElementById('modeText').textContent = data.mode;
-          document.getElementById('btnModeManual').className = mode === 'MANUAL' ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-white/20 text-white" : "px-2.5 py-1 rounded-lg text-xs font-bold text-white/60 hover:text-white";
-          document.getElementById('btnModeAuto').className = mode === 'AUTO' ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FFD700] text-black" : "px-2.5 py-1 rounded-lg text-xs font-bold text-white/60 hover:text-white";
-        }
-      } catch (e) {}
-    }
-
-    function renderLiveTickerMarquee() {
-      const entries = Object.entries(state.marketData);
-      if (entries.length === 0) return;
-      entries.sort((a, b) => (b[1].volume || 0) - (a[1].volume || 0));
-      const items = entries.slice(0, 16).map(([sym, item]) => {
-        const chg = Number(item.change24h || 0);
-        return `<div class="flex items-center gap-2 bg-white/5 px-3 py-1 rounded-lg border border-white/10 shrink-0">
-          <span class="font-bold text-white">${item.displayLabel || sym}</span>
-          <span class="text-white/90">$${formatPrice(item.price)}</span>
-          <span class="${chg >= 0 ? 'text-[#00FF66]' : 'text-[#FF334B]'} font-bold">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>
-        </div>`;
-      }).join('');
-      document.getElementById('liveTickerMarquee').innerHTML = items + items;
-    }
-
-    function selectCandidateSymbols() {
-      const allSyms = Object.keys(state.marketData);
-      const filtered = allSyms.filter(sym => {
-        const item = state.marketData[sym];
-        if (!item) return false;
-        if (state.selectedCategory === 'Tutti') return true;
-        return item.category === state.selectedCategory;
-      });
-      const pool = filtered.length > 0 ? filtered : allSyms;
-      const priorityMetals = ['PAXG-USDT', 'XPT-USDT', 'XAG-USDT'].filter(s => pool.includes(s));
-      const sortedRest = pool
-        .filter(s => !priorityMetals.includes(s))
-        .sort((a, b) => (state.marketData[b].volume || 0) - (state.marketData[a].volume || 0));
-      return [...priorityMetals, ...sortedRest].slice(0, 6);
-    }
-
-    async function pollMarketData() {
-      try {
-        const res = await fetch(`/api/live-ticker?marketType=${state.marketType}`);
-        const json = await res.json();
-        if (json.code === 0 && json.data) {
-          state.marketData = json.data;
-          renderLiveTickerMarquee();
-          await refreshSignalsWithTelemetry();
-        }
-      } catch (e) {}
-    }
-
-    function renderSignalsList() {
-      const container = document.getElementById('signalsCardsContainer');
-      const cards = state.signalsCache;
-      if (!cards || cards.length === 0) return;
-
-      const minScore = Number(state.minSignalScore || 80);
-      const visibleItems = cards
-        .map((d, idx) => ({ d, idx }))
-        .filter(({ d }) => state.hideBelowScore !== 'HIDE_BELOW' || (d.side !== 'NEUTRO' && Number(d.certaintyPct || 0) >= minScore));
-
-      if (visibleItems.length === 0) {
-        container.innerHTML = `<div class="text-xs font-mono text-amber-300 py-4 text-center">Nessun segnale direzionale (1h/4h concordi) con score &ge; ${minScore}% al momento. Il filtro sta evitando ingressi deboli o neutri.</div>`;
-        return;
-      }
-
-      container.innerHTML = visibleItems.map(({ d, idx }) => {
-        const isBuy = d.side === 'BUY';
-        const isNeutral = d.side === 'NEUTRO';
-        const meetsScore = !isNeutral && Number(d.certaintyPct || 0) >= minScore;
-        const borderClass = isBuy ? 'border-l-4 border-l-[#00FF66]' : (isNeutral ? 'border-l-4 border-l-amber-400' : 'border-l-4 border-l-[#FF334B]');
-        const dirBadge = isBuy
-          ? '<span class="px-2 py-0.5 rounded bg-[#00FF66]/20 text-[#00FF66] font-extrabold text-[10px]">BUY / LONG</span>'
-          : (isNeutral
-            ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-extrabold text-[10px]">NEUTRO (NO TRADE)</span>'
-            : '<span class="px-2 py-0.5 rounded bg-[#FF334B]/20 text-[#FF334B] font-extrabold text-[10px]">SELL / SHORT</span>');
-        const scoreBadge = meetsScore
-          ? `<span class="px-2 py-0.5 rounded bg-[#00FF66] text-black font-extrabold text-[10px] tabular-nums">SCORE ${d.certaintyPct}% (OK &ge; ${minScore}%)</span>`
-          : `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-extrabold text-[10px] tabular-nums">SCORE ${d.certaintyPct}% (&lt; ${minScore}%)</span>`;
-        const defaultSide = isBuy ? 'BUY' : 'SELL';
-        const execLabel = isBuy ? 'ESEGUI BUY + SL/TP' : 'ESEGUI SELL + SL/TP';
-        const execBtnClass = isBuy
-          ? 'bg-[#00FF66] text-black hover:brightness-110'
-          : 'bg-[#FF334B] text-white hover:brightness-110';
-        const evSign = d.evUsd >= 0 ? `+$${Number(d.evUsd).toFixed(4)}` : `-$${Math.abs(Number(d.evUsd)).toFixed(4)}`;
-
-        return `
-          <div class="bg-[#08080A] border border-white/15 ${borderClass} rounded-xl p-4 space-y-3 font-mono">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 flex-wrap">
-                <strong class="text-sm sm:text-base text-white font-extrabold">${d.displayLabel || d.symbol}</strong>
-                ${dirBadge}
-                ${scoreBadge}
-              </div>
-              <span class="text-[11px] text-white/60">${d.category} • ${d.sentiment || ''}</span>
-            </div>
-
-            <div class="text-xs text-white/80">
-              HTF: <strong class="text-cyan-300">${d.htfBias}</strong> • Size: <strong class="text-white tabular-nums">${d.size} (${d.leverage}x)</strong> • Importo: <strong class="text-[#FFD700] tabular-nums">$${Number(d.marginUsdt).toFixed(2)}</strong>
-            </div>
-
-            <div class="bg-black/70 border border-white/10 rounded-lg px-3 py-2 text-xs tabular-nums">
-              Entry: <strong class="text-white">${formatPrice(d.price)}</strong>
-              <span class="text-white/40 mx-1">|</span>
-              SL (1.8x ATR): <strong class="text-[#FF334B]">${formatPrice(d.sl)}</strong>
-              <span class="text-white/40 mx-1">|</span>
-              TP1: <strong class="text-[#00FF66]">${formatPrice(d.tp1)}</strong>
-              <span class="text-white/40 mx-1">|</span>
-              TP2: <strong class="text-[#00FF66]">${formatPrice(d.tp2)}</strong>
-              <span class="text-white/40 mx-1">|</span>
-              TP3: <strong class="text-[#00FF66]">${formatPrice(d.tp3)}</strong>
-            </div>
-
-            <div class="bg-[#0B0F17] border border-cyan-500/25 rounded-xl p-3 space-y-1.5 text-xs">
-              <div class="text-white/85">
-                🕒 Candela ${d.candle15m.timeframe} (${d.candle15m.tfSeconds} secondi) • Apertura ${d.candle15m.openUtc} &rarr; Chiusura ${d.candle15m.closeUtc} UTC
-              </div>
-              <div class="text-cyan-300 font-semibold tabular-nums">
-                ⏳ Residuo candela: <span data-candle-rem="${d.symbol}" data-tf-sec="${d.candle15m.tfSeconds}">${d.candle15m.remainingSec}s</span> • R:R 1:${d.rr} • EV: <span class="${d.evUsd >= 0 ? 'text-[#00FF66]' : 'text-[#FF334B]'} font-extrabold">${evSign}</span> • Kelly: ${d.kellyPct}% • Score: ${d.certaintyPct}%
-              </div>
-              <div class="text-white/80">
-                🎯 Target ETA: circa ${d.etaMinutes} minuti (${d.etaCandles} candele da 15m, arrivo stimato ${d.etaUtc})
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap pt-1">
-              <button onclick="executeSignalFromCard(${idx}, '${defaultSide}')" class="px-4 py-2 rounded-lg text-xs font-extrabold ${execBtnClass} transition-all">${execLabel}</button>
-              <button onclick="executeSignalFromCard(${idx}, 'BUY')" class="px-3 py-2 rounded-lg text-xs font-extrabold bg-[#00FF66] text-black hover:brightness-110 transition-all">BUY</button>
-              <button onclick="executeSignalFromCard(${idx}, 'SELL')" class="px-3 py-2 rounded-lg text-xs font-extrabold bg-[#FF334B] text-white hover:brightness-110 transition-all">SELL</button>
-              <button onclick="openChartForSymbol('${d.symbol}')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 hover:bg-cyan-500/30 transition-all">GRAFICO</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function refreshSignalsWithTelemetry() {
-      const symbols = selectCandidateSymbols();
-      if (symbols.length === 0) return;
-
-      const effMargin = Math.max(MIN_ORDER_USDT, Number(state.selectedMarginUsdt || MIN_ORDER_USDT));
-      const effLev = getEffectiveLeverage();
-      const cards = [];
-
-      for (const sym of symbols) {
+      function loadState() {
+        const fallback = createInitialState();
         try {
-          const url = `/api/deep-scan?symbol=${encodeURIComponent(sym)}&marketType=${state.marketType}&style=${encodeURIComponent(state.tradingStyle)}&margin=${encodeURIComponent(effMargin)}&leverage=${encodeURIComponent(effLev)}`;
-          const res = await fetch(url);
-          const json = await res.json();
-          if (json.code === 0 && json.data) {
-            cards.push(json.data);
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (const lk of LEGACY_KEYS) {
+              const oldRaw = localStorage.getItem(lk);
+              if (oldRaw) { raw = oldRaw; break; }
+            }
           }
-        } catch (e) {}
-      }
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
 
-      if (cards.length === 0) return;
-      state.signalsCache = cards;
-      if (!state.selectedAssetDetail) {
-        state.selectedAssetDetail = cards[0];
-      }
-      renderSignalsList();
-    }
+          const mergedRobots = fallback.robots.map((defR, idx) => {
+            const saved = Array.isArray(parsed.robots)
+              ? (parsed.robots.find(r => r && (r.id === defR.id || r.name === defR.name)) || parsed.robots[idx])
+              : null;
+            const photo = saved && typeof saved.customPhoto === 'string' && saved.customPhoto.startsWith('data:image/')
+              ? saved.customPhoto : null;
+            return {
+              ...defR,
+              ...(saved || {}),
+              id: defR.id, step: idx + 1, name: defR.name, role: defR.role, taskBtn: defR.taskBtn,
+              desc: defR.desc, accent: defR.accent, archetype: defR.archetype, photoRef: defR.photoRef,
+              customPhoto: photo, status: 'IDLE', workPhase: 0, workProgressPct: 0, execProgressPct: 0,
+              learnPhase: 0, learnTopic: '', learnRemainingMs: 0
+            };
+          });
 
-    async function executeSignalFromCard(idx, overrideSide) {
-      const asset = state.signalsCache[idx];
-      if (!asset) return;
-      const keys = getStoredApiKeys();
-      const effMargin = Math.max(MIN_ORDER_USDT, Number(state.selectedMarginUsdt || MIN_ORDER_USDT));
-      if (state.selectedMarginUsdt !== effMargin) {
-        applyMarginAmount(effMargin, true, true);
-      }
-      const effLev = getEffectiveLeverage();
-      const isAuto = state.tradingMode === 'AUTO';
+          const rawSrcMode = parsed?.bingxConfig?.sourceMode;
+          const validSrcMode = ['BINGX_LIVE', 'BINGX_PUBLIC'].includes(rawSrcMode) ? rawSrcMode : 'BINGX_LIVE';
+          const cleanPositions = Array.isArray(parsed.positions)
+            ? parsed.positions.filter(p => p && !p.simulated && Number(p.quantity) > 0 && Number(p.entryPrice) > 0) : [];
+          const cleanProfitHistory = Array.isArray(parsed.profitHistory)
+            ? parsed.profitHistory.filter(item => item && !item.simulated && Number.isFinite(Number(item.profitEur))) : [];
+          const cleanCash = parsed.cashBalance === null || parsed.cashBalance === undefined || Number.isNaN(Number(parsed.cashBalance))
+            ? null : Number(parsed.cashBalance);
 
-      if (isAuto) {
-        if (asset.side === 'NEUTRO') {
-          logFeed(`[AUTO-TRADE BLoccato] ${asset.symbol}: segnale NEUTRO (1h/4h non allineati).`);
-          return;
-        }
-        if (Number(asset.certaintyPct || 0) < Number(state.minSignalScore || 80)) {
-          logFeed(`[AUTO-TRADE SKIP] ${asset.symbol}: score ${asset.certaintyPct}% sotto soglia ${state.minSignalScore}%.`);
-          return;
-        }
-        if (state.livePositions.length >= state.autoSettings.maxPositions) {
-          logFeed(`[AUTO-TRADE] Limite max posizioni (${state.autoSettings.maxPositions}) raggiunto.`);
-          return;
-        }
-      }
-
-      logFeed(`[ORDINE BINGX] Invio ${overrideSide} su ${asset.symbol} (Min Importo: $${effMargin.toFixed(2)}, Size: ${asset.size}, Leva: ${effLev}x, SL: ${asset.sl}, TP2: ${asset.tp2})...`);
-
-      try {
-        const res = await fetch('/api/esegui-segnale', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            symbol: asset.symbol,
-            action: overrideSide,
-            size: asset.size,
-            entry: asset.price,
-            tp: asset.tp2,
-            sl: asset.sl,
-            leverage: effLev,
-            marginUsdt: effMargin,
-            timeframe: asset.exactTf || '15m',
-            marketType: state.marketType,
-            apiKey: keys.apiKey,
-            secretKey: keys.secretKey,
-            is_auto: isAuto
-          })
-        });
-        const data = await res.json();
-        if (data.code === 0) {
-          logFeed(`[OK BINGX] Ordine ${overrideSide} eseguito su ${asset.symbol} (Qty: ${data.appliedQuantity || asset.size}, Importo $${data.appliedMarginUsdt || effMargin}, Leva ${data.appliedLeverage || effLev}x).`);
-          alert(`Ordine ${overrideSide} eseguito su BingX per ${asset.symbol} (Importo $${data.appliedMarginUsdt || effMargin}, Qty: ${data.appliedQuantity || asset.size})!`);
-          refreshBingxTelemetry();
-        } else {
-          const rawInfo = data.bingxRaw ? ` | Dettaglio: ${JSON.stringify(data.bingxRaw)}` : '';
-          logFeed(`[ERRORE BINGX] ${data.msg || 'Esito negativo ordine'}${rawInfo}`);
-          alert(data.msg || "Impossibile completare l'ordine su BingX.");
-        }
-      } catch (e) {
-        logFeed(`[ERRORE RETE] ${e.message}`);
-      }
-    }
-
-    async function closeBingxPositionReal(symbol, side, size) {
-      const keys = getStoredApiKeys();
-      logFeed(`[CHIUSURA REALE] Chiusura posizione ${symbol} (${side}, Size: ${size}) su BingX...`);
-      try {
-        const res = await fetch('/api/close-position', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            symbol,
-            side,
-            size,
-            marketType: state.marketType,
-            apiKey: keys.apiKey,
-            secretKey: keys.secretKey
-          })
-        });
-        const data = await res.json();
-        if (data.code === 0) {
-          logFeed(`[CHIUSO] Posizione ${symbol} chiusa su BingX.`);
-          refreshBingxTelemetry();
-        } else {
-          logFeed(`[ERRORE CHIUSURA] ${symbol}: ${data.msg || 'Errore'}`);
-        }
-      } catch (e) {
-        logFeed(`[ERRORE RETE CHIUSURA] ${e.message}`);
-      }
-    }
-
-    async function handleCandleBoundaryCloseReal() {
-      if (state.autoSettings.closeOnCandleEnd !== 'ON') return;
-      if (!state.livePositions || state.livePositions.length === 0) return;
-
-      const tfSec = { Scalping: 300, 'Day Trading': 900, 'Swing Trading': 3600, 'Long Term': 14400 }[state.tradingStyle] || 900;
-      const nowSec = Math.floor(Date.now() / 1000);
-      const rem = tfSec - (nowSec % tfSec);
-      const slotKey = `${Math.floor(nowSec / tfSec)}_${tfSec}`;
-
-      if (rem <= 2 && !state.closedOnCandleSlots.has(slotKey)) {
-        state.closedOnCandleSlots.add(slotKey);
-        for (const p of state.livePositions) {
-          await closeBingxPositionReal(p.symbol, p.side, p.size);
-        }
-      }
-    }
-
-    async function openChartForSymbol(symbol) {
-      state.selectedAssetDetail = state.signalsCache.find(s => s.symbol === symbol) || state.selectedAssetDetail;
-      setBottomTab('charts');
-      try {
-        const effMargin = Math.max(MIN_ORDER_USDT, Number(state.selectedMarginUsdt || MIN_ORDER_USDT));
-        const effLev = getEffectiveLeverage();
-        const res = await fetch(`/api/deep-scan?symbol=${encodeURIComponent(symbol)}&marketType=${state.marketType}&style=${encodeURIComponent(state.tradingStyle)}&margin=${encodeURIComponent(effMargin)}&leverage=${encodeURIComponent(effLev)}`);
-        const json = await res.json();
-        if (json.code === 0 && json.data) {
-          state.selectedAssetDetail = json.data;
-          renderChartTab();
-          renderTelemetryTab();
-        }
-      } catch (e) {}
-    }
-
-    function renderChartTab() {
-      const d = state.selectedAssetDetail;
-      if (!d) return;
-      document.getElementById('chartViewSymbolTitle').textContent = `${d.displayLabel || d.symbol} — ANALISI GRAFICA`;
-      document.getElementById('chartViewMeta').textContent = `${d.category} • TF ${d.exactTf} • Score ${d.certaintyPct}% • R:R 1:${d.rr}`;
-      document.getElementById('chPrice').textContent = formatPrice(d.price);
-      document.getElementById('chSide').textContent = d.side;
-      document.getElementById('chEntryZone').textContent = `${formatPrice(d.entryZoneMin)} - ${formatPrice(d.entryZoneMax)}`;
-      document.getElementById('chSl').textContent = formatPrice(d.sl);
-      document.getElementById('chTps').textContent = `${formatPrice(d.tp1)} / ${formatPrice(d.tp2)} / ${formatPrice(d.tp3)}`;
-      document.getElementById('chInd').textContent = `EMA9 ${formatPrice(d.ema9)} • EMA21 ${formatPrice(d.ema21)} • RSI ${d.rsi14}`;
-
-      if (d.counterTrade) {
-        document.getElementById('chCounterDesc').textContent = d.counterTrade.description;
-        document.getElementById('chCounterSide').textContent = d.counterTrade.side;
-        document.getElementById('chCounterLevels').textContent = `${formatPrice(d.counterTrade.entry)} / ${formatPrice(d.counterTrade.sl)} / ${formatPrice(d.counterTrade.tp)}`;
-      }
-    }
-
-    function executeQuickFromChart(side) {
-      if (!state.selectedAssetDetail) return;
-      const idx = state.signalsCache.findIndex(s => s.symbol === state.selectedAssetDetail.symbol);
-      if (idx >= 0) {
-        executeSignalFromCard(idx, side);
-      } else {
-        state.signalsCache.unshift(state.selectedAssetDetail);
-        executeSignalFromCard(0, side);
-      }
-    }
-
-    function renderTelemetryTab() {
-      const d = state.selectedAssetDetail;
-      const box = document.getElementById('telemetryLiveMetricsBox');
-      if (!d) return;
-      box.innerHTML = `
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div><span class="text-white/50 text-[10px] block">ASSET</span><strong>${d.displayLabel || d.symbol}</strong></div>
-          <div><span class="text-white/50 text-[10px] block">R:R / EV / KELLY</span><strong class="text-[#00FF66]">1:${d.rr} / $${d.evUsd} / ${d.kellyPct}%</strong></div>
-          <div><span class="text-white/50 text-[10px] block">IMPORTO / LEVA</span><strong class="text-cyan-300">$${Number(state.selectedMarginUsdt).toFixed(2)} • ${getEffectiveLeverage()}x</strong></div>
-          <div><span class="text-white/50 text-[10px] block">FINESTRA ${d.candle15m.timeframe.toUpperCase()} UTC</span><strong>${d.candle15m.openUtc} &rarr; ${d.candle15m.closeUtc}</strong></div>
-        </div>
-      `;
-    }
-
-    function fmtSignedUsd(val) {
-      const n = Number(val || 0);
-      return (n >= 0 ? `+$${n.toFixed(4)}` : `-$${Math.abs(n).toFixed(4)}`);
-    }
-
-    async function refreshBingxTelemetry() {
-      const keys = getStoredApiKeys();
-      try {
-        const res = await fetch('/api/account-telemetry', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiKey: keys.apiKey, secretKey: keys.secretKey })
-        });
-        const json = await res.json();
-        if (json.code === 0 && json.data) {
-          const t = json.data;
-          state.livePositions = t.positions || [];
-          state.keySource = t.keySource || state.keySource;
-          updateApiStatusUI();
-
-          const srcLabel = t.keySource === 'render_env'
-            ? "🟢 Conto Reale BingX Sincronizzato (Variabili Render)"
-            : (t.keySource === 'custom' ? "🟢 Conto Reale BingX Sincronizzato (API Custom)" : (t.msg || "Modalità non connessa"));
-
-          document.getElementById('bingxConnectionStatus').textContent = srcLabel;
-
-          document.getElementById('pnlWalletBalance').textContent = `$${Number(t.walletBalance || 0).toFixed(2)}`;
-          document.getElementById('pnlAvailableMargin').textContent = `$${Number(t.availableMargin || 0).toFixed(2)}`;
-
-          const upnlEl = document.getElementById('pnlUnrealized');
-          upnlEl.textContent = fmtSignedUsd(t.unrealizedPnl);
-          upnlEl.className = `text-lg font-extrabold tabular-nums mt-1 block ${Number(t.unrealizedPnl) >= 0 ? 'text-[#00FF66]' : 'text-[#FF334B]'}`;
-
-          const netTodayEl = document.getElementById('pnlNetToday');
-          netTodayEl.textContent = fmtSignedUsd(t.netPnlToday);
-          netTodayEl.className = `text-lg font-extrabold tabular-nums mt-1 block ${Number(t.netPnlToday) >= 0 ? 'text-[#00FF66]' : 'text-[#FF334B]'}`;
-
-          document.getElementById('pnlFeesToday').textContent = fmtSignedUsd(t.feesFundingToday);
-
-          const grossTodayEl = document.getElementById('pnlGrossToday');
-          grossTodayEl.textContent = fmtSignedUsd(t.grossPnlToday);
-          grossTodayEl.className = `text-lg font-extrabold tabular-nums mt-1 block ${Number(t.grossPnlToday) >= 0 ? 'text-[#00FF66]' : 'text-[#FF334B]'}`;
-
-          const netMonthEl = document.getElementById('pnlNetMonth');
-          netMonthEl.textContent = fmtSignedUsd(t.netPnlMonth);
-          netMonthEl.className = `text-lg font-extrabold tabular-nums mt-1 block ${Number(t.netPnlMonth) >= 0 ? 'text-[#00FF66]' : 'text-[#FF334B]'}`;
-
-          const posBox = document.getElementById('bingxOpenPositionsBox');
-          if (!t.positions || t.positions.length === 0) {
-            posBox.innerHTML = `<div class="text-white/70">Nessuna posizione aperta su BingX.</div>`;
-          } else {
-            posBox.innerHTML = t.positions.map(p => `
-              <div class="flex flex-wrap items-center justify-between gap-2 bg-[#08080A] border border-white/10 rounded-lg p-3">
-                <div>
-                  <strong class="text-white">${p.symbol}</strong>
-                  <span class="ml-2 px-2 py-0.5 rounded text-[10px] font-bold ${p.side === 'LONG' ? 'bg-[#00FF66]/20 text-[#00FF66]' : 'bg-[#FF334B]/20 text-[#FF334B]'}">${p.side} ${p.leverage}x</span>
-                  <div class="text-[11px] text-white/70 mt-1">Size: ${p.size} • Entry: ${formatPrice(p.entryPrice)} • Mark: ${formatPrice(p.markPrice)}</div>
-                </div>
-                <div class="flex items-center gap-3">
-                  <strong class="text-sm tabular-nums ${p.unrealizedPnl >= 0 ? 'text-[#00FF66]' : 'text-[#FF334B]'}">${fmtSignedUsd(p.unrealizedPnl)}</strong>
-                  <button onclick="closeBingxPositionReal('${p.symbol}', '${p.side}', ${p.size})" class="px-2.5 py-1 rounded-lg bg-[#FF334B]/20 text-[#FF334B] border border-[#FF334B]/50 text-[11px] font-bold">Chiudi Ora</button>
-                </div>
-              </div>
-            `).join('');
-          }
-        }
-      } catch (e) {}
-    }
-
-    function tickCandleCountdowns() {
-      const nowSec = Math.floor(Date.now() / 1000);
-      document.querySelectorAll('[data-candle-rem]').forEach(el => {
-        const tfSec = parseInt(el.getAttribute('data-tf-sec'), 10) || 900;
-        const rem = Math.max(1, tfSec - (nowSec % tfSec));
-        el.textContent = `${rem}s`;
-      });
-      handleCandleBoundaryCloseReal();
-    }
-
-    function logFeed(text) {
-      const container = document.getElementById('alertsFeedContainer');
-      if (!container) return;
-      const div = document.createElement('div');
-      div.className = "p-2 rounded bg-white/5 border border-white/10 text-white/90";
-      div.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
-      container.prepend(div);
-    }
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      document.getElementById('quickAmountInput').value = state.selectedMarginUsdt;
-      document.getElementById('customMarginInput').value = state.selectedMarginUsdt;
-      document.getElementById('topTableAmountInput').value = state.selectedMarginUsdt;
-      document.getElementById('tableActiveAmount').textContent = `${Number(state.selectedMarginUsdt).toFixed(2)} USDT`;
-      document.getElementById('minScoreRange').value = state.minSignalScore;
-      document.getElementById('minScoreInput').value = state.minSignalScore;
-      document.getElementById('topTableScoreRange').value = state.minSignalScore;
-      document.getElementById('topTableScoreInput').value = state.minSignalScore;
-      document.getElementById('tableActiveScore').textContent = `${state.minSignalScore}%`;
-      document.getElementById('hideBelowScoreSelect').value = state.hideBelowScore;
-
-      document.querySelectorAll('[id^="marBtn"]').forEach(b => {
-        b.className = "py-1.5 rounded-lg border border-white/20 bg-white/5 text-white font-bold";
-      });
-      const initPresetBtn = document.getElementById(`marBtn${state.selectedMarginUsdt}`);
-      if (initPresetBtn) {
-        initPresetBtn.className = "py-1.5 rounded-lg border border-[#FFD700] bg-[#FFD700]/20 text-[#FFD700] font-bold";
-      }
-
-      updateApiStatusUI();
-      updateRiskLabels();
-      await syncServerModeAndEnvKeys();
-      await pollMarketData();
-      await refreshBingxTelemetry();
-
-      setInterval(pollMarketData, 4000);
-      setInterval(refreshBingxTelemetry, 10000);
-      setInterval(() => {
-        const now = new Date();
-        document.getElementById('liveCetClock').textContent =
-          now.toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour12: false }) + ' CET';
-        document.getElementById('liveUtcClock').textContent =
-          now.toLocaleTimeString('en-GB', { timeZone: 'UTC', hour12: false }) + ' UTC';
-        tickCandleCountdowns();
-      }, 1000);
-    });
-  </script>
-</body>
-</html>
+          return {
+            ...fallback,
+            ...(parsed || {}),
+            currency: parsed.currency === 'USD' ? 'USD' : 'EUR',
+            executionMode: ['AUTO', 'MANUAL', 'MIXED'].includes(parsed.executionMode) ? parsed.executionMode : 'AUTO',
+            profitFilter: parsed.profitFilter || 'ALL',
+            realSynced: Boolean(parsed.realSynced) || cleanCash !== null || cleanPositions.length > 0 || cleanProfitHistory.length > 0,
+            cashBalance: cleanCash,
+            realizedProfitTotal: Number(
