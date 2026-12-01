@@ -80,6 +80,7 @@ def bingx_ticker():
         return jsonify({
             "code": 0,
             "symbol": symbol,
+            "market": market,
             "price": float(price_val or 0),
             "priceChangePercent": float(chg_val or 0),
             "raw": data,
@@ -92,10 +93,15 @@ def bingx_ticker():
 def bingx_klines():
     symbol = request.args.get("symbol", "BTC-USDT").strip().upper()
     interval = request.args.get("interval", "1h").strip()
+    market = request.args.get("market", "SWAP").strip().upper()
     limit = min(200, max(2, int(request.args.get("limit", 36))))
     try:
+        if market == "SPOT":
+            url = f"{BINGX_BASE_URL}/openApi/spot/v1/market/kline"
+        else:
+            url = f"{BINGX_BASE_URL}/openApi/swap/v3/quote/klines"
         resp = requests.get(
-            f"{BINGX_BASE_URL}/openApi/swap/v3/quote/klines",
+            url,
             params={"symbol": symbol, "interval": interval, "limit": limit},
             timeout=8,
         )
@@ -139,6 +145,7 @@ def bingx_order():
         return jsonify({"code": -1, "error": "API Key o Chiave Segreta mancante"}), 401
     try:
         body = request.get_json(silent=True) or {}
+        market = str(body.get("market", "SWAP")).strip().upper()
         symbol = str(body.get("symbol", "BTC-USDT")).strip().upper()
         side = str(body.get("side", "BUY")).strip().upper()
         pos_side = str(body.get("positionSide", "LONG")).strip().upper()
@@ -148,6 +155,22 @@ def bingx_order():
 
         if margin_usdt <= 0 and quantity_param <= 0:
             return jsonify({"code": -1, "error": "Importo o quantità ordine non valida"}), 400
+
+        if market == "SPOT":
+            order_params = {
+                "symbol": symbol,
+                "type": "MARKET",
+                "side": "BUY" if side == "BUY" else "SELL",
+            }
+            if quantity_param > 0:
+                order_params["quantity"] = round(quantity_param, 6)
+            else:
+                order_params["quoteOrderQty"] = round(margin_usdt, 4)
+
+            qs = sign_query(order_params, api_secret)
+            url = f"{BINGX_BASE_URL}/openApi/spot/v1/trade/order?{qs}"
+            resp = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+            return forward_bingx_response(resp)
 
         lev_qs = sign_query({
             "symbol": symbol,
