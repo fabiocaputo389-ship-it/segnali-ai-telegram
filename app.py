@@ -144,11 +144,11 @@ def bingx_order():
         pos_side = str(body.get("positionSide", "LONG")).strip().upper()
         leverage = max(1, int(round(float(body.get("leverage", 1) or 1))))
         margin_usdt = float(body.get("marginUsdt", 0) or 0)
+        quantity_param = float(body.get("quantity", 0) or 0)
 
-        if margin_usdt <= 0:
-            return jsonify({"code": -1, "error": "Importo ordine (marginUsdt) non valido"}), 400
+        if margin_usdt <= 0 and quantity_param <= 0:
+            return jsonify({"code": -1, "error": "Importo o quantità ordine non valida"}), 400
 
-        # Imposta leva sul contratto prima dell'ordine
         lev_qs = sign_query({
             "symbol": symbol,
             "side": pos_side,
@@ -160,13 +160,19 @@ def bingx_order():
             timeout=8,
         )
 
-        qs = sign_query({
+        order_params = {
             "symbol": symbol,
             "type": "MARKET",
             "side": side,
             "positionSide": pos_side,
-            "quoteOrderQty": round(margin_usdt, 4),
-        }, api_secret)
+        }
+        if quantity_param > 0:
+            order_params["quantity"] = round(quantity_param, 6)
+        else:
+            notional_usdt = round(margin_usdt * leverage, 4)
+            order_params["quoteOrderQty"] = notional_usdt
+
+        qs = sign_query(order_params, api_secret)
         url = f"{BINGX_BASE_URL}/openApi/swap/v2/trade/order?{qs}"
         resp = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
         return forward_bingx_response(resp)
@@ -184,7 +190,7 @@ def bingx_close():
         symbol = str(body.get("symbol", "BTC-USDT")).strip().upper()
         pos_side = "SHORT" if str(body.get("positionSide", "LONG")).strip().upper() == "SHORT" else "LONG"
         close_side = "BUY" if pos_side == "SHORT" else "SELL"
-        quantity = float(body.get("quantity", 0) or 0)
+        quantity = abs(float(body.get("quantity", 0) or 0))
         if quantity <= 0:
             return jsonify({"code": -1, "error": "Quantità di chiusura non valida"}), 400
 
@@ -193,7 +199,7 @@ def bingx_close():
             "type": "MARKET",
             "side": close_side,
             "positionSide": pos_side,
-            "quantity": quantity,
+            "quantity": round(quantity, 6),
         }, api_secret)
         url = f"{BINGX_BASE_URL}/openApi/swap/v2/trade/order?{qs}"
         resp = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
