@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Hodlie v9.8 — Robot che Imparano dai Propri Sbagli</title>
+  <title>Dashboard Hodlie v9.8 — Apprendimento Errori, TP/SL &amp; Cavaliere Profitto</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -96,10 +96,10 @@
             </span>
           </div>
           <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-1">
-            Dashboard Hodlie v9.8 — Robot che Imparano dai Propri Sbagli
+            Dashboard Hodlie v9.8 — Apprendimento Errori, TP/SL &amp; Cavaliere Profitto
           </h1>
           <p id="topStatusLine" class="text-xs text-slate-400 mono mt-0.5">
-            Ogni errore o perdita aumenta XP/Livello di apprendimento e evita di ripetere lo stesso sbaglio • TP/SL Auto Futures &amp; SPOT
+            Ogni errore o perdita aumenta XP/Livello e filtra gli sbagli • TP/SL Auto Futures &amp; SPOT • Cavaliere #14 Solo Profitto
           </p>
         </div>
 
@@ -451,8 +451,8 @@
     <section class="space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-white">Flotta Umanoide Hodlie v9.8 — Apprendimento da Errori &amp; TP/SL</h2>
-          <p id="fleetModeCaption" class="text-xs text-slate-400">Ogni robot accumula XP/Livello e corregge le scelte anche dai propri sbagli.</p>
+          <h2 class="text-lg font-extrabold text-white">Flotta Umanoide Hodlie v9.8 — Apprendimento da Errori, TP/SL &amp; Cavaliere</h2>
+          <p id="fleetModeCaption" class="text-xs text-slate-400">Ogni robot accumula XP/Livello, corregge gli errori e punta ai target.</p>
         </div>
         <button id="btnRunAllBots" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">
           Esegui Ciclo Automatico Ora
@@ -494,7 +494,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "hodlie_v9_8_learn_from_mistakes_v1";
+    const STORAGE_KEY = "hodlie_v9_8_complete_v1";
 
     const SPOT_PORTFOLIOS = {
       CRYPTO: {
@@ -611,6 +611,11 @@
         id: 13, name: "Hodlie-SpotPilot", accent: "#10b981", photo: "28652_2.jpg", pose: "scanner", workAnim: "anim-scan",
         swap: { role: "Standby / Supporto Spot Durante SWAP", desc: "In SWAP resta in attesa e mantiene aggiornata la memoria errori del portafoglio SPOT.", rule: "Attivo a pieno regime in SPOT", actionLabel: "Passa & Esegui SPOT" },
         spot: { role: "Pilota Autonomo SPOT che Impara", desc: "Acquista e chiude in automatico sui portafogli SPOT, evitando gli asset che hanno sbagliato.", rule: "Impara dagli errori su ogni asset", actionLabel: "Avvia SpotPilot" }
+      },
+      {
+        id: 14, name: "Hodlie-Knight", accent: "#facc15", photo: "28653_2.jpg", pose: "crown", workAnim: "anim-strike",
+        swap: { role: "Cavaliere Solo Profitto Futures", desc: "Lavora puntando solo a profitto netto su SWAP: incassa in utile sul target TP ed evita uscite in perdita.", rule: "Chiude solo in profitto positivo", actionLabel: "Caccia Profitto SWAP" },
+        spot: { role: "Cavaliere Solo Profitto SPOT", desc: "Lavora puntando solo a profitto su SPOT: vende in automatico solo quando l'asset è sopra il target in utile.", rule: "Vende solo in utile SPOT", actionLabel: "Caccia Profitto SPOT" }
       }
     ];
 
@@ -626,6 +631,8 @@
         extraAccent = `<path d="M82 85 L98 85 L96 96 L90 101 L84 96 Z" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2" />`;
       } else if (pose === "thruster" || pose === "pulse") {
         extraAccent = `<rect x="79" y="85" width="22" height="14" rx="4" fill="#061224" stroke="${color}" stroke-width="2" /><line x1="84" y1="92" x2="96" y2="92" stroke="${color}" stroke-width="2" />`;
+      } else if (pose === "crown") {
+        extraAccent = `<polygon points="78,96 81,84 90,90 99,84 102,96" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="2" />`;
       }
 
       return `
@@ -806,7 +813,6 @@
         s.activeAnim = botDef?.workAnim || "anim-idle";
       } else {
         s.mistakes = Number(s.mistakes || 0) + 1;
-        // Impara dai propri sbagli: guadagna XP di correzione e riallinea il QI
         s.xp += 12;
         const qiDelta = s.mistakes <= 2 ? -0.3 : 0.2;
         s.qi = Number(Math.max(75.0, Math.min(199.9, Number(s.qi || 100) + qiDelta)).toFixed(1));
@@ -908,11 +914,14 @@
       document.getElementById("ordMarket").value = state.activeMarket;
       document.getElementById("chartMarket").value = state.activeMarket;
       adaptMasterRisk();
-      addLog(`Mercato impostato su ${state.activeMarket}: i robot hanno adattato ruoli e filtri anti-errore.`, "info");
+      addLog(`Mercato impostato su ${state.activeMarket}: sincronizzazione saldi e ruoli in corso...`, "info");
       saveState();
       renderAll();
       await scanMarketsReal();
       await loadKlinesReal();
+      if (state.apiKey && state.apiSecret) {
+        await syncBingxReal(true);
+      }
     }
 
     async function scanMarketsReal() {
@@ -1061,7 +1070,11 @@
         return false;
       }
 
-      const bData = acc.j?.data;
+      const rawAcc = acc.j?.data;
+      const bData = (rawAcc && typeof rawAcc === "object" && !Array.isArray(rawAcc) && rawAcc.balance && typeof rawAcc.balance === "object")
+        ? rawAcc.balance
+        : rawAcc;
+
       let bal = 0, avail = 0, marg = 0, upnl = 0;
       if (Array.isArray(bData)) {
         const u = bData.find(x => String(x.asset || "").toUpperCase() === "USDT") || bData[0] || {};
@@ -1236,6 +1249,72 @@
       return true;
     }
 
+    function getKnightProfitTargetPct() {
+      const baseTp = Number(state.master?.tpPct ?? state.tpPct ?? 1.8);
+      return Number(Math.max(1.5, baseTp).toFixed(2));
+    }
+
+    async function checkKnightSwapProfitAuto() {
+      if (!state.positions || state.positions.length === 0) return false;
+      const targetPct = getKnightProfitTargetPct();
+
+      for (let i = 0; i < state.positions.length; i++) {
+        const p = state.positions[i];
+        const curPrice = Number(state.markets[p.symbol]?.price || 0);
+        const margBase = Math.max(1, Number(state.master?.adjMargin || state.marginUsdt || 10));
+        const minProfitUsdt = Math.max(0.15, margBase * (targetPct / 100));
+
+        const tpReachedByPrice = Boolean(
+          p.tpPrice && curPrice > 0 && (
+            (p.positionSide === "SHORT" && curPrice <= p.tpPrice) ||
+            (p.positionSide !== "SHORT" && curPrice >= p.tpPrice)
+          )
+        );
+        const tpReachedByPnl = Number(p.unrealizedPnl || 0) >= minProfitUsdt;
+
+        if (Number(p.unrealizedPnl || 0) > 0 && (tpReachedByPrice || tpReachedByPnl)) {
+          const reason = `Profitto Cavaliere raggiunto (${fmtSigned(p.unrealizedPnl)}, target +${targetPct}%)`;
+          recordBotRealOutcome(14, true, `Incassato profitto su ${p.symbol}: ${fmtSigned(p.unrealizedPnl)}`);
+          addLog(`[Hodlie-Knight] ${reason} -> chiusura in utile ${p.symbol} ${p.positionSide}.`, "success");
+          await window.closeRealPos(i, reason);
+          return true;
+        }
+      }
+
+      recordBotRealOutcome(14, true, `In attesa di profitto >= +${targetPct}% (${state.positions.length} pos. aperte)`);
+      return false;
+    }
+
+    async function runKnightSpotProfit() {
+      const pf = SPOT_PORTFOLIOS[state.spotPortfolioKey] || SPOT_PORTFOLIOS.CRYPTO;
+      const targetPct = getKnightProfitTargetPct();
+      let soldInProfit = false;
+
+      for (const item of pf.items) {
+        const entryP = Number(state.spotEntryPrices?.[item.asset] || 0);
+        const curP = Number(state.markets[item.symbol]?.price || 0);
+        const balQty = Number(state.spotBalances?.[item.asset] || 0);
+        if (entryP > 0 && curP > 0 && balQty > 0) {
+          const gainPct = ((curP - entryP) / entryP) * 100;
+          if (gainPct >= targetPct) {
+            const valUsdt = Number((balQty * curP).toFixed(2));
+            if (valUsdt >= 1 && state.apiKey && state.apiSecret) {
+              recordBotRealOutcome(14, true, `Profitto SPOT +${gainPct.toFixed(2)}% su ${item.symbol}: vendo in utile`);
+              addLog(`[Hodlie-Knight SPOT] Profitto +${gainPct.toFixed(2)}% su ${item.symbol} (${valUsdt} USDT) -> vendita in utile.`, "success");
+              await sendRealOrder(item.symbol, "LONG", "SPOT", "AUTO_PROFIT", valUsdt, "SELL");
+              delete state.spotEntryPrices[item.asset];
+              soldInProfit = true;
+            }
+          }
+        }
+      }
+
+      if (!soldInProfit) {
+        recordBotRealOutcome(14, true, `Presidio profitto SPOT (target +${targetPct}%): nessuna vendita in perdita`);
+      }
+      return soldInProfit;
+    }
+
     async function checkAndCloseSwapTpSlAuto() {
       if (!state.positions || state.positions.length === 0) return false;
       for (let i = 0; i < state.positions.length; i++) {
@@ -1378,7 +1457,10 @@
       const side = document.getElementById("ordSide").value || "LONG";
       const market = state.activeMarket || "SPOT";
 
-      if (botId === 13) {
+      if (botId === 14) {
+        if (market === "SWAP") await checkKnightSwapProfitAuto();
+        else await runKnightSpotProfit();
+      } else if (botId === 13) {
         if (market !== "SPOT") await setActiveMarket("SPOT");
         await runSpotPilotAutonomous();
       } else if (botId === 1) {
@@ -1435,13 +1517,17 @@
 
       if (state.activeMarket === "SPOT") {
         if (state.spotAutoEnabled) {
+          await runKnightSpotProfit();
           await runSpotPilotAutonomous();
         }
         return;
       }
 
       if (sOk) {
-        await checkAndCloseSwapTpSlAuto();
+        const closedByKnight = await checkKnightSwapProfitAuto();
+        if (!closedByKnight) {
+          await checkAndCloseSwapTpSlAuto();
+        }
       }
 
       if (!state.master.entryLocked && sOk && mOk && (state.execMode === "AUTO" || state.execMode === "MIXED")) {
@@ -1539,8 +1625,8 @@
       const grid = document.getElementById("robotsGrid");
       const mkt = state.activeMarket || "SPOT";
       document.getElementById("fleetModeCaption").textContent = mkt === "SWAP"
-        ? `Modalità attiva SWAP: apertura/chiusura automatica TP +${state.master.tpPct}% / SL -${state.master.slPct}% e apprendimento da errori.`
-        : `Modalità attiva SPOT: apertura/chiusura automatica su portafogli spot e apprendimento da errori.`;
+        ? `Modalità attiva SWAP: apertura/chiusura automatica TP +${state.master.tpPct}% / SL -${state.master.slPct}% e Cavaliere #14 solo profitto.`
+        : `Modalità attiva SPOT: apertura/chiusura automatica su portafogli spot e Cavaliere #14 solo profitto.`;
 
       grid.innerHTML = ROBOTS.map(bot => {
         const view = getBotView(bot, mkt);
@@ -1693,7 +1779,11 @@
         ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 mono"
         : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600 mono";
 
-      document.getElementById("kpiEquity").textContent = fmtEur(state.equityTotal);
+      const displayEquity = !isSpot
+        ? Number(state.equityTotal || 0)
+        : (Number(state.equityTotal || 0) > 0 ? Number(state.equityTotal) : Number(state.spotUsdtFree || 0));
+
+      document.getElementById("kpiEquity").textContent = fmtEur(displayEquity);
       document.getElementById("kpiEquitySub").textContent = state.realSynced ? `Sync ${state.lastSyncAt}` : (state.lastError || "Non sincronizzato");
       document.getElementById("kpiSpotCash").textContent = `${Number(state.spotUsdtFree || 0).toFixed(2)} USDT`;
       const nonZeroAssets = Object.entries(state.spotBalances || {}).filter(([k, v]) => k !== "USDT" && Number(v) > 0).length;
