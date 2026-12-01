@@ -124,6 +124,20 @@ def bingx_account():
         return jsonify({"code": -1, "error": str(exc)}), 502
 
 
+@app.get("/api/bingx/spot/balance")
+def bingx_spot_balance():
+    api_key, api_secret = resolve_credentials()
+    if not api_key or not api_secret:
+        return jsonify({"code": -1, "error": "API Key o Chiave Segreta mancante"}), 401
+    try:
+        qs = sign_query({}, api_secret)
+        url = f"{BINGX_BASE_URL}/openApi/spot/v1/account/balance?{qs}"
+        resp = requests.get(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        return forward_bingx_response(resp)
+    except Exception as exc:
+        return jsonify({"code": -1, "error": str(exc)}), 502
+
+
 @app.get("/api/bingx/positions")
 def bingx_positions():
     api_key, api_secret = resolve_credentials()
