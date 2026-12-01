@@ -92,7 +92,7 @@ def bingx_ticker():
 def bingx_klines():
     symbol = request.args.get("symbol", "BTC-USDT").strip().upper()
     interval = request.args.get("interval", "1h").strip()
-    limit = min(200, max(2, int(request.args.get("limit", 24))))
+    limit = min(200, max(2, int(request.args.get("limit", 36))))
     try:
         resp = requests.get(
             f"{BINGX_BASE_URL}/openApi/swap/v3/quote/klines",
@@ -142,7 +142,7 @@ def bingx_order():
         symbol = str(body.get("symbol", "BTC-USDT")).strip().upper()
         side = str(body.get("side", "BUY")).strip().upper()
         pos_side = str(body.get("positionSide", "LONG")).strip().upper()
-        leverage = max(1, int(round(float(body.get("leverage", 1) or 1))))
+        leverage = max(1, min(15, int(round(float(body.get("leverage", 1) or 1)))))
         margin_usdt = float(body.get("marginUsdt", 0) or 0)
         quantity_param = float(body.get("quantity", 0) or 0)
 
@@ -169,8 +169,7 @@ def bingx_order():
         if quantity_param > 0:
             order_params["quantity"] = round(quantity_param, 6)
         else:
-            notional_usdt = round(margin_usdt * leverage, 4)
-            order_params["quoteOrderQty"] = notional_usdt
+            order_params["quoteOrderQty"] = round(margin_usdt * leverage, 4)
 
         qs = sign_query(order_params, api_secret)
         url = f"{BINGX_BASE_URL}/openApi/swap/v2/trade/order?{qs}"
