@@ -20,6 +20,7 @@ def resolve_credentials():
 def sign_query(params: dict, api_secret: str) -> str:
     clean = {k: str(v) for k, v in (params or {}).items() if v is not None and str(v) != ""}
     clean["timestamp"] = str(int(time.time() * 1000))
+    clean.setdefault("recvWindow", "5000")
     query = urlencode(clean)
     signature = hmac.new(
         api_secret.encode("utf-8"),
@@ -29,6 +30,15 @@ def sign_query(params: dict, api_secret: str) -> str:
     return f"{query}&signature={signature}"
 
 
+def forward_bingx_response(resp: requests.Response):
+    try:
+        payload = resp.json()
+    except ValueError:
+        payload = {"code": -1, "msg": resp.text or "Risposta non JSON da BingX"}
+    status_code = resp.status_code if resp.ok else (resp.status_code if resp.status_code >= 400 else 502)
+    return jsonify(payload), status_code
+
+
 @app.route("/")
 def home():
     return render_template("index.html")
@@ -36,12 +46,16 @@ def home():
 
 @app.get("/api/bingx/health")
 def bingx_health():
-    return jsonify({"ok": True, "service": "hodlie-bingx-python-bridge", "timestamp": int(time.time() * 1000)})
+    return jsonify({
+        "ok": True,
+        "service": "hodlie-bingx-python-bridge",
+        "timestamp": int(time.time() * 1000),
+    })
 
 
 @app.get("/api/bingx/ticker")
 def bingx_ticker():
-    symbol = request.args.get("symbol", "BTC-USDT").strip()
+    symbol = request.args.get("symbol", "BTC-USDT").strip().upper()
     market = request.args.get("market", "SWAP").strip().upper()
     try:
         if market == "SPOT":
@@ -49,16 +63,22 @@ def bingx_ticker():
         else:
             url = f"{BINGX_BASE_URL}/openApi/swap/v2/quote/ticker"
 
-        resp = requests.get(url, params={"symbol": symbol}, timeout=6)
+        resp = requests.get(url, params={"symbol": symbol}, timeout=8)
         data = resp.json()
+        if str(data.get("code", "0")) != "0":
+            return jsonify({
+                "code": data.get("code", -1),
+                "error": data.get("msg") or "Errore ticker BingX",
+                "raw": data,
+            }), 400
+
         raw_item = data.get("data")
         item = raw_item[0] if isinstance(raw_item, list) and raw_item else (raw_item or {})
-
         price_val = item.get("lastPrice") or item.get("close") or item.get("price") or 0
         chg_val = item.get("priceChangePercent") or item.get("change24h") or 0
 
         return jsonify({
-            "code": data.get("code", 0),
+            "code": 0,
             "symbol": symbol,
             "price": float(price_val or 0),
             "priceChangePercent": float(chg_val or 0),
@@ -70,16 +90,16 @@ def bingx_ticker():
 
 @app.get("/api/bingx/klines")
 def bingx_klines():
-    symbol = request.args.get("symbol", "BTC-USDT").strip()
+    symbol = request.args.get("symbol", "BTC-USDT").strip().upper()
     interval = request.args.get("interval", "1h").strip()
     limit = min(200, max(2, int(request.args.get("limit", 24))))
     try:
         resp = requests.get(
             f"{BINGX_BASE_URL}/openApi/swap/v3/quote/klines",
             params={"symbol": symbol, "interval": interval, "limit": limit},
-            timeout=6,
+            timeout=8,
         )
-        return jsonify(resp.json()), resp.status_code
+        return forward_bingx_response(resp)
     except Exception as exc:
         return jsonify({"code": -1, "error": str(exc)}), 502
 
@@ -92,8 +112,8 @@ def bingx_account():
     try:
         qs = sign_query({}, api_secret)
         url = f"{BINGX_BASE_URL}/openApi/swap/v2/user/balance?{qs}"
-        resp = requests.get(url, headers={"X-BX-APIKEY": api_key}, timeout=6)
-        return jsonify(resp.json()), resp.status_code
+        resp = requests.get(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        return forward_bingx_response(resp)
     except Exception as exc:
         return jsonify({"code": -1, "error": str(exc)}), 502
 
@@ -106,8 +126,8 @@ def bingx_positions():
     try:
         qs = sign_query({}, api_secret)
         url = f"{BINGX_BASE_URL}/openApi/swap/v2/user/positions?{qs}"
-        resp = requests.get(url, headers={"X-BX-APIKEY": api_key}, timeout=6)
-        return jsonify(resp.json()), resp.status_code
+        resp = requests.get(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        return forward_bingx_response(resp)
     except Exception as exc:
         return jsonify({"code": -1, "error": str(exc)}), 502
 
@@ -119,20 +139,37 @@ def bingx_order():
         return jsonify({"code": -1, "error": "API Key o Chiave Segreta mancante"}), 401
     try:
         body = request.get_json(silent=True) or {}
-        qs = sign_query(
-            {
-                "symbol": str(body.get("symbol", "BTC-USDT")).strip(),
-                "type": "MARKET",
-                "side": str(body.get("side", "BUY")).strip().upper(),
-                "positionSide": str(body.get("positionSide", "LONG")).strip().upper(),
-                "leverage": max(1, int(round(float(body.get("leverage", 1) or 1)))),
-                "quoteOrderQty": float(body.get("marginUsdt", 50)),
-            },
-            api_secret,
+        symbol = str(body.get("symbol", "BTC-USDT")).strip().upper()
+        side = str(body.get("side", "BUY")).strip().upper()
+        pos_side = str(body.get("positionSide", "LONG")).strip().upper()
+        leverage = max(1, int(round(float(body.get("leverage", 1) or 1))))
+        margin_usdt = float(body.get("marginUsdt", 0) or 0)
+
+        if margin_usdt <= 0:
+            return jsonify({"code": -1, "error": "Importo ordine (marginUsdt) non valido"}), 400
+
+        # Imposta leva sul contratto prima dell'ordine
+        lev_qs = sign_query({
+            "symbol": symbol,
+            "side": pos_side,
+            "leverage": leverage,
+        }, api_secret)
+        requests.post(
+            f"{BINGX_BASE_URL}/openApi/swap/v2/trade/leverage?{lev_qs}",
+            headers={"X-BX-APIKEY": api_key},
+            timeout=8,
         )
+
+        qs = sign_query({
+            "symbol": symbol,
+            "type": "MARKET",
+            "side": side,
+            "positionSide": pos_side,
+            "quoteOrderQty": round(margin_usdt, 4),
+        }, api_secret)
         url = f"{BINGX_BASE_URL}/openApi/swap/v2/trade/order?{qs}"
-        resp = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=6)
-        return jsonify(resp.json()), resp.status_code
+        resp = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        return forward_bingx_response(resp)
     except Exception as exc:
         return jsonify({"code": -1, "error": str(exc)}), 502
 
@@ -144,21 +181,23 @@ def bingx_close():
         return jsonify({"code": -1, "error": "API Key o Chiave Segreta mancante"}), 401
     try:
         body = request.get_json(silent=True) or {}
+        symbol = str(body.get("symbol", "BTC-USDT")).strip().upper()
         pos_side = "SHORT" if str(body.get("positionSide", "LONG")).strip().upper() == "SHORT" else "LONG"
         close_side = "BUY" if pos_side == "SHORT" else "SELL"
-        qs = sign_query(
-            {
-                "symbol": str(body.get("symbol", "BTC-USDT")).strip(),
-                "type": "MARKET",
-                "side": close_side,
-                "positionSide": pos_side,
-                "quantity": float(body.get("quantity", 0)),
-            },
-            api_secret,
-        )
+        quantity = float(body.get("quantity", 0) or 0)
+        if quantity <= 0:
+            return jsonify({"code": -1, "error": "Quantità di chiusura non valida"}), 400
+
+        qs = sign_query({
+            "symbol": symbol,
+            "type": "MARKET",
+            "side": close_side,
+            "positionSide": pos_side,
+            "quantity": quantity,
+        }, api_secret)
         url = f"{BINGX_BASE_URL}/openApi/swap/v2/trade/order?{qs}"
-        resp = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=6)
-        return jsonify(resp.json()), resp.status_code
+        resp = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        return forward_bingx_response(resp)
     except Exception as exc:
         return jsonify({"code": -1, "error": str(exc)}), 502
 
