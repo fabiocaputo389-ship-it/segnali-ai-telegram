@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Hodlie v9.5 — SPOT &amp; Portafogli Autonomi</title>
+  <title>Dashboard Hodlie v9.8 — Robot che Imparano dai Propri Sbagli</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -81,7 +81,6 @@
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
   <div class="max-w-7xl mx-auto space-y-5">
-    <!-- HEADER & SWITCH RAPIDO SWAP / SPOT -->
     <header class="card p-4 space-y-3">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
@@ -93,14 +92,14 @@
               MERCATO: SPOT
             </span>
             <span id="autoWorkBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 mono">
-              LAVORO AUTO FLOTTA: ATTIVO
+              AUTO OPEN/CLOSE: ATTIVO
             </span>
           </div>
           <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-1">
-            Dashboard Hodlie v9.5 — SPOT, Portafogli Autonomi &amp; Flotta
+            Dashboard Hodlie v9.8 — Robot che Imparano dai Propri Sbagli
           </h1>
           <p id="topStatusLine" class="text-xs text-slate-400 mono mt-0.5">
-            Switch SPOT/SWAP • Portafogli Cripto, Azioni, Materie Prime &amp; Indici/FX • Robottino Autonomo SPOT
+            Ogni errore o perdita aumenta XP/Livello di apprendimento e evita di ripetere lo stesso sbaglio • TP/SL Auto Futures &amp; SPOT
           </p>
         </div>
 
@@ -110,7 +109,7 @@
               SPOT
             </button>
             <button id="btnSwitchSwap" type="button" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-bold">
-              SWAP
+              SWAP (FUTURES)
             </button>
           </div>
           <button id="btnSyncNow" type="button" class="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold">
@@ -149,7 +148,6 @@
       </div>
     </header>
 
-    <!-- CENTRO PORTAFOGLI SPOT DEDICATI & ROBOTTINO AUTONOMO #13 HODLIE-SPOTPILOT -->
     <section class="spot-card p-4 sm:p-5 space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <div class="lg:col-span-3 bg-[#06111a] border border-emerald-500/40 rounded-2xl p-3 text-center">
@@ -174,17 +172,17 @@
             </svg>
           </div>
           <div class="text-xs font-extrabold text-emerald-300 mono mt-1">HODLIE-SPOTPILOT #13</div>
-          <div id="spotPilotState" class="text-[11px] font-bold text-cyan-300 mono">PILOTA SPOT: ATTIVO</div>
+          <div id="spotPilotState" class="text-[11px] font-bold text-cyan-300 mono">PILOTA SPOT: AUTO ON</div>
         </div>
 
         <div class="lg:col-span-9 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-white">
-                Portafogli SPOT Dedicati — Gestione Autonoma del Robottino
+                Portafogli SPOT Dedicati — Auto Acquisto, Chiusura &amp; Apprendimento Errori
               </h2>
               <p class="text-xs text-slate-300">
-                Scegli il portafoglio SPOT (Cripto, Azioni, Materie Prime, Indici &amp; FX): il robottino scansiona i prezzi, calcola i pesi e acquista in automatico.
+                Scegli il portafoglio SPOT (Cripto, Azioni, Materie Prime, Indici &amp; FX): il robottino acquista, chiude sulle soglie e impara dagli errori.
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -210,7 +208,7 @@
             </div>
             <div class="bg-[#061019] border border-slate-800 rounded-xl p-2.5">
               <div class="text-[10px] text-slate-400">ALLOCAZIONE PER ASSET</div>
-              <div id="spotAllocPerAsset" class="font-extrabold text-cyan-300 mt-0.5">2.50 USDT</div>
+              <div id="spotAllocPerAsset" class="font-extrabold text-cyan-300 mt-0.5">da 4.00 USDT</div>
             </div>
             <div class="bg-[#061019] border border-slate-800 rounded-xl p-2.5">
               <div class="text-[10px] text-slate-400">ULTIMA AZIONE SPOTPILOT</div>
@@ -223,7 +221,6 @@
       </div>
     </section>
 
-    <!-- ROBOT MAESTRO AUTOADATTIVO -->
     <section class="master-card p-4 sm:p-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <div class="lg:col-span-3 bg-[#060b16] border border-cyan-500/30 rounded-2xl p-3 text-center">
@@ -255,10 +252,10 @@
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <h2 class="text-base sm:text-lg font-extrabold text-white">
-                Robot Maestro Autoadattivo — Controllo Dinamico Rischio Perdita
+                Robot Maestro Autoadattivo — TP/SL Automatici &amp; Correzione Errori
               </h2>
               <p class="text-xs text-slate-300">
-                Calibra dinamicamente budget, leva e blocco ingressi su SPOT e SWAP per ridurre il rischio di perdita.
+                Calcola TP e SL per i Futures, chiude in automatico e usa gli errori passati per evitare coppie/parametri falliti.
               </p>
             </div>
             <div class="flex items-center gap-2">
@@ -277,8 +274,8 @@
               <div id="masterRegime" class="font-extrabold text-emerald-300 mt-0.5">STABILE</div>
             </div>
             <div class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5">
-              <div class="text-[10px] text-slate-400">LEVA ADATTATA</div>
-              <div id="masterAdjLev" class="font-extrabold text-amber-300 mt-0.5">3x</div>
+              <div class="text-[10px] text-slate-400">LEVA / TP-SL AUTO</div>
+              <div id="masterAdjLev" class="font-extrabold text-amber-300 mt-0.5">3x • TP +1.8% / SL -0.9%</div>
             </div>
             <div class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5">
               <div class="text-[10px] text-slate-400">BUDGET ADATTATO</div>
@@ -291,41 +288,49 @@
           </div>
 
           <div id="masterDecisionBox" class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5 text-xs mono text-cyan-200">
-            Decisione Maestro: in attesa dati reali per calibrare rischio e volatilità.
+            Decisione Maestro: in attesa dati reali per calibrare TP/SL e rischio.
           </div>
         </div>
       </div>
     </section>
 
-    <!-- MODALITÀ REALE, ORDINE RAPIDO SPOT/SWAP & CHIAVI API -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Modalità Esecuzione &amp; Ordine Reale</h2>
+          <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Modalità Esecuzione, TP/SL Auto &amp; Ordine</h2>
           <span id="countdownPill" class="text-xs mono text-cyan-300 font-bold">--</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-          <div class="sm:col-span-2">
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+          <div class="col-span-2">
             <label class="block text-[11px] text-slate-400 mb-1">Modalità Operazioni</label>
-            <select id="selMode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold">
-              <option value="AUTO">Automatica (Lavoro auto flotta)</option>
-              <option value="MIXED">Mista (Auto + Ordini Manuali)</option>
+            <select id="selMode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
+              <option value="AUTO">Automatica (Apre &amp; Chiude Auto)</option>
+              <option value="MIXED">Mista (Auto + Manuali)</option>
               <option value="MANUAL">Manuale (Solo ordini manuali)</option>
             </select>
           </div>
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">Importo (USDT)</label>
-            <input id="inpMargin" type="number" step="0.5" min="1" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono" />
+            <input id="inpMargin" type="number" step="0.5" min="1" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white mono" />
           </div>
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">Leva SWAP</label>
-            <input id="inpLev" type="number" step="1" min="1" max="15" value="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono" />
+            <input id="inpLev" type="number" step="1" min="1" max="15" value="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white mono" />
           </div>
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Ciclo (sec)</label>
-            <input id="inpInterval" type="number" step="5" min="10" max="300" value="30" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono" />
+            <label class="block text-[11px] text-slate-400 mb-1">TP Auto (%)</label>
+            <input id="inpTpPct" type="number" step="0.1" min="0.2" max="50" value="1.8" class="w-full bg-slate-950 border border-emerald-700/80 rounded-xl px-2.5 py-2 text-xs text-emerald-300 mono" />
           </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">SL Auto (%)</label>
+            <input id="inpSlPct" type="number" step="0.1" min="0.2" max="50" value="0.9" class="w-full bg-slate-950 border border-rose-700/80 rounded-xl px-2.5 py-2 text-xs text-rose-300 mono" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs mono text-slate-400">
+          <span>Intervallo ciclo automatico (sec):</span>
+          <input id="inpInterval" type="number" step="5" min="10" max="300" value="30" class="w-24 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white mono text-right" />
         </div>
 
         <form id="formOrder" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-800/80">
@@ -385,7 +390,6 @@
       </div>
     </section>
 
-    <!-- GRAFICO KLINES & ESPLORATORE TUTTI I MERCATI -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -444,12 +448,11 @@
       </div>
     </section>
 
-    <!-- FLOTTA ROBOT UMANOIDI -->
     <section class="space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-white">Flotta Umanoide Hodlie v9.5 — Agenti &amp; Pilota SPOT Autonomo</h2>
-          <p class="text-xs text-slate-400">Ogni robot adatta la propria animazione in base al lavoro svolto (scansione, ordine, scudo/chiusura, allerta o riposo).</p>
+          <h2 class="text-lg font-extrabold text-white">Flotta Umanoide Hodlie v9.8 — Apprendimento da Errori &amp; TP/SL</h2>
+          <p id="fleetModeCaption" class="text-xs text-slate-400">Ogni robot accumula XP/Livello e corregge le scelte anche dai propri sbagli.</p>
         </div>
         <button id="btnRunAllBots" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">
           Esegui Ciclo Automatico Ora
@@ -459,10 +462,9 @@
       <div id="robotsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- POSIZIONI APERTE REALI & LOG -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="card p-4 space-y-2.5">
-        <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Posizioni Aperte Reali BingX</h2>
+        <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Posizioni Aperte Reali &amp; Soglie TP / SL</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs mono">
             <thead>
@@ -470,19 +472,20 @@
                 <th class="py-2 pr-2">Coppia</th>
                 <th class="py-2 pr-2">Lato</th>
                 <th class="py-2 pr-2">Qtà</th>
+                <th class="py-2 pr-2">TP / SL Auto</th>
                 <th class="py-2 pr-2">PnL</th>
                 <th class="py-2 text-right">Azione</th>
               </tr>
             </thead>
             <tbody id="positionsBody" class="divide-y divide-slate-800/70">
-              <tr><td colspan="5" class="py-4 text-center text-slate-500">Nessuna posizione reale aperta.</td></tr>
+              <tr><td colspan="6" class="py-4 text-center text-slate-500">Nessuna posizione reale aperta.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div class="card p-4 space-y-2.5">
-        <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Log Esecuzione SPOT, Portafogli &amp; Rischio</h2>
+        <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Log Apprendimento Errori, Auto Open/Close &amp; TP/SL</h2>
         <div id="logBox" class="max-h-56 overflow-y-auto space-y-1 text-xs mono bg-slate-950 border border-slate-800 rounded-xl p-3">
           <div class="text-slate-500">In attesa di sincronizzazione o ordini reali...</div>
         </div>
@@ -491,7 +494,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "hodlie_v9_5_spot_portfolios_v1";
+    const STORAGE_KEY = "hodlie_v9_8_learn_from_mistakes_v1";
 
     const SPOT_PORTFOLIOS = {
       CRYPTO: {
@@ -544,20 +547,76 @@
     ];
 
     const ROBOTS = [
-      { id: 1, name: "Hodlie-Radar", role: "Scansione Multi-Mercato SPOT/SWAP", accent: "#22d3ee", photo: "28640_2.jpg", pose: "scanner", workAnim: "anim-scan", desc: "Scansiona Cripto, Azioni, Materie Prime e Indici su SPOT e SWAP.", rule: "Filtra coppie non attive", actionLabel: "Scansiona Mercati" },
-      { id: 2, name: "Hodlie-Strategist", role: "Pesi Target & Segnali SPOT", accent: "#c084fc", photo: "28641_2.jpg", pose: "visor", workAnim: "anim-scan", desc: "Calcola i pesi target del portafoglio SPOT e individua acquisti prioritari.", rule: "Verifica variazioni reali", actionLabel: "Calcola Segnale" },
-      { id: 3, name: "Hodlie-Executor", role: "Esecuzione Ordini Reali SPOT/SWAP", accent: "#fbbf24", photo: "28642_2.jpg", pose: "pulse", workAnim: "anim-strike", desc: "Invia ordini SPOT reali con quoteOrderQty o ordini SWAP calibrati.", rule: "Richiede conferma ordine reale", actionLabel: "Invia Ordine" },
-      { id: 4, name: "Hodlie-Harvester", role: "Protezione Rischio & Chiusure", accent: "#34d399", photo: "28643_2.jpg", pose: "shield", workAnim: "anim-shield", desc: "Monitora esposizione e chiude posizioni o blocca acquisti in allerta.", rule: "Tutela il saldo disponibile", actionLabel: "Verifica Rischio" },
-      { id: 5, name: "Hodlie-Sentinel", role: "Zero-Repeat Error Guard", accent: "#f87171", photo: "28644_2.jpg", pose: "guard", workAnim: "anim-alert", desc: "Blocca ordini ripetuti su simboli o parametri rifiutati da BingX.", rule: "Evita loop di errore", actionLabel: "Reset Guard" },
-      { id: 6, name: "Hodlie-BrainAI", role: "Apprendimento & QI Reale", accent: "#e879f9", photo: "28645_2.jpg", pose: "core", workAnim: "anim-idle", desc: "Aggiorna livello, XP e QI in base a sincronizzazioni, portafogli SPOT ed eseguiti.", rule: "Solo eventi reali verificati", actionLabel: "Aggiorna QI" },
-      { id: 7, name: "Hodlie-Vault", role: "Saldi SWAP & SPOT Reali", accent: "#38bdf8", photo: "28646_2.jpg", pose: "chest", workAnim: "anim-shield", desc: "Legge saldo SWAP e asset/USDT disponibili sul conto SPOT BingX.", rule: "Zero dati finti se non sync", actionLabel: "Leggi Saldi" },
-      { id: 8, name: "Hodlie-Signer", role: "Firma HMAC-SHA256", accent: "#a78bfa", photo: "28647_2.jpg", pose: "link", workAnim: "anim-idle", desc: "Verifica API Key e Secret Key per le chiamate firmate sul bridge Flask.", rule: "Credenziali lato server", actionLabel: "Verifica Chiavi" },
-      { id: 9, name: "Hodlie-Leverage", role: "Controllo Rischio & Budget", accent: "#fb923c", photo: "28648_2.jpg", pose: "thruster", workAnim: "anim-shield", desc: "Applica le soglie di budget e leva ridotta calcolate dal Robot Maestro.", rule: "Protezione contro perdite", actionLabel: "Calibra Rischio" },
-      { id: 10, name: "Hodlie-ProfitLogger", role: "Registro Chiusure & Acquisti", accent: "#2dd4bf", photo: "28649_2.jpg", pose: "ledger", workAnim: "anim-idle", desc: "Registra chiusure SWAP e acquisti completati dal portafoglio SPOT.", rule: "Storico eventi reali", actionLabel: "Sync Registro" },
-      { id: 11, name: "Hodlie-SyncBridge", role: "Allineamento Saldi & Posizioni", accent: "#60a5fa", photo: "28650_2.jpg", pose: "bridge", workAnim: "anim-scan", desc: "Sincronizza posizioni aperte e bilanci SPOT dopo ogni ciclo operativo.", rule: "Allineamento continuo", actionLabel: "Sync Bridge" },
-      { id: 12, name: "Hodlie-Commander", role: "Coordinamento Flotta v9.5", accent: "#f472b6", photo: "28651_2.jpg", pose: "crown", workAnim: "anim-strike", desc: "Coordina lavoro automatico della flotta, passaggio SPOT/SWAP e SpotPilot.", rule: "Rispetta stato Auto/Pausa", actionLabel: "Stato Flotta" },
-      { id: 13, name: "Hodlie-SpotPilot", role: "Pilota Autonomo Portafogli SPOT", accent: "#10b981", photo: "28652_2.jpg", pose: "scanner", workAnim: "anim-scan", desc: "Gestisce in autonomia i portafogli SPOT (Cripto, Azioni, Materie Prime, Indici) e acquista per te.", rule: "Esegue acquisti SPOT secondo pesi", actionLabel: "Avvia SpotPilot" }
+      {
+        id: 1, name: "Hodlie-Radar", accent: "#22d3ee", photo: "28640_2.jpg", pose: "scanner", workAnim: "anim-scan",
+        swap: { role: "Radar Breakouts SWAP (Anti-Errore)", desc: "Cerca spunti SWAP evitando coppie che hanno generato errori o chiusure negative recenti.", rule: "Salta simboli con errore recente", actionLabel: "Cerca Breakouts" },
+        spot: { role: "Radar Portafoglio SPOT (Anti-Errore)", desc: "Scansiona il portafoglio SPOT evitando asset che hanno avuto ordini rifiutati.", rule: "Salta asset con errore recente", actionLabel: "Scansiona SPOT" }
+      },
+      {
+        id: 2, name: "Hodlie-Strategist", accent: "#c084fc", photo: "28641_2.jpg", pose: "visor", workAnim: "anim-scan",
+        swap: { role: "Calcolo TP & SL Futures (Adattivo)", desc: "Calcola TP e SL stringendo i margini se le operazioni precedenti hanno chiuso in perdita.", rule: "Corregge TP/SL dopo perdite", actionLabel: "Calcola TP & SL" },
+        spot: { role: "Calcolo Pesi & Target SPOT", desc: "Ribilancia i pesi target escludendo temporaneamente gli asset problematici.", rule: "Adatta pesi dopo errori", actionLabel: "Calcola Pesi SPOT" }
+      },
+      {
+        id: 3, name: "Hodlie-Executor", accent: "#fbbf24", photo: "28642_2.jpg", pose: "pulse", workAnim: "anim-strike",
+        swap: { role: "Auto-Apertura & Chiusura SWAP", desc: "Apre e chiude operazioni futures con leva, imparando dai parametri rifiutati.", rule: "Riduce taglia dopo un errore", actionLabel: "Apri / Chiudi SWAP" },
+        spot: { role: "Auto-Acquisto & Vendita SPOT", desc: "Esegue acquisti e uscite SPOT in USDT imparando dagli esiti degli ordini.", rule: "Evita ordini ripetuti su errori", actionLabel: "Esegui SPOT" }
+      },
+      {
+        id: 4, name: "Hodlie-Harvester", accent: "#34d399", photo: "28643_2.jpg", pose: "shield", workAnim: "anim-shield",
+        swap: { role: "Presidio TP / SL & Lezione Perdite", desc: "Chiude su TP o SL e trasforma ogni stop loss in una regola protettiva per il ciclo successivo.", rule: "Chiude su TP/SL e apprende", actionLabel: "Controlla TP / SL" },
+        spot: { role: "Scudo Capitale & Lezione SPOT", desc: "Presidia le uscite SPOT e blocca ingressi se si accumulano errori o perdite.", rule: "Tutela liquidità dopo errori", actionLabel: "Verifica Scudo SPOT" }
+      },
+      {
+        id: 5, name: "Hodlie-Sentinel", accent: "#f87171", photo: "28644_2.jpg", pose: "guard", workAnim: "anim-alert",
+        swap: { role: "Memoria Errori & Zero-Repeat SWAP", desc: "Memorizza gli errori SWAP, fa crescere XP di apprendimento e impedisce loop falliti.", rule: "Impara da ogni errore API", actionLabel: "Reset Guard SWAP" },
+        spot: { role: "Memoria Errori & Zero-Repeat SPOT", desc: "Memorizza gli errori SPOT e trasforma i rifiuti in filtri per i cicli successivi.", rule: "Impara da ogni errore SPOT", actionLabel: "Reset Guard SPOT" }
+      },
+      {
+        id: 6, name: "Hodlie-BrainAI", accent: "#e879f9", photo: "28645_2.jpg", pose: "core", workAnim: "anim-idle",
+        swap: { role: "Motore Apprendimento da Sbagli SWAP", desc: "Fa salire Livello, XP e QI sia sui successi che sull'analisi degli errori/perdite futures.", rule: "Cresce anche dagli sbagli", actionLabel: "Aggiorna QI SWAP" },
+        spot: { role: "Motore Apprendimento da Sbagli SPOT", desc: "Fa salire Livello, XP e QI sia sui successi che sull'analisi degli errori SPOT.", rule: "Cresce anche dagli sbagli", actionLabel: "Aggiorna QI SPOT" }
+      },
+      {
+        id: 7, name: "Hodlie-Vault", accent: "#38bdf8", photo: "28646_2.jpg", pose: "chest", workAnim: "anim-shield",
+        swap: { role: "Saldi & Margine SWAP (Verifica Errori)", desc: "Legge saldo e margine SWAP e segnala eventuali anomalie di liquidità.", rule: "Controllo continuo margine", actionLabel: "Leggi Conto SWAP" },
+        spot: { role: "Saldi & Asset SPOT (Verifica Errori)", desc: "Legge USDT e asset SPOT evitando ordini oltre la disponibilità reale.", rule: "Controllo continuo USDT spot", actionLabel: "Leggi Conto SPOT" }
+      },
+      {
+        id: 8, name: "Hodlie-Signer", accent: "#a78bfa", photo: "28647_2.jpg", pose: "link", workAnim: "anim-idle",
+        swap: { role: "Firma HMAC & Diagnostica Errori SWAP", desc: "Rileva errori di firma/permessi SWAP e aggiorna la diagnostica del robot.", rule: "Diagnostica credenziali SWAP", actionLabel: "Verifica API SWAP" },
+        spot: { role: "Firma HMAC & Diagnostica Errori SPOT", desc: "Rileva errori di firma/permessi SPOT e aggiorna la diagnostica del robot.", rule: "Diagnostica credenziali SPOT", actionLabel: "Verifica API SPOT" }
+      },
+      {
+        id: 9, name: "Hodlie-Leverage", accent: "#fb923c", photo: "28648_2.jpg", pose: "thruster", workAnim: "anim-shield",
+        swap: { role: "Riduzione Leva Dopo Sbagli/Perdite", desc: "Abbassa leva e distanza SL dopo errori o chiusure negative sui futures.", rule: "Meno leva dopo uno sbaglio", actionLabel: "Calibra Leva/TP-SL" },
+        spot: { role: "Calibrazione Quota SPOT (0x Leva)", desc: "Riduce la quota USDT dopo un errore per limitare l'esposizione.", rule: "Quota prudente dopo errori", actionLabel: "Calibra Quota SPOT" }
+      },
+      {
+        id: 10, name: "Hodlie-ProfitLogger", accent: "#2dd4bf", photo: "28649_2.jpg", pose: "ledger", workAnim: "anim-idle",
+        swap: { role: "Registro Esiti TP/SL & Errori SWAP", desc: "Registra chiusure positive, stop loss e motivi di errore per migliorare le scelte.", rule: "Storico completo esiti SWAP", actionLabel: "Sync PnL SWAP" },
+        spot: { role: "Registro Operazioni & Errori SPOT", desc: "Registra acquisti, uscite ed errori SPOT per affinare il pilota.", rule: "Storico completo esiti SPOT", actionLabel: "Sync SPOT" }
+      },
+      {
+        id: 11, name: "Hodlie-SyncBridge", accent: "#60a5fa", photo: "28650_2.jpg", pose: "bridge", workAnim: "anim-scan",
+        swap: { role: "Allineamento Stato & Correzione SWAP", desc: "Riallinea posizioni e soglie TP/SL dopo ogni ciclo o errore di rete.", rule: "Recupero automatico dopo errore", actionLabel: "Sync Bridge SWAP" },
+        spot: { role: "Allineamento Bilanci & Correzione SPOT", desc: "Riallinea saldo e asset SPOT dopo ogni ordine o errore.", rule: "Recupero automatico dopo errore", actionLabel: "Sync Bridge SPOT" }
+      },
+      {
+        id: 12, name: "Hodlie-Commander", accent: "#f472b6", photo: "28651_2.jpg", pose: "crown", workAnim: "anim-strike",
+        swap: { role: "Regia Apprendimento & Auto SWAP", desc: "Coordina la flotta SWAP applicando le lezioni apprese dagli errori passati.", rule: "Applica lezioni a tutta la flotta", actionLabel: "Stato Flotta SWAP" },
+        spot: { role: "Regia Apprendimento & Auto SPOT", desc: "Coordina la flotta SPOT applicando le lezioni apprese dagli errori passati.", rule: "Applica lezioni a tutta la flotta", actionLabel: "Stato Flotta SPOT" }
+      },
+      {
+        id: 13, name: "Hodlie-SpotPilot", accent: "#10b981", photo: "28652_2.jpg", pose: "scanner", workAnim: "anim-scan",
+        swap: { role: "Standby / Supporto Spot Durante SWAP", desc: "In SWAP resta in attesa e mantiene aggiornata la memoria errori del portafoglio SPOT.", rule: "Attivo a pieno regime in SPOT", actionLabel: "Passa & Esegui SPOT" },
+        spot: { role: "Pilota Autonomo SPOT che Impara", desc: "Acquista e chiude in automatico sui portafogli SPOT, evitando gli asset che hanno sbagliato.", rule: "Impara dagli errori su ogni asset", actionLabel: "Avvia SpotPilot" }
+      }
     ];
+
+    function getBotView(bot, market) {
+      return market === "SWAP" ? bot.swap : bot.spot;
+    }
 
     function humanoidSvg(color, pose) {
       let extraAccent = `<path d="M77 88 L90 98 L103 88" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />`;
@@ -610,6 +669,7 @@
           winRate: 0,
           tasks: 0,
           successTasks: 0,
+          mistakes: 0,
           xp: 0,
           status: "In Attesa",
           activeAnim: r.workAnim || "anim-idle",
@@ -626,10 +686,13 @@
         spotPilotAnim: "anim-scan",
         spotUsdtFree: 0,
         spotBalances: {},
+        spotEntryPrices: {},
         execMode: "AUTO",
         motorActive: true,
         marginUsdt: 10,
         leverage: 3,
+        tpPct: 1.8,
+        slPct: 0.9,
         intervalSec: 30,
         realSynced: false,
         lastSyncAt: null,
@@ -645,10 +708,14 @@
           regime: "STABILE",
           adjLeverage: 3,
           adjMargin: 10,
+          tpPct: 1.8,
+          slPct: 0.9,
           entryLocked: false,
           anim: "anim-shield",
-          decision: "In attesa dati reali per calibrare rischio e volatilità."
+          decision: "In attesa dati reali per calibrare TP/SL e rischio."
         },
+        positionTargets: {},
+        mistakeSymbols: {},
         positions: [],
         markets: {},
         klines: [],
@@ -714,34 +781,64 @@
       renderLogs();
     }
 
+    function recordMistakeSymbol(symbol, market, reason) {
+      if (!symbol) return;
+      const key = `${market || state.activeMarket}_${symbol}`.toUpperCase();
+      const prev = Number(state.mistakeSymbols[key] || 0) + 1;
+      state.mistakeSymbols[key] = prev;
+      addLog(`[Apprendimento Sbagli] ${key} segnato (${prev}x) per: ${reason}`, "info");
+    }
+
+    function isMistakeSymbol(symbol, market) {
+      const key = `${market || state.activeMarket}_${symbol}`.toUpperCase();
+      return Number(state.mistakeSymbols[key] || 0) > 0;
+    }
+
     function recordBotRealOutcome(botId, ok, lessonText) {
       const botDef = ROBOTS.find(x => x.id === botId);
-      const s = state.botStats[botId] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, successTasks: 0, xp: 0, status: "In Attesa", activeAnim: "anim-idle", lastLesson: "" };
+      const s = state.botStats[botId] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, successTasks: 0, mistakes: 0, xp: 0, status: "In Attesa", activeAnim: "anim-idle", lastLesson: "" };
       s.tasks += 1;
       if (ok) {
         s.successTasks += 1;
-        s.xp += 15;
-        if (s.xp >= 100) {
-          s.xp -= 100;
-          s.level += 1;
-        }
-        s.qi = Number(Math.min(199.9, Number(s.qi || 100) + 0.5).toFixed(1));
+        s.xp += 18;
+        s.qi = Number(Math.min(199.9, Number(s.qi || 100) + 0.7).toFixed(1));
         s.status = "In Esecuzione";
         s.activeAnim = botDef?.workAnim || "anim-idle";
       } else {
-        s.status = "Errore Reale";
+        s.mistakes = Number(s.mistakes || 0) + 1;
+        // Impara dai propri sbagli: guadagna XP di correzione e riallinea il QI
+        s.xp += 12;
+        const qiDelta = s.mistakes <= 2 ? -0.3 : 0.2;
+        s.qi = Number(Math.max(75.0, Math.min(199.9, Number(s.qi || 100) + qiDelta)).toFixed(1));
+        s.status = "Impara da Sbaglio";
         s.activeAnim = "anim-alert";
       }
-      s.winRate = Number(((s.successTasks / s.tasks) * 100).toFixed(1));
-      s.lastLesson = lessonText;
+      while (s.xp >= 100) {
+        s.xp -= 100;
+        s.level += 1;
+      }
+      s.winRate = s.successTasks > 0 ? Number(((s.successTasks / Math.max(1, s.successTasks + s.mistakes)) * 100).toFixed(1)) : 0;
+      s.lastLesson = ok ? lessonText : `[Sbaglio #${s.mistakes}] ${lessonText}`;
       state.botStats[botId] = s;
       if (botId === 13) {
         state.spotPilotAnim = s.activeAnim;
-        state.spotPilotLastAction = lessonText;
+        state.spotPilotLastAction = s.lastLesson;
       }
       saveState();
       renderRobots();
       renderSpotPortfolioPanel();
+    }
+
+    function computeTpSlPrices(entryPrice, side, tpPct, slPct) {
+      const p = Number(entryPrice || 0);
+      if (p <= 0) return { tpPrice: null, slPrice: null };
+      const isShort = String(side || "LONG").toUpperCase() === "SHORT";
+      const tpMult = isShort ? (1 - tpPct / 100) : (1 + tpPct / 100);
+      const slMult = isShort ? (1 + slPct / 100) : (1 - slPct / 100);
+      return {
+        tpPrice: Number((p * tpMult).toFixed(6)),
+        slPrice: Number((p * slMult).toFixed(6))
+      };
     }
 
     function adaptMasterRisk() {
@@ -749,30 +846,42 @@
       const maxVol = vals.length ? Math.max(...vals.map(m => Math.abs(Number(m.chg || 0)))) : 0;
       const baseLev = Math.max(1, Math.min(15, Number(state.leverage || 3)));
       const baseMarg = Math.max(1, Number(state.marginUsdt || 10));
+      const userTp = Math.max(0.2, Number(state.tpPct || 1.8));
+      const userSl = Math.max(0.2, Number(state.slPct || 0.9));
+      const isSwap = state.activeMarket === "SWAP";
+      const errCount = Object.keys(state.mistakeSymbols || {}).length;
 
       let regime = "STABILE";
-      let adjLev = baseLev;
+      let adjLev = isSwap ? baseLev : 1;
       let adjMarg = baseMarg;
+      let tpPct = userTp;
+      let slPct = userSl;
       let entryLocked = false;
       let anim = "anim-shield";
-      let decision = `Rischio calibrato: budget ${adjMarg.toFixed(2)} USDT, leva SWAP ${adjLev}x, volatilità max ${maxVol.toFixed(2)}%.`;
+      let decision = isSwap
+        ? `Futures SWAP Auto: leva ${adjLev}x, budget ${adjMarg.toFixed(2)} USDT, TP +${tpPct}% / SL -${slPct}% (${errCount} simboli filtrati da errori).`
+        : `Mercato SPOT Auto: 0x leva, quota base ${adjMarg.toFixed(2)} USDT, TP +${tpPct}% / SL -${slPct}% su ${state.spotPortfolioKey} (${errCount} filtri errore).`;
 
       if (state.consecutiveLosses >= 2 || Number(state.unrealizedPnl || 0) < -25 || Boolean(state.lastError)) {
         regime = "DIFESA RISCHIO";
         adjLev = 1;
         adjMarg = Math.max(1, Number((baseMarg * 0.5).toFixed(2)));
+        tpPct = Math.min(userTp, 1.2);
+        slPct = Math.min(userSl, 0.6);
         entryLocked = true;
         anim = "anim-alert";
-        decision = `Scudo anti-perdita attivo: nuovi ordini bloccati, budget ridotto a ${adjMarg.toFixed(2)} USDT e leva a 1x.`;
-      } else if (maxVol >= 4.0) {
-        regime = "ALTA VOLATILITÀ";
-        adjLev = Math.max(1, Math.min(2, baseLev));
-        adjMarg = Math.max(1, Number((baseMarg * 0.7).toFixed(2)));
+        decision = `Lezione da perdite/errori: nuovi ingressi bloccati, TP +${tpPct}% / SL -${slPct}% stretti.`;
+      } else if (maxVol >= 4.0 || errCount > 0) {
+        regime = maxVol >= 4.0 ? "ALTA VOLATILITÀ" : "APPRENDIMENTO ATTIVO";
+        adjLev = isSwap ? Math.max(1, Math.min(2, baseLev)) : 1;
+        adjMarg = Math.max(1, Number((baseMarg * (errCount > 0 ? 0.8 : 0.7)).toFixed(2)));
+        tpPct = Number((userTp * 1.1).toFixed(2));
+        slPct = Math.max(0.3, Number((userSl * 0.85).toFixed(2)));
         anim = "anim-scan";
-        decision = `Volatilità elevata (${maxVol.toFixed(2)}%): Robot Maestro riduce budget a ${adjMarg.toFixed(2)} USDT e leva a ${adjLev}x.`;
+        decision = `Adattamento da errori/volatilità: leva ${adjLev}x, TP +${tpPct}% / SL -${slPct}%, filtri attivi su ${errCount} simboli.`;
       }
 
-      state.master = { regime, adjLeverage: adjLev, adjMargin: adjMarg, entryLocked, anim, decision };
+      state.master = { regime, adjLeverage: adjLev, adjMargin: adjMarg, tpPct, slPct, entryLocked, anim, decision };
       saveState();
       renderMaster();
     }
@@ -798,6 +907,8 @@
       state.activeMarket = mkt === "SWAP" ? "SWAP" : "SPOT";
       document.getElementById("ordMarket").value = state.activeMarket;
       document.getElementById("chartMarket").value = state.activeMarket;
+      adaptMasterRisk();
+      addLog(`Mercato impostato su ${state.activeMarket}: i robot hanno adattato ruoli e filtri anti-errore.`, "info");
       saveState();
       renderAll();
       await scanMarketsReal();
@@ -819,12 +930,19 @@
         }
       }));
       const success = okCount > 0;
-      recordBotRealOutcome(1, success, success ? `Scansionati ${okCount}/${MARKET_CATALOG.length} asset (${preferredMarket})` : "Errore scansione mercati BingX");
-      recordBotRealOutcome(12, success, success ? `Flotta coordinata su ${preferredMarket}` : "Proxy non raggiungibile");
+      recordBotRealOutcome(
+        1,
+        success,
+        success
+          ? (preferredMarket === "SWAP" ? `Breakout scan SWAP: ${okCount}/${MARKET_CATALOG.length} coppie` : `Scan SPOT: ${okCount}/${MARKET_CATALOG.length} asset`)
+          : `Errore scansione ${preferredMarket}`
+      );
+      recordBotRealOutcome(12, success, success ? `Auto Open/Close attivo in ${preferredMarket}` : "Proxy non raggiungibile");
       adaptMasterRisk();
       saveState();
       renderTickers();
       renderSpotPortfolioPanel();
+      renderPositions();
       return success;
     }
 
@@ -901,7 +1019,7 @@
 
     async function syncBingxReal(verbose = false) {
       const hasCreds = Boolean(state.apiKey && state.apiSecret);
-      recordBotRealOutcome(8, hasCreds, hasCreds ? "Credenziali presenti per firma HMAC" : "API Key o Secret mancante");
+      recordBotRealOutcome(8, hasCreds, hasCreds ? `API pronta per ${state.activeMarket}` : "API Key o Secret mancante");
       if (!hasCreds) {
         state.realSynced = false;
         state.equityTotal = 0;
@@ -933,7 +1051,8 @@
         state.realSynced = false;
         state.lastError = err;
         recordBotRealOutcome(7, false, err);
-        recordBotRealOutcome(5, true, `Guard attivo su errore: ${err}`);
+        recordBotRealOutcome(5, false, `Imparo da errore sync: ${err}`);
+        recordBotRealOutcome(6, false, `Analisi errore sync: ${err}`);
         addLog(`Sync BingX fallita: ${err}`, "error");
         adaptMasterRisk();
         saveState();
@@ -975,14 +1094,37 @@
       const openPos = rawP.map(p => {
         const amt = Number(p.positionAmt ?? p.size ?? 0);
         if (Math.abs(amt) <= 0) return null;
+        const sym = String(p.symbol || "").toUpperCase();
         const ps = String(p.positionSide || "").toUpperCase();
+        const side = (ps === "SHORT" || ps === "LONG") ? ps : (amt < 0 ? "SHORT" : "LONG");
+        const entryPrice = Number(p.avgPrice ?? p.entryPrice ?? state.markets[sym]?.price ?? 0);
+        const key = `${sym}_${side}`;
+        if (!state.positionTargets[key] && entryPrice > 0) {
+          const calc = computeTpSlPrices(entryPrice, side, state.master.tpPct, state.master.slPct);
+          state.positionTargets[key] = {
+            entryPrice,
+            tpPrice: calc.tpPrice,
+            slPrice: calc.slPrice,
+            tpPct: state.master.tpPct,
+            slPct: state.master.slPct
+          };
+        }
+        const tInfo = state.positionTargets[key] || {};
         return {
-          symbol: String(p.symbol || "").toUpperCase(),
-          positionSide: (ps === "SHORT" || ps === "LONG") ? ps : (amt < 0 ? "SHORT" : "LONG"),
+          symbol: sym,
+          positionSide: side,
           quantity: Math.abs(amt),
+          entryPrice: tInfo.entryPrice || entryPrice,
+          tpPrice: tInfo.tpPrice || null,
+          slPrice: tInfo.slPrice || null,
           unrealizedPnl: Number(p.unrealizedProfit ?? 0)
         };
       }).filter(Boolean);
+
+      const activeKeys = new Set(openPos.map(x => `${x.symbol}_${x.positionSide}`));
+      Object.keys(state.positionTargets || {}).forEach(k => {
+        if (!activeKeys.has(k)) delete state.positionTargets[k];
+      });
 
       state.realSynced = true;
       state.lastSyncAt = new Date().toLocaleTimeString("it-IT");
@@ -996,8 +1138,8 @@
       state.positions = openPos;
 
       recordBotRealOutcome(7, true, `SWAP ${Number(state.equityTotal).toFixed(2)} | SPOT USDT ${spotUsdt.toFixed(2)}`);
-      recordBotRealOutcome(11, true, `${openPos.length} posizioni SWAP sincronizzate`);
-      recordBotRealOutcome(6, true, `Sincronizzato stato reale alle ${state.lastSyncAt}`);
+      recordBotRealOutcome(11, true, state.activeMarket === "SWAP" ? `${openPos.length} posizioni SWAP & TP/SL allineati` : `Bilanci SPOT allineati (${spotUsdt.toFixed(2)} USDT)`);
+      recordBotRealOutcome(6, true, `Aggiornato ${state.activeMarket} alle ${state.lastSyncAt}`);
       adaptMasterRisk();
       saveState();
       renderAll();
@@ -1008,27 +1150,33 @@
       return true;
     }
 
-    async function sendRealOrder(symbol, positionSide, market = "SPOT", origin = "MANUALE", customUsdt = null) {
+    async function sendRealOrder(symbol, positionSide, market = "SPOT", origin = "MANUALE", customUsdt = null, sideOverride = null) {
       adaptMasterRisk();
-      if (origin === "AUTO" && state.master.entryLocked) {
-        recordBotRealOutcome(4, true, "Robot Maestro ha bloccato ingresso auto per difesa rischio");
-        addLog("[Maestro] Ingresso automatico bloccato per protezione rischio.", "error");
+      const isCloseAction = String(sideOverride || "").toUpperCase() === "SELL" && market === "SPOT" && positionSide === "LONG" && origin.includes("AUTO");
+      if (origin === "AUTO" && !isCloseAction && state.master.entryLocked) {
+        recordBotRealOutcome(4, true, "Scudo attivo: nuovo ingresso auto bloccato");
+        addLog("[Maestro] Nuovo ingresso automatico bloccato per protezione rischio.", "error");
         return false;
       }
 
       const sym = String(symbol || "BTC-USDT").trim().toUpperCase();
       const mkt = market === "SWAP" ? "SWAP" : "SPOT";
-      const lev = origin === "AUTO" ? Number(state.master.adjLeverage || 1) : Math.max(1, Math.min(15, Math.round(Number(state.leverage || 1))));
-      const marg = customUsdt !== null
+      const lev = mkt === "SWAP"
+        ? (origin === "AUTO" ? Number(state.master.adjLeverage || 1) : Math.max(1, Math.min(15, Math.round(Number(state.leverage || 1)))))
+        : 1;
+      const baseMarg = customUsdt !== null
         ? Number(customUsdt)
         : (origin === "AUTO" ? Number(state.master.adjMargin || 1) : Number(state.marginUsdt || 0));
+      const marg = (origin === "AUTO" && isMistakeSymbol(sym, mkt))
+        ? Math.max(1, Number((baseMarg * 0.6).toFixed(2)))
+        : baseMarg;
 
-      const sig = `ORD_${mkt}_${sym}_${positionSide}_${marg}_${lev}`;
-      recordBotRealOutcome(9, true, `Budget calibrato: ${marg} USDT (${mkt})`);
+      const side = sideOverride ? String(sideOverride).toUpperCase() : (positionSide === "SHORT" ? "SELL" : "BUY");
+      const sig = `ORD_${mkt}_${sym}_${side}_${positionSide}_${marg}_${lev}`;
+      recordBotRealOutcome(9, true, mkt === "SWAP" ? `Leva ${lev}x, TP +${state.master.tpPct}% / SL -${state.master.slPct}%` : `Quota SPOT ${marg} USDT (0x leva)`);
 
       if (origin === "AUTO" && state.blockedSigs.includes(sig)) {
-        recordBotRealOutcome(5, true, `Bloccato ordine ripetuto ${sig}`);
-        addLog(`[Guard] Ordine auto bloccato per firma già fallita: ${sig}`, "error");
+        recordBotRealOutcome(5, false, `Evitato ordine già fallito ${sig}`);
         return false;
       }
 
@@ -1038,10 +1186,12 @@
         body: JSON.stringify({
           market: mkt,
           symbol: sym,
-          side: positionSide === "SHORT" ? "SELL" : "BUY",
+          side,
           positionSide,
           marginUsdt: marg,
-          leverage: lev
+          leverage: lev,
+          tpPct: state.master.tpPct,
+          slPct: state.master.slPct
         })
       });
 
@@ -1049,9 +1199,11 @@
       if (!codeOk) {
         const err = j?.msg || j?.error || `HTTP ${status}`;
         if (!state.blockedSigs.includes(sig)) state.blockedSigs.push(sig);
+        recordMistakeSymbol(sym, mkt, err);
         recordBotRealOutcome(3, false, `Rifiutato ${mkt} ${sym}: ${err}`);
-        recordBotRealOutcome(5, true, `Registrato errore ordine ${sig}`);
-        addLog(`[${origin}] Ordine ${mkt} ${sym} ${positionSide} rifiutato: ${err}`, "error");
+        recordBotRealOutcome(5, false, `Imparo da rifiuto ordine ${sym}: ${err}`);
+        recordBotRealOutcome(6, false, `Lezione errore su ${sym}: ${err}`);
+        addLog(`[${origin}] Ordine ${mkt} ${sym} ${side} rifiutato: ${err}`, "error");
         toast(`BingX: ${err}`, "error");
         adaptMasterRisk();
         saveState();
@@ -1060,25 +1212,88 @@
       }
 
       const oid = j?.data?.order?.orderId || j?.data?.orderId || "OK";
-      recordBotRealOutcome(3, true, `Ordine reale ${mkt} ${sym} eseguito (ID ${oid})`);
+      const refPrice = Number(state.markets[sym]?.price || 0);
+      if (mkt === "SWAP" && side === "BUY" && refPrice > 0) {
+        const calc = computeTpSlPrices(refPrice, positionSide, state.master.tpPct, state.master.slPct);
+        state.positionTargets[`${sym}_${positionSide}`] = {
+          entryPrice: refPrice,
+          tpPrice: calc.tpPrice,
+          slPrice: calc.slPrice,
+          tpPct: state.master.tpPct,
+          slPct: state.master.slPct
+        };
+        recordBotRealOutcome(2, true, `${sym} ${positionSide}: TP ${calc.tpPrice} / SL ${calc.slPrice}`);
+      } else if (mkt === "SPOT" && side === "BUY" && refPrice > 0) {
+        const baseAsset = sym.split("-")[0];
+        state.spotEntryPrices[baseAsset] = refPrice;
+      }
+
+      recordBotRealOutcome(3, true, `Ordine reale ${mkt} ${sym} ${side} eseguito (ID ${oid})`);
       recordBotRealOutcome(6, true, `Esecuzione reale confermata su ${sym}`);
-      addLog(`[${origin}] Ordine reale eseguito su BingX (${mkt}): ${sym} ${positionSide} (${marg} USDT, ID ${oid})`, "success");
+      addLog(`[${origin}] Ordine reale ${mkt} ${sym} ${side} (${marg} USDT, TP +${state.master.tpPct}% / SL -${state.master.slPct}%, ID ${oid})`, "success");
       toast(`Ordine reale inviato su BingX (${mkt} ${sym}).`, "success");
       await syncBingxReal(false);
       return true;
+    }
+
+    async function checkAndCloseSwapTpSlAuto() {
+      if (!state.positions || state.positions.length === 0) return false;
+      for (let i = 0; i < state.positions.length; i++) {
+        const p = state.positions[i];
+        const curPrice = Number(state.markets[p.symbol]?.price || 0);
+        const margBase = Math.max(1, Number(state.master.adjMargin || state.marginUsdt || 10));
+        const tpVal = margBase * (Number(state.master.tpPct || 1.8) / 100);
+        const slVal = -Math.abs(margBase * (Number(state.master.slPct || 0.9) / 100));
+
+        let hitReason = null;
+        if (p.tpPrice && curPrice > 0 && ((p.positionSide === "SHORT" && curPrice <= p.tpPrice) || (p.positionSide !== "SHORT" && curPrice >= p.tpPrice))) {
+          hitReason = `TP automatico raggiunto (${curPrice} vs TP ${p.tpPrice})`;
+        } else if (p.slPrice && curPrice > 0 && ((p.positionSide === "SHORT" && curPrice >= p.slPrice) || (p.positionSide !== "SHORT" && curPrice <= p.slPrice))) {
+          hitReason = `SL automatico raggiunto (${curPrice} vs SL ${p.slPrice})`;
+        } else if (Number(p.unrealizedPnl || 0) >= tpVal) {
+          hitReason = `TP PnL raggiunto (${fmtSigned(p.unrealizedPnl)})`;
+        } else if (Number(p.unrealizedPnl || 0) <= slVal) {
+          hitReason = `SL PnL raggiunto (${fmtSigned(p.unrealizedPnl)})`;
+        }
+
+        if (hitReason) {
+          recordBotRealOutcome(4, true, `Chiusura auto ${p.symbol}: ${hitReason}`);
+          addLog(`[AUTO TP/SL] ${hitReason} -> chiusura automatica ${p.symbol} ${p.positionSide}.`, "info");
+          await window.closeRealPos(i, hitReason);
+          return true;
+        }
+      }
+      return false;
     }
 
     async function runSpotPilotAutonomous() {
       const pf = SPOT_PORTFOLIOS[state.spotPortfolioKey] || SPOT_PORTFOLIOS.CRYPTO;
       adaptMasterRisk();
 
+      for (const item of pf.items) {
+        const entryP = Number(state.spotEntryPrices?.[item.asset] || 0);
+        const curP = Number(state.markets[item.symbol]?.price || 0);
+        const balQty = Number(state.spotBalances?.[item.asset] || 0);
+        if (entryP > 0 && curP > 0 && balQty > 0) {
+          const pct = ((curP - entryP) / entryP) * 100;
+          if (pct >= Number(state.master.tpPct || 1.8) || pct <= -Math.abs(Number(state.master.slPct || 0.9))) {
+            const valUsdt = Number((balQty * curP).toFixed(2));
+            if (valUsdt >= 1 && state.apiKey && state.apiSecret) {
+              const reason = pct >= 0 ? `TP SPOT +${pct.toFixed(2)}%` : `SL SPOT ${pct.toFixed(2)}%`;
+              addLog(`[SpotPilot Auto-Close] ${reason} su ${item.symbol} (${valUsdt} USDT).`, "info");
+              await sendRealOrder(item.symbol, "LONG", "SPOT", "AUTO_CLOSE", valUsdt, "SELL");
+              delete state.spotEntryPrices[item.asset];
+              return true;
+            }
+          }
+        }
+      }
+
       if (state.master.entryLocked) {
-        recordBotRealOutcome(13, true, `SpotPilot in difesa su ${pf.name}: acquisti bloccati dal Maestro`);
-        addLog(`[SpotPilot] Acquisti SPOT sospesi dal Robot Maestro su ${pf.name}.`, "error");
+        recordBotRealOutcome(13, false, `SpotPilot in difesa su ${pf.name}: imparo da blocco rischio`);
         return false;
       }
 
-      // Scansiona prezzi SPOT per il portafoglio attivo
       let availableCount = 0;
       for (const item of pf.items) {
         const { ok, j } = await callApi(`/api/bingx/ticker?symbol=${encodeURIComponent(item.symbol)}&market=SPOT`);
@@ -1097,27 +1312,29 @@
         return false;
       }
 
-      // Sceglie l'asset con peso target maggiore o ritracciamento più favorevole
-      const candidate = [...pf.items].sort((a, b) => {
+      const sortedCandidates = [...pf.items].sort((a, b) => {
+        const penA = isMistakeSymbol(a.symbol, "SPOT") ? 20 : 0;
+        const penB = isMistakeSymbol(b.symbol, "SPOT") ? 20 : 0;
         const chgA = Number(state.markets[a.symbol]?.chg || 0);
         const chgB = Number(state.markets[b.symbol]?.chg || 0);
-        return (b.targetWeight - chgB) - (a.targetWeight - chgA);
-      })[0];
+        return ((b.targetWeight - chgB) - penB) - ((a.targetWeight - chgA) - penA);
+      });
+      const candidate = sortedCandidates[0];
 
       const totalBudget = Number(state.master.adjMargin || state.marginUsdt || 10);
       const allocUsdt = Math.max(1, Number(((totalBudget * candidate.targetWeight) / 100).toFixed(2)));
 
-      recordBotRealOutcome(13, true, `Scansionato ${pf.name}: target ${candidate.symbol} (${candidate.targetWeight}%, ${allocUsdt} USDT)`);
-      addLog(`[SpotPilot] Portafoglio ${pf.name}: selezionato ${candidate.symbol} (${allocUsdt} USDT SPOT).`, "info");
+      recordBotRealOutcome(13, true, `Auto-acquisto ${pf.name}: ${candidate.symbol} (${allocUsdt} USDT, TP +${state.master.tpPct}% / SL -${state.master.slPct}%)`);
+      addLog(`[SpotPilot Auto-Open] ${pf.name}: ${candidate.symbol} (${allocUsdt} USDT SPOT).`, "info");
 
       if (state.apiKey && state.apiSecret) {
-        await sendRealOrder(candidate.symbol, "LONG", "SPOT", "AUTO", allocUsdt);
+        await sendRealOrder(candidate.symbol, "LONG", "SPOT", "AUTO", allocUsdt, "BUY");
       }
       renderSpotPortfolioPanel();
       return true;
     }
 
-    window.closeRealPos = async function(idx) {
+    window.closeRealPos = async function(idx, autoReason = "") {
       const p = state.positions[idx];
       if (!p) return;
       const { ok, status, j } = await callApi("/api/bingx/close", {
@@ -1127,7 +1344,9 @@
       });
       if (!ok || String(j?.code ?? "-1") !== "0") {
         const err = j?.msg || j?.error || `HTTP ${status}`;
+        recordMistakeSymbol(p.symbol, "SWAP", err);
         recordBotRealOutcome(4, false, `Errore chiusura ${p.symbol}: ${err}`);
+        recordBotRealOutcome(5, false, `Imparo da errore chiusura ${p.symbol}: ${err}`);
         addLog(`Chiusura ${p.symbol} fallita: ${err}`, "error");
         toast(`Errore chiusura: ${err}`, "error");
         return;
@@ -1135,12 +1354,20 @@
       const pnl = Number(p.unrealizedPnl || 0);
       state.closedProfitCount += 1;
       state.realizedProfitTotal = Number(state.realizedProfitTotal || 0) + pnl;
-      if (pnl < 0) state.consecutiveLosses += 1;
-      else state.consecutiveLosses = 0;
+      if (pnl < 0) {
+        state.consecutiveLosses += 1;
+        recordMistakeSymbol(p.symbol, "SWAP", `Chiusura in perdita ${fmtSigned(pnl)}`);
+        recordBotRealOutcome(4, false, `Stop/Perdita su ${p.symbol} (${fmtSigned(pnl)}) -> abbasso esposizione`);
+        recordBotRealOutcome(6, false, `Lezione da perdita ${p.symbol} (${fmtSigned(pnl)})`);
+      } else {
+        state.consecutiveLosses = 0;
+        recordBotRealOutcome(4, true, `Chiusa ${p.symbol} in utile (${fmtSigned(pnl)}) ${autoReason ? "• " + autoReason : ""}`);
+        recordBotRealOutcome(6, true, `Chiusura positiva ${p.symbol} (${fmtSigned(pnl)})`);
+      }
 
-      recordBotRealOutcome(4, true, `Chiusa posizione reale ${p.symbol}`);
-      recordBotRealOutcome(10, true, `Registrata chiusura reale #${state.closedProfitCount}`);
-      addLog(`Posizione reale chiusa su BingX: ${p.symbol} ${p.positionSide} (PnL ${fmtSigned(pnl)})`, "success");
+      delete state.positionTargets[`${p.symbol}_${p.positionSide}`];
+      recordBotRealOutcome(10, true, `Chiusura SWAP #${state.closedProfitCount} (${fmtSigned(pnl)})`);
+      addLog(`Posizione chiusa su BingX: ${p.symbol} ${p.positionSide} (PnL ${fmtSigned(pnl)})${autoReason ? " [" + autoReason + "]" : ""}`, pnl < 0 ? "error" : "success");
       toast(`Posizione ${p.symbol} chiusa su BingX.`, "success");
       adaptMasterRisk();
       await syncBingxReal(false);
@@ -1149,9 +1376,10 @@
     window.triggerBotAction = async function(botId) {
       const sym = document.getElementById("ordSymbol").value || "BTC-USDT";
       const side = document.getElementById("ordSide").value || "LONG";
-      const market = document.getElementById("ordMarket").value || state.activeMarket || "SPOT";
+      const market = state.activeMarket || "SPOT";
 
       if (botId === 13) {
+        if (market !== "SPOT") await setActiveMarket("SPOT");
         await runSpotPilotAutonomous();
       } else if (botId === 1) {
         await scanMarketsReal();
@@ -1159,21 +1387,39 @@
       } else if (botId === 2) {
         const m = state.markets[sym];
         const chg = Number(m?.chg || 0);
-        const dir = chg >= 0 ? "LONG" : "SHORT";
-        recordBotRealOutcome(2, Boolean(m), m ? `Segnale ${sym}: ${dir} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)` : "Nessun dato mercato reale");
+        if (market === "SWAP") {
+          const dir = chg >= 0 ? "LONG" : "SHORT";
+          const calc = computeTpSlPrices(m?.price || 0, dir, state.master.tpPct, state.master.slPct);
+          recordBotRealOutcome(2, Boolean(m), m ? `${sym} ${dir}: TP ${calc.tpPrice} / SL ${calc.slPrice}` : "Nessun dato futures");
+        } else {
+          const pf = SPOT_PORTFOLIOS[state.spotPortfolioKey] || SPOT_PORTFOLIOS.CRYPTO;
+          const item = pf.items.find(x => x.symbol === sym) || pf.items[0];
+          recordBotRealOutcome(2, true, `${item.symbol} peso ${item.targetWeight}% • TP +${state.master.tpPct}% / SL -${state.master.slPct}%`);
+        }
       } else if (botId === 3) {
         await sendRealOrder(sym, side, market, "ROBOT");
       } else if (botId === 4) {
-        if (state.positions.length > 0) await window.closeRealPos(0);
-        else recordBotRealOutcome(4, true, "Nessuna posizione reale aperta da chiudere");
+        if (market === "SWAP") {
+          const closed = await checkAndCloseSwapTpSlAuto();
+          if (!closed) recordBotRealOutcome(4, true, `TP +${state.master.tpPct}% / SL -${state.master.slPct}% attivi (${state.positions.length} pos.)`);
+        } else {
+          recordBotRealOutcome(4, true, `Scudo SPOT verificato (${Number(state.spotUsdtFree || 0).toFixed(2)} USDT liberi)`);
+        }
       } else if (botId === 5) {
         state.blockedSigs = [];
-        recordBotRealOutcome(5, true, "Guard azzerato manualmente");
+        state.mistakeSymbols = {};
+        recordBotRealOutcome(5, true, `Memoria errori e guard ${market} azzerati dopo analisi`);
         saveState();
         renderAll();
       } else if (botId === 10) {
         await syncBingxReal(true);
-        recordBotRealOutcome(10, true, `Chiusure reali contabilizzate: ${state.closedProfitCount}`);
+        recordBotRealOutcome(
+          10,
+          true,
+          market === "SWAP"
+            ? `Chiusure SWAP: ${state.closedProfitCount} (${fmtSigned(state.realizedProfitTotal)})`
+            : `Portafoglio attivo: ${state.spotPortfolioKey} (${Object.keys(state.spotBalances || {}).length} asset)`
+        );
       } else {
         await syncBingxReal(true);
       }
@@ -1185,25 +1431,32 @@
       const sOk = await syncBingxReal(false);
       adaptMasterRisk();
 
-      if (!state.motorActive || state.master.entryLocked) return;
+      if (!state.motorActive) return;
 
-      if (state.spotAutoEnabled && (state.activeMarket === "SPOT" || state.execMode === "AUTO")) {
-        await runSpotPilotAutonomous();
+      if (state.activeMarket === "SPOT") {
+        if (state.spotAutoEnabled) {
+          await runSpotPilotAutonomous();
+        }
+        return;
       }
 
-      if (sOk && mOk && state.activeMarket === "SWAP" && (state.execMode === "AUTO" || state.execMode === "MIXED")) {
+      if (sOk) {
+        await checkAndCloseSwapTpSlAuto();
+      }
+
+      if (!state.master.entryLocked && sOk && mOk && (state.execMode === "AUTO" || state.execMode === "MIXED")) {
         if (state.positions.length < 2) {
-          let bestSym = null, bestAbs = 0, bestChg = 0;
-          MARKET_CATALOG.forEach(item => {
-            const m = state.markets[item.symbol];
-            if (m && Math.abs(m.chg) > bestAbs) {
-              bestAbs = Math.abs(m.chg);
-              bestChg = m.chg;
-              bestSym = item.symbol;
-            }
-          });
-          if (bestSym && bestAbs >= 0.45 && !state.positions.some(x => x.symbol === bestSym)) {
-            await sendRealOrder(bestSym, bestChg >= 0 ? "LONG" : "SHORT", "SWAP", "AUTO");
+          const candidates = MARKET_CATALOG
+            .map(item => ({ item, m: state.markets[item.symbol] }))
+            .filter(x => x.m && Math.abs(x.m.chg) >= 0.45 && !state.positions.some(p => p.symbol === x.item.symbol))
+            .sort((a, b) => {
+              const scoreA = Math.abs(a.m.chg) - (isMistakeSymbol(a.item.symbol, "SWAP") ? 5 : 0);
+              const scoreB = Math.abs(b.m.chg) - (isMistakeSymbol(b.item.symbol, "SWAP") ? 5 : 0);
+              return scoreB - scoreA;
+            });
+          const best = candidates[0];
+          if (best) {
+            await sendRealOrder(best.item.symbol, best.m.chg >= 0 ? "LONG" : "SHORT", "SWAP", "AUTO");
           }
         }
       }
@@ -1227,14 +1480,15 @@
         const chg = Number(m?.chg || 0);
         const balQty = Number(state.spotBalances?.[it.asset] || 0);
         const alloc = ((totalBudget * it.targetWeight) / 100).toFixed(2);
+        const hasErr = isMistakeSymbol(it.symbol, "SPOT");
         return `
-          <div class="bg-[#061119] border border-emerald-900/60 rounded-xl p-2.5 space-y-1">
+          <div class="bg-[#061119] border ${hasErr ? "border-amber-600/80" : "border-emerald-900/60"} rounded-xl p-2.5 space-y-1">
             <div class="flex items-center justify-between">
               <span class="font-extrabold text-white">${it.symbol}</span>
               <span class="text-emerald-300 font-bold">${it.targetWeight}%</span>
             </div>
             <div class="flex items-center justify-between text-[11px]">
-              <span class="text-slate-400">Quota: ${alloc}U</span>
+              <span class="text-slate-400">Quota: ${alloc}U ${hasErr ? "• FILTRO ERR." : ""}</span>
               <span class="${chg >= 0 ? "text-emerald-300" : "text-rose-300"} font-bold">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span>
             </div>
             <div class="text-[11px] text-cyan-300 truncate">Saldo SPOT: ${balQty > 0 ? balQty.toFixed(4) : "0.0000"} ${it.asset}</div>
@@ -1244,9 +1498,12 @@
 
     function renderMaster() {
       const m = state.master || {};
+      const isSwap = state.activeMarket === "SWAP";
       document.getElementById("masterAnimWrap").className = m.anim || "anim-shield";
       document.getElementById("masterRegime").textContent = m.regime || "STABILE";
-      document.getElementById("masterAdjLev").textContent = `${m.adjLeverage || 1}x`;
+      document.getElementById("masterAdjLev").textContent = isSwap
+        ? `${m.adjLeverage || 1}x • TP +${m.tpPct}% / SL -${m.slPct}%`
+        : `0x LEVA • TP +${m.tpPct}% / SL -${m.slPct}%`;
       document.getElementById("masterAdjMargin").textContent = `${Number(m.adjMargin || 1).toFixed(2)} USDT`;
       const gateEl = document.getElementById("masterEntryGate");
       gateEl.textContent = m.entryLocked ? "BLOCCATO" : "APERTO";
@@ -1280,12 +1537,19 @@
 
     function renderRobots() {
       const grid = document.getElementById("robotsGrid");
+      const mkt = state.activeMarket || "SPOT";
+      document.getElementById("fleetModeCaption").textContent = mkt === "SWAP"
+        ? `Modalità attiva SWAP: apertura/chiusura automatica TP +${state.master.tpPct}% / SL -${state.master.slPct}% e apprendimento da errori.`
+        : `Modalità attiva SPOT: apertura/chiusura automatica su portafogli spot e apprendimento da errori.`;
+
       grid.innerHTML = ROBOTS.map(bot => {
-        const st = state.botStats[bot.id] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, xp: 0, status: "In Attesa", activeAnim: "anim-idle", lastLesson: "In attesa di evento reale BingX" };
+        const view = getBotView(bot, mkt);
+        const st = state.botStats[bot.id] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, successTasks: 0, mistakes: 0, xp: 0, status: "In Attesa", activeAnim: "anim-idle", lastLesson: "In attesa di evento reale BingX" };
         const isExec = st.status === "In Esecuzione";
+        const isLearnErr = st.status === "Impara da Sbaglio" || st.status === "Errore Reale";
         const statusCls = isExec
           ? "bg-emerald-950/80 text-emerald-300 border-emerald-700"
-          : (st.status === "Errore Reale" ? "bg-rose-950/80 text-rose-300 border-rose-700" : "bg-slate-900 text-slate-300 border-slate-700");
+          : (isLearnErr ? "bg-amber-950/80 text-amber-300 border-amber-700" : "bg-slate-900 text-slate-300 border-slate-700");
 
         return `
           <article class="robot-card p-4 flex flex-col justify-between gap-3">
@@ -1293,6 +1557,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-1.5 flex-wrap mono text-[11px] font-extrabold">
                   <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700" style="color:${bot.accent}">#${bot.id}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-cyan-300 border border-slate-700">${mkt}</span>
                   <span class="px-2 py-0.5 rounded-md bg-indigo-950/90 text-indigo-300 border border-indigo-800">LIV.${st.level}</span>
                   <span class="px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 border border-slate-700">${Number(st.qi).toFixed(1)} QI</span>
                 </div>
@@ -1303,7 +1568,7 @@
 
               <div>
                 <h3 class="text-base font-extrabold text-white">${bot.name}</h3>
-                <div class="text-xs font-semibold" style="color:${bot.accent}">${bot.role}</div>
+                <div class="text-xs font-semibold" style="color:${bot.accent}">${view.role}</div>
               </div>
 
               <div class="bg-[#070b15] border border-slate-800/90 rounded-2xl py-3">
@@ -1312,14 +1577,14 @@
                 </div>
               </div>
 
-              <p class="text-xs text-slate-300 leading-relaxed min-h-[42px]">${bot.desc}</p>
+              <p class="text-xs text-slate-300 leading-relaxed min-h-[42px]">${view.desc}</p>
 
               <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
                 <div class="h-full rounded-full" style="width:${Math.min(100, st.xp)}%; background:${bot.accent}"></div>
               </div>
 
               <div class="bg-[#090e1a] border border-slate-800/90 rounded-xl p-2.5 text-center mono">
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-4 gap-1.5">
                   <div>
                     <div class="text-[10px] text-slate-400">WIN RATE</div>
                     <div class="text-sm font-extrabold text-emerald-300">${Number(st.winRate).toFixed(1)}%</div>
@@ -1329,6 +1594,10 @@
                     <div class="text-sm font-extrabold text-white">${st.tasks}</div>
                   </div>
                   <div>
+                    <div class="text-[10px] text-slate-400">SBAGLI</div>
+                    <div class="text-sm font-extrabold text-amber-300">${st.mistakes || 0}</div>
+                  </div>
+                  <div>
                     <div class="text-[10px] text-slate-400">XP</div>
                     <div class="text-sm font-extrabold text-cyan-300">${st.xp}/100</div>
                   </div>
@@ -1336,7 +1605,7 @@
               </div>
 
               <div class="bg-[#090e1a] border border-slate-800/90 rounded-xl p-2.5 text-xs">
-                <div class="font-bold truncate" style="color:${bot.accent}">Regola: ${bot.rule}</div>
+                <div class="font-bold truncate" style="color:${bot.accent}">Regola: ${view.rule}</div>
                 <div class="text-slate-400 text-[11px] truncate mt-0.5">Ultima lezione: ${st.lastLesson}</div>
               </div>
             </div>
@@ -1344,7 +1613,7 @@
             <div class="space-y-2 pt-1">
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="triggerBotAction(${bot.id})" class="py-2 px-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs truncate">
-                  ${bot.actionLabel}
+                  ${view.actionLabel}
                 </button>
                 <button type="button" onclick="triggerBotAction(6)" class="py-2 px-2.5 rounded-xl bg-indigo-950 hover:bg-indigo-900 text-indigo-200 border border-indigo-700 font-extrabold text-xs">
                   Fai Imparare
@@ -1362,19 +1631,24 @@
     function renderPositions() {
       const tb = document.getElementById("positionsBody");
       if (!state.positions || state.positions.length === 0) {
-        tb.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">Nessuna posizione reale aperta.</td></tr>`;
+        tb.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-500">Nessuna posizione reale aperta.</td></tr>`;
         return;
       }
-      tb.innerHTML = state.positions.map((p, i) => `
+      tb.innerHTML = state.positions.map((p, i) => {
+        const tpTxt = p.tpPrice ? `TP ${p.tpPrice}` : `TP +${state.master.tpPct}%`;
+        const slTxt = p.slPrice ? `SL ${p.slPrice}` : `SL -${state.master.slPct}%`;
+        return `
         <tr>
           <td class="py-2 pr-2 font-bold text-white">${p.symbol}</td>
           <td class="py-2 pr-2">${p.positionSide}</td>
           <td class="py-2 pr-2">${p.quantity}</td>
+          <td class="py-2 pr-2 text-[11px]"><span class="text-emerald-300">${tpTxt}</span> / <span class="text-rose-300">${slTxt}</span></td>
           <td class="py-2 pr-2 ${p.unrealizedPnl >= 0 ? "text-emerald-300" : "text-rose-300"}">${fmtSigned(p.unrealizedPnl)}</td>
           <td class="py-2 text-right">
             <button type="button" onclick="closeRealPos(${i})" class="px-2 py-1 rounded bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold">Chiudi</button>
           </td>
-        </tr>`).join("");
+        </tr>`;
+      }).join("");
     }
 
     function renderLogs() {
@@ -1401,7 +1675,7 @@
 
       const isSpot = state.activeMarket !== "SWAP";
       const mp = document.getElementById("marketPill");
-      mp.textContent = `MERCATO: ${isSpot ? "SPOT" : "SWAP"}`;
+      mp.textContent = `MERCATO: ${isSpot ? "SPOT" : "SWAP (FUTURES)"}`;
       mp.className = isSpot
         ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 mono"
         : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700 mono";
@@ -1414,7 +1688,7 @@
         : "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-bold";
 
       const aw = document.getElementById("autoWorkBadge");
-      aw.textContent = state.motorActive ? "LAVORO AUTO FLOTTA: ATTIVO" : "LAVORO AUTO FLOTTA: IN PAUSA";
+      aw.textContent = state.motorActive ? "AUTO OPEN/CLOSE: ATTIVO" : "AUTO OPEN/CLOSE: IN PAUSA";
       aw.className = state.motorActive
         ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 mono"
         : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600 mono";
@@ -1434,6 +1708,8 @@
       document.getElementById("selMode").value = state.execMode;
       document.getElementById("inpMargin").value = state.marginUsdt;
       document.getElementById("inpLev").value = state.leverage;
+      document.getElementById("inpTpPct").value = state.tpPct;
+      document.getElementById("inpSlPct").value = state.slPct;
       document.getElementById("inpInterval").value = state.intervalSec;
       document.getElementById("btnToggleMotor").textContent = state.motorActive ? "Pausa Lavoro Auto" : "Riprendi Lavoro Auto";
 
@@ -1484,7 +1760,7 @@
       state.motorActive = !state.motorActive;
       saveState();
       renderAll();
-      addLog(`Lavoro automatico flotta ${state.motorActive ? "riattivato" : "messo in pausa"}.`);
+      addLog(`Apertura/chiusura automatica ${state.motorActive ? "riattivata" : "messa in pausa"}.`);
     });
 
     document.getElementById("btnResetZero").addEventListener("click", () => {
@@ -1500,7 +1776,7 @@
 
     document.getElementById("btnMasterAdaptNow").addEventListener("click", () => {
       adaptMasterRisk();
-      toast("Robot Maestro ha ricalibrato il rischio.", "info");
+      toast("Robot Maestro ha ricalibrato TP/SL e rischio.", "info");
     });
 
     document.getElementById("btnMasterReleaseLock").addEventListener("click", () => {
@@ -1528,6 +1804,18 @@
 
     document.getElementById("inpLev").addEventListener("change", e => {
       state.leverage = Math.max(1, Math.min(15, Math.round(Number(e.target.value || 3))));
+      adaptMasterRisk();
+      saveState();
+    });
+
+    document.getElementById("inpTpPct").addEventListener("change", e => {
+      state.tpPct = Math.max(0.2, Math.min(50, Number(e.target.value || 1.8)));
+      adaptMasterRisk();
+      saveState();
+    });
+
+    document.getElementById("inpSlPct").addEventListener("change", e => {
+      state.slPct = Math.max(0.2, Math.min(50, Number(e.target.value || 0.9)));
       adaptMasterRisk();
       saveState();
     });
@@ -1586,6 +1874,7 @@
 
     document.getElementById("btnRunAllBots").addEventListener("click", runFleetCycle);
 
+    adaptMasterRisk();
     renderAll();
     scanMarketsReal();
     loadKlinesReal();
