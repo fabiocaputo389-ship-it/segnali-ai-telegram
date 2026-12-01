@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Hodlie v9.0 — BingX Live Bridge</title>
+  <title>Dashboard Hodlie v9.0 — Flotta Autoadattiva &amp; Multi-Mercato</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -15,6 +15,12 @@
       background: #0c1120;
       border: 1px solid #1c2640;
       border-radius: 18px;
+    }
+    .master-card {
+      background: linear-gradient(145deg, #101830 0%, #0a1020 100%);
+      border: 1px solid #38bdf8;
+      border-radius: 22px;
+      box-shadow: 0 18px 40px -18px rgba(34, 211, 238, 0.35);
     }
     .robot-card {
       background: #0d1222;
@@ -31,20 +37,46 @@
       font-variant-numeric: tabular-nums;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    @keyframes floatBot {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-3px); }
+
+    /* ANIMAZIONI DINAMICHE IN BASE AL LAVORO EFFETTUATO */
+    @keyframes botIdle {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-3px) scale(1.01); }
     }
-    .bot-float {
-      animation: floatBot 2.8s ease-in-out infinite;
+    @keyframes botScan {
+      0%, 100% { transform: translateX(0px) rotate(0deg); }
+      25% { transform: translateX(-4px) rotate(-2deg); }
+      75% { transform: translateX(4px) rotate(2deg); }
     }
+    @keyframes botStrike {
+      0%, 100% { transform: scale(1) translateY(0); }
+      35% { transform: scale(1.07) translateY(-4px); }
+      70% { transform: scale(0.98) translateY(1px); }
+    }
+    @keyframes botShield {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(56, 189, 248, 0)); }
+      50% { transform: scale(1.04); filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55)); }
+    }
+    @keyframes botAlert {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .anim-idle { animation: botIdle 2.8s ease-in-out infinite; }
+    .anim-scan { animation: botScan 1.5s ease-in-out infinite; }
+    .anim-strike { animation: botStrike 1.1s ease-in-out infinite; }
+    .anim-shield { animation: botShield 1.8s ease-in-out infinite; }
+    .anim-alert { animation: botAlert 0.75s ease-in-out infinite; }
   </style>
 </head>
 <body class="min-h-screen p-3 sm:p-5 pb-16">
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
   <div class="max-w-7xl mx-auto space-y-5">
-    <!-- HEADER & CONTROLLI GLOBALI -->
+    <!-- HEADER & LAVORO AUTOMATICO FLOTTA -->
     <header class="card p-4 space-y-3">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
@@ -55,12 +87,15 @@
             <span id="modeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 mono">
               ESECUZIONE: AUTOMATICA
             </span>
+            <span id="autoWorkBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 mono">
+              LAVORO AUTO FLOTTA: ATTIVO
+            </span>
           </div>
           <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-1">
-            Dashboard Hodlie v9.0 — BingX Live Bridge
+            Dashboard Hodlie v9.0 — Flotta Autoadattiva &amp; Multi-Mercato
           </h1>
           <p id="topStatusLine" class="text-xs text-slate-400 mono mt-0.5">
-            100% Dati &amp; Ordini Reali BingX • Partenza a zero senza valori dimostrativi
+            SWAP + SPOT • Crypto, Azioni, Materie Prime, Indici &amp; FX • Robot Maestro Autoadattivo
           </p>
         </div>
 
@@ -69,7 +104,7 @@
             Sincronizza Ora
           </button>
           <button id="btnToggleMotor" type="button" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">
-            Pausa Motore
+            Pausa Lavoro Auto
           </button>
           <button id="btnResetZero" type="button" class="px-3 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700 text-xs font-extrabold">
             Azzera Stato
@@ -77,7 +112,7 @@
         </div>
       </div>
 
-      <!-- KPI REALI -->
+      <!-- KPI -->
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-2 border-t border-slate-800/80">
         <div class="bg-[#090e1a] border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400">Patrimonio Reale BingX</div>
@@ -97,13 +132,86 @@
         <div class="bg-[#090e1a] border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400">Posizioni Aperte Reali</div>
           <div id="kpiOpenCount" class="text-xl font-extrabold text-amber-300 mono mt-1">0</div>
-          <div id="kpiUnrealized" class="text-xl font-extrabold text-slate-500 mono mt-0.5 hidden"></div>
           <div id="kpiUnrealizedSub" class="text-[11px] text-slate-500 mono mt-0.5">PnL aperto: € 0,00</div>
         </div>
       </div>
     </header>
 
-    <!-- MODALITÀ REALE & ORDINE MANUALE + CHIAVI API -->
+    <!-- ROBOT MAESTRO AUTOADATTIVO (RIDUZIONE / BLOCCO RISCHIO PERDITA) -->
+    <section class="master-card p-4 sm:p-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div class="lg:col-span-3 bg-[#060b16] border border-cyan-500/30 rounded-2xl p-3 text-center">
+          <div id="masterAnimWrap" class="anim-shield">
+            <svg viewBox="0 0 180 156" class="w-40 h-36 mx-auto">
+              <circle cx="90" cy="78" r="58" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 4" />
+              <ellipse cx="90" cy="136" rx="38" ry="6.5" fill="#38bdf8" fill-opacity="0.28" />
+              <line x1="90" y1="12" x2="90" y2="29" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
+              <polygon points="90,5 97,13 90,20 83,13" fill="#38bdf8" />
+              <rect x="55" y="29" width="70" height="37" rx="16" fill="#081326" stroke="#38bdf8" stroke-width="3" />
+              <rect x="64" y="38" width="52" height="19" rx="9" fill="#040914" stroke="#38bdf8" stroke-width="1.6" />
+              <circle cx="77" cy="47.5" r="4.8" fill="#38bdf8" />
+              <circle cx="103" cy="47.5" r="4.8" fill="#38bdf8" />
+              <path d="M51 74 L129 74 L120 110 L60 110 Z" fill="#0a1830" stroke="#38bdf8" stroke-width="2.8" stroke-linejoin="round" />
+              <path d="M90 80 L102 86 L102 96 C102 102 90 106 90 106 C90 106 78 102 78 96 L78 86 Z" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="2.2" />
+              <path d="M52 78 L31 96" stroke="#38bdf8" stroke-width="5.2" stroke-linecap="round" />
+              <circle cx="29" cy="98" r="6" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2" />
+              <path d="M128 78 L149 96" stroke="#38bdf8" stroke-width="5.2" stroke-linecap="round" />
+              <circle cx="151" cy="98" r="6" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2" />
+              <rect x="67" y="110" width="13" height="18" rx="4" fill="#0a1830" stroke="#38bdf8" stroke-width="2.4" />
+              <rect x="100" y="110" width="13" height="18" rx="4" fill="#0a1830" stroke="#38bdf8" stroke-width="2.4" />
+            </svg>
+          </div>
+          <div class="text-xs font-extrabold text-cyan-300 mono mt-1">ROBOT MAESTRO #0</div>
+          <div id="masterShieldState" class="text-[11px] font-bold text-emerald-300 mono">SCUDO RISCHIO: ATTIVO</div>
+        </div>
+
+        <div class="lg:col-span-9 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">
+                Robot Maestro Autoadattivo — Controllo Dinamico Rischio Perdita
+              </h2>
+              <p class="text-xs text-slate-300">
+                Adatta automaticamente leva, margine e blocco ingressi in base a volatilità estrema, errori BingX o perdite rilevate.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnMasterAdaptNow" type="button" class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold">
+                Adatta Ora
+              </button>
+              <button id="btnMasterReleaseLock" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-700 text-xs font-bold">
+                Sblocca Allerta
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mono text-xs">
+            <div class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[10px] text-slate-400">REGIME MERCATO</div>
+              <div id="masterRegime" class="font-extrabold text-emerald-300 mt-0.5">STABILE</div>
+            </div>
+            <div class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[10px] text-slate-400">LEVA ADATTATA</div>
+              <div id="masterAdjLev" class="font-extrabold text-amber-300 mt-0.5">3x</div>
+            </div>
+            <div class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[10px] text-slate-400">MARGINE ADATTATO</div>
+              <div id="masterAdjMargin" class="font-extrabold text-cyan-300 mt-0.5">10.0 USDT</div>
+            </div>
+            <div class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5">
+              <div class="text-[10px] text-slate-400">FILTRO INGRESSI</div>
+              <div id="masterEntryGate" class="font-extrabold text-emerald-300 mt-0.5">APERTO</div>
+            </div>
+          </div>
+
+          <div id="masterDecisionBox" class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5 text-xs mono text-cyan-200">
+            Decisione Maestro: in attesa dati reali per calibrare rischio e volatilità.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODALITÀ REALE, MERCATI (SWAP/SPOT, AZIONI, MATERIE PRIME, ECC) & CHIAVI API -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -115,9 +223,9 @@
           <div class="sm:col-span-2">
             <label class="block text-[11px] text-slate-400 mb-1">Modalità Operazioni</label>
             <select id="selMode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold">
-              <option value="AUTO">Automatica (Ordini reali su segnale BingX)</option>
+              <option value="AUTO">Automatica (Lavoro auto flotta)</option>
               <option value="MIXED">Mista (Auto + Ordini Manuali)</option>
-              <option value="MANUAL">Manuale (Solo ordini inviati da te)</option>
+              <option value="MANUAL">Manuale (Solo ordini manuali)</option>
             </select>
           </div>
           <div>
@@ -134,14 +242,39 @@
           </div>
         </div>
 
-        <form id="formOrder" class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/80">
-          <input id="ordSymbol" type="text" value="BTC-USDT" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white uppercase mono font-bold" required />
-          <select id="ordSide" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold">
+        <form id="formOrder" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-800/80">
+          <select id="ordMarket" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-cyan-300 font-bold mono">
+            <option value="SWAP">SWAP</option>
+            <option value="SPOT">SPOT</option>
+          </select>
+          <select id="ordSymbol" class="sm:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold mono">
+            <optgroup label="Crypto Majors">
+              <option value="BTC-USDT">BTC-USDT (Crypto)</option>
+              <option value="ETH-USDT">ETH-USDT (Crypto)</option>
+              <option value="SOL-USDT">SOL-USDT (Crypto)</option>
+              <option value="XRP-USDT">XRP-USDT (Crypto)</option>
+            </optgroup>
+            <optgroup label="Azioni">
+              <option value="AAPL-USDT">AAPL-USDT (Azioni)</option>
+              <option value="TSLA-USDT">TSLA-USDT (Azioni)</option>
+              <option value="NVDA-USDT">NVDA-USDT (Azioni)</option>
+            </optgroup>
+            <optgroup label="Materie Prime">
+              <option value="XAU-USDT">XAU-USDT (Oro / Materie Prime)</option>
+              <option value="XAG-USDT">XAG-USDT (Argento / Materie Prime)</option>
+              <option value="WTI-USDT">WTI-USDT (Petrolio / Materie Prime)</option>
+            </optgroup>
+            <optgroup label="Indici & FX">
+              <option value="SPX-USDT">SPX-USDT (Indice)</option>
+              <option value="EUR-USDT">EUR-USDT (FX)</option>
+            </optgroup>
+          </select>
+          <select id="ordSide" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white font-bold">
             <option value="LONG">LONG (BUY)</option>
             <option value="SHORT">SHORT (SELL)</option>
           </select>
-          <button id="btnSendOrder" type="submit" class="sm:col-span-2 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
-            Invia Ordine Reale Manuale su BingX
+          <button id="btnSendOrder" type="submit" class="py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+            Invia Ordine
           </button>
         </form>
       </div>
@@ -166,19 +299,32 @@
       </div>
     </section>
 
-    <!-- GRAFICO KLINES REALI BINGX + TICKER MULTI-COPPIA -->
+    <!-- GRAFICO KLINES & ESPLORATORE TUTTI I MERCATI -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Grafico Klines Reali BingX</h2>
-            <p id="chartSubtitle" class="text-xs text-slate-400 mono">Seleziona coppia e timeframe per leggere i dati reali</p>
+            <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Grafico Klines Multi-Mercato</h2>
+            <p id="chartSubtitle" class="text-xs text-slate-400 mono">Seleziona mercato, asset e timeframe</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="chartMarket" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-cyan-300 font-bold mono">
+              <option value="SWAP">SWAP</option>
+              <option value="SPOT">SPOT</option>
+            </select>
             <select id="chartSymbol" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-bold mono">
               <option value="BTC-USDT">BTC-USDT</option>
               <option value="ETH-USDT">ETH-USDT</option>
               <option value="SOL-USDT">SOL-USDT</option>
+              <option value="XRP-USDT">XRP-USDT</option>
+              <option value="AAPL-USDT">AAPL-USDT</option>
+              <option value="TSLA-USDT">TSLA-USDT</option>
+              <option value="NVDA-USDT">NVDA-USDT</option>
+              <option value="XAU-USDT">XAU-USDT</option>
+              <option value="XAG-USDT">XAG-USDT</option>
+              <option value="WTI-USDT">WTI-USDT</option>
+              <option value="SPX-USDT">SPX-USDT</option>
+              <option value="EUR-USDT">EUR-USDT</option>
             </select>
             <select id="chartInterval" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-bold mono">
               <option value="15m">15m</option>
@@ -197,33 +343,30 @@
 
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Ticker Mercati SWAP</h2>
-          <span class="text-[11px] text-cyan-300 mono">BINGX LIVE</span>
+          <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Tutti i Mercati (Crypto, Azioni, Materie Prime, Ecc.)</h2>
+          <select id="catFilter" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-cyan-300 font-bold mono">
+            <option value="ALL">TUTTI</option>
+            <option value="CRYPTO">CRYPTO</option>
+            <option value="AZIONI">AZIONI</option>
+            <option value="MATERIE PRIME">MATERIE PRIME</option>
+            <option value="INDICI & FX">INDICI &amp; FX</option>
+          </select>
         </div>
-        <div id="tickersBox" class="space-y-2 mono text-xs">
-          <div class="text-slate-500">In attesa dati ticker...</div>
-        </div>
-        <div class="pt-2 border-t border-slate-800/80 space-y-1.5 text-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-slate-400">Firme bloccate da Guard:</span>
-            <span id="guardCount" class="font-bold text-rose-300 mono">0</span>
-          </div>
-          <button id="btnClearGuard" type="button" class="w-full py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">
-            Sblocca Firme Error Guard
-          </button>
+        <div id="tickersBox" class="max-h-52 overflow-y-auto space-y-1.5 mono text-xs pr-1">
+          <div class="text-slate-500">In attesa dati mercati...</div>
         </div>
       </div>
     </section>
 
-    <!-- FLOTTA DEI 12 ROBOT UMANOIDI REALI -->
+    <!-- FLOTTA DEI 12 ROBOT UMANOIDI CON ANIMAZIONI DINAMICHE -->
     <section class="space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-white">Flotta Umanoide Hodlie v9.0 — 12 Agenti Operativi Reali</h2>
-          <p class="text-xs text-slate-400">Ogni robot umanoide esegue funzioni reali su BingX e aggiorna task, win rate e XP solo da eventi reali.</p>
+          <h2 class="text-lg font-extrabold text-white">Flotta Umanoide Hodlie v9.0 — 12 Agenti con Animazioni Dinamiche</h2>
+          <p class="text-xs text-slate-400">Ogni robot adatta la propria animazione in base al lavoro svolto (scansione, ordine, scudo/chiusura, allerta o riposo).</p>
         </div>
         <button id="btnRunAllBots" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">
-          Esegui Ciclo Reale Flotta
+          Esegui Ciclo Automatico Ora
         </button>
       </div>
 
@@ -253,7 +396,7 @@
       </div>
 
       <div class="card p-4 space-y-2.5">
-        <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Log Esecuzione Reale BingX</h2>
+        <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Log Esecuzione &amp; Adattamento Rischio</h2>
         <div id="logBox" class="max-h-56 overflow-y-auto space-y-1 text-xs mono bg-slate-950 border border-slate-800 rounded-xl p-3">
           <div class="text-slate-500">In attesa di sincronizzazione o ordini reali...</div>
         </div>
@@ -262,22 +405,36 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "hodlie_v9_0_humanoid_real_v1";
-    const SYMBOLS = ["BTC-USDT", "ETH-USDT", "SOL-USDT"];
+    const STORAGE_KEY = "hodlie_v9_0_master_fleet_v1";
+
+    const MARKET_CATALOG = [
+      { symbol: "BTC-USDT", category: "CRYPTO", label: "Bitcoin" },
+      { symbol: "ETH-USDT", category: "CRYPTO", label: "Ethereum" },
+      { symbol: "SOL-USDT", category: "CRYPTO", label: "Solana" },
+      { symbol: "XRP-USDT", category: "CRYPTO", label: "Ripple" },
+      { symbol: "AAPL-USDT", category: "AZIONI", label: "Apple" },
+      { symbol: "TSLA-USDT", category: "AZIONI", label: "Tesla" },
+      { symbol: "NVDA-USDT", category: "AZIONI", label: "NVIDIA" },
+      { symbol: "XAU-USDT", category: "MATERIE PRIME", label: "Oro" },
+      { symbol: "XAG-USDT", category: "MATERIE PRIME", label: "Argento" },
+      { symbol: "WTI-USDT", category: "MATERIE PRIME", label: "Petrolio WTI" },
+      { symbol: "SPX-USDT", category: "INDICI & FX", label: "S&P 500" },
+      { symbol: "EUR-USDT", category: "INDICI & FX", label: "Euro / USDT" }
+    ];
 
     const ROBOTS = [
-      { id: 1, name: "Hodlie-Radar", role: "Scansione Mercati & Volatilità", accent: "#22d3ee", photo: "28640_2.jpg", pose: "scanner", desc: "Scansiona mercati, sessioni e volatilità reali BingX filtrando le zone già segnate come trappola o errore.", rule: "Non ripete segnali su pattern falliti", actionLabel: "Scansiona Mercati" },
-      { id: 2, name: "Hodlie-Strategist", role: "Strategia & Direzione LONG/SHORT", accent: "#c084fc", photo: "28641_2.jpg", pose: "visor", desc: "Valuta la direzione LONG/SHORT dai ticker reali BingX escludendo le firme bloccate dal Guard.", rule: "Richiede variazione reale verificata", actionLabel: "Calcola Segnale" },
-      { id: 3, name: "Hodlie-Executor", role: "Esecuzione Ordini Reali BingX", accent: "#fbbf24", photo: "28642_2.jpg", pose: "pulse", desc: "Invia ordini reali a mercato su BingX tramite /api/bingx/order in modalità Auto, Mista o Manuale.", rule: "Conferma orderId reale prima di aggiornare", actionLabel: "Invia Ordine" },
-      { id: 4, name: "Hodlie-Harvester", role: "Harvest Profit & Chiusura Reale", accent: "#34d399", photo: "28643_2.jpg", pose: "shield", desc: "Controlla il PnL reale delle posizioni aperte e chiude su BingX al raggiungimento della soglia.", rule: "Chiude solo posizioni reali aperte", actionLabel: "Verifica Harvest" },
-      { id: 5, name: "Hodlie-Sentinel", role: "Zero-Repeat Error Guard", accent: "#f87171", photo: "28644_2.jpg", pose: "guard", desc: "Intercetta errori reali di firma, saldo o parametri da BingX e blocca i loop ripetitivi.", rule: "Blocca firme d'errore ripetute", actionLabel: "Reset Guard" },
-      { id: 6, name: "Hodlie-BrainAI", role: "Apprendimento & QI Reale", accent: "#e879f9", photo: "28645_2.jpg", pose: "core", desc: "Aggiorna livello, XP e QI in base alle sincronizzazioni, ordini e chiusure reali confermate.", rule: "Nessun XP finto senza evento reale", actionLabel: "Aggiorna QI" },
-      { id: 7, name: "Hodlie-Vault", role: "Liquidità & Margine Reale", accent: "#38bdf8", photo: "28646_2.jpg", pose: "chest", desc: "Legge patrimonio totale, liquidità disponibile e margine aperto da /api/bingx/account.", rule: "Mostra € 0,00 se non sincronizzato", actionLabel: "Leggi Saldo" },
-      { id: 8, name: "Hodlie-Signer", role: "Firma HMAC-SHA256", accent: "#a78bfa", photo: "28647_2.jpg", pose: "link", desc: "Verifica API Key e Secret Key per la firma HMAC-SHA256 lato server sul proxy Flask.", rule: "Mai inviare ordini senza credenziali", actionLabel: "Verifica Chiavi" },
-      { id: 9, name: "Hodlie-Leverage", role: "Controllo Leva & Rischio", accent: "#fb923c", photo: "28648_2.jpg", pose: "thruster", desc: "Imposta e controlla la leva sul contratto Swap BingX entro il limite di sicurezza impostato.", rule: "Leva limitata tra 1x e 15x", actionLabel: "Applica Leva" },
-      { id: 10, name: "Hodlie-ProfitLogger", role: "Registro Chiusure Reali", accent: "#2dd4bf", photo: "28649_2.jpg", pose: "ledger", desc: "Contabilizza i profitti e le perdite realizzati solo dopo chiusura reale su BingX.", rule: "Registra solo chiusure confermate", actionLabel: "Sync Chiusure" },
-      { id: 11, name: "Hodlie-SyncBridge", role: "Sincronizzazione Posizioni", accent: "#60a5fa", photo: "28650_2.jpg", pose: "bridge", desc: "Allinea le posizioni aperte reali da /api/bingx/positions dopo ogni operazione.", rule: "Allineamento immediato post-ordine", actionLabel: "Sync Posizioni" },
-      { id: 12, name: "Hodlie-Commander", role: "Coordinamento Flotta v9.0", accent: "#f472b6", photo: "28651_2.jpg", pose: "crown", desc: "Coordina l'intero ciclo reale tra radar, strategia, esecuzione e controllo errori.", rule: "Rispetta modalità Auto/Mista/Manuale", actionLabel: "Stato Proxy" }
+      { id: 1, name: "Hodlie-Radar", role: "Scansione Multi-Mercato & Volatilità", accent: "#22d3ee", photo: "28640_2.jpg", pose: "scanner", workAnim: "anim-scan", desc: "Scansiona Crypto, Azioni, Materie Prime e Indici su SWAP/SPOT filtrando le zone trappola.", rule: "Non ripete segnali su pattern falliti", actionLabel: "Scansiona Mercati" },
+      { id: 2, name: "Hodlie-Strategist", role: "Strategia & Direzione LONG/SHORT", accent: "#c084fc", photo: "28641_2.jpg", pose: "visor", workAnim: "anim-scan", desc: "Calcola direzione LONG/SHORT e acquisto SPOT dai dati reali escludendo firme bloccate.", rule: "Richiede variazione reale verificata", actionLabel: "Calcola Segnale" },
+      { id: 3, name: "Hodlie-Executor", role: "Esecuzione Ordini SWAP / SPOT", accent: "#fbbf24", photo: "28642_2.jpg", pose: "pulse", workAnim: "anim-strike", desc: "Invia ordini reali su BingX rispettando la calibrazione di rischio del Robot Maestro.", rule: "Conferma orderId reale prima di aggiornare", actionLabel: "Invia Ordine" },
+      { id: 4, name: "Hodlie-Harvester", role: "Harvest Profit & Protezione Perdite", accent: "#34d399", photo: "28643_2.jpg", pose: "shield", workAnim: "anim-shield", desc: "Monitora posizioni aperte e chiude su BingX per proteggere il capitale o incassare.", rule: "Chiude solo posizioni reali aperte", actionLabel: "Verifica Harvest" },
+      { id: 5, name: "Hodlie-Sentinel", role: "Zero-Repeat Error Guard", accent: "#f87171", photo: "28644_2.jpg", pose: "guard", workAnim: "anim-alert", desc: "Intercetta errori reali di firma, saldo o parametri e blocca i cicli ripetitivi dannosi.", rule: "Blocca firme d'errore ripetute", actionLabel: "Reset Guard" },
+      { id: 6, name: "Hodlie-BrainAI", role: "Apprendimento & QI Reale", accent: "#e879f9", photo: "28645_2.jpg", pose: "core", workAnim: "anim-idle", desc: "Aggiorna livello, XP e QI in base alle sincronizzazioni, ordini e chiusure reali confermate.", rule: "Nessun XP finto senza evento reale", actionLabel: "Aggiorna QI" },
+      { id: 7, name: "Hodlie-Vault", role: "Liquidità & Margine Reale", accent: "#38bdf8", photo: "28646_2.jpg", pose: "chest", workAnim: "anim-shield", desc: "Legge patrimonio totale, liquidità disponibile e margine aperto da /api/bingx/account.", rule: "Mostra € 0,00 se non sincronizzato", actionLabel: "Leggi Saldo" },
+      { id: 8, name: "Hodlie-Signer", role: "Firma HMAC-SHA256", accent: "#a78bfa", photo: "28647_2.jpg", pose: "link", workAnim: "anim-idle", desc: "Verifica API Key e Secret Key per la firma HMAC-SHA256 lato server sul proxy Flask.", rule: "Mai inviare ordini senza credenziali", actionLabel: "Verifica Chiavi" },
+      { id: 9, name: "Hodlie-Leverage", role: "Controllo Leva & Rischio Dinamico", accent: "#fb923c", photo: "28648_2.jpg", pose: "thruster", workAnim: "anim-shield", desc: "Applica la leva ridotta o calibrata dal Robot Maestro per contenere il rischio di perdita.", rule: "Leva limitata tra 1x e 15x", actionLabel: "Applica Leva" },
+      { id: 10, name: "Hodlie-ProfitLogger", role: "Registro Chiusure Reali", accent: "#2dd4bf", photo: "28649_2.jpg", pose: "ledger", workAnim: "anim-idle", desc: "Contabilizza i profitti e le perdite realizzati solo dopo chiusura reale su BingX.", rule: "Registra solo chiusure confermate", actionLabel: "Sync Chiusure" },
+      { id: 11, name: "Hodlie-SyncBridge", role: "Sincronizzazione Posizioni", accent: "#60a5fa", photo: "28650_2.jpg", pose: "bridge", workAnim: "anim-scan", desc: "Allinea le posizioni aperte reali da /api/bingx/positions dopo ogni operazione.", rule: "Allineamento immediato post-ordine", actionLabel: "Sync Posizioni" },
+      { id: 12, name: "Hodlie-Commander", role: "Coordinamento Flotta v9.0", accent: "#f472b6", photo: "28651_2.jpg", pose: "crown", workAnim: "anim-strike", desc: "Coordina lavoro automatico della flotta, mercati e direttive del Robot Maestro.", rule: "Rispetta modalità Auto/Mista/Manuale", actionLabel: "Stato Proxy" }
     ];
 
     function humanoidSvg(color, pose) {
@@ -291,7 +448,7 @@
       }
 
       return `
-        <svg viewBox="0 0 180 156" class="w-40 h-36 mx-auto bot-float">
+        <svg viewBox="0 0 180 156" class="w-40 h-36 mx-auto">
           <defs>
             <radialGradient id="glow_${pose}" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="${color}" stop-opacity="0.24" />
@@ -302,41 +459,19 @@
           <circle cx="90" cy="78" r="56" fill="none" stroke="${color}" stroke-opacity="0.32" stroke-width="1.8" stroke-dasharray="5 5" />
           <ellipse cx="90" cy="136" rx="36" ry="6.5" fill="${color}" fill-opacity="0.25" />
           <ellipse cx="90" cy="136" rx="22" ry="3.5" fill="${color}" fill-opacity="0.45" />
-
-          <!-- Antenna -->
           <line x1="90" y1="16" x2="90" y2="30" stroke="${color}" stroke-width="3.2" stroke-linecap="round" />
           <circle cx="90" cy="12" r="5" fill="${color}" />
-          <circle cx="90" cy="12" r="8" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="1.5" />
-
-          <!-- Testa umanoide -->
           <rect x="57" y="30" width="66" height="36" rx="16" fill="#091326" stroke="${color}" stroke-width="2.8" />
-          <path d="M51 42 L57 42 L57 54 L51 54 Z" fill="${color}" fill-opacity="0.55" />
-          <path d="M123 42 L129 42 L129 54 L123 54 Z" fill="${color}" fill-opacity="0.55" />
           <rect x="66" y="39" width="48" height="18" rx="9" fill="#050b17" stroke="${color}" stroke-width="1.5" />
           <circle cx="79" cy="48" r="4.5" fill="${color}" />
           <circle cx="101" cy="48" r="4.5" fill="${color}" />
-          <circle cx="80.5" cy="46.5" r="1.4" fill="#ffffff" />
-          <circle cx="102.5" cy="46.5" r="1.4" fill="#ffffff" />
-
-          <!-- Collo -->
           <rect x="78" y="66" width="24" height="7" rx="3" fill="#0d1b33" stroke="${color}" stroke-width="2" />
-
-          <!-- Busto umanoide -->
           <path d="M52 74 L128 74 L119 109 L61 109 Z" fill="#0b172e" stroke="${color}" stroke-width="2.8" stroke-linejoin="round" />
-          <path d="M63 79 L117 79" stroke="${color}" stroke-opacity="0.45" stroke-width="1.5" />
           ${extraAccent}
-
-          <!-- Braccio sinistro -->
           <path d="M53 78 L34 96" stroke="${color}" stroke-width="5.2" stroke-linecap="round" />
-          <circle cx="43" cy="87" r="3" fill="#091326" stroke="${color}" stroke-width="1.5" />
           <circle cx="32" cy="98" r="6" fill="#e0f2fe" stroke="${color}" stroke-width="2.2" />
-
-          <!-- Braccio destro -->
           <path d="M127 78 L146 96" stroke="${color}" stroke-width="5.2" stroke-linecap="round" />
-          <circle cx="137" cy="87" r="3" fill="#091326" stroke="${color}" stroke-width="1.5" />
           <circle cx="148" cy="98" r="6" fill="#e0f2fe" stroke="${color}" stroke-width="2.2" />
-
-          <!-- Gambe e piedi -->
           <rect x="67" y="109" width="13" height="19" rx="4" fill="#0b172e" stroke="${color}" stroke-width="2.4" />
           <rect x="100" y="109" width="13" height="19" rx="4" fill="#0b172e" stroke="${color}" stroke-width="2.4" />
           <rect x="63" y="126" width="20" height="6" rx="3" fill="${color}" fill-opacity="0.75" />
@@ -355,6 +490,7 @@
           successTasks: 0,
           xp: 0,
           status: "In Attesa",
+          activeAnim: "anim-idle",
           lastLesson: "In attesa di evento reale BingX"
         };
       });
@@ -375,6 +511,15 @@
         unrealizedPnl: 0,
         realizedProfitTotal: 0,
         closedProfitCount: 0,
+        consecutiveLosses: 0,
+        master: {
+          regime: "STABILE",
+          adjLeverage: 3,
+          adjMargin: 10,
+          entryLocked: false,
+          anim: "anim-shield",
+          decision: "In attesa dati reali per calibrare rischio e volatilità."
+        },
         positions: [],
         markets: {},
         klines: [],
@@ -396,6 +541,7 @@
         return {
           ...base,
           ...parsed,
+          master: { ...base.master, ...(parsed.master || {}) },
           botStats: { ...base.botStats, ...(parsed.botStats || {}) }
         };
       } catch (_) {
@@ -440,7 +586,8 @@
     }
 
     function recordBotRealOutcome(botId, ok, lessonText) {
-      const s = state.botStats[botId] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, successTasks: 0, xp: 0, status: "In Attesa", lastLesson: "" };
+      const botDef = ROBOTS.find(x => x.id === botId);
+      const s = state.botStats[botId] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, successTasks: 0, xp: 0, status: "In Attesa", activeAnim: "anim-idle", lastLesson: "" };
       s.tasks += 1;
       if (ok) {
         s.successTasks += 1;
@@ -451,14 +598,49 @@
         }
         s.qi = Number(Math.min(199.9, Number(s.qi || 100) + 0.5).toFixed(1));
         s.status = "In Esecuzione";
+        s.activeAnim = botDef?.workAnim || "anim-idle";
       } else {
         s.status = "Errore Reale";
+        s.activeAnim = "anim-alert";
       }
       s.winRate = Number(((s.successTasks / s.tasks) * 100).toFixed(1));
       s.lastLesson = lessonText;
       state.botStats[botId] = s;
       saveState();
       renderRobots();
+    }
+
+    function adaptMasterRisk() {
+      const vals = Object.values(state.markets || {});
+      const maxVol = vals.length ? Math.max(...vals.map(m => Math.abs(Number(m.chg || 0)))) : 0;
+      const baseLev = Math.max(1, Math.min(15, Number(state.leverage || 3)));
+      const baseMarg = Math.max(1, Number(state.marginUsdt || 10));
+
+      let regime = "STABILE";
+      let adjLev = baseLev;
+      let adjMarg = baseMarg;
+      let entryLocked = false;
+      let anim = "anim-shield";
+      let decision = `Rischio calibrato: leva ${adjLev}x, margine ${adjMarg.toFixed(1)} USDT, volatilità max ${maxVol.toFixed(2)}%.`;
+
+      if (state.consecutiveLosses >= 2 || Number(state.unrealizedPnl || 0) < -25 || Boolean(state.lastError)) {
+        regime = "DIFESA RISCHIO";
+        adjLev = 1;
+        adjMarg = Math.max(1, Number((baseMarg * 0.5).toFixed(2)));
+        entryLocked = true;
+        anim = "anim-alert";
+        decision = `Scudo anti-perdita attivato: ingressi auto bloccati, leva ridotta a 1x e margine dimezzato (${adjMarg.toFixed(2)} USDT).`;
+      } else if (maxVol >= 4.0) {
+        regime = "ALTA VOLATILITÀ";
+        adjLev = Math.max(1, Math.min(2, baseLev));
+        adjMarg = Math.max(1, Number((baseMarg * 0.7).toFixed(2)));
+        anim = "anim-scan";
+        decision = `Volatilità elevata (${maxVol.toFixed(2)}%): Robot Maestro riduce leva a ${adjLev}x e margine a ${adjMarg.toFixed(2)} USDT.`;
+      }
+
+      state.master = { regime, adjLeverage: adjLev, adjMargin: adjMarg, entryLocked, anim, decision };
+      saveState();
+      renderMaster();
     }
 
     function headers() {
@@ -479,35 +661,42 @@
     }
 
     async function scanMarketsReal() {
+      const preferredMarket = document.getElementById("chartMarket").value || "SWAP";
       let okCount = 0;
-      await Promise.all(SYMBOLS.map(async (sym) => {
-        const { ok, j } = await callApi(`/api/bingx/ticker?symbol=${encodeURIComponent(sym)}&market=SWAP`);
+      await Promise.all(MARKET_CATALOG.map(async (item) => {
+        const { ok, j } = await callApi(`/api/bingx/ticker?symbol=${encodeURIComponent(item.symbol)}&market=${encodeURIComponent(preferredMarket)}`);
         if (ok && String(j?.code ?? "0") === "0") {
           okCount += 1;
-          state.markets[sym] = { price: Number(j.price || 0), chg: Number(j.priceChangePercent || 0) };
+          state.markets[item.symbol] = {
+            price: Number(j.price || 0),
+            chg: Number(j.priceChangePercent || 0),
+            market: preferredMarket
+          };
         }
       }));
       const success = okCount > 0;
-      recordBotRealOutcome(1, success, success ? `Scansionati ${okCount}/${SYMBOLS.length} mercati reali` : "Errore scansione ticker BingX");
-      recordBotRealOutcome(12, success, success ? "Proxy /api/bingx attivo" : "Proxy non raggiungibile");
+      recordBotRealOutcome(1, success, success ? `Scansionati ${okCount}/${MARKET_CATALOG.length} asset (${preferredMarket})` : "Errore scansione mercati BingX");
+      recordBotRealOutcome(12, success, success ? `Lavoro flotta su ${preferredMarket} attivo` : "Proxy non raggiungibile");
+      adaptMasterRisk();
       saveState();
       renderTickers();
       return success;
     }
 
     async function loadKlinesReal() {
+      const market = document.getElementById("chartMarket").value || "SWAP";
       const sym = document.getElementById("chartSymbol").value || "BTC-USDT";
       const interval = document.getElementById("chartInterval").value || "1h";
-      const { ok, j } = await callApi(`/api/bingx/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(interval)}&limit=36`);
+      const { ok, j } = await callApi(`/api/bingx/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(interval)}&market=${encodeURIComponent(market)}&limit=36`);
       if (ok && String(j?.code ?? "0") === "0" && Array.isArray(j.data)) {
         state.klines = j.data.map(k => ({
           close: Number(k.close ?? k[4] ?? 0),
           open: Number(k.open ?? k[1] ?? 0)
         })).filter(x => x.close > 0);
-        document.getElementById("chartSubtitle").textContent = `${sym} • Timeframe ${interval} • ${state.klines.length} candele reali BingX`;
+        document.getElementById("chartSubtitle").textContent = `${market} • ${sym} • ${interval} • ${state.klines.length} candele reali`;
         saveState();
       } else {
-        document.getElementById("chartSubtitle").textContent = `${sym} • Nessun dato kline disponibile`;
+        document.getElementById("chartSubtitle").textContent = `${market} • ${sym} • Nessun dato kline disponibile`;
       }
       renderKlineChart();
     }
@@ -548,8 +737,6 @@
       const plotH = h - padY * 2;
 
       const isUp = vals[vals.length - 1] >= vals[0];
-      const strokeCol = isUp ? "#34d399" : "#f87171";
-
       ctx.beginPath();
       vals.forEach((v, i) => {
         const x = padX + (i / (vals.length - 1)) * plotW;
@@ -557,14 +744,14 @@
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = strokeCol;
+      ctx.strokeStyle = isUp ? "#34d399" : "#f87171";
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11px monospace";
-      ctx.fillText(`Max: ${maxV.toFixed(2)}`, 14, 13);
-      ctx.fillText(`Min: ${minV.toFixed(2)} | Ultimo: ${vals[vals.length - 1].toFixed(2)}`, 14, h - 6);
+      ctx.fillText(`Max: ${maxV.toFixed(4)}`, 14, 13);
+      ctx.fillText(`Min: ${minV.toFixed(4)} | Ultimo: ${vals[vals.length - 1].toFixed(4)}`, 14, h - 6);
     }
 
     async function syncBingxReal(verbose = false) {
@@ -578,6 +765,7 @@
         state.unrealizedPnl = 0;
         state.positions = [];
         state.lastError = "Inserisci API Key e Secret Key BingX";
+        adaptMasterRisk();
         saveState();
         renderAll();
         if (verbose) toast("Inserisci API Key e Secret Key BingX.", "error");
@@ -592,25 +780,14 @@
       const accOk = acc.ok && String(acc.j?.code ?? "-1") === "0";
       const posOk = pos.ok && String(pos.j?.code ?? "-1") === "0";
 
-      if (!accOk) {
-        const err = acc.j?.msg || acc.j?.error || `Errore account (${acc.status})`;
+      if (!accOk || !posOk) {
+        const err = (accOk ? pos.j?.msg || pos.j?.error : acc.j?.msg || acc.j?.error) || "Errore sincronizzazione BingX";
         state.realSynced = false;
         state.lastError = err;
         recordBotRealOutcome(7, false, err);
-        recordBotRealOutcome(5, true, `Registrato errore account: ${err}`);
-        addLog(`Sync saldo fallita: ${err}`, "error");
-        saveState();
-        renderAll();
-        if (verbose) toast(err, "error");
-        return false;
-      }
-
-      if (!posOk) {
-        const err = pos.j?.msg || pos.j?.error || `Errore posizioni (${pos.status})`;
-        state.realSynced = false;
-        state.lastError = err;
-        recordBotRealOutcome(11, false, err);
-        addLog(`Sync posizioni fallita: ${err}`, "error");
+        recordBotRealOutcome(5, true, `Guard attivo su errore: ${err}`);
+        addLog(`Sync BingX fallita: ${err}`, "error");
+        adaptMasterRisk();
         saveState();
         renderAll();
         if (verbose) toast(err, "error");
@@ -657,6 +834,7 @@
       recordBotRealOutcome(7, true, `Saldo reale: ${Number(state.equityTotal).toFixed(2)} USDT`);
       recordBotRealOutcome(11, true, `${openPos.length} posizioni reali sincronizzate`);
       recordBotRealOutcome(6, true, `Sincronizzato stato reale alle ${state.lastSyncAt}`);
+      adaptMasterRisk();
       saveState();
       renderAll();
       if (verbose) {
@@ -666,13 +844,20 @@
       return true;
     }
 
-    async function sendRealOrder(symbol, positionSide, marginUsdt, leverage, origin = "MANUALE") {
-      const sym = String(symbol || "BTC-USDT").trim().toUpperCase();
-      const lev = Math.max(1, Math.min(15, Math.round(Number(leverage || 1))));
-      const marg = Number(marginUsdt || 0);
-      const sig = `ORD_${sym}_${positionSide}_${marg}_${lev}`;
+    async function sendRealOrder(symbol, positionSide, market = "SWAP", origin = "MANUALE") {
+      adaptMasterRisk();
+      if (origin === "AUTO" && state.master.entryLocked) {
+        recordBotRealOutcome(4, true, "Robot Maestro ha bloccato ingresso auto per difesa rischio");
+        addLog("[Maestro] Ingresso automatico bloccato per protezione rischio.", "error");
+        return false;
+      }
 
-      recordBotRealOutcome(9, true, `Leva impostata a ${lev}x su ${sym}`);
+      const sym = String(symbol || "BTC-USDT").trim().toUpperCase();
+      const lev = origin === "AUTO" ? Number(state.master.adjLeverage || 1) : Math.max(1, Math.min(15, Math.round(Number(state.leverage || 1))));
+      const marg = origin === "AUTO" ? Number(state.master.adjMargin || 1) : Number(state.marginUsdt || 0);
+      const sig = `ORD_${market}_${sym}_${positionSide}_${marg}_${lev}`;
+
+      recordBotRealOutcome(9, true, `Rischio calibrato: leva ${lev}x, margine ${marg} USDT`);
 
       if (origin === "AUTO" && state.blockedSigs.includes(sig)) {
         recordBotRealOutcome(5, true, `Bloccato ordine ripetuto ${sig}`);
@@ -684,6 +869,7 @@
         method: "POST",
         headers: headers(),
         body: JSON.stringify({
+          market,
           symbol: sym,
           side: positionSide === "SHORT" ? "SELL" : "BUY",
           positionSide,
@@ -696,20 +882,21 @@
       if (!codeOk) {
         const err = j?.msg || j?.error || `HTTP ${status}`;
         if (!state.blockedSigs.includes(sig)) state.blockedSigs.push(sig);
-        recordBotRealOutcome(3, false, `Rifiutato ${sym} ${positionSide}: ${err}`);
+        recordBotRealOutcome(3, false, `Rifiutato ${market} ${sym}: ${err}`);
         recordBotRealOutcome(5, true, `Registrato errore ordine ${sig}`);
-        addLog(`[${origin}] Ordine ${sym} ${positionSide} rifiutato: ${err}`, "error");
+        addLog(`[${origin}] Ordine ${market} ${sym} ${positionSide} rifiutato: ${err}`, "error");
         toast(`BingX: ${err}`, "error");
+        adaptMasterRisk();
         saveState();
         renderAll();
         return false;
       }
 
       const oid = j?.data?.order?.orderId || j?.data?.orderId || "OK";
-      recordBotRealOutcome(3, true, `Ordine reale ${sym} ${positionSide} eseguito (ID ${oid})`);
+      recordBotRealOutcome(3, true, `Ordine reale ${market} ${sym} eseguito (ID ${oid})`);
       recordBotRealOutcome(6, true, `Esecuzione reale confermata su ${sym}`);
-      addLog(`[${origin}] Ordine reale eseguito su BingX: ${sym} ${positionSide} (${marg} USDT @ ${lev}x, ID ${oid})`, "success");
-      toast(`Ordine reale inviato su BingX (${sym} ${positionSide}).`, "success");
+      addLog(`[${origin}] Ordine reale eseguito su BingX (${market}): ${sym} ${positionSide} (${marg} USDT @ ${lev}x, ID ${oid})`, "success");
+      toast(`Ordine reale inviato su BingX (${market} ${sym}).`, "success");
       await syncBingxReal(false);
       return true;
     }
@@ -729,18 +916,25 @@
         toast(`Errore chiusura: ${err}`, "error");
         return;
       }
+      const pnl = Number(p.unrealizedPnl || 0);
       state.closedProfitCount += 1;
-      state.realizedProfitTotal = Number(state.realizedProfitTotal || 0) + Number(p.unrealizedPnl || 0);
+      state.realizedProfitTotal = Number(state.realizedProfitTotal || 0) + pnl;
+      if (pnl < 0) state.consecutiveLosses += 1;
+      else state.consecutiveLosses = 0;
+
       recordBotRealOutcome(4, true, `Chiusa posizione reale ${p.symbol}`);
       recordBotRealOutcome(10, true, `Registrata chiusura reale #${state.closedProfitCount}`);
-      addLog(`Posizione reale chiusa su BingX: ${p.symbol} ${p.positionSide}`, "success");
+      addLog(`Posizione reale chiusa su BingX: ${p.symbol} ${p.positionSide} (PnL ${fmtSigned(pnl)})`, "success");
       toast(`Posizione ${p.symbol} chiusa su BingX.`, "success");
+      adaptMasterRisk();
       await syncBingxReal(false);
     };
 
     window.triggerBotAction = async function(botId) {
-      const sym = (document.getElementById("ordSymbol").value || "BTC-USDT").trim().toUpperCase();
+      const sym = document.getElementById("ordSymbol").value || "BTC-USDT";
       const side = document.getElementById("ordSide").value || "LONG";
+      const market = document.getElementById("ordMarket").value || "SWAP";
+
       if (botId === 1) {
         await scanMarketsReal();
         await loadKlinesReal();
@@ -750,7 +944,7 @@
         const dir = chg >= 0 ? "LONG" : "SHORT";
         recordBotRealOutcome(2, Boolean(m), m ? `Segnale ${sym}: ${dir} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)` : "Nessun dato mercato reale");
       } else if (botId === 3) {
-        await sendRealOrder(sym, side, state.marginUsdt, state.leverage, "ROBOT");
+        await sendRealOrder(sym, side, market, "ROBOT");
       } else if (botId === 4) {
         if (state.positions.length > 0) await window.closeRealPos(0);
         else recordBotRealOutcome(4, true, "Nessuna posizione reale aperta da chiudere");
@@ -771,50 +965,67 @@
       const mOk = await scanMarketsReal();
       await loadKlinesReal();
       const sOk = await syncBingxReal(false);
-      if (state.motorActive && sOk && mOk && (state.execMode === "AUTO" || state.execMode === "MIXED")) {
+      adaptMasterRisk();
+
+      if (state.motorActive && sOk && mOk && !state.master.entryLocked && (state.execMode === "AUTO" || state.execMode === "MIXED")) {
         if (state.positions.length < 2) {
           let bestSym = null, bestAbs = 0, bestChg = 0;
-          SYMBOLS.forEach(s => {
-            const m = state.markets[s];
+          MARKET_CATALOG.forEach(item => {
+            const m = state.markets[item.symbol];
             if (m && Math.abs(m.chg) > bestAbs) {
               bestAbs = Math.abs(m.chg);
               bestChg = m.chg;
-              bestSym = s;
+              bestSym = item.symbol;
             }
           });
-          if (bestSym && bestAbs >= 0.35 && !state.positions.some(x => x.symbol === bestSym)) {
-            await sendRealOrder(bestSym, bestChg >= 0 ? "LONG" : "SHORT", state.marginUsdt, state.leverage, "AUTO");
+          if (bestSym && bestAbs >= 0.45 && !state.positions.some(x => x.symbol === bestSym)) {
+            const mkt = document.getElementById("ordMarket").value || "SWAP";
+            await sendRealOrder(bestSym, bestChg >= 0 ? "LONG" : "SHORT", mkt, "AUTO");
           }
         }
       }
     }
 
+    function renderMaster() {
+      const m = state.master || {};
+      document.getElementById("masterAnimWrap").className = m.anim || "anim-shield";
+      document.getElementById("masterRegime").textContent = m.regime || "STABILE";
+      document.getElementById("masterAdjLev").textContent = `${m.adjLeverage || 1}x`;
+      document.getElementById("masterAdjMargin").textContent = `${Number(m.adjMargin || 1).toFixed(2)} USDT`;
+      const gateEl = document.getElementById("masterEntryGate");
+      gateEl.textContent = m.entryLocked ? "BLOCCATO" : "APERTO";
+      gateEl.className = m.entryLocked ? "font-extrabold text-rose-300 mt-0.5" : "font-extrabold text-emerald-300 mt-0.5";
+      document.getElementById("masterShieldState").textContent = m.entryLocked ? "SCUDO RISCHIO: ALLERTA" : "SCUDO RISCHIO: ATTIVO";
+      document.getElementById("masterDecisionBox").textContent = `Decisione Maestro: ${m.decision || ""}`;
+    }
+
     function renderTickers() {
       const box = document.getElementById("tickersBox");
-      const rows = SYMBOLS.map(sym => {
-        const m = state.markets[sym];
+      const filter = document.getElementById("catFilter").value || "ALL";
+      const list = MARKET_CATALOG.filter(x => filter === "ALL" || x.category === filter);
+
+      box.innerHTML = list.map(item => {
+        const m = state.markets[item.symbol];
         if (!m) {
-          return `<div class="flex items-center justify-between bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2">
-            <span class="font-bold text-white">${sym}</span>
+          return `<div class="flex items-center justify-between bg-[#090e1a] border border-slate-800 rounded-xl px-2.5 py-1.5">
+            <div><span class="font-bold text-white">${item.symbol}</span> <span class="text-[10px] text-slate-500">${item.category}</span></div>
             <span class="text-slate-500">--</span>
           </div>`;
         }
         const chg = Number(m.chg || 0);
         const col = chg >= 0 ? "text-emerald-300" : "text-rose-300";
-        return `<div class="flex items-center justify-between bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2">
-          <span class="font-bold text-white">${sym}</span>
-          <span class="text-cyan-200">${Number(m.price || 0).toLocaleString("it-IT", { maximumFractionDigits: 4 })}</span>
+        return `<div class="flex items-center justify-between bg-[#090e1a] border border-slate-800 rounded-xl px-2.5 py-1.5">
+          <div><span class="font-bold text-white">${item.symbol}</span> <span class="text-[10px] text-cyan-400">${item.category}</span></div>
+          <span class="text-slate-200">${Number(m.price || 0).toLocaleString("it-IT", { maximumFractionDigits: 4 })}</span>
           <span class="font-bold ${col}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span>
         </div>`;
-      });
-      box.innerHTML = rows.join("");
-      document.getElementById("guardCount").textContent = `${state.blockedSigs.length}`;
+      }).join("");
     }
 
     function renderRobots() {
       const grid = document.getElementById("robotsGrid");
       grid.innerHTML = ROBOTS.map(bot => {
-        const st = state.botStats[bot.id] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, xp: 0, status: "In Attesa", lastLesson: "In attesa di evento reale BingX" };
+        const st = state.botStats[bot.id] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, xp: 0, status: "In Attesa", activeAnim: "anim-idle", lastLesson: "In attesa di evento reale BingX" };
         const isExec = st.status === "In Esecuzione";
         const statusCls = isExec
           ? "bg-emerald-950/80 text-emerald-300 border-emerald-700"
@@ -840,7 +1051,9 @@
               </div>
 
               <div class="bg-[#070b15] border border-slate-800/90 rounded-2xl py-3">
-                ${humanoidSvg(bot.accent, bot.pose)}
+                <div class="${st.activeAnim || "anim-idle"}">
+                  ${humanoidSvg(bot.accent, bot.pose)}
+                </div>
               </div>
 
               <p class="text-xs text-slate-300 leading-relaxed min-h-[42px]">${bot.desc}</p>
@@ -883,7 +1096,7 @@
               </div>
               <div class="flex items-center justify-between text-[11px] text-slate-500 mono pt-1 border-t border-slate-800/70">
                 <span>Foto Locale (${bot.photo})</span>
-                <span class="text-emerald-400 font-semibold">SVG Attivo</span>
+                <span class="text-emerald-400 font-semibold">${st.activeAnim || "anim-idle"}</span>
               </div>
             </div>
           </article>`;
@@ -930,6 +1143,12 @@
         cb.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700 mono";
       }
 
+      const aw = document.getElementById("autoWorkBadge");
+      aw.textContent = state.motorActive ? "LAVORO AUTO FLOTTA: ATTIVO" : "LAVORO AUTO FLOTTA: IN PAUSA";
+      aw.className = state.motorActive
+        ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 mono"
+        : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600 mono";
+
       document.getElementById("modeBadge").textContent = `ESECUZIONE: ${state.execMode}`;
       document.getElementById("kpiEquity").textContent = fmtEur(state.equityTotal);
       document.getElementById("kpiEquitySub").textContent = state.realSynced ? `Sync ${state.lastSyncAt}` : (state.lastError || "Non sincronizzato");
@@ -944,7 +1163,7 @@
       document.getElementById("inpMargin").value = state.marginUsdt;
       document.getElementById("inpLev").value = state.leverage;
       document.getElementById("inpInterval").value = state.intervalSec;
-      document.getElementById("btnToggleMotor").textContent = state.motorActive ? "Pausa Motore" : "Riprendi Motore";
+      document.getElementById("btnToggleMotor").textContent = state.motorActive ? "Pausa Lavoro Auto" : "Riprendi Lavoro Auto";
 
       const cr = document.getElementById("credBadge");
       if (state.apiKey && state.apiSecret) {
@@ -955,6 +1174,7 @@
         cr.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 mono";
       }
 
+      renderMaster();
       renderTickers();
       renderKlineChart();
       renderRobots();
@@ -972,7 +1192,7 @@
       state.motorActive = !state.motorActive;
       saveState();
       renderAll();
-      addLog(`Motore automatico ${state.motorActive ? "riattivato" : "in pausa"}.`);
+      addLog(`Lavoro automatico flotta ${state.motorActive ? "riattivato" : "messo in pausa"}.`);
     });
 
     document.getElementById("btnResetZero").addEventListener("click", () => {
@@ -980,9 +1200,25 @@
       state = createInitialState();
       state.apiKey = k;
       state.apiSecret = s;
+      adaptMasterRisk();
       saveState();
       renderAll();
       toast("Stato azzerato a 0.", "info");
+    });
+
+    document.getElementById("btnMasterAdaptNow").addEventListener("click", () => {
+      adaptMasterRisk();
+      toast("Robot Maestro ha ricalibrato il rischio.", "info");
+    });
+
+    document.getElementById("btnMasterReleaseLock").addEventListener("click", () => {
+      state.consecutiveLosses = 0;
+      state.lastError = "";
+      state.blockedSigs = [];
+      adaptMasterRisk();
+      saveState();
+      renderAll();
+      toast("Allerta rischio sbloccata.", "info");
     });
 
     document.getElementById("selMode").addEventListener("change", e => {
@@ -993,11 +1229,13 @@
 
     document.getElementById("inpMargin").addEventListener("change", e => {
       state.marginUsdt = Math.max(1, Number(e.target.value || 10));
+      adaptMasterRisk();
       saveState();
     });
 
     document.getElementById("inpLev").addEventListener("change", e => {
       state.leverage = Math.max(1, Math.min(15, Math.round(Number(e.target.value || 3))));
+      adaptMasterRisk();
       saveState();
     });
 
@@ -1007,24 +1245,21 @@
       saveState();
     });
 
+    document.getElementById("chartMarket").addEventListener("change", async () => {
+      await scanMarketsReal();
+      await loadKlinesReal();
+    });
     document.getElementById("chartSymbol").addEventListener("change", loadKlinesReal);
     document.getElementById("chartInterval").addEventListener("change", loadKlinesReal);
     document.getElementById("btnRefreshChart").addEventListener("click", loadKlinesReal);
-
-    document.getElementById("btnClearGuard").addEventListener("click", () => {
-      state.blockedSigs = [];
-      saveState();
-      renderAll();
-      toast("Firme bloccate da Guard sbloccate.", "info");
-    });
+    document.getElementById("catFilter").addEventListener("change", renderTickers);
 
     document.getElementById("formOrder").addEventListener("submit", async e => {
       e.preventDefault();
       await sendRealOrder(
         document.getElementById("ordSymbol").value,
         document.getElementById("ordSide").value,
-        state.marginUsdt,
-        state.leverage,
+        document.getElementById("ordMarket").value,
         "MANUALE"
       );
     });
@@ -1050,6 +1285,7 @@
       state.positions = [];
       document.getElementById("inpKey").value = "";
       document.getElementById("inpSecret").value = "";
+      adaptMasterRisk();
       saveState();
       renderAll();
     });
