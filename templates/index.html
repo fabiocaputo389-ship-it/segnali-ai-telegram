@@ -20,7 +20,12 @@
       background: #0d1222;
       border: 1px solid #1e2947;
       border-radius: 22px;
-      box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.88);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .robot-card:hover {
+      transform: translateY(-2px);
+      border-color: #334877;
     }
     .mono {
       font-variant-numeric: tabular-nums;
@@ -31,7 +36,7 @@
       50% { transform: translateY(-3px); }
     }
     .bot-float {
-      animation: floatBot 2.6s ease-in-out infinite;
+      animation: floatBot 2.8s ease-in-out infinite;
     }
   </style>
 </head>
@@ -39,7 +44,7 @@
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
   <div class="max-w-7xl mx-auto space-y-5">
-    <!-- HEADER -->
+    <!-- HEADER & CONTROLLI GLOBALI -->
     <header class="card p-4 space-y-3">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
@@ -72,7 +77,7 @@
         </div>
       </div>
 
-      <!-- KPI -->
+      <!-- KPI REALI -->
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-2 border-t border-slate-800/80">
         <div class="bg-[#090e1a] border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400">Patrimonio Reale BingX</div>
@@ -92,7 +97,8 @@
         <div class="bg-[#090e1a] border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400">Posizioni Aperte Reali</div>
           <div id="kpiOpenCount" class="text-xl font-extrabold text-amber-300 mono mt-1">0</div>
-          <div id="kpiUnrealized" class="text-[11px] text-slate-500 mono mt-0.5">PnL aperto: € 0,00</div>
+          <div id="kpiUnrealized" class="text-xl font-extrabold text-slate-500 mono mt-0.5 hidden"></div>
+          <div id="kpiUnrealizedSub" class="text-[11px] text-slate-500 mono mt-0.5">PnL aperto: € 0,00</div>
         </div>
       </div>
     </header>
@@ -105,7 +111,7 @@
           <span id="countdownPill" class="text-xs mono text-cyan-300 font-bold">--</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
           <div class="sm:col-span-2">
             <label class="block text-[11px] text-slate-400 mb-1">Modalità Operazioni</label>
             <select id="selMode" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold">
@@ -121,6 +127,10 @@
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">Leva (1x-15x)</label>
             <input id="inpLev" type="number" step="1" min="1" max="15" value="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Ciclo (sec)</label>
+            <input id="inpInterval" type="number" step="5" min="10" max="300" value="30" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono" />
           </div>
         </div>
 
@@ -156,12 +166,61 @@
       </div>
     </section>
 
-    <!-- FLOTTA DEI 12 ROBOT UMANOIDI -->
+    <!-- GRAFICO KLINES REALI BINGX + TICKER MULTI-COPPIA -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Grafico Klines Reali BingX</h2>
+            <p id="chartSubtitle" class="text-xs text-slate-400 mono">Seleziona coppia e timeframe per leggere i dati reali</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="chartSymbol" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-bold mono">
+              <option value="BTC-USDT">BTC-USDT</option>
+              <option value="ETH-USDT">ETH-USDT</option>
+              <option value="SOL-USDT">SOL-USDT</option>
+            </select>
+            <select id="chartInterval" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white font-bold mono">
+              <option value="15m">15m</option>
+              <option value="1h" selected>1h</option>
+              <option value="4h">4h</option>
+            </select>
+            <button id="btnRefreshChart" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300">
+              Aggiorna
+            </button>
+          </div>
+        </div>
+        <div class="bg-[#070b15] border border-slate-800/90 rounded-xl p-2">
+          <canvas id="klineCanvas" width="760" height="210" class="w-full h-48"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Ticker Mercati SWAP</h2>
+          <span class="text-[11px] text-cyan-300 mono">BINGX LIVE</span>
+        </div>
+        <div id="tickersBox" class="space-y-2 mono text-xs">
+          <div class="text-slate-500">In attesa dati ticker...</div>
+        </div>
+        <div class="pt-2 border-t border-slate-800/80 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Firme bloccate da Guard:</span>
+            <span id="guardCount" class="font-bold text-rose-300 mono">0</span>
+          </div>
+          <button id="btnClearGuard" type="button" class="w-full py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">
+            Sblocca Firme Error Guard
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLOTTA DEI 12 ROBOT UMANOIDI REALI -->
     <section class="space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-lg font-extrabold text-white">Flotta Umanoide Hodlie v9.0 — 12 Agenti Operativi Reali</h2>
-          <p class="text-xs text-slate-400">Ogni robot esegue funzioni reali su BingX e aggiorna task, win rate e XP solo da eventi reali.</p>
+          <p class="text-xs text-slate-400">Ogni robot umanoide esegue funzioni reali su BingX e aggiorna task, win rate e XP solo da eventi reali.</p>
         </div>
         <button id="btnRunAllBots" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold">
           Esegui Ciclo Reale Flotta
@@ -203,44 +262,85 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "hodlie_v9_0_card_real_v1";
+    const STORAGE_KEY = "hodlie_v9_0_humanoid_real_v1";
     const SYMBOLS = ["BTC-USDT", "ETH-USDT", "SOL-USDT"];
 
     const ROBOTS = [
-      { id: 1, name: "Hodlie-Radar", role: "Scansione Mercati & Volatilità", accent: "#22d3ee", photo: "28640_2.jpg", desc: "Scansiona mercati, sessioni e volatilità reali BingX filtrando le zone già segnate come trappola o errore.", rule: "Non ripete segnali su pattern falliti", actionLabel: "Scansiona Mercati" },
-      { id: 2, name: "Hodlie-Strategist", role: "Strategia & Direzione LONG/SHORT", accent: "#c084fc", photo: "28641_2.jpg", desc: "Valuta la direzione LONG/SHORT dai ticker reali BingX escludendo le firme bloccate dal Guard.", rule: "Richiede variazione reale verificata", actionLabel: "Calcola Segnale" },
-      { id: 3, name: "Hodlie-Executor", role: "Esecuzione Ordini Reali BingX", accent: "#fbbf24", photo: "28642_2.jpg", desc: "Invia ordini reali a mercato su BingX tramite /api/bingx/order in modalità Auto, Mista o Manuale.", rule: "Conferma orderId reale prima di aggiornare", actionLabel: "Invia Ordine" },
-      { id: 4, name: "Hodlie-Harvester", role: "Harvest Profit & Chiusura Reale", accent: "#34d399", photo: "28643_2.jpg", desc: "Controlla il PnL reale delle posizioni aperte e chiude su BingX al raggiungimento della soglia.", rule: "Chiude solo posizioni reali aperte", actionLabel: "Verifica Harvest" },
-      { id: 5, name: "Hodlie-Sentinel", role: "Zero-Repeat Error Guard", accent: "#f87171", photo: "28644_2.jpg", desc: "Intercetta errori reali di firma, saldo o parametri da BingX e blocca i loop ripetitivi.", rule: "Blocca firme d'errore ripetute", actionLabel: "Reset Guard" },
-      { id: 6, name: "Hodlie-BrainAI", role: "Apprendimento & QI Reale", accent: "#e879f9", photo: "28645_2.jpg", desc: "Aggiorna livello, XP e QI in base alle sincronizzazioni, ordini e chiusure reali confermate.", rule: "Nessun XP finto senza evento reale", actionLabel: "Aggiorna QI" },
-      { id: 7, name: "Hodlie-Vault", role: "Liquidità & Margine Reale", accent: "#38bdf8", photo: "28646_2.jpg", desc: "Legge patrimonio totale, liquidità disponibile e margine aperto da /api/bingx/account.", rule: "Mostra € 0,00 se non sincronizzato", actionLabel: "Leggi Saldo" },
-      { id: 8, name: "Hodlie-Signer", role: "Firma HMAC-SHA256", accent: "#a78bfa", photo: "28647_2.jpg", desc: "Verifica API Key e Secret Key per la firma HMAC-SHA256 lato server sul proxy Flask.", rule: "Mai inviare ordini senza credenziali", actionLabel: "Verifica Chiavi" },
-      { id: 9, name: "Hodlie-Leverage", role: "Controllo Leva & Rischio", accent: "#fb923c", photo: "28648_2.jpg", desc: "Imposta e controlla la leva sul contratto Swap BingX entro il limite di sicurezza impostato.", rule: "Leva limitata tra 1x e 15x", actionLabel: "Applica Leva" },
-      { id: 10, name: "Hodlie-ProfitLogger", role: "Registro Chiusure Reali", accent: "#2dd4bf", photo: "28649_2.jpg", desc: "Contabilizza i profitti e le perdite realizzati solo dopo chiusura reale su BingX.", rule: "Registra solo chiusure confermate", actionLabel: "Sync Chiusure" },
-      { id: 11, name: "Hodlie-SyncBridge", role: "Sincronizzazione Posizioni", accent: "#60a5fa", photo: "28650_2.jpg", desc: "Allinea le posizioni aperte reali da /api/bingx/positions dopo ogni operazione.", rule: "Allineamento immediato post-ordine", actionLabel: "Sync Posizioni" },
-      { id: 12, name: "Hodlie-Commander", role: "Coordinamento Flotta v9.0", accent: "#f472b6", photo: "28651_2.jpg", desc: "Coordina l'intero ciclo reale tra radar, strategia, esecuzione e controllo errori.", rule: "Rispetta modalità Auto/Mista/Manuale", actionLabel: "Stato Proxy" }
+      { id: 1, name: "Hodlie-Radar", role: "Scansione Mercati & Volatilità", accent: "#22d3ee", photo: "28640_2.jpg", pose: "scanner", desc: "Scansiona mercati, sessioni e volatilità reali BingX filtrando le zone già segnate come trappola o errore.", rule: "Non ripete segnali su pattern falliti", actionLabel: "Scansiona Mercati" },
+      { id: 2, name: "Hodlie-Strategist", role: "Strategia & Direzione LONG/SHORT", accent: "#c084fc", photo: "28641_2.jpg", pose: "visor", desc: "Valuta la direzione LONG/SHORT dai ticker reali BingX escludendo le firme bloccate dal Guard.", rule: "Richiede variazione reale verificata", actionLabel: "Calcola Segnale" },
+      { id: 3, name: "Hodlie-Executor", role: "Esecuzione Ordini Reali BingX", accent: "#fbbf24", photo: "28642_2.jpg", pose: "pulse", desc: "Invia ordini reali a mercato su BingX tramite /api/bingx/order in modalità Auto, Mista o Manuale.", rule: "Conferma orderId reale prima di aggiornare", actionLabel: "Invia Ordine" },
+      { id: 4, name: "Hodlie-Harvester", role: "Harvest Profit & Chiusura Reale", accent: "#34d399", photo: "28643_2.jpg", pose: "shield", desc: "Controlla il PnL reale delle posizioni aperte e chiude su BingX al raggiungimento della soglia.", rule: "Chiude solo posizioni reali aperte", actionLabel: "Verifica Harvest" },
+      { id: 5, name: "Hodlie-Sentinel", role: "Zero-Repeat Error Guard", accent: "#f87171", photo: "28644_2.jpg", pose: "guard", desc: "Intercetta errori reali di firma, saldo o parametri da BingX e blocca i loop ripetitivi.", rule: "Blocca firme d'errore ripetute", actionLabel: "Reset Guard" },
+      { id: 6, name: "Hodlie-BrainAI", role: "Apprendimento & QI Reale", accent: "#e879f9", photo: "28645_2.jpg", pose: "core", desc: "Aggiorna livello, XP e QI in base alle sincronizzazioni, ordini e chiusure reali confermate.", rule: "Nessun XP finto senza evento reale", actionLabel: "Aggiorna QI" },
+      { id: 7, name: "Hodlie-Vault", role: "Liquidità & Margine Reale", accent: "#38bdf8", photo: "28646_2.jpg", pose: "chest", desc: "Legge patrimonio totale, liquidità disponibile e margine aperto da /api/bingx/account.", rule: "Mostra € 0,00 se non sincronizzato", actionLabel: "Leggi Saldo" },
+      { id: 8, name: "Hodlie-Signer", role: "Firma HMAC-SHA256", accent: "#a78bfa", photo: "28647_2.jpg", pose: "link", desc: "Verifica API Key e Secret Key per la firma HMAC-SHA256 lato server sul proxy Flask.", rule: "Mai inviare ordini senza credenziali", actionLabel: "Verifica Chiavi" },
+      { id: 9, name: "Hodlie-Leverage", role: "Controllo Leva & Rischio", accent: "#fb923c", photo: "28648_2.jpg", pose: "thruster", desc: "Imposta e controlla la leva sul contratto Swap BingX entro il limite di sicurezza impostato.", rule: "Leva limitata tra 1x e 15x", actionLabel: "Applica Leva" },
+      { id: 10, name: "Hodlie-ProfitLogger", role: "Registro Chiusure Reali", accent: "#2dd4bf", photo: "28649_2.jpg", pose: "ledger", desc: "Contabilizza i profitti e le perdite realizzati solo dopo chiusura reale su BingX.", rule: "Registra solo chiusure confermate", actionLabel: "Sync Chiusure" },
+      { id: 11, name: "Hodlie-SyncBridge", role: "Sincronizzazione Posizioni", accent: "#60a5fa", photo: "28650_2.jpg", pose: "bridge", desc: "Allinea le posizioni aperte reali da /api/bingx/positions dopo ogni operazione.", rule: "Allineamento immediato post-ordine", actionLabel: "Sync Posizioni" },
+      { id: 12, name: "Hodlie-Commander", role: "Coordinamento Flotta v9.0", accent: "#f472b6", photo: "28651_2.jpg", pose: "crown", desc: "Coordina l'intero ciclo reale tra radar, strategia, esecuzione e controllo errori.", rule: "Rispetta modalità Auto/Mista/Manuale", actionLabel: "Stato Proxy" }
     ];
 
-    function robotSvg(color) {
+    function humanoidSvg(color, pose) {
+      let extraAccent = `<path d="M77 88 L90 98 L103 88" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />`;
+      if (pose === "core" || pose === "chest") {
+        extraAccent = `<circle cx="90" cy="92" r="8" fill="#061224" stroke="${color}" stroke-width="2.4" /><circle cx="90" cy="92" r="3.5" fill="${color}" />`;
+      } else if (pose === "shield" || pose === "guard") {
+        extraAccent = `<path d="M82 85 L98 85 L96 96 L90 101 L84 96 Z" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2" />`;
+      } else if (pose === "thruster" || pose === "pulse") {
+        extraAccent = `<rect x="79" y="85" width="22" height="14" rx="4" fill="#061224" stroke="${color}" stroke-width="2" /><line x1="84" y1="92" x2="96" y2="92" stroke="${color}" stroke-width="2" />`;
+      }
+
       return `
-        <svg viewBox="0 0 180 150" class="w-36 h-32 mx-auto bot-float">
-          <circle cx="90" cy="76" r="56" fill="none" stroke="${color}" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="5 5" />
-          <ellipse cx="90" cy="128" rx="34" ry="6" fill="${color}" fill-opacity="0.22" />
-          <line x1="90" y1="18" x2="90" y2="33" stroke="${color}" stroke-width="3.5" stroke-linecap="round" />
-          <circle cx="90" cy="14" r="5" fill="${color}" />
-          <rect x="58" y="33" width="64" height="36" rx="16" fill="#091326" stroke="${color}" stroke-width="3" />
-          <rect x="67" y="42" width="46" height="18" rx="9" fill="#050b17" stroke="${color}" stroke-width="1.5" />
-          <circle cx="79" cy="51" r="4.5" fill="${color}" />
-          <circle cx="101" cy="51" r="4.5" fill="${color}" />
-          <rect x="78" y="70" width="24" height="7" rx="3" fill="${color}" fill-opacity="0.7" />
-          <path d="M54 78 L126 78 L118 110 L62 110 Z" fill="#0b172e" stroke="${color}" stroke-width="2.8" stroke-linejoin="round" />
-          <path d="M78 88 L90 97 L102 88" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M56 83 L36 98" stroke="${color}" stroke-width="5" stroke-linecap="round" />
-          <circle cx="34" cy="100" r="5.5" fill="#e0f2fe" stroke="${color}" stroke-width="2" />
-          <path d="M124 83 L144 98" stroke="${color}" stroke-width="5" stroke-linecap="round" />
-          <circle cx="146" cy="100" r="5.5" fill="#e0f2fe" stroke="${color}" stroke-width="2" />
-          <rect x="69" y="110" width="12" height="16" rx="4" fill="#0b172e" stroke="${color}" stroke-width="2.5" />
-          <rect x="99" y="110" width="12" height="16" rx="4" fill="#0b172e" stroke="${color}" stroke-width="2.5" />
+        <svg viewBox="0 0 180 156" class="w-40 h-36 mx-auto bot-float">
+          <defs>
+            <radialGradient id="glow_${pose}" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="${color}" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="${color}" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="90" cy="78" r="62" fill="url(#glow_${pose})" />
+          <circle cx="90" cy="78" r="56" fill="none" stroke="${color}" stroke-opacity="0.32" stroke-width="1.8" stroke-dasharray="5 5" />
+          <ellipse cx="90" cy="136" rx="36" ry="6.5" fill="${color}" fill-opacity="0.25" />
+          <ellipse cx="90" cy="136" rx="22" ry="3.5" fill="${color}" fill-opacity="0.45" />
+
+          <!-- Antenna -->
+          <line x1="90" y1="16" x2="90" y2="30" stroke="${color}" stroke-width="3.2" stroke-linecap="round" />
+          <circle cx="90" cy="12" r="5" fill="${color}" />
+          <circle cx="90" cy="12" r="8" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="1.5" />
+
+          <!-- Testa umanoide -->
+          <rect x="57" y="30" width="66" height="36" rx="16" fill="#091326" stroke="${color}" stroke-width="2.8" />
+          <path d="M51 42 L57 42 L57 54 L51 54 Z" fill="${color}" fill-opacity="0.55" />
+          <path d="M123 42 L129 42 L129 54 L123 54 Z" fill="${color}" fill-opacity="0.55" />
+          <rect x="66" y="39" width="48" height="18" rx="9" fill="#050b17" stroke="${color}" stroke-width="1.5" />
+          <circle cx="79" cy="48" r="4.5" fill="${color}" />
+          <circle cx="101" cy="48" r="4.5" fill="${color}" />
+          <circle cx="80.5" cy="46.5" r="1.4" fill="#ffffff" />
+          <circle cx="102.5" cy="46.5" r="1.4" fill="#ffffff" />
+
+          <!-- Collo -->
+          <rect x="78" y="66" width="24" height="7" rx="3" fill="#0d1b33" stroke="${color}" stroke-width="2" />
+
+          <!-- Busto umanoide -->
+          <path d="M52 74 L128 74 L119 109 L61 109 Z" fill="#0b172e" stroke="${color}" stroke-width="2.8" stroke-linejoin="round" />
+          <path d="M63 79 L117 79" stroke="${color}" stroke-opacity="0.45" stroke-width="1.5" />
+          ${extraAccent}
+
+          <!-- Braccio sinistro -->
+          <path d="M53 78 L34 96" stroke="${color}" stroke-width="5.2" stroke-linecap="round" />
+          <circle cx="43" cy="87" r="3" fill="#091326" stroke="${color}" stroke-width="1.5" />
+          <circle cx="32" cy="98" r="6" fill="#e0f2fe" stroke="${color}" stroke-width="2.2" />
+
+          <!-- Braccio destro -->
+          <path d="M127 78 L146 96" stroke="${color}" stroke-width="5.2" stroke-linecap="round" />
+          <circle cx="137" cy="87" r="3" fill="#091326" stroke="${color}" stroke-width="1.5" />
+          <circle cx="148" cy="98" r="6" fill="#e0f2fe" stroke="${color}" stroke-width="2.2" />
+
+          <!-- Gambe e piedi -->
+          <rect x="67" y="109" width="13" height="19" rx="4" fill="#0b172e" stroke="${color}" stroke-width="2.4" />
+          <rect x="100" y="109" width="13" height="19" rx="4" fill="#0b172e" stroke="${color}" stroke-width="2.4" />
+          <rect x="63" y="126" width="20" height="6" rx="3" fill="${color}" fill-opacity="0.75" />
+          <rect x="97" y="126" width="20" height="6" rx="3" fill="${color}" fill-opacity="0.75" />
         </svg>`;
     }
 
@@ -277,6 +377,7 @@
         closedProfitCount: 0,
         positions: [],
         markets: {},
+        klines: [],
         blockedSigs: [],
         botStats,
         logs: []
@@ -390,7 +491,80 @@
       recordBotRealOutcome(1, success, success ? `Scansionati ${okCount}/${SYMBOLS.length} mercati reali` : "Errore scansione ticker BingX");
       recordBotRealOutcome(12, success, success ? "Proxy /api/bingx attivo" : "Proxy non raggiungibile");
       saveState();
+      renderTickers();
       return success;
+    }
+
+    async function loadKlinesReal() {
+      const sym = document.getElementById("chartSymbol").value || "BTC-USDT";
+      const interval = document.getElementById("chartInterval").value || "1h";
+      const { ok, j } = await callApi(`/api/bingx/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(interval)}&limit=36`);
+      if (ok && String(j?.code ?? "0") === "0" && Array.isArray(j.data)) {
+        state.klines = j.data.map(k => ({
+          close: Number(k.close ?? k[4] ?? 0),
+          open: Number(k.open ?? k[1] ?? 0)
+        })).filter(x => x.close > 0);
+        document.getElementById("chartSubtitle").textContent = `${sym} • Timeframe ${interval} • ${state.klines.length} candele reali BingX`;
+        saveState();
+      } else {
+        document.getElementById("chartSubtitle").textContent = `${sym} • Nessun dato kline disponibile`;
+      }
+      renderKlineChart();
+    }
+
+    function renderKlineChart() {
+      const canvas = document.getElementById("klineCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#162038";
+      ctx.lineWidth = 1;
+      for (let g = 1; g < 4; g++) {
+        const y = (h / 4) * g;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const pts = state.klines || [];
+      if (pts.length < 2) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "12px monospace";
+        ctx.fillText("In attesa dati klines reali BingX...", 18, h / 2);
+        return;
+      }
+
+      const vals = pts.map(p => p.close);
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+      const span = Math.max(1e-9, maxV - minV);
+      const padX = 16;
+      const padY = 18;
+      const plotW = w - padX * 2;
+      const plotH = h - padY * 2;
+
+      const isUp = vals[vals.length - 1] >= vals[0];
+      const strokeCol = isUp ? "#34d399" : "#f87171";
+
+      ctx.beginPath();
+      vals.forEach((v, i) => {
+        const x = padX + (i / (vals.length - 1)) * plotW;
+        const y = padY + plotH - ((v - minV) / span) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px monospace";
+      ctx.fillText(`Max: ${maxV.toFixed(2)}`, 14, 13);
+      ctx.fillText(`Min: ${minV.toFixed(2)} | Ultimo: ${vals[vals.length - 1].toFixed(2)}`, 14, h - 6);
     }
 
     async function syncBingxReal(verbose = false) {
@@ -569,6 +743,7 @@
       const side = document.getElementById("ordSide").value || "LONG";
       if (botId === 1) {
         await scanMarketsReal();
+        await loadKlinesReal();
       } else if (botId === 2) {
         const m = state.markets[sym];
         const chg = Number(m?.chg || 0);
@@ -583,7 +758,10 @@
         state.blockedSigs = [];
         recordBotRealOutcome(5, true, "Guard azzerato manualmente");
         saveState();
-        renderRobots();
+        renderAll();
+      } else if (botId === 10) {
+        await syncBingxReal(true);
+        recordBotRealOutcome(10, true, `Chiusure reali contabilizzate: ${state.closedProfitCount}`);
       } else {
         await syncBingxReal(true);
       }
@@ -591,6 +769,7 @@
 
     async function runFleetCycle() {
       const mOk = await scanMarketsReal();
+      await loadKlinesReal();
       const sOk = await syncBingxReal(false);
       if (state.motorActive && sOk && mOk && (state.execMode === "AUTO" || state.execMode === "MIXED")) {
         if (state.positions.length < 2) {
@@ -608,6 +787,28 @@
           }
         }
       }
+    }
+
+    function renderTickers() {
+      const box = document.getElementById("tickersBox");
+      const rows = SYMBOLS.map(sym => {
+        const m = state.markets[sym];
+        if (!m) {
+          return `<div class="flex items-center justify-between bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2">
+            <span class="font-bold text-white">${sym}</span>
+            <span class="text-slate-500">--</span>
+          </div>`;
+        }
+        const chg = Number(m.chg || 0);
+        const col = chg >= 0 ? "text-emerald-300" : "text-rose-300";
+        return `<div class="flex items-center justify-between bg-[#090e1a] border border-slate-800 rounded-xl px-3 py-2">
+          <span class="font-bold text-white">${sym}</span>
+          <span class="text-cyan-200">${Number(m.price || 0).toLocaleString("it-IT", { maximumFractionDigits: 4 })}</span>
+          <span class="font-bold ${col}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span>
+        </div>`;
+      });
+      box.innerHTML = rows.join("");
+      document.getElementById("guardCount").textContent = `${state.blockedSigs.length}`;
     }
 
     function renderRobots() {
@@ -639,7 +840,7 @@
               </div>
 
               <div class="bg-[#070b15] border border-slate-800/90 rounded-2xl py-3">
-                ${robotSvg(bot.accent)}
+                ${humanoidSvg(bot.accent, bot.pose)}
               </div>
 
               <p class="text-xs text-slate-300 leading-relaxed min-h-[42px]">${bot.desc}</p>
@@ -737,11 +938,12 @@
       document.getElementById("kpiRealized").textContent = fmtSigned(state.realizedProfitTotal);
       document.getElementById("kpiClosed").textContent = `${state.closedProfitCount} chiusure reali`;
       document.getElementById("kpiOpenCount").textContent = `${state.positions.length}`;
-      document.getElementById("kpiUnrealized").textContent = `PnL aperto: ${fmtSigned(state.unrealizedPnl)}`;
+      document.getElementById("kpiUnrealizedSub").textContent = `PnL aperto: ${fmtSigned(state.unrealizedPnl)}`;
 
       document.getElementById("selMode").value = state.execMode;
       document.getElementById("inpMargin").value = state.marginUsdt;
       document.getElementById("inpLev").value = state.leverage;
+      document.getElementById("inpInterval").value = state.intervalSec;
       document.getElementById("btnToggleMotor").textContent = state.motorActive ? "Pausa Motore" : "Riprendi Motore";
 
       const cr = document.getElementById("credBadge");
@@ -753,6 +955,8 @@
         cr.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 mono";
       }
 
+      renderTickers();
+      renderKlineChart();
       renderRobots();
       renderPositions();
       renderLogs();
@@ -760,6 +964,7 @@
 
     document.getElementById("btnSyncNow").addEventListener("click", async () => {
       await scanMarketsReal();
+      await loadKlinesReal();
       await syncBingxReal(true);
     });
 
@@ -794,6 +999,23 @@
     document.getElementById("inpLev").addEventListener("change", e => {
       state.leverage = Math.max(1, Math.min(15, Math.round(Number(e.target.value || 3))));
       saveState();
+    });
+
+    document.getElementById("inpInterval").addEventListener("change", e => {
+      state.intervalSec = Math.max(10, Math.min(300, Math.round(Number(e.target.value || 30))));
+      countdown = state.intervalSec;
+      saveState();
+    });
+
+    document.getElementById("chartSymbol").addEventListener("change", loadKlinesReal);
+    document.getElementById("chartInterval").addEventListener("change", loadKlinesReal);
+    document.getElementById("btnRefreshChart").addEventListener("click", loadKlinesReal);
+
+    document.getElementById("btnClearGuard").addEventListener("click", () => {
+      state.blockedSigs = [];
+      saveState();
+      renderAll();
+      toast("Firme bloccate da Guard sbloccate.", "info");
     });
 
     document.getElementById("formOrder").addEventListener("submit", async e => {
@@ -836,6 +1058,7 @@
 
     renderAll();
     scanMarketsReal();
+    loadKlinesReal();
     if (state.apiKey && state.apiSecret) syncBingxReal(false);
 
     setInterval(async () => {
