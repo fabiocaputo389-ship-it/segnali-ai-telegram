@@ -16,7 +16,6 @@ BINGX_BASE_URL = os.environ.get("BINGX_BASE_URL", "https://open-api.bingx.com").
 DEFAULT_HOST = os.environ.get("HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("PORT", "5000"))
 
-# Mappatura simboli multi-mercato verso coppie BingX (quando possibile)
 SYMBOL_ALIASES: Dict[str, str] = {
     "BTC-USDT": "BTC-USDT",
     "ETH-USDT": "ETH-USDT",
@@ -71,7 +70,11 @@ def sign_query(params: Dict[str, Any], secret: str) -> str:
     return f"{query_str}&signature={signature}"
 
 
-def http_get_json(url: str, headers: Optional[Dict[str, str]] = None, timeout: int = 12) -> Tuple[int, Dict[str, Any]]:
+def http_get_json(
+    url: str,
+    headers: Optional[Dict[str, str]] = None,
+    timeout: int = 12,
+) -> Tuple[int, Dict[str, Any]]:
     req_headers = {"User-Agent": "HodlieDashboard/9.8"}
     if headers:
         req_headers.update(headers)
@@ -87,7 +90,11 @@ def http_get_json(url: str, headers: Optional[Dict[str, str]] = None, timeout: i
             parsed = json.loads(body) if body else {}
         except Exception:
             parsed = {"msg": body or str(e)}
-        return e.code, {"code": parsed.get("code", -1), "msg": parsed.get("msg") or str(e), "data": parsed.get("data")}
+        return e.code, {
+            "code": parsed.get("code", -1),
+            "msg": parsed.get("msg") or str(e),
+            "data": parsed.get("data"),
+        }
     except Exception as e:
         return 502, {"code": -1, "msg": str(e), "error": str(e)}
 
@@ -175,9 +182,8 @@ def fetch_ticker_data(symbol: str, market: str) -> Dict[str, Any]:
                     "price": price_num,
                     "priceChangePercent": chg_num,
                 }
-        else:
-            if payload.get("msg"):
-                last_err = str(payload.get("msg"))
+        elif payload.get("msg"):
+            last_err = str(payload.get("msg"))
 
     return {"code": -1, "msg": last_err, "error": last_err, "symbol": sym, "market": mkt}
 
@@ -261,7 +267,20 @@ def api_account():
     api_key, api_secret = get_credentials()
     if not api_key or not api_secret:
         return jsonify({"code": -1, "msg": "API Key o Secret Key mancante"}), 400
+
     status, payload = http_signed_request("GET", "/openApi/swap/v2/user/balance", {}, api_key, api_secret)
+    if status == 200 and str(payload.get("code", "")) == "0":
+        raw_data = payload.get("data")
+        if isinstance(raw_data, dict) and isinstance(raw_data.get("balance"), dict):
+            payload["data"] = [raw_data["balance"]]
+        elif isinstance(raw_data, dict) and "asset" in raw_data:
+            payload["data"] = [raw_data]
+        return jsonify(payload), 200
+
+    st_std, pay_std = http_signed_request("GET", "/openApi/contract/v1/balance", {}, api_key, api_secret)
+    if st_std == 200 and str(pay_std.get("code", "")) == "0":
+        return jsonify(pay_std), 200
+
     return jsonify(payload), (200 if status == 200 else status)
 
 
@@ -326,11 +345,14 @@ def api_order():
         status, payload = http_signed_request("POST", "/openApi/spot/v1/trade/order", order_params, api_key, api_secret)
         return jsonify(payload), (200 if status == 200 else status)
 
-    # Modalità SWAP (Perpetual Futures)
     http_signed_request(
         "POST",
         "/openApi/swap/v2/trade/leverage",
-        {"symbol": symbol, "side": position_side if position_side in ("LONG", "SHORT") else "BOTH", "leverage": leverage},
+        {
+            "symbol": symbol,
+            "side": position_side if position_side in ("LONG", "SHORT") else "BOTH",
+            "leverage": leverage,
+        },
         api_key,
         api_secret,
     )
@@ -352,7 +374,6 @@ def api_order():
         "quantity": qty_str,
     }
 
-    # Se richiesto, allega anche stopLoss / takeProfit in formato JSON secondo convenzione BingX swap
     try:
         tp_f = float(tp_pct) if tp_pct is not None else None
         sl_f = float(sl_pct) if sl_pct is not None else None
