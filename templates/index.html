@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Hodlie v9.8 — Apprendimento Errori, TP/SL &amp; Cavaliere Profitto</title>
+  <title>Dashboard Hodlie v9.8 3D — Umanoidi Reali Animati, TP/SL &amp; Cavaliere Profitto</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -43,7 +43,7 @@
       font-variant-numeric: tabular-nums;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-
+ 
     @keyframes botIdle {
       0%, 100% { transform: translateY(0px) scale(1); }
       50% { transform: translateY(-3px) scale(1.01); }
@@ -69,17 +69,110 @@
       60% { transform: translateX(-4px); }
       80% { transform: translateX(4px); }
     }
-
-    .anim-idle { animation: botIdle 2.8s ease-in-out infinite; }
-    .anim-scan { animation: botScan 1.5s ease-in-out infinite; }
-    .anim-strike { animation: botStrike 1.1s ease-in-out infinite; }
-    .anim-shield { animation: botShield 1.8s ease-in-out infinite; }
-    .anim-alert { animation: botAlert 0.75s ease-in-out infinite; }
+ 
+    @keyframes botBreathe3D {
+      0%, 100% { transform: perspective(700px) translateY(0px) rotateY(0deg) scale(1); }
+      25% { transform: perspective(700px) translateY(-3px) rotateY(-4deg) scale(1.015); }
+      75% { transform: perspective(700px) translateY(-3px) rotateY(4deg) scale(1.015); }
+    }
+    @keyframes botScan3D {
+      0%, 100% { transform: perspective(700px) rotateY(-6deg) translateY(0px) scale(1.02); }
+      50% { transform: perspective(700px) rotateY(6deg) translateY(-3px) scale(1.04); }
+    }
+    @keyframes botStrike3D {
+      0%, 100% { transform: perspective(700px) scale(1.01) translateY(0); }
+      40% { transform: perspective(700px) scale(1.07) translateY(-4px) rotateX(3deg); }
+      70% { transform: perspective(700px) scale(0.99) translateY(1px); }
+    }
+    @keyframes botShield3D {
+      0%, 100% { transform: perspective(700px) scale(1.01); }
+      50% { transform: perspective(700px) scale(1.045) translateY(-2px); }
+    }
+    @keyframes botAlert3D {
+      0%, 100% { transform: translateX(0) rotateZ(0deg); }
+      20% { transform: translateX(-4px) rotateZ(-1.2deg); }
+      40% { transform: translateX(4px) rotateZ(1.2deg); }
+      60% { transform: translateX(-3px) rotateZ(-0.8deg); }
+      80% { transform: translateX(3px) rotateZ(0.8deg); }
+    }
+    @keyframes holoSweep {
+      0% { transform: translateY(-100%); opacity: 0.15; }
+      50% { opacity: 0.55; }
+      100% { transform: translateY(180%); opacity: 0.15; }
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(0.96); opacity: 0.45; }
+      50% { transform: scale(1.04); opacity: 0.85; }
+    }
+ 
+    .anim-idle { animation: botBreathe3D 4.2s ease-in-out infinite; }
+    .anim-scan { animation: botScan3D 2.6s ease-in-out infinite; }
+    .anim-strike { animation: botStrike3D 1.6s ease-in-out infinite; }
+    .anim-shield { animation: botShield3D 2.8s ease-in-out infinite; }
+    .anim-alert { animation: botAlert3D 0.8s ease-in-out infinite; }
+ 
+    .bot-3d-stage {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      margin: 0 auto;
+      border-radius: 22px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, rgba(30, 41, 59, 0.9), #040812 85%);
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85), 0 10px 25px -10px rgba(0, 0, 0, 0.9);
+    }
+    .bot-3d-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 18%;
+      display: block;
+      transition: transform 0.35s ease, filter 0.35s ease;
+    }
+    .robot-card:hover .bot-3d-stage img {
+      transform: scale(1.06);
+    }
+    .bot-holo-scanline {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 0%, var(--bot-accent, #38bdf8) 50%, transparent 100%);
+      height: 38%;
+      opacity: 0.25;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      animation: holoSweep 3.2s linear infinite;
+    }
+    .bot-hud-frame {
+      position: absolute;
+      inset: 6px;
+      border-radius: 16px;
+      border: 1px solid var(--bot-accent, #38bdf8);
+      opacity: 0.48;
+      pointer-events: none;
+      animation: pulseRing 2.8s ease-in-out infinite;
+    }
+    .bot-hud-badge {
+      position: absolute;
+      bottom: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(4, 9, 20, 0.86);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--bot-accent, #38bdf8);
+      color: #f8fafc;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="min-h-screen p-3 sm:p-5 pb-16">
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
-
+ 
   <div class="max-w-7xl mx-auto space-y-5">
     <header class="card p-4 space-y-3">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -96,13 +189,13 @@
             </span>
           </div>
           <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-1">
-            Dashboard Hodlie v9.8 — Apprendimento Errori, TP/SL &amp; Cavaliere Profitto
+            Dashboard Hodlie v9.8 3D — Umanoidi Reali Animati, TP/SL &amp; Cavaliere Profitto
           </h1>
           <p id="topStatusLine" class="text-xs text-slate-400 mono mt-0.5">
             Ogni errore o perdita aumenta XP/Livello e filtra gli sbagli • TP/SL Auto Futures &amp; SPOT • Cavaliere #14 Solo Profitto
           </p>
         </div>
-
+ 
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex rounded-xl bg-slate-950 border border-slate-700 p-1 mono text-xs">
             <button id="btnSwitchSpot" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold">
@@ -123,7 +216,7 @@
           </button>
         </div>
       </div>
-
+ 
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-2 border-t border-slate-800/80">
         <div class="bg-[#090e1a] border border-slate-800 rounded-xl p-3">
           <div class="text-[11px] text-slate-400">Patrimonio Reale BingX</div>
@@ -147,34 +240,22 @@
         </div>
       </div>
     </header>
-
+ 
     <section class="spot-card p-4 sm:p-5 space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <div class="lg:col-span-3 bg-[#06111a] border border-emerald-500/40 rounded-2xl p-3 text-center">
           <div id="spotPilotAnimWrap" class="anim-scan">
-            <svg viewBox="0 0 180 156" class="w-40 h-36 mx-auto">
-              <circle cx="90" cy="78" r="58" fill="none" stroke="#10b981" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 4" />
-              <ellipse cx="90" cy="136" rx="38" ry="6.5" fill="#10b981" fill-opacity="0.28" />
-              <line x1="90" y1="12" x2="90" y2="29" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" />
-              <circle cx="90" cy="11" r="5.5" fill="#34d399" />
-              <rect x="55" y="29" width="70" height="37" rx="16" fill="#071922" stroke="#10b981" stroke-width="3" />
-              <rect x="64" y="38" width="52" height="19" rx="9" fill="#041016" stroke="#10b981" stroke-width="1.6" />
-              <circle cx="77" cy="47.5" r="4.8" fill="#34d399" />
-              <circle cx="103" cy="47.5" r="4.8" fill="#34d399" />
-              <path d="M51 74 L129 74 L120 110 L60 110 Z" fill="#08202b" stroke="#10b981" stroke-width="2.8" stroke-linejoin="round" />
-              <circle cx="90" cy="92" r="9" fill="#10b981" fill-opacity="0.25" stroke="#34d399" stroke-width="2" />
-              <path d="M52 78 L31 96" stroke="#10b981" stroke-width="5.2" stroke-linecap="round" />
-              <circle cx="29" cy="98" r="6" fill="#d1fae5" stroke="#10b981" stroke-width="2" />
-              <path d="M128 78 L149 96" stroke="#10b981" stroke-width="5.2" stroke-linecap="round" />
-              <circle cx="151" cy="98" r="6" fill="#d1fae5" stroke="#10b981" stroke-width="2" />
-              <rect x="67" y="110" width="13" height="18" rx="4" fill="#08202b" stroke="#10b981" stroke-width="2.4" />
-              <rect x="100" y="110" width="13" height="18" rx="4" fill="#08202b" stroke="#10b981" stroke-width="2.4" />
-            </svg>
+            <div class="bot-3d-stage" style="--bot-accent:#10b981; border: 1.5px solid rgba(16,185,129,0.55); box-shadow: 0 0 24px rgba(16,185,129,0.28);">
+              <img src="" alt="Hodlie SpotPilot 3D" class="spot-pilot-img" style="filter: contrast(1.06) hue-rotate(315deg) saturate(1.25);" />
+              <div class="bot-holo-scanline"></div>
+              <div class="bot-hud-frame"></div>
+              <div class="bot-hud-badge mono">3D AI • LIVE</div>
+            </div>
           </div>
           <div class="text-xs font-extrabold text-emerald-300 mono mt-1">HODLIE-SPOTPILOT #13</div>
           <div id="spotPilotState" class="text-[11px] font-bold text-cyan-300 mono">PILOTA SPOT: AUTO ON</div>
         </div>
-
+ 
         <div class="lg:col-span-9 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
@@ -200,7 +281,7 @@
               </button>
             </div>
           </div>
-
+ 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mono text-xs">
             <div class="bg-[#061019] border border-slate-800 rounded-xl p-2.5">
               <div class="text-[10px] text-slate-400">PORTAFOGLIO ATTIVO</div>
@@ -215,39 +296,27 @@
               <div id="spotPilotAction" class="font-extrabold text-amber-300 mt-0.5 truncate">In attesa ciclo SPOT</div>
             </div>
           </div>
-
+ 
           <div id="spotPortfolioTableWrap" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mono text-xs"></div>
         </div>
       </div>
     </section>
-
+ 
     <section class="master-card p-4 sm:p-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <div class="lg:col-span-3 bg-[#060b16] border border-cyan-500/30 rounded-2xl p-3 text-center">
           <div id="masterAnimWrap" class="anim-shield">
-            <svg viewBox="0 0 180 156" class="w-40 h-36 mx-auto">
-              <circle cx="90" cy="78" r="58" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 4" />
-              <ellipse cx="90" cy="136" rx="38" ry="6.5" fill="#38bdf8" fill-opacity="0.28" />
-              <line x1="90" y1="12" x2="90" y2="29" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
-              <polygon points="90,5 97,13 90,20 83,13" fill="#38bdf8" />
-              <rect x="55" y="29" width="70" height="37" rx="16" fill="#081326" stroke="#38bdf8" stroke-width="3" />
-              <rect x="64" y="38" width="52" height="19" rx="9" fill="#040914" stroke="#38bdf8" stroke-width="1.6" />
-              <circle cx="77" cy="47.5" r="4.8" fill="#38bdf8" />
-              <circle cx="103" cy="47.5" r="4.8" fill="#38bdf8" />
-              <path d="M51 74 L129 74 L120 110 L60 110 Z" fill="#0a1830" stroke="#38bdf8" stroke-width="2.8" stroke-linejoin="round" />
-              <path d="M90 80 L102 86 L102 96 C102 102 90 106 90 106 C90 106 78 102 78 96 L78 86 Z" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="2.2" />
-              <path d="M52 78 L31 96" stroke="#38bdf8" stroke-width="5.2" stroke-linecap="round" />
-              <circle cx="29" cy="98" r="6" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2" />
-              <path d="M128 78 L149 96" stroke="#38bdf8" stroke-width="5.2" stroke-linecap="round" />
-              <circle cx="151" cy="98" r="6" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2" />
-              <rect x="67" y="110" width="13" height="18" rx="4" fill="#0a1830" stroke="#38bdf8" stroke-width="2.4" />
-              <rect x="100" y="110" width="13" height="18" rx="4" fill="#0a1830" stroke="#38bdf8" stroke-width="2.4" />
-            </svg>
+            <div class="bot-3d-stage" style="--bot-accent:#38bdf8; border: 1.5px solid rgba(56,189,248,0.55); box-shadow: 0 0 24px rgba(56,189,248,0.28);">
+              <img src="" alt="Robot Maestro Umanoide 3D" class="master-bot-img" style="filter: contrast(1.08) saturate(1.15);" />
+              <div class="bot-holo-scanline"></div>
+              <div class="bot-hud-frame"></div>
+              <div class="bot-hud-badge mono">NEURAL CORE #0</div>
+            </div>
           </div>
           <div class="text-xs font-extrabold text-cyan-300 mono mt-1">ROBOT MAESTRO #0</div>
           <div id="masterShieldState" class="text-[11px] font-bold text-emerald-300 mono">SCUDO RISCHIO: ATTIVO</div>
         </div>
-
+ 
         <div class="lg:col-span-9 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
@@ -267,7 +336,7 @@
               </button>
             </div>
           </div>
-
+ 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mono text-xs">
             <div class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5">
               <div class="text-[10px] text-slate-400">REGIME MERCATO</div>
@@ -286,21 +355,21 @@
               <div id="masterEntryGate" class="font-extrabold text-emerald-300 mt-0.5">APERTO</div>
             </div>
           </div>
-
+ 
           <div id="masterDecisionBox" class="bg-[#070c18] border border-slate-800 rounded-xl p-2.5 text-xs mono text-cyan-200">
             Decisione Maestro: in attesa dati reali per calibrare TP/SL e rischio.
           </div>
         </div>
       </div>
     </section>
-
+ 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Modalità Esecuzione, TP/SL Auto &amp; Ordine</h2>
           <span id="countdownPill" class="text-xs mono text-cyan-300 font-bold">--</span>
         </div>
-
+ 
         <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
           <div class="col-span-2">
             <label class="block text-[11px] text-slate-400 mb-1">Modalità Operazioni</label>
@@ -327,12 +396,12 @@
             <input id="inpSlPct" type="number" step="0.1" min="0.2" max="50" value="0.9" class="w-full bg-slate-950 border border-rose-700/80 rounded-xl px-2.5 py-2 text-xs text-rose-300 mono" />
           </div>
         </div>
-
+ 
         <div class="flex items-center justify-between gap-2 text-xs mono text-slate-400">
           <span>Intervallo ciclo automatico (sec):</span>
           <input id="inpInterval" type="number" step="5" min="10" max="300" value="30" class="w-24 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white mono text-right" />
         </div>
-
+ 
         <form id="formOrder" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-800/80">
           <select id="ordMarket" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-emerald-300 font-bold mono">
             <option value="SPOT" selected>SPOT</option>
@@ -369,7 +438,7 @@
           </button>
         </form>
       </div>
-
+ 
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Chiavi API &amp; Chiave Segreta BingX</h2>
@@ -389,7 +458,7 @@
         </div>
       </div>
     </section>
-
+ 
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -430,7 +499,7 @@
           <canvas id="klineCanvas" width="760" height="210" class="w-full h-48"></canvas>
         </div>
       </div>
-
+ 
       <div class="card p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Tutti i Mercati (Cripto, Azioni, Materie Prime, Ecc.)</h2>
@@ -447,7 +516,7 @@
         </div>
       </div>
     </section>
-
+ 
     <section class="space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
@@ -458,10 +527,10 @@
           Esegui Ciclo Automatico Ora
         </button>
       </div>
-
+ 
       <div id="robotsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
-
+ 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="card p-4 space-y-2.5">
         <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Posizioni Aperte Reali &amp; Soglie TP / SL</h2>
@@ -483,7 +552,7 @@
           </table>
         </div>
       </div>
-
+ 
       <div class="card p-4 space-y-2.5">
         <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">Log Apprendimento Errori, Auto Open/Close &amp; TP/SL</h2>
         <div id="logBox" class="max-h-56 overflow-y-auto space-y-1 text-xs mono bg-slate-950 border border-slate-800 rounded-xl p-3">
@@ -492,10 +561,10 @@
       </div>
     </section>
   </div>
-
+ 
   <script>
     const STORAGE_KEY = "hodlie_v9_8_complete_v1";
-
+ 
     const SPOT_PORTFOLIOS = {
       CRYPTO: {
         name: "Portafoglio Cripto SPOT",
@@ -530,7 +599,7 @@
         ]
       }
     };
-
+ 
     const MARKET_CATALOG = [
       { symbol: "BTC-USDT", category: "CRYPTO", label: "Bitcoin" },
       { symbol: "ETH-USDT", category: "CRYPTO", label: "Ethereum" },
@@ -545,7 +614,13 @@
       { symbol: "SPX-USDT", category: "INDICI & FX", label: "S&P 500" },
       { symbol: "EUR-USDT", category: "INDICI & FX", label: "Euro / USDT" }
     ];
-
+ 
+    const BOT_PHOTOS = {
+      trader_dark: "data:image/webp;base64,UklGRrhJAABXRUJQVlA4IKxJAACQOAGdASqkAaQBPmEskkckIiGhpbPbQIAMCWcIdmzAqBAU73Qcy3fIOGe4wj68ovuI+Ynp+/w28T8x/7R+q//0f1G9+H9q9Qz9aeud/bn2JP4z/ifTo/ab4b/3Q/bP2mdUR9R/7X0peV/67+/eQv499m/qvzM/x3Pr7I8zf5l+KP3/+Q9OfAP5rf8HqHfkX9Q/1v5of4Tjv92/5/oF+7X23/f/4b8uPhS++86ftL7AX6+f8Xy2PCn/K/8T9rPgC/nn+I/8n+X92r/D/+X+4/OL3Q/pf+0/+X+y+A7+ef33/v/4ztc/vV7UP7g//8wsy+IW+SsDqHBODH2BzvgY6pdosKmvo4o7j/6R/GWbyQVZ8n/LtUJy0ibPEQygfiJbNHuNcH0269MPciwXbX31zcLEG1XY6O3VMcjgN777R8E3v7FjQrGfe1ggigSudGEzVtDcs74VoMX0/+ZAjySZrTqIP9NnF6kugW5PhWOS+d3CAioKOgCHgPRX11PCDjdJFGfqsspfAmzLVqGtIVNeARItCU3a8TZSlkugvFQS0xz64LBT7kaJ8fmVkm3EC/K9yYfwNL85ah9TGB3QiTHMbGSoBRCSvl3KxckP0byvSy4ZbKfCl6egiq4lmHdCe7s5jxlReCHxTOwRo3eCaJOVRSAbVQfMsfD5/TmBIVsANBTyiJcY2cYrAlKC0lfQT82y58jKdZecrzafyWe9uvJUJnm2kgtALWo+CfHvaelXKjtURd5570wU+U8cSsE20uQi9+uB1gcemeSwTuQphNawJ/oRK2WMliF8f+kjwgUg1HXnXARLIY6bj+niwOx5uNN4mKaobg0JvbNOLQuVokvd/NuKmh76/MjLCWlclK8trFyV0kv/qc70rAcaYV3zLo05eQf+6VYxqqlcZrEXNw4wmN202n+dzJW+cqQ3KKblzYHQKGgmPm1kfft3X/2jV5HjTHI0p5HQ3D8Wku6u8dIfC3mNC6InzpC/9apQ5maWWhdlOJbDj1WA19EPomMxGs1C/auNT9EuOd6pnoDxMicklcBF6TcKHSXKKKg7t6vH+oqN2FT3ajxnZwcdRZRl1k6pBdZFnIkJaMOZAOoiGJgAHz4KHPAghOcSt86/uLx6eyFZ3PeJGnc1ICMyvA7glfKl/jDPJw+L6sG9EAlCH0+Q7TGtoP7RsLXTqLoNlV7ChG4078gz6pjY7xPdHJ8GA1Ywq0qTamiZuaAycptCV5eQIGObH1N+3FaincL9rGucv4B1u5NYnSqFxnzbXu21wWHtPGBisDlM6+oOdYXqLErpHytEWkx3jvL4y6bCnRA9SOccYneXBoxVyACPmPNlXfVe7aCqIglYGs93zkh6WQsJ4C0lG2L5PFY2Uz2wBPHo3KlGWOe7a1/NgRO8p04vpZaGBHjvNJe+DEOZHUQ4N7ToaxjafcgZQWFGGymLk3r0d45Eh7HjdaKOJYeJ5CGqe8iI2ERpBXYm0aU1/zXa7mu2Fo3snaPzjLImlsTMvUAmgsZfZ0jeKWk0i3jKEw419BaP1KOi7T5DyKgHPqI8crc6+VYyg/NSbC7jJJnETOxVVLBSbzRLFa8UWA8iv27WMSOWuZDrkVqlAmz91c27m+DCod6zyK4B60/cdCwlSb1g66XBegFrWlqXsMST951Zxk18auNf0MyQFnSrBSqgYb7iv37NwX+mA4wHQOkjrpKvRxxPc4lp1Aye/pNirot5fVDbl5E2NmZGVpW2OY+fX/+xFgcfCiVtKJMsVSfayAOdbWvwE1eRt+xQcdYlkSIC+2lmwofBGadndmzvRoYwDY7d60rWrWc3fAaITLoWBQTt/pn0t0Iy02g8UG2+uL3Pv1ulgIp4z5eUZ4Ya+O5JDvc/I2xNe+zkLpuB+z/vn7fVVp3zVYLj/dRIdix0i2LKPg6GhWVdDMvQl1rXd ... [22 KB more on this line: see the Edit tab]
+      trader_light: "data:image/webp;base64,UklGRnA/AABXRUJQVlA4IGQ/AADQDwGdASqkAaQBPmEsk0ckIiGhpXS6wIAMCWdu4XSOABmCiP1Zml1QF8va37Ru45uNvMVugH7IddJ6DH7QenH+0fw7/tv+wHtIaoVMW50ft/DX8j+y/1X5tf4r0yPMJ2F+0Hqf/NPyl+79Af2c8ffll/neod+Wf0r/Vfm3/h+P23X/lftP7BHu19e/23+P/Kr4wPsP/H6W/vH+X/7/uAfrr/yvLG8Qn8f/xvYD/nv9z/9X+Z923/K/+v+s9Fv6T/r//l/svgP/n/92/7fr4+070Zf3gK6qGuBLYlVDXAlsSqhrgS2JVQ1mt697OM5tMY0g7ZsijHBDhxZfjLcno/ZWbjxyOi33aSsS2Hfuyh42yz/PgvRcDE0LBsmCCiz4EPncF53E8orm7D79vm7gfY3KLfdpKw6ug8swSmSNC+gHT/BX/+27A+PkAQrP2hFcb8Rt3BbMtH8Bf50r0m6Z2E2isKsDRjr36sS2JVQ1wJQ+2VL9VQB1aX6XD27D4kSn047on3j1vOrjt1P9aVO1/wpN2qJ1MvCleuDyx1uF3aSsS2JI0rbAr39qQyvOQfIVwrDXnK6f5gGQ4APhqcOVYULPnWp1aZqUP7LcrfYiFPoMftRGCiIoItRAs7ab2krEtiTdK5JcPW9ItZvajjgRpaHUmj8Lf6EKjn4hUzwdz6w3/yj+9ZaAj7mWRRkLBkTlH9XAprWUKKfMWGqSH4wg5OzaIIsblFvu0LjPzQAyFC7JbeVe8a0eFR7N/VGIi81PuFCPAeIt0MzQXHKQSrii553IAJZQuXeVgN2VMQGNPa94S6K2NxTDAXJ0feqcisrb0gW1BrgS2JUrXxTy8Q/jgFBVTB4BY/C0JC3M8PlRzmrZPzzbXYjIzC9rCncKaDC+yKESqY0Xi30K9LtBMvFBX5QGZgB84epFau9tEplxoq9VIqIqnltq97ouj60lYlsSS1zF5yo7OYbJig6GBjMRicPMpdPxrKxxgenIcVzk56FYdBZUnm6OQGSA/ahI0qrq+BCX0lZ8uu4vN0aXSG9yYMAXzzp8Qz7tl3S/hpxuokIa+Nyi3fc9BvfrWU6h3pyQ9seURu5RysDAcBzd+SBR7Za49qRmBeDKGENLYJd290h37wNFxPRurtNKjAndRuL+iSm7oCbOztLI7UjLq0HNU2fa+Moi5lGklOR0W+7SVNUGc+BB2/ySGQND8+LAUERhlc/Mu8RjyVZIfCxZQaaC/dQcl+8K+kfrFd3Kx3q+Tdt1TP2LHniyZWjXQxsKvaLeaF2fGhFq2XLt92krEnxbP76lAfmLOmx54S4UtVc8WokO/pufgsA0WMz8zwT37ZycljlPll0PoEvJl3DR6/BbLOLvZwSxMWzSKSqpoPzDwMBnku33aSsS2JYTqrfGl59u8Jc8DSxtWt8UdoNXh+Mf1yQhqB/j87u28uHhg+wGdc4251/efsgrHptW5BAMHY0QS2JVQ1wJbEkthcjZkzMe9u5xPdjaBHMwu77jN2zhYrfnyy3LqIQmwT16P54VrgS2JVQ1wJbEqThATJv6Dt+IgMC1Jkmaiz1Fca3pW/F3z9ZxOmBMlWGCN/XXdj2926PItOGNyi33aSXcY9C7PXK2NH1NHnEGpK+1DAtqlrUF3qb0AWarX5deYc10BR0MMSX9N5VCoG/Si84+T9rsccqiqnfJp/aC03u54HXhL4lthkK6uBP433aSsLgVFi8lWfqROVG9+0GeW5NhboxFDPYndvy87TjSOiGgn8jIqLqt4KnceO2r1lqY2iw2UwP9DiyhsusDxPTmEyxB4F8QNG6FhEGqvLXPOUmEn00lLc3zXkMVnkQeJ8CG6sSqhqpcSZ/yM4RtZSwiCqOV9MjbfRaRe5H3ixEnfGx4nSGl0rq9LtttH9K+gqCw102iMR4qhKpixgT9g1Ik+gsT ... [19 KB more on this line: see the Edit tab]
+      humanoid: "data:image/webp;base64,UklGRhwdAABXRUJQVlA4IBAdAABwrQCdASqkAewAPmEulEckIqaqJLTqOUAMCWluZYbsBdAStZhVhKBMfB4PivqBvL/aA+RfYf7nNP/nH5J/m8bPrR9RH8t/rnBpgG+vfgka5fjDXv6BP9K/ynq0f6nlR+vvYPH+YHck2AHInRO/Zeiun7gVtkwAFvd8RCSkxbTUimreJADXxIipTm2h/6rIGlt3DmbwJUxqN3/MtwZHGZbELvwC5PL56Mg/16oqxs4maHcNC/axFnrWkNFwzKVDBJro0INP2qrS6cs9NVNbVtvht/od3lEVuUsIuvxEnxa/3LtoEyPMAURCyQsxdZu+5kTyPuqh8kqIPA8MIq+eD4WYXDxpM38+Fl9FyQOsSVqNBFzZpcHj4CcnZb1oCNrcxjWEXGwXDDvAP8i5mP27aUTP09gUtKhcWn+dGtzwk5RAUbm3qvVehvK3F70IK5xsLnv9eS3ee4lT1rMSaiRe0bht++K6PgfiAJQI59Uykmxkl1Ah6slaYxK+p01XKT3Ne9uqM71h2Qv8awcvxgdu2puIzP975piHPHjGhJUE3e+MACcpVQSNAOYVfHeo7W98eFakTUME+f84VefgBblDgZT+sxnmk4JRMxYaDKQcyZiaDJvbE8CPRLWb81l7DO/8XvkSwymN5+2VEr3rHXQJ1BUMqiy/ow3vUYJVOJ6nppQUDFBkKXhBDtucl7eIJH44u9oNdnmWgpUbbvzqEhi8e3ngG3V3ws9GIssqQuXT9sxnhreYp2uLA7jWMYbEku3SHTYI6epK92KZ1trTlM/SHhhjYB81/jlchbbxz8m//Vkxt//xyPsxUBry31L3UrL8AqldHuhqRxo2nJWar3ffd8JlJtLYxj5SALtWP7eJbWubhIfE+NPuYE60+15gomMLP0fM85U+VYaL+GzY2yvvZt6SzeFU8nht0wpgkjndX1P/Xm6UORrSj6QISLr/PVHLWhqt28ItbIo/FAd8n/QRdwfMBFOHbMbaXmBWVtSxsFwelaw6JGXdDf8HyzUSVydTuxEPX/INoLpyozGxowEyXE/NhgIaq0rBp8o8R5lCI6APc2bCRpR1cIK988Hif7Gfi8deD/9Oiu+lLovlutQZjV2IWlx68LutdlexN/Ly61G6YVdUfYV98tnoGrG1nGYRLjdALjTGHcybYiRr+1wkufltNtfY3qnPuTsZewshD2hnR/9GwT8XGEd5xWY9sH95w5JXMcZlkO7mNRJP44S9haizOHsq6uZe+QCHKk9QQC2eZpWJ6yswjZaAi9FoOEYlcmAlF5DpIrLcW+pkW4ti/sBjOHIcRa9vlCRtkTU3Md2XRuxU2na9DaGYpF7MEIFOjgKrC1WddiY27Lty/dxDavJ7skGSOnFgNFth3IKXgPeZxXMpIAwrq/LPWpxiJDAvpPoDOZEkGhrThD0wSjxqIT6u15D6rpN2AmQcRs0Ch0MTc7lJ2Iu9Z8FAbhQh9c+qvZ6MrWoIltjf+PchFnkJJCANMxbSzL6lBUrpIA+PQ6hU+KD9CIoFPy05I8vuGxUt/ITk4esaKk2MZy7H0xyyubAeKipA6v2SdjQEzAgs4bqKeyGiGKRHvsV2OYAlOUUTTybH+0idDRfC1yGNwaeE/Gb735MBtP+82KyllSUgSwRHga2+exv+vkYR0dN1Bt75XoUfGgdxe8/+uEiOpZkC70ZrYUPa7+h39RCua46dAYMSveFTPGwMtk9To1wHoT0OuwZuNi17UnGJPetYcDAvq28NzLcmi9UGJCp1My/3fvRdU6b0Hm3VrZ75BNlidcZCIybqkM80/xSDbD+DtBKu2UoFJmnHFGZlYQ/PHowLTgdkNGCpVP60ErOepGO60yM9P5GRxzWAAP75KyqoFd9k5QK7rg+6OEe/JfiGcpFUhclrPLBl7Hy2ruSg7gAyEUkusvuUYlo9+IPj0w1i ... [7989 characters more on this line: see the Edit tab]
+    };
+ 
     const ROBOTS = [
       {
         id: 1, name: "Hodlie-Radar", accent: "#22d3ee", photo: "28640_2.jpg", pose: "scanner", workAnim: "anim-scan",
@@ -618,55 +693,64 @@
         spot: { role: "Cavaliere Solo Profitto SPOT", desc: "Lavora puntando solo a profitto su SPOT: vende in automatico solo quando l'asset è sopra il target in utile.", rule: "Vende solo in utile SPOT", actionLabel: "Caccia Profitto SPOT" }
       }
     ];
-
+ 
     function getBotView(bot, market) {
       return market === "SWAP" ? bot.swap : bot.spot;
     }
-
-    function humanoidSvg(color, pose) {
-      let extraAccent = `<path d="M77 88 L90 98 L103 88" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />`;
-      if (pose === "core" || pose === "chest") {
-        extraAccent = `<circle cx="90" cy="92" r="8" fill="#061224" stroke="${color}" stroke-width="2.4" /><circle cx="90" cy="92" r="3.5" fill="${color}" />`;
-      } else if (pose === "shield" || pose === "guard") {
-        extraAccent = `<path d="M82 85 L98 85 L96 96 L90 101 L84 96 Z" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2" />`;
-      } else if (pose === "thruster" || pose === "pulse") {
-        extraAccent = `<rect x="79" y="85" width="22" height="14" rx="4" fill="#061224" stroke="${color}" stroke-width="2" /><line x1="84" y1="92" x2="96" y2="92" stroke="${color}" stroke-width="2" />`;
-      } else if (pose === "crown") {
-        extraAccent = `<polygon points="78,96 81,84 90,90 99,84 102,96" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="2" />`;
-      }
-
-      return `
-        <svg viewBox="0 0 180 156" class="w-40 h-36 mx-auto">
-          <defs>
-            <radialGradient id="glow_${pose}_${color.replace('#','')}" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="${color}" stop-opacity="0.24" />
-              <stop offset="100%" stop-color="${color}" stop-opacity="0" />
-            </radialGradient>
-          </defs>
-          <circle cx="90" cy="78" r="62" fill="url(#glow_${pose}_${color.replace('#','')})" />
-          <circle cx="90" cy="78" r="56" fill="none" stroke="${color}" stroke-opacity="0.32" stroke-width="1.8" stroke-dasharray="5 5" />
-          <ellipse cx="90" cy="136" rx="36" ry="6.5" fill="${color}" fill-opacity="0.25" />
-          <ellipse cx="90" cy="136" rx="22" ry="3.5" fill="${color}" fill-opacity="0.45" />
-          <line x1="90" y1="16" x2="90" y2="30" stroke="${color}" stroke-width="3.2" stroke-linecap="round" />
-          <circle cx="90" cy="12" r="5" fill="${color}" />
-          <rect x="57" y="30" width="66" height="36" rx="16" fill="#091326" stroke="${color}" stroke-width="2.8" />
-          <rect x="66" y="39" width="48" height="18" rx="9" fill="#050b17" stroke="${color}" stroke-width="1.5" />
-          <circle cx="79" cy="48" r="4.5" fill="${color}" />
-          <circle cx="101" cy="48" r="4.5" fill="${color}" />
-          <rect x="78" y="66" width="24" height="7" rx="3" fill="#0d1b33" stroke="${color}" stroke-width="2" />
-          <path d="M52 74 L128 74 L119 109 L61 109 Z" fill="#0b172e" stroke="${color}" stroke-width="2.8" stroke-linejoin="round" />
-          ${extraAccent}
-          <path d="M53 78 L34 96" stroke="${color}" stroke-width="5.2" stroke-linecap="round" />
-          <circle cx="32" cy="98" r="6" fill="#e0f2fe" stroke="${color}" stroke-width="2.2" />
-          <path d="M127 78 L146 96" stroke="${color}" stroke-width="5.2" stroke-linecap="round" />
-          <circle cx="148" cy="98" r="6" fill="#e0f2fe" stroke="${color}" stroke-width="2.2" />
-          <rect x="67" y="109" width="13" height="19" rx="4" fill="#0b172e" stroke="${color}" stroke-width="2.4" />
-          <rect x="100" y="109" width="13" height="19" rx="4" fill="#0b172e" stroke="${color}" stroke-width="2.4" />
-          <rect x="63" y="126" width="20" height="6" rx="3" fill="${color}" fill-opacity="0.75" />
-          <rect x="97" y="126" width="20" height="6" rx="3" fill="${color}" fill-opacity="0.75" />
-        </svg>`;
+ 
+    function getRealisticBotPhoto(botId) {
+      if ([2, 6, 8, 12, 14].includes(botId)) return BOT_PHOTOS.humanoid;
+      if ([4, 7, 10, 13].includes(botId)) return BOT_PHOTOS.trader_light;
+      return BOT_PHOTOS.trader_dark;
     }
-
+ 
+    function getBotFilterCss(botId) {
+      const filters = {
+        1: "contrast(1.06) saturate(1.15)",
+        2: "contrast(1.08) hue-rotate(250deg) saturate(1.2)",
+        3: "contrast(1.06) hue-rotate(155deg) saturate(1.25)",
+        4: "contrast(1.05) hue-rotate(310deg) saturate(1.2)",
+        5: "contrast(1.08) hue-rotate(135deg) saturate(1.3)",
+        6: "contrast(1.08) hue-rotate(275deg) saturate(1.25)",
+        7: "contrast(1.05) saturate(1.15)",
+        8: "contrast(1.07) hue-rotate(225deg) saturate(1.2)",
+        9: "contrast(1.06) hue-rotate(175deg) saturate(1.25)",
+        10: "contrast(1.05) hue-rotate(330deg) saturate(1.2)",
+        11: "contrast(1.06) hue-rotate(15deg) saturate(1.15)",
+        12: "contrast(1.08) hue-rotate(295deg) saturate(1.25)",
+        13: "contrast(1.05) hue-rotate(315deg) saturate(1.25)",
+        14: "contrast(1.09) hue-rotate(165deg) saturate(1.3)"
+      };
+      return filters[botId] || "contrast(1.05)";
+    }
+ 
+    function humanoidSvg(color, pose, botId = 1) {
+      const src = getRealisticBotPhoto(botId);
+      const flt = getBotFilterCss(botId);
+      const tagMap = {
+        scanner: "RADAR 3D",
+        visor: "VISOR AI",
+        pulse: "EXECUTOR 3D",
+        shield: "SHIELD 3D",
+        guard: "SENTINEL 3D",
+        core: "BRAIN AI",
+        chest: "VAULT 3D",
+        link: "SIGNER 3D",
+        thruster: "LEVERAGE 3D",
+        ledger: "LOGGER 3D",
+        bridge: "BRIDGE 3D",
+        crown: botId === 14 ? "KNIGHT PROFIT" : "COMMANDER"
+      };
+      const badge = tagMap[pose] || "HUMANOID 3D";
+      return `
+        <div class="bot-3d-stage" style="--bot-accent:${color}; border: 1.5px solid ${color}88; box-shadow: 0 0 22px ${color}33;">
+          <img src="${src}" alt="Robot Umanoide 3D #${botId}" style="filter:${flt};" loading="lazy" />
+          <div class="bot-holo-scanline"></div>
+          <div class="bot-hud-frame"></div>
+          <div class="bot-hud-badge mono">${badge}</div>
+        </div>`;
+    }
+ 
     function createInitialState() {
       const botStats = {};
       ROBOTS.forEach(r => {
@@ -731,10 +815,10 @@
         logs: []
       };
     }
-
+ 
     let state = loadState();
     let countdown = Number(state.intervalSec || 30);
-
+ 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -751,23 +835,23 @@
         return createInitialState();
       }
     }
-
+ 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (_) {}
     }
-
+ 
     function fmtEur(v) {
       const n = Number(v || 0);
       return `${n < 0 ? "-" : ""}€ ${Math.abs(n).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
-
+ 
     function fmtSigned(v) {
       const n = Number(v || 0);
       return `${n > 0 ? "+" : (n < 0 ? "-" : "")}€ ${Math.abs(n).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
-
+ 
     function toast(msg, type = "info") {
       const wrap = document.getElementById("toastContainer");
       const el = document.createElement("div");
@@ -779,7 +863,7 @@
       wrap.appendChild(el);
       setTimeout(() => el.remove(), 4000);
     }
-
+ 
     function addLog(msg, level = "info") {
       const t = new Date().toLocaleTimeString("it-IT");
       state.logs.unshift({ t, msg, level });
@@ -787,7 +871,7 @@
       saveState();
       renderLogs();
     }
-
+ 
     function recordMistakeSymbol(symbol, market, reason) {
       if (!symbol) return;
       const key = `${market || state.activeMarket}_${symbol}`.toUpperCase();
@@ -795,12 +879,12 @@
       state.mistakeSymbols[key] = prev;
       addLog(`[Apprendimento Sbagli] ${key} segnato (${prev}x) per: ${reason}`, "info");
     }
-
+ 
     function isMistakeSymbol(symbol, market) {
       const key = `${market || state.activeMarket}_${symbol}`.toUpperCase();
       return Number(state.mistakeSymbols[key] || 0) > 0;
     }
-
+ 
     function recordBotRealOutcome(botId, ok, lessonText) {
       const botDef = ROBOTS.find(x => x.id === botId);
       const s = state.botStats[botId] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, successTasks: 0, mistakes: 0, xp: 0, status: "In Attesa", activeAnim: "anim-idle", lastLesson: "" };
@@ -834,7 +918,7 @@
       renderRobots();
       renderSpotPortfolioPanel();
     }
-
+ 
     function computeTpSlPrices(entryPrice, side, tpPct, slPct) {
       const p = Number(entryPrice || 0);
       if (p <= 0) return { tpPrice: null, slPrice: null };
@@ -846,7 +930,7 @@
         slPrice: Number((p * slMult).toFixed(6))
       };
     }
-
+ 
     function adaptMasterRisk() {
       const vals = Object.values(state.markets || {});
       const maxVol = vals.length ? Math.max(...vals.map(m => Math.abs(Number(m.chg || 0)))) : 0;
@@ -856,7 +940,7 @@
       const userSl = Math.max(0.2, Number(state.slPct || 0.9));
       const isSwap = state.activeMarket === "SWAP";
       const errCount = Object.keys(state.mistakeSymbols || {}).length;
-
+ 
       let regime = "STABILE";
       let adjLev = isSwap ? baseLev : 1;
       let adjMarg = baseMarg;
@@ -867,7 +951,7 @@
       let decision = isSwap
         ? `Futures SWAP Auto: leva ${adjLev}x, budget ${adjMarg.toFixed(2)} USDT, TP +${tpPct}% / SL -${slPct}% (${errCount} simboli filtrati da errori).`
         : `Mercato SPOT Auto: 0x leva, quota base ${adjMarg.toFixed(2)} USDT, TP +${tpPct}% / SL -${slPct}% su ${state.spotPortfolioKey} (${errCount} filtri errore).`;
-
+ 
       if (state.consecutiveLosses >= 2 || Number(state.unrealizedPnl || 0) < -25 || Boolean(state.lastError)) {
         regime = "DIFESA RISCHIO";
         adjLev = 1;
@@ -886,19 +970,19 @@
         anim = "anim-scan";
         decision = `Adattamento da errori/volatilità: leva ${adjLev}x, TP +${tpPct}% / SL -${slPct}%, filtri attivi su ${errCount} simboli.`;
       }
-
+ 
       state.master = { regime, adjLeverage: adjLev, adjMargin: adjMarg, tpPct, slPct, entryLocked, anim, decision };
       saveState();
       renderMaster();
     }
-
+ 
     function headers() {
       const h = { "Content-Type": "application/json" };
       if (state.apiKey) h["X-BX-APIKEY"] = state.apiKey.trim();
       if (state.apiSecret) h["X-BX-APISECRET"] = state.apiSecret.trim();
       return h;
     }
-
+ 
     async function callApi(url, opts = {}) {
       try {
         const r = await fetch(url, opts);
@@ -908,7 +992,7 @@
         return { ok: false, status: 502, j: { code: -1, error: e.message || "Errore rete" } };
       }
     }
-
+ 
     async function setActiveMarket(mkt) {
       state.activeMarket = mkt === "SWAP" ? "SWAP" : "SPOT";
       document.getElementById("ordMarket").value = state.activeMarket;
@@ -923,7 +1007,7 @@
         await syncBingxReal(true);
       }
     }
-
+ 
     async function scanMarketsReal() {
       const preferredMarket = state.activeMarket || document.getElementById("chartMarket").value || "SPOT";
       let okCount = 0;
@@ -954,7 +1038,7 @@
       renderPositions();
       return success;
     }
-
+ 
     async function loadKlinesReal() {
       const market = document.getElementById("chartMarket").value || state.activeMarket || "SPOT";
       const sym = document.getElementById("chartSymbol").value || "BTC-USDT";
@@ -972,7 +1056,7 @@
       }
       renderKlineChart();
     }
-
+ 
     function renderKlineChart() {
       const canvas = document.getElementById("klineCanvas");
       if (!canvas) return;
@@ -980,7 +1064,7 @@
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
-
+ 
       ctx.strokeStyle = "#162038";
       ctx.lineWidth = 1;
       for (let g = 1; g < 4; g++) {
@@ -990,7 +1074,7 @@
         ctx.lineTo(w, y);
         ctx.stroke();
       }
-
+ 
       const pts = state.klines || [];
       if (pts.length < 2) {
         ctx.fillStyle = "#64748b";
@@ -998,7 +1082,7 @@
         ctx.fillText("In attesa dati klines reali BingX...", 18, h / 2);
         return;
       }
-
+ 
       const vals = pts.map(p => p.close);
       const minV = Math.min(...vals);
       const maxV = Math.max(...vals);
@@ -1007,7 +1091,7 @@
       const padY = 18;
       const plotW = w - padX * 2;
       const plotH = h - padY * 2;
-
+ 
       const isUp = vals[vals.length - 1] >= vals[0];
       ctx.beginPath();
       vals.forEach((v, i) => {
@@ -1019,13 +1103,13 @@
       ctx.strokeStyle = isUp ? "#34d399" : "#f87171";
       ctx.lineWidth = 2.5;
       ctx.stroke();
-
+ 
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11px monospace";
       ctx.fillText(`Max: ${maxV.toFixed(4)}`, 14, 13);
       ctx.fillText(`Min: ${minV.toFixed(4)} | Ultimo: ${vals[vals.length - 1].toFixed(4)}`, 14, h - 6);
     }
-
+ 
     async function syncBingxReal(verbose = false) {
       const hasCreds = Boolean(state.apiKey && state.apiSecret);
       recordBotRealOutcome(8, hasCreds, hasCreds ? `API pronta per ${state.activeMarket}` : "API Key o Secret mancante");
@@ -1045,16 +1129,16 @@
         if (verbose) toast("Inserisci API Key e Secret Key BingX.", "error");
         return false;
       }
-
+ 
       const [acc, pos, spotBal] = await Promise.all([
         callApi("/api/bingx/account", { headers: headers() }),
         callApi("/api/bingx/positions", { headers: headers() }),
         callApi("/api/bingx/spot/balance", { headers: headers() })
       ]);
-
+ 
       const accOk = acc.ok && String(acc.j?.code ?? "-1") === "0";
       const posOk = pos.ok && String(pos.j?.code ?? "-1") === "0";
-
+ 
       if (!accOk || !posOk) {
         const err = (accOk ? pos.j?.msg || pos.j?.error : acc.j?.msg || acc.j?.error) || "Errore sincronizzazione BingX";
         state.realSynced = false;
@@ -1069,12 +1153,12 @@
         if (verbose) toast(err, "error");
         return false;
       }
-
+ 
       const rawAcc = acc.j?.data;
       const bData = (rawAcc && typeof rawAcc === "object" && !Array.isArray(rawAcc) && rawAcc.balance && typeof rawAcc.balance === "object")
         ? rawAcc.balance
         : rawAcc;
-
+ 
       let bal = 0, avail = 0, marg = 0, upnl = 0;
       if (Array.isArray(bData)) {
         const u = bData.find(x => String(x.asset || "").toUpperCase() === "USDT") || bData[0] || {};
@@ -1088,7 +1172,7 @@
         marg = Number(bData.usedMargin ?? bData.initialMargin ?? 0);
         upnl = Number(bData.unrealizedProfit ?? 0);
       }
-
+ 
       const spotMap = {};
       let spotUsdt = 0;
       const sList = spotBal.j?.data?.balances || spotBal.j?.data || [];
@@ -1102,7 +1186,7 @@
           if (coin === "USDT") spotUsdt = freeAmt;
         });
       }
-
+ 
       const rawP = Array.isArray(pos.j?.data) ? pos.j.data : [];
       const openPos = rawP.map(p => {
         const amt = Number(p.positionAmt ?? p.size ?? 0);
@@ -1133,12 +1217,12 @@
           unrealizedPnl: Number(p.unrealizedProfit ?? 0)
         };
       }).filter(Boolean);
-
+ 
       const activeKeys = new Set(openPos.map(x => `${x.symbol}_${x.positionSide}`));
       Object.keys(state.positionTargets || {}).forEach(k => {
         if (!activeKeys.has(k)) delete state.positionTargets[k];
       });
-
+ 
       state.realSynced = true;
       state.lastSyncAt = new Date().toLocaleTimeString("it-IT");
       state.lastError = "";
@@ -1149,7 +1233,7 @@
       state.spotUsdtFree = spotUsdt;
       state.spotBalances = spotMap;
       state.positions = openPos;
-
+ 
       recordBotRealOutcome(7, true, `SWAP ${Number(state.equityTotal).toFixed(2)} | SPOT USDT ${spotUsdt.toFixed(2)}`);
       recordBotRealOutcome(11, true, state.activeMarket === "SWAP" ? `${openPos.length} posizioni SWAP & TP/SL allineati` : `Bilanci SPOT allineati (${spotUsdt.toFixed(2)} USDT)`);
       recordBotRealOutcome(6, true, `Aggiornato ${state.activeMarket} alle ${state.lastSyncAt}`);
@@ -1162,7 +1246,7 @@
       }
       return true;
     }
-
+ 
     async function sendRealOrder(symbol, positionSide, market = "SPOT", origin = "MANUALE", customUsdt = null, sideOverride = null) {
       adaptMasterRisk();
       const isCloseAction = String(sideOverride || "").toUpperCase() === "SELL" && market === "SPOT" && positionSide === "LONG" && origin.includes("AUTO");
@@ -1171,7 +1255,7 @@
         addLog("[Maestro] Nuovo ingresso automatico bloccato per protezione rischio.", "error");
         return false;
       }
-
+ 
       const sym = String(symbol || "BTC-USDT").trim().toUpperCase();
       const mkt = market === "SWAP" ? "SWAP" : "SPOT";
       const lev = mkt === "SWAP"
@@ -1183,16 +1267,16 @@
       const marg = (origin === "AUTO" && isMistakeSymbol(sym, mkt))
         ? Math.max(1, Number((baseMarg * 0.6).toFixed(2)))
         : baseMarg;
-
+ 
       const side = sideOverride ? String(sideOverride).toUpperCase() : (positionSide === "SHORT" ? "SELL" : "BUY");
       const sig = `ORD_${mkt}_${sym}_${side}_${positionSide}_${marg}_${lev}`;
       recordBotRealOutcome(9, true, mkt === "SWAP" ? `Leva ${lev}x, TP +${state.master.tpPct}% / SL -${state.master.slPct}%` : `Quota SPOT ${marg} USDT (0x leva)`);
-
+ 
       if (origin === "AUTO" && state.blockedSigs.includes(sig)) {
         recordBotRealOutcome(5, false, `Evitato ordine già fallito ${sig}`);
         return false;
       }
-
+ 
       const { ok, status, j } = await callApi("/api/bingx/order", {
         method: "POST",
         headers: headers(),
@@ -1207,7 +1291,7 @@
           slPct: state.master.slPct
         })
       });
-
+ 
       const codeOk = ok && String(j?.code ?? "-1") === "0";
       if (!codeOk) {
         const err = j?.msg || j?.error || `HTTP ${status}`;
@@ -1223,7 +1307,7 @@
         renderAll();
         return false;
       }
-
+ 
       const oid = j?.data?.order?.orderId || j?.data?.orderId || "OK";
       const refPrice = Number(state.markets[sym]?.price || 0);
       if (mkt === "SWAP" && side === "BUY" && refPrice > 0) {
@@ -1240,7 +1324,7 @@
         const baseAsset = sym.split("-")[0];
         state.spotEntryPrices[baseAsset] = refPrice;
       }
-
+ 
       recordBotRealOutcome(3, true, `Ordine reale ${mkt} ${sym} ${side} eseguito (ID ${oid})`);
       recordBotRealOutcome(6, true, `Esecuzione reale confermata su ${sym}`);
       addLog(`[${origin}] Ordine reale ${mkt} ${sym} ${side} (${marg} USDT, TP +${state.master.tpPct}% / SL -${state.master.slPct}%, ID ${oid})`, "success");
@@ -1248,22 +1332,22 @@
       await syncBingxReal(false);
       return true;
     }
-
+ 
     function getKnightProfitTargetPct() {
       const baseTp = Number(state.master?.tpPct ?? state.tpPct ?? 1.8);
       return Number(Math.max(1.5, baseTp).toFixed(2));
     }
-
+ 
     async function checkKnightSwapProfitAuto() {
       if (!state.positions || state.positions.length === 0) return false;
       const targetPct = getKnightProfitTargetPct();
-
+ 
       for (let i = 0; i < state.positions.length; i++) {
         const p = state.positions[i];
         const curPrice = Number(state.markets[p.symbol]?.price || 0);
         const margBase = Math.max(1, Number(state.master?.adjMargin || state.marginUsdt || 10));
         const minProfitUsdt = Math.max(0.15, margBase * (targetPct / 100));
-
+ 
         const tpReachedByPrice = Boolean(
           p.tpPrice && curPrice > 0 && (
             (p.positionSide === "SHORT" && curPrice <= p.tpPrice) ||
@@ -1271,7 +1355,7 @@
           )
         );
         const tpReachedByPnl = Number(p.unrealizedPnl || 0) >= minProfitUsdt;
-
+ 
         if (Number(p.unrealizedPnl || 0) > 0 && (tpReachedByPrice || tpReachedByPnl)) {
           const reason = `Profitto Cavaliere raggiunto (${fmtSigned(p.unrealizedPnl)}, target +${targetPct}%)`;
           recordBotRealOutcome(14, true, `Incassato profitto su ${p.symbol}: ${fmtSigned(p.unrealizedPnl)}`);
@@ -1280,16 +1364,16 @@
           return true;
         }
       }
-
+ 
       recordBotRealOutcome(14, true, `In attesa di profitto >= +${targetPct}% (${state.positions.length} pos. aperte)`);
       return false;
     }
-
+ 
     async function runKnightSpotProfit() {
       const pf = SPOT_PORTFOLIOS[state.spotPortfolioKey] || SPOT_PORTFOLIOS.CRYPTO;
       const targetPct = getKnightProfitTargetPct();
       let soldInProfit = false;
-
+ 
       for (const item of pf.items) {
         const entryP = Number(state.spotEntryPrices?.[item.asset] || 0);
         const curP = Number(state.markets[item.symbol]?.price || 0);
@@ -1308,13 +1392,13 @@
           }
         }
       }
-
+ 
       if (!soldInProfit) {
         recordBotRealOutcome(14, true, `Presidio profitto SPOT (target +${targetPct}%): nessuna vendita in perdita`);
       }
       return soldInProfit;
     }
-
+ 
     async function checkAndCloseSwapTpSlAuto() {
       if (!state.positions || state.positions.length === 0) return false;
       for (let i = 0; i < state.positions.length; i++) {
@@ -1323,7 +1407,7 @@
         const margBase = Math.max(1, Number(state.master.adjMargin || state.marginUsdt || 10));
         const tpVal = margBase * (Number(state.master.tpPct || 1.8) / 100);
         const slVal = -Math.abs(margBase * (Number(state.master.slPct || 0.9) / 100));
-
+ 
         let hitReason = null;
         if (p.tpPrice && curPrice > 0 && ((p.positionSide === "SHORT" && curPrice <= p.tpPrice) || (p.positionSide !== "SHORT" && curPrice >= p.tpPrice))) {
           hitReason = `TP automatico raggiunto (${curPrice} vs TP ${p.tpPrice})`;
@@ -1334,7 +1418,7 @@
         } else if (Number(p.unrealizedPnl || 0) <= slVal) {
           hitReason = `SL PnL raggiunto (${fmtSigned(p.unrealizedPnl)})`;
         }
-
+ 
         if (hitReason) {
           recordBotRealOutcome(4, true, `Chiusura auto ${p.symbol}: ${hitReason}`);
           addLog(`[AUTO TP/SL] ${hitReason} -> chiusura automatica ${p.symbol} ${p.positionSide}.`, "info");
@@ -1344,11 +1428,11 @@
       }
       return false;
     }
-
+ 
     async function runSpotPilotAutonomous() {
       const pf = SPOT_PORTFOLIOS[state.spotPortfolioKey] || SPOT_PORTFOLIOS.CRYPTO;
       adaptMasterRisk();
-
+ 
       for (const item of pf.items) {
         const entryP = Number(state.spotEntryPrices?.[item.asset] || 0);
         const curP = Number(state.markets[item.symbol]?.price || 0);
@@ -1367,12 +1451,12 @@
           }
         }
       }
-
+ 
       if (state.master.entryLocked) {
         recordBotRealOutcome(13, false, `SpotPilot in difesa su ${pf.name}: imparo da blocco rischio`);
         return false;
       }
-
+ 
       let availableCount = 0;
       for (const item of pf.items) {
         const { ok, j } = await callApi(`/api/bingx/ticker?symbol=${encodeURIComponent(item.symbol)}&market=SPOT`);
@@ -1385,12 +1469,12 @@
           };
         }
       }
-
+ 
       if (availableCount === 0) {
         recordBotRealOutcome(13, false, `Nessuna coppia SPOT attiva per ${pf.name}`);
         return false;
       }
-
+ 
       const sortedCandidates = [...pf.items].sort((a, b) => {
         const penA = isMistakeSymbol(a.symbol, "SPOT") ? 20 : 0;
         const penB = isMistakeSymbol(b.symbol, "SPOT") ? 20 : 0;
@@ -1399,20 +1483,20 @@
         return ((b.targetWeight - chgB) - penB) - ((a.targetWeight - chgA) - penA);
       });
       const candidate = sortedCandidates[0];
-
+ 
       const totalBudget = Number(state.master.adjMargin || state.marginUsdt || 10);
       const allocUsdt = Math.max(1, Number(((totalBudget * candidate.targetWeight) / 100).toFixed(2)));
-
+ 
       recordBotRealOutcome(13, true, `Auto-acquisto ${pf.name}: ${candidate.symbol} (${allocUsdt} USDT, TP +${state.master.tpPct}% / SL -${state.master.slPct}%)`);
       addLog(`[SpotPilot Auto-Open] ${pf.name}: ${candidate.symbol} (${allocUsdt} USDT SPOT).`, "info");
-
+ 
       if (state.apiKey && state.apiSecret) {
         await sendRealOrder(candidate.symbol, "LONG", "SPOT", "AUTO", allocUsdt, "BUY");
       }
       renderSpotPortfolioPanel();
       return true;
     }
-
+ 
     window.closeRealPos = async function(idx, autoReason = "") {
       const p = state.positions[idx];
       if (!p) return;
@@ -1443,7 +1527,7 @@
         recordBotRealOutcome(4, true, `Chiusa ${p.symbol} in utile (${fmtSigned(pnl)}) ${autoReason ? "• " + autoReason : ""}`);
         recordBotRealOutcome(6, true, `Chiusura positiva ${p.symbol} (${fmtSigned(pnl)})`);
       }
-
+ 
       delete state.positionTargets[`${p.symbol}_${p.positionSide}`];
       recordBotRealOutcome(10, true, `Chiusura SWAP #${state.closedProfitCount} (${fmtSigned(pnl)})`);
       addLog(`Posizione chiusa su BingX: ${p.symbol} ${p.positionSide} (PnL ${fmtSigned(pnl)})${autoReason ? " [" + autoReason + "]" : ""}`, pnl < 0 ? "error" : "success");
@@ -1451,12 +1535,12 @@
       adaptMasterRisk();
       await syncBingxReal(false);
     };
-
+ 
     window.triggerBotAction = async function(botId) {
       const sym = document.getElementById("ordSymbol").value || "BTC-USDT";
       const side = document.getElementById("ordSide").value || "LONG";
       const market = state.activeMarket || "SPOT";
-
+ 
       if (botId === 14) {
         if (market === "SWAP") await checkKnightSwapProfitAuto();
         else await runKnightSpotProfit();
@@ -1506,15 +1590,15 @@
         await syncBingxReal(true);
       }
     };
-
+ 
     async function runFleetCycle() {
       const mOk = await scanMarketsReal();
       await loadKlinesReal();
       const sOk = await syncBingxReal(false);
       adaptMasterRisk();
-
+ 
       if (!state.motorActive) return;
-
+ 
       if (state.activeMarket === "SPOT") {
         if (state.spotAutoEnabled) {
           await runKnightSpotProfit();
@@ -1522,14 +1606,14 @@
         }
         return;
       }
-
+ 
       if (sOk) {
         const closedByKnight = await checkKnightSwapProfitAuto();
         if (!closedByKnight) {
           await checkAndCloseSwapTpSlAuto();
         }
       }
-
+ 
       if (!state.master.entryLocked && sOk && mOk && (state.execMode === "AUTO" || state.execMode === "MIXED")) {
         if (state.positions.length < 2) {
           const candidates = MARKET_CATALOG
@@ -1547,7 +1631,7 @@
         }
       }
     }
-
+ 
     function renderSpotPortfolioPanel() {
       const pf = SPOT_PORTFOLIOS[state.spotPortfolioKey] || SPOT_PORTFOLIOS.CRYPTO;
       document.getElementById("selSpotPortfolio").value = state.spotPortfolioKey;
@@ -1559,7 +1643,7 @@
       document.getElementById("spotPilotAnimWrap").className = state.spotPilotAnim || "anim-scan";
       document.getElementById("spotPilotState").textContent = state.spotAutoEnabled ? "PILOTA SPOT: AUTO ON" : "PILOTA SPOT: MANUALE";
       document.getElementById("btnToggleSpotAuto").textContent = state.spotAutoEnabled ? "Auto SPOT: ON" : "Auto SPOT: OFF";
-
+ 
       const wrap = document.getElementById("spotPortfolioTableWrap");
       wrap.innerHTML = pf.items.map(it => {
         const m = state.markets[it.symbol];
@@ -1581,7 +1665,7 @@
           </div>`;
       }).join("");
     }
-
+ 
     function renderMaster() {
       const m = state.master || {};
       const isSwap = state.activeMarket === "SWAP";
@@ -1597,12 +1681,12 @@
       document.getElementById("masterShieldState").textContent = m.entryLocked ? "SCUDO RISCHIO: ALLERTA" : "SCUDO RISCHIO: ATTIVO";
       document.getElementById("masterDecisionBox").textContent = `Decisione Maestro: ${m.decision || ""}`;
     }
-
+ 
     function renderTickers() {
       const box = document.getElementById("tickersBox");
       const filter = document.getElementById("catFilter").value || "ALL";
       const list = MARKET_CATALOG.filter(x => filter === "ALL" || x.category === filter);
-
+ 
       box.innerHTML = list.map(item => {
         const m = state.markets[item.symbol];
         if (!m) {
@@ -1620,14 +1704,14 @@
         </div>`;
       }).join("");
     }
-
+ 
     function renderRobots() {
       const grid = document.getElementById("robotsGrid");
       const mkt = state.activeMarket || "SPOT";
       document.getElementById("fleetModeCaption").textContent = mkt === "SWAP"
         ? `Modalità attiva SWAP: apertura/chiusura automatica TP +${state.master.tpPct}% / SL -${state.master.slPct}% e Cavaliere #14 solo profitto.`
         : `Modalità attiva SPOT: apertura/chiusura automatica su portafogli spot e Cavaliere #14 solo profitto.`;
-
+ 
       grid.innerHTML = ROBOTS.map(bot => {
         const view = getBotView(bot, mkt);
         const st = state.botStats[bot.id] || { level: 1, qi: 100.0, winRate: 0, tasks: 0, successTasks: 0, mistakes: 0, xp: 0, status: "In Attesa", activeAnim: "anim-idle", lastLesson: "In attesa di evento reale BingX" };
@@ -1636,7 +1720,7 @@
         const statusCls = isExec
           ? "bg-emerald-950/80 text-emerald-300 border-emerald-700"
           : (isLearnErr ? "bg-amber-950/80 text-amber-300 border-amber-700" : "bg-slate-900 text-slate-300 border-slate-700");
-
+ 
         return `
           <article class="robot-card p-4 flex flex-col justify-between gap-3">
             <div class="space-y-2.5">
@@ -1651,24 +1735,24 @@
                   ${st.status.replace(" ", "<br/>")}
                 </span>
               </div>
-
+ 
               <div>
                 <h3 class="text-base font-extrabold text-white">${bot.name}</h3>
                 <div class="text-xs font-semibold" style="color:${bot.accent}">${view.role}</div>
               </div>
-
+ 
               <div class="bg-[#070b15] border border-slate-800/90 rounded-2xl py-3">
                 <div class="${st.activeAnim || "anim-idle"}">
-                  ${humanoidSvg(bot.accent, bot.pose)}
+                  ${humanoidSvg(bot.accent, bot.pose, bot.id)}
                 </div>
               </div>
-
+ 
               <p class="text-xs text-slate-300 leading-relaxed min-h-[42px]">${view.desc}</p>
-
+ 
               <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
                 <div class="h-full rounded-full" style="width:${Math.min(100, st.xp)}%; background:${bot.accent}"></div>
               </div>
-
+ 
               <div class="bg-[#090e1a] border border-slate-800/90 rounded-xl p-2.5 text-center mono">
                 <div class="grid grid-cols-4 gap-1.5">
                   <div>
@@ -1689,13 +1773,13 @@
                   </div>
                 </div>
               </div>
-
+ 
               <div class="bg-[#090e1a] border border-slate-800/90 rounded-xl p-2.5 text-xs">
                 <div class="font-bold truncate" style="color:${bot.accent}">Regola: ${view.rule}</div>
                 <div class="text-slate-400 text-[11px] truncate mt-0.5">Ultima lezione: ${st.lastLesson}</div>
               </div>
             </div>
-
+ 
             <div class="space-y-2 pt-1">
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="triggerBotAction(${bot.id})" class="py-2 px-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs truncate">
@@ -1713,7 +1797,7 @@
           </article>`;
       }).join("");
     }
-
+ 
     function renderPositions() {
       const tb = document.getElementById("positionsBody");
       if (!state.positions || state.positions.length === 0) {
@@ -1736,7 +1820,7 @@
         </tr>`;
       }).join("");
     }
-
+ 
     function renderLogs() {
       const box = document.getElementById("logBox");
       if (!state.logs || state.logs.length === 0) {
@@ -1748,7 +1832,7 @@
         return `<div class="${cls}"><span class="text-slate-500">[${x.t}]</span> ${x.msg}</div>`;
       }).join("");
     }
-
+ 
     function renderAll() {
       const cb = document.getElementById("connBadge");
       if (state.realSynced) {
@@ -1758,31 +1842,31 @@
         cb.textContent = state.apiKey ? "ERRORE SYNC BINGX" : "IN ATTESA SYNC BINGX";
         cb.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700 mono";
       }
-
+ 
       const isSpot = state.activeMarket !== "SWAP";
       const mp = document.getElementById("marketPill");
       mp.textContent = `MERCATO: ${isSpot ? "SPOT" : "SWAP (FUTURES)"}`;
       mp.className = isSpot
         ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 mono"
         : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700 mono";
-
+ 
       document.getElementById("btnSwitchSpot").className = isSpot
         ? "px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold"
         : "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-bold";
       document.getElementById("btnSwitchSwap").className = !isSpot
         ? "px-3 py-1.5 rounded-lg bg-indigo-500 text-white font-extrabold"
         : "px-3 py-1.5 rounded-lg text-slate-300 hover:text-white font-bold";
-
+ 
       const aw = document.getElementById("autoWorkBadge");
       aw.textContent = state.motorActive ? "AUTO OPEN/CLOSE: ATTIVO" : "AUTO OPEN/CLOSE: IN PAUSA";
       aw.className = state.motorActive
         ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 mono"
         : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600 mono";
-
+ 
       const displayEquity = !isSpot
         ? Number(state.equityTotal || 0)
         : (Number(state.equityTotal || 0) > 0 ? Number(state.equityTotal) : Number(state.spotUsdtFree || 0));
-
+ 
       document.getElementById("kpiEquity").textContent = fmtEur(displayEquity);
       document.getElementById("kpiEquitySub").textContent = state.realSynced ? `Sync ${state.lastSyncAt}` : (state.lastError || "Non sincronizzato");
       document.getElementById("kpiSpotCash").textContent = `${Number(state.spotUsdtFree || 0).toFixed(2)} USDT`;
@@ -1792,7 +1876,7 @@
       document.getElementById("kpiClosed").textContent = `${state.closedProfitCount} chiusure reali`;
       document.getElementById("kpiOpenCount").textContent = `${state.positions.length}`;
       document.getElementById("kpiUnrealizedSub").textContent = `PnL aperto: ${fmtSigned(state.unrealizedPnl)}`;
-
+ 
       document.getElementById("ordMarket").value = state.activeMarket || "SPOT";
       document.getElementById("chartMarket").value = state.activeMarket || "SPOT";
       document.getElementById("selMode").value = state.execMode;
@@ -1802,7 +1886,7 @@
       document.getElementById("inpSlPct").value = state.slPct;
       document.getElementById("inpInterval").value = state.intervalSec;
       document.getElementById("btnToggleMotor").textContent = state.motorActive ? "Pausa Lavoro Auto" : "Riprendi Lavoro Auto";
-
+ 
       const cr = document.getElementById("credBadge");
       if (state.apiKey && state.apiSecret) {
         cr.textContent = "CHIAVI IMPOSTATE";
@@ -1811,7 +1895,9 @@
         cr.textContent = "NON IMPOSTATE";
         cr.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 mono";
       }
-
+ 
+      document.querySelectorAll(".spot-pilot-img").forEach(el => { if (!el.src || el.src === window.location.href) el.src = BOT_PHOTOS.trader_light; });
+      document.querySelectorAll(".master-bot-img").forEach(el => { if (!el.src || el.src === window.location.href) el.src = BOT_PHOTOS.humanoid; });
       renderSpotPortfolioPanel();
       renderMaster();
       renderTickers();
@@ -1820,39 +1906,39 @@
       renderPositions();
       renderLogs();
     }
-
+ 
     document.getElementById("btnSwitchSpot").addEventListener("click", () => setActiveMarket("SPOT"));
     document.getElementById("btnSwitchSwap").addEventListener("click", () => setActiveMarket("SWAP"));
-
+ 
     document.getElementById("selSpotPortfolio").addEventListener("change", async e => {
       state.spotPortfolioKey = e.target.value;
       saveState();
       renderSpotPortfolioPanel();
       await runSpotPilotAutonomous();
     });
-
+ 
     document.getElementById("btnRunSpotPilotNow").addEventListener("click", runSpotPilotAutonomous);
-
+ 
     document.getElementById("btnToggleSpotAuto").addEventListener("click", () => {
       state.spotAutoEnabled = !state.spotAutoEnabled;
       saveState();
       renderSpotPortfolioPanel();
       addLog(`Gestione automatica SpotPilot ${state.spotAutoEnabled ? "attivata" : "disattivata"}.`);
     });
-
+ 
     document.getElementById("btnSyncNow").addEventListener("click", async () => {
       await scanMarketsReal();
       await loadKlinesReal();
       await syncBingxReal(true);
     });
-
+ 
     document.getElementById("btnToggleMotor").addEventListener("click", () => {
       state.motorActive = !state.motorActive;
       saveState();
       renderAll();
       addLog(`Apertura/chiusura automatica ${state.motorActive ? "riattivata" : "messa in pausa"}.`);
     });
-
+ 
     document.getElementById("btnResetZero").addEventListener("click", () => {
       const k = state.apiKey, s = state.apiSecret;
       state = createInitialState();
@@ -1863,12 +1949,12 @@
       renderAll();
       toast("Stato azzerato a 0.", "info");
     });
-
+ 
     document.getElementById("btnMasterAdaptNow").addEventListener("click", () => {
       adaptMasterRisk();
       toast("Robot Maestro ha ricalibrato TP/SL e rischio.", "info");
     });
-
+ 
     document.getElementById("btnMasterReleaseLock").addEventListener("click", () => {
       state.consecutiveLosses = 0;
       state.lastError = "";
@@ -1878,44 +1964,44 @@
       renderAll();
       toast("Allerta rischio sbloccata.", "info");
     });
-
+ 
     document.getElementById("selMode").addEventListener("change", e => {
       state.execMode = e.target.value;
       saveState();
       renderAll();
     });
-
+ 
     document.getElementById("inpMargin").addEventListener("change", e => {
       state.marginUsdt = Math.max(1, Number(e.target.value || 10));
       adaptMasterRisk();
       saveState();
       renderSpotPortfolioPanel();
     });
-
+ 
     document.getElementById("inpLev").addEventListener("change", e => {
       state.leverage = Math.max(1, Math.min(15, Math.round(Number(e.target.value || 3))));
       adaptMasterRisk();
       saveState();
     });
-
+ 
     document.getElementById("inpTpPct").addEventListener("change", e => {
       state.tpPct = Math.max(0.2, Math.min(50, Number(e.target.value || 1.8)));
       adaptMasterRisk();
       saveState();
     });
-
+ 
     document.getElementById("inpSlPct").addEventListener("change", e => {
       state.slPct = Math.max(0.2, Math.min(50, Number(e.target.value || 0.9)));
       adaptMasterRisk();
       saveState();
     });
-
+ 
     document.getElementById("inpInterval").addEventListener("change", e => {
       state.intervalSec = Math.max(10, Math.min(300, Math.round(Number(e.target.value || 30))));
       countdown = state.intervalSec;
       saveState();
     });
-
+ 
     document.getElementById("chartMarket").addEventListener("change", async e => {
       await setActiveMarket(e.target.value);
     });
@@ -1923,7 +2009,7 @@
     document.getElementById("chartInterval").addEventListener("change", loadKlinesReal);
     document.getElementById("btnRefreshChart").addEventListener("click", loadKlinesReal);
     document.getElementById("catFilter").addEventListener("change", renderTickers);
-
+ 
     document.getElementById("formOrder").addEventListener("submit", async e => {
       e.preventDefault();
       await sendRealOrder(
@@ -1933,7 +2019,7 @@
         "MANUALE"
       );
     });
-
+ 
     document.getElementById("btnSaveCreds").addEventListener("click", async () => {
       const k = document.getElementById("inpKey").value.trim();
       const s = document.getElementById("inpSecret").value.trim();
@@ -1943,7 +2029,7 @@
       renderAll();
       await syncBingxReal(true);
     });
-
+ 
     document.getElementById("btnClearCreds").addEventListener("click", () => {
       state.apiKey = "";
       state.apiSecret = "";
@@ -1961,15 +2047,15 @@
       saveState();
       renderAll();
     });
-
+ 
     document.getElementById("btnRunAllBots").addEventListener("click", runFleetCycle);
-
+ 
     adaptMasterRisk();
     renderAll();
     scanMarketsReal();
     loadKlinesReal();
     if (state.apiKey && state.apiSecret) syncBingxReal(false);
-
+ 
     setInterval(async () => {
       const el = document.getElementById("countdownPill");
       if (!state.motorActive) {
