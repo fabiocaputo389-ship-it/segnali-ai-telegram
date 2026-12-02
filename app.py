@@ -7,15 +7,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
-
+ 
 from flask import Flask, jsonify, render_template, request
-
+ 
 app = Flask(__name__)
-
+ 
 BINGX_BASE_URL = os.environ.get("BINGX_BASE_URL", "https://open-api.bingx.com").rstrip("/")
 DEFAULT_HOST = os.environ.get("HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("PORT", "5000"))
-
+ 
 SYMBOL_ALIASES: Dict[str, str] = {
     "BTC-USDT": "BTC-USDT",
     "ETH-USDT": "ETH-USDT",
@@ -30,15 +30,15 @@ SYMBOL_ALIASES: Dict[str, str] = {
     "SPX-USDT": "SPX-USDT",
     "EUR-USDT": "EUR-USDT",
 }
-
-
+ 
+ 
 def normalize_symbol(raw_symbol: str) -> str:
     sym = (raw_symbol or "BTC-USDT").strip().upper().replace("_", "-").replace("/", "-")
     if "-" not in sym and sym.endswith("USDT") and len(sym) > 4:
         sym = f"{sym[:-4]}-USDT"
     return SYMBOL_ALIASES.get(sym, sym)
-
-
+ 
+ 
 def get_credentials() -> Tuple[str, str]:
     api_key = (
         request.headers.get("X-BX-APIKEY")
@@ -53,8 +53,8 @@ def get_credentials() -> Tuple[str, str]:
         or ""
     ).strip()
     return api_key, api_secret
-
-
+ 
+ 
 def sign_query(params: Dict[str, Any], secret: str) -> str:
     clean: Dict[str, str] = {}
     for k, v in params.items():
@@ -68,8 +68,8 @@ def sign_query(params: Dict[str, Any], secret: str) -> str:
         hashlib.sha256,
     ).hexdigest()
     return f"{query_str}&signature={signature}"
-
-
+ 
+ 
 def http_get_json(
     url: str,
     headers: Optional[Dict[str, str]] = None,
@@ -97,8 +97,8 @@ def http_get_json(
         }
     except Exception as e:
         return 502, {"code": -1, "msg": str(e), "error": str(e)}
-
-
+ 
+ 
 def http_signed_request(
     method: str,
     path: str,
@@ -133,13 +133,13 @@ def http_signed_request(
         }
     except Exception as e:
         return 502, {"code": -1, "msg": str(e), "error": str(e)}
-
-
+ 
+ 
 def fetch_ticker_data(symbol: str, market: str) -> Dict[str, Any]:
     sym = normalize_symbol(symbol)
     mkt = (market or "SPOT").strip().upper()
     encoded_sym = urllib.parse.quote(sym)
-
+ 
     if mkt == "SWAP":
         urls = [
             f"{BINGX_BASE_URL}/openApi/swap/v2/quote/ticker?symbol={encoded_sym}",
@@ -150,7 +150,7 @@ def fetch_ticker_data(symbol: str, market: str) -> Dict[str, Any]:
             f"{BINGX_BASE_URL}/openApi/spot/v1/ticker/24hr?symbol={encoded_sym}",
             f"{BINGX_BASE_URL}/openApi/swap/v2/quote/ticker?symbol={encoded_sym}",
         ]
-
+ 
     last_err = "Simbolo non trovato su BingX"
     for url in urls:
         _, payload = http_get_json(url)
@@ -161,7 +161,7 @@ def fetch_ticker_data(symbol: str, market: str) -> Dict[str, Any]:
                 entry = raw_data[0] if isinstance(raw_data[0], dict) else {}
             elif isinstance(raw_data, dict):
                 entry = raw_data
-
+ 
             price_val = entry.get("lastPrice") or entry.get("price") or entry.get("close") or 0
             chg_raw = entry.get("priceChangePercent") or entry.get("changePercent") or "0"
             chg_clean = str(chg_raw).replace("%", "").strip()
@@ -173,7 +173,7 @@ def fetch_ticker_data(symbol: str, market: str) -> Dict[str, Any]:
                 chg_num = float(chg_clean)
             except Exception:
                 chg_num = 0.0
-
+ 
             if price_num > 0:
                 return {
                     "code": 0,
@@ -184,10 +184,10 @@ def fetch_ticker_data(symbol: str, market: str) -> Dict[str, Any]:
                 }
         elif payload.get("msg"):
             last_err = str(payload.get("msg"))
-
+ 
     return {"code": -1, "msg": last_err, "error": last_err, "symbol": sym, "market": mkt}
-
-
+ 
+ 
 def fetch_klines_data(symbol: str, interval: str, market: str, limit: int = 36) -> Dict[str, Any]:
     sym = normalize_symbol(symbol)
     mkt = (market or "SPOT").strip().upper()
@@ -195,7 +195,7 @@ def fetch_klines_data(symbol: str, interval: str, market: str, limit: int = 36) 
     lim = max(5, min(200, int(limit or 36)))
     encoded_sym = urllib.parse.quote(sym)
     encoded_iv = urllib.parse.quote(iv)
-
+ 
     if mkt == "SWAP":
         urls = [
             f"{BINGX_BASE_URL}/openApi/swap/v3/quote/klines?symbol={encoded_sym}&interval={encoded_iv}&limit={lim}",
@@ -207,7 +207,7 @@ def fetch_klines_data(symbol: str, interval: str, market: str, limit: int = 36) 
             f"{BINGX_BASE_URL}/openApi/spot/v1/market/kline?symbol={encoded_sym}&interval={encoded_iv}&limit={lim}",
             f"{BINGX_BASE_URL}/openApi/swap/v3/quote/klines?symbol={encoded_sym}&interval={encoded_iv}&limit={lim}",
         ]
-
+ 
     last_err = "Klines non disponibili"
     for url in urls:
         _, payload = http_get_json(url)
@@ -228,20 +228,20 @@ def fetch_klines_data(symbol: str, interval: str, market: str, limit: int = 36) 
                 return {"code": 0, "symbol": sym, "market": mkt, "interval": iv, "data": normalized}
         elif payload.get("msg"):
             last_err = str(payload.get("msg"))
-
+ 
     return {"code": -1, "msg": last_err, "error": last_err, "data": []}
-
-
+ 
+ 
 @app.route("/")
 def index():
     return render_template("index.html")
-
-
+ 
+ 
 @app.route("/api/health")
 def health():
     return jsonify({"status": "ok", "version": "9.8", "base_url": BINGX_BASE_URL})
-
-
+ 
+ 
 @app.route("/api/bingx/ticker")
 def api_ticker():
     symbol = request.args.get("symbol", "BTC-USDT")
@@ -249,8 +249,8 @@ def api_ticker():
     res = fetch_ticker_data(symbol, market)
     code_http = 200 if str(res.get("code")) == "0" else 400
     return jsonify(res), code_http
-
-
+ 
+ 
 @app.route("/api/bingx/klines")
 def api_klines():
     symbol = request.args.get("symbol", "BTC-USDT")
@@ -260,14 +260,14 @@ def api_klines():
     res = fetch_klines_data(symbol, interval, market, int(limit or 36))
     code_http = 200 if str(res.get("code")) == "0" else 400
     return jsonify(res), code_http
-
-
+ 
+ 
 @app.route("/api/bingx/account")
 def api_account():
     api_key, api_secret = get_credentials()
     if not api_key or not api_secret:
         return jsonify({"code": -1, "msg": "API Key o Secret Key mancante"}), 400
-
+ 
     status, payload = http_signed_request("GET", "/openApi/swap/v2/user/balance", {}, api_key, api_secret)
     if status == 200 and str(payload.get("code", "")) == "0":
         raw_data = payload.get("data")
@@ -276,14 +276,14 @@ def api_account():
         elif isinstance(raw_data, dict) and "asset" in raw_data:
             payload["data"] = [raw_data]
         return jsonify(payload), 200
-
+ 
     st_std, pay_std = http_signed_request("GET", "/openApi/contract/v1/balance", {}, api_key, api_secret)
     if st_std == 200 and str(pay_std.get("code", "")) == "0":
         return jsonify(pay_std), 200
-
+ 
     return jsonify(payload), (200 if status == 200 else status)
-
-
+ 
+ 
 @app.route("/api/bingx/positions")
 def api_positions():
     api_key, api_secret = get_credentials()
@@ -291,8 +291,8 @@ def api_positions():
         return jsonify({"code": -1, "msg": "API Key o Secret Key mancante"}), 400
     status, payload = http_signed_request("GET", "/openApi/swap/v2/user/positions", {}, api_key, api_secret)
     return jsonify(payload), (200 if status == 200 else status)
-
-
+ 
+ 
 @app.route("/api/bingx/spot/balance")
 def api_spot_balance():
     api_key, api_secret = get_credentials()
@@ -300,14 +300,14 @@ def api_spot_balance():
         return jsonify({"code": -1, "msg": "API Key o Secret Key mancante"}), 400
     status, payload = http_signed_request("GET", "/openApi/spot/v1/account/balance", {}, api_key, api_secret)
     return jsonify(payload), (200 if status == 200 else status)
-
-
+ 
+ 
 @app.route("/api/bingx/order", methods=["POST"])
 def api_order():
     api_key, api_secret = get_credentials()
     if not api_key or not api_secret:
         return jsonify({"code": -1, "msg": "API Key o Secret Key mancante"}), 400
-
+ 
     body = request.get_json(silent=True) or {}
     market = str(body.get("market") or "SPOT").strip().upper()
     symbol = normalize_symbol(str(body.get("symbol") or "BTC-USDT"))
@@ -317,15 +317,15 @@ def api_order():
         side = raw_side
     else:
         side = "SELL" if position_side == "SHORT" else "BUY"
-
+ 
     margin_usdt = float(body.get("marginUsdt") or 10.0)
     leverage = max(1, min(125, int(body.get("leverage") or 1)))
     tp_pct = body.get("tpPct")
     sl_pct = body.get("slPct")
-
+ 
     if margin_usdt <= 0:
         return jsonify({"code": -1, "msg": "Importo USDT non valido"}), 400
-
+ 
     if market == "SPOT":
         order_params: Dict[str, Any] = {
             "symbol": symbol,
@@ -341,10 +341,10 @@ def api_order():
                 return jsonify({"code": -1, "msg": f"Prezzo SPOT non disponibile per {symbol}"}), 400
             qty = margin_usdt / px
             order_params["quantity"] = f"{qty:.6f}".rstrip("0").rstrip(".")
-
+ 
         status, payload = http_signed_request("POST", "/openApi/spot/v1/trade/order", order_params, api_key, api_secret)
         return jsonify(payload), (200 if status == 200 else status)
-
+ 
     http_signed_request(
         "POST",
         "/openApi/swap/v2/trade/leverage",
@@ -356,16 +356,16 @@ def api_order():
         api_key,
         api_secret,
     )
-
+ 
     ticker = fetch_ticker_data(symbol, "SWAP")
     px = float(ticker.get("price") or 0)
     if px <= 0:
         return jsonify({"code": -1, "msg": f"Prezzo SWAP non disponibile per {symbol}"}), 400
-
+ 
     notional_usdt = margin_usdt * leverage
     quantity = notional_usdt / px
     qty_str = f"{quantity:.4f}".rstrip("0").rstrip(".") or "0.001"
-
+ 
     swap_params: Dict[str, Any] = {
         "symbol": symbol,
         "side": side,
@@ -373,13 +373,13 @@ def api_order():
         "type": "MARKET",
         "quantity": qty_str,
     }
-
+ 
     try:
         tp_f = float(tp_pct) if tp_pct is not None else None
         sl_f = float(sl_pct) if sl_pct is not None else None
     except Exception:
         tp_f, sl_f = None, None
-
+ 
     is_short = swap_params["positionSide"] == "SHORT"
     if tp_f and tp_f > 0:
         tp_price = px * (1.0 - tp_f / 100.0) if is_short else px * (1.0 + tp_f / 100.0)
@@ -395,28 +395,28 @@ def api_order():
             "stopPrice": round(sl_price, 6),
             "workingType": "MARK_PRICE",
         })
-
+ 
     status, payload = http_signed_request("POST", "/openApi/swap/v2/trade/order", swap_params, api_key, api_secret)
     return jsonify(payload), (200 if status == 200 else status)
-
-
+ 
+ 
 @app.route("/api/bingx/close", methods=["POST"])
 def api_close():
     api_key, api_secret = get_credentials()
     if not api_key or not api_secret:
         return jsonify({"code": -1, "msg": "API Key o Secret Key mancante"}), 400
-
+ 
     body = request.get_json(silent=True) or {}
     symbol = normalize_symbol(str(body.get("symbol") or ""))
     position_side = str(body.get("positionSide") or "LONG").strip().upper()
     quantity = body.get("quantity")
-
+ 
     if not symbol or not quantity:
         return jsonify({"code": -1, "msg": "Simbolo o quantità mancante per la chiusura"}), 400
-
+ 
     close_side = "BUY" if position_side == "SHORT" else "SELL"
     qty_str = str(quantity).strip()
-
+ 
     close_params: Dict[str, Any] = {
         "symbol": symbol,
         "side": close_side,
@@ -424,10 +424,10 @@ def api_close():
         "type": "MARKET",
         "quantity": qty_str,
     }
-
+ 
     status, payload = http_signed_request("POST", "/openApi/swap/v2/trade/order", close_params, api_key, api_secret)
     return jsonify(payload), (200 if status == 200 else status)
-
-
+ 
+ 
 if __name__ == "__main__":
     app.run(host=DEFAULT_HOST, port=DEFAULT_PORT, debug=False)
