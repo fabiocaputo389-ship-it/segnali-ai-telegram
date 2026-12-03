@@ -421,6 +421,45 @@
       </div>
     </section>
 
+    <section class="card p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold text-white uppercase tracking-wide">
+            Carica Foto dei Robot dalla Dashboard
+          </h2>
+          <p id="photoUploadStatus" class="text-xs text-slate-400 mono">
+            Seleziona una o più foto dal tuo dispositivo e assegnale a tutti i robot o a un singolo robot.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="selPhotoTargetBot" class="bg-slate-950 border border-cyan-700 rounded-xl px-3 py-2 text-xs text-cyan-300 font-bold mono">
+            <option value="ALL">Applica a TUTTI i Robot (#0–#15)</option>
+            <option value="0">Solo Robot Maestro #0</option>
+            <option value="1">Solo #1 Hodlie-Radar</option>
+            <option value="2">Solo #2 Hodlie-Strategist</option>
+            <option value="3">Solo #3 Hodlie-Executor</option>
+            <option value="4">Solo #4 Hodlie-Harvester</option>
+            <option value="5">Solo #5 Hodlie-Sentinel</option>
+            <option value="6">Solo #6 Hodlie-BrainAI</option>
+            <option value="7">Solo #7 Hodlie-Vault</option>
+            <option value="8">Solo #8 Hodlie-Signer</option>
+            <option value="9">Solo #9 Hodlie-Leverage</option>
+            <option value="10">Solo #10 Hodlie-ProfitLogger</option>
+            <option value="11">Solo #11 Hodlie-SyncBridge</option>
+            <option value="12">Solo #12 Hodlie-Commander</option>
+            <option value="13">Solo #13 Hodlie-SpotPilot</option>
+            <option value="14">Solo #14 Hodlie-Knight</option>
+            <option value="15">Solo #15 Hodlie-QuantEMA</option>
+          </select>
+          <input id="inpBotPhotos" type="file" accept="image/*" multiple class="block text-xs text-slate-300 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-cyan-500 file:text-slate-950 hover:file:bg-cyan-400 cursor-pointer" />
+          <button id="btnResetCustomPhotos" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold">
+            Ripristina Foto
+          </button>
+        </div>
+      </div>
+      <div id="customPhotoThumbs" class="flex flex-wrap items-center gap-2 pt-1"></div>
+    </section>
+
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -512,48 +551,28 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "hodlie_v9_8_complete_v4";
+    const STORAGE_KEY = "hodlie_v9_8_complete_v5";
 
-    // Inserisci qui i Data URI ("data:image/jpeg;base64,..." / "data:image/png;base64,...") oppure i percorsi file delle 5 foto allegate
-    const UPLOADED_BOT_PHOTOS = {
-      img28955: "PASTE_BASE64_OR_PATH_28955_2_JPG",
-      img28952: "PASTE_BASE64_OR_PATH_28952_2_JPG",
-      img28950: "PASTE_BASE64_OR_PATH_28950_2_JPG",
-      img28947: "PASTE_BASE64_OR_PATH_28947_2_JPG",
-      img28948: "PASTE_BASE64_OR_PATH_28948_2_PNG"
+    const DEFAULT_BOT_PHOTOS = {
+      0: "/static/robots/28950_2.jpg",
+      1: "/static/robots/28955_2.jpg",
+      2: "/static/robots/28952_2.jpg",
+      3: "/static/robots/28950_2.jpg",
+      4: "/static/robots/28947_2.jpg",
+      5: "/static/robots/28948_2.png",
+      6: "/static/robots/28950_2.jpg",
+      7: "/static/robots/28955_2.jpg",
+      8: "/static/robots/28952_2.jpg",
+      9: "/static/robots/28948_2.png",
+      10: "/static/robots/28947_2.jpg",
+      11: "/static/robots/28952_2.jpg",
+      12: "/static/robots/28950_2.jpg",
+      13: "/static/robots/28955_2.jpg",
+      14: "/static/robots/28952_2.jpg",
+      15: "/static/robots/28950_2.jpg"
     };
 
-    const ROBOT_PHOTO_BY_ID = {
-      0: UPLOADED_BOT_PHOTOS.img28950,
-      1: UPLOADED_BOT_PHOTOS.img28955,
-      2: UPLOADED_BOT_PHOTOS.img28952,
-      3: UPLOADED_BOT_PHOTOS.img28950,
-      4: UPLOADED_BOT_PHOTOS.img28947,
-      5: UPLOADED_BOT_PHOTOS.img28948,
-      6: UPLOADED_BOT_PHOTOS.img28950,
-      7: UPLOADED_BOT_PHOTOS.img28955,
-      8: UPLOADED_BOT_PHOTOS.img28952,
-      9: UPLOADED_BOT_PHOTOS.img28948,
-      10: UPLOADED_BOT_PHOTOS.img28947,
-      11: UPLOADED_BOT_PHOTOS.img28952,
-      12: UPLOADED_BOT_PHOTOS.img28950,
-      13: UPLOADED_BOT_PHOTOS.img28955,
-      14: UPLOADED_BOT_PHOTOS.img28952,
-      15: UPLOADED_BOT_PHOTOS.img28950
-    };
-
-    const PHOTO_ORDER = ["img28955", "img28952", "img28950", "img28947", "img28948"];
-
-    function getRealisticBotPhoto(botId) {
-      const mapped = ROBOT_PHOTO_BY_ID[botId];
-      if (mapped && !String(mapped).startsWith("PASTE_BASE64_OR_PATH_")) {
-        return mapped;
-      }
-      const idx = Math.abs(Number(botId || 0)) % PHOTO_ORDER.length;
-      const fallback = UPLOADED_BOT_PHOTOS[PHOTO_ORDER[idx]];
-      if (fallback && !String(fallback).startsWith("PASTE_BASE64_OR_PATH_")) {
-        return fallback;
-      }
+    function getFallbackBotSvg(botId) {
       return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
           <rect width="240" height="240" fill="#081020"/>
@@ -562,6 +581,22 @@
           <text x="120" y="100" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="16" font-weight="bold">BOT #${botId}</text>
         </svg>`
       )}`;
+    }
+
+    function getRealisticBotPhoto(botId) {
+      const id = Number(botId || 0);
+      const customByBot = state.customBotPhotos?.[String(id)];
+      if (customByBot) return customByBot;
+
+      const pool = state.customPhotoPool || [];
+      if (pool.length > 0) {
+        return pool[Math.abs(id) % pool.length];
+      }
+
+      if (DEFAULT_BOT_PHOTOS[id]) {
+        return DEFAULT_BOT_PHOTOS[id];
+      }
+      return getFallbackBotSvg(id);
     }
 
     const MARKET_CATALOG = [
@@ -787,6 +822,7 @@
 
     function humanoidSvg(color, pose, botId = 1) {
       const src = getRealisticBotPhoto(botId);
+      const fallbackSrc = getFallbackBotSvg(botId);
       const flt = getBotFilterCss(botId);
       const tagMap = {
         scanner: "RADAR 3D",
@@ -805,7 +841,7 @@
       const badge = tagMap[pose] || "HUMANOID 3D";
       return `
         <div class="bot-3d-stage" style="--bot-accent:${color}; border: 1.5px solid ${color}88; box-shadow: 0 0 22px ${color}33;">
-          <img src="${src}" alt="Robot Umanoide 3D #${botId}" style="filter:${flt};" loading="lazy" />
+          <img src="${src}" onerror="this.onerror=null;this.src='${fallbackSrc}';" alt="Robot Umanoide 3D #${botId}" style="filter:${flt};" loading="lazy" />
           <div class="bot-holo-scanline"></div>
           <div class="bot-hud-frame"></div>
           <div class="bot-hud-badge mono">${badge}</div>
@@ -831,6 +867,8 @@
       return {
         apiKey: "",
         apiSecret: "",
+        customPhotoPool: [],
+        customBotPhotos: {},
         activeMarket: "SPOT",
         spotPortfolioKey: "CRYPTO",
         spotAutoEnabled: true,
@@ -905,6 +943,8 @@
         return {
           ...base,
           ...parsed,
+          customPhotoPool: Array.isArray(parsed.customPhotoPool) ? parsed.customPhotoPool : [],
+          customBotPhotos: (parsed.customBotPhotos && typeof parsed.customBotPhotos === "object") ? parsed.customBotPhotos : {},
           quantSignal: { ...base.quantSignal, ...(parsed.quantSignal || {}) },
           master: { ...base.master, ...(parsed.master || {}) },
           botStats: { ...base.botStats, ...(parsed.botStats || {}) }
@@ -917,7 +957,94 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {}
+      } catch (e) {
+        toast("Spazio locale pieno: carica immagini più leggere o poche alla volta.", "error");
+      }
+    }
+
+    function fileToCompressedDataUrl(file, maxSide = 420) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const w = img.width || maxSide;
+            const h = img.height || maxSide;
+            const scale = Math.min(1, maxSide / Math.max(w, h));
+            const cw = Math.max(1, Math.round(w * scale));
+            const ch = Math.max(1, Math.round(h * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = cw;
+            canvas.height = ch;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, cw, ch);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoFilesUpload(filesList) {
+      const files = Array.from(filesList || []).filter(f => f.type.startsWith("image/"));
+      if (!files.length) return;
+
+      const targetBot = document.getElementById("selPhotoTargetBot")?.value || "ALL";
+      const converted = [];
+      for (const f of files) {
+        try {
+          const dataUrl = await fileToCompressedDataUrl(f, 420);
+          converted.push(dataUrl);
+        } catch (_) {}
+      }
+
+      if (!converted.length) {
+        toast("Impossibile leggere le immagini selezionate.", "error");
+        return;
+      }
+
+      if (targetBot === "ALL") {
+        state.customPhotoPool = converted;
+        state.customBotPhotos = {};
+        addLog(`[Foto Robot] Caricate ${converted.length} foto e assegnate a tutti i robot (#0-#15).`, "success");
+        toast(`Applicate ${converted.length} foto a tutti i robot.`, "success");
+      } else {
+        state.customBotPhotos[String(targetBot)] = converted[0];
+        if (converted.length > 1) {
+          state.customPhotoPool = converted;
+        }
+        addLog(`[Foto Robot] Foto assegnata al Robot #${targetBot}.`, "success");
+        toast(`Foto assegnata al Robot #${targetBot}.`, "success");
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function renderPhotoUploadUI() {
+      const statusEl = document.getElementById("photoUploadStatus");
+      const thumbsEl = document.getElementById("customPhotoThumbs");
+      if (!statusEl || !thumbsEl) return;
+
+      const poolCount = (state.customPhotoPool || []).length;
+      const singleCount = Object.keys(state.customBotPhotos || {}).length;
+      if (poolCount > 0 || singleCount > 0) {
+        statusEl.textContent = `Foto attive caricate da te: ${poolCount} nel pool flotta, ${singleCount} assegnazioni singole.`;
+      } else {
+        statusEl.textContent = "Seleziona una o più foto dal tuo dispositivo e assegnale a tutti i robot o a un singolo robot.";
+      }
+
+      const previewList = [
+        ...(state.customPhotoPool || []),
+        ...Object.values(state.customBotPhotos || {})
+      ].slice(0, 8);
+
+      thumbsEl.innerHTML = previewList.map((src, idx) => `
+        <img src="${src}" alt="Anteprima foto ${idx + 1}" class="w-12 h-12 rounded-xl object-cover border border-cyan-500/60" />
+      `).join("");
     }
 
     function calcEMA(series, period) {
@@ -1160,10 +1287,11 @@
       }
     }
 
-    async function refreshSingleTickerLive(symbol, market = null) {
+    async function refreshSingleTickerLive(symbol, market = null, force = true) {
       const mkt = market || state.activeMarket || "SPOT";
       const sym = String(symbol || "BTC-USDT").trim().toUpperCase();
-      const { ok, j } = await callApi(`/api/bingx/ticker?symbol=${encodeURIComponent(sym)}&market=${encodeURIComponent(mkt)}`);
+      const qForce = force ? "&force=1" : "";
+      const { ok, j } = await callApi(`/api/bingx/ticker?symbol=${encodeURIComponent(sym)}&market=${encodeURIComponent(mkt)}${qForce}`);
       if (ok && String(j?.code ?? "0") === "0") {
         const price = Number(j.price || 0);
         const chg = Number(j.priceChangePercent || 0);
@@ -1182,11 +1310,11 @@
       return state.markets[sym] || null;
     }
 
-    async function ensureFreshMarketSnapshot(maxAgeMs = 8000, focusSymbol = null) {
+    async function ensureFreshMarketSnapshot(maxAgeMs = 6000, focusSymbol = null) {
       const now = Date.now();
       const age = now - Number(state.lastMarketScanAt || 0);
       if (focusSymbol) {
-        await refreshSingleTickerLive(focusSymbol, state.activeMarket);
+        await refreshSingleTickerLive(focusSymbol, state.activeMarket, true);
       }
       if (age > maxAgeMs || Object.keys(state.markets || {}).length === 0) {
         await scanMarketsReal();
@@ -1258,7 +1386,7 @@
           close: Number(k.close ?? k[4] ?? 0),
           open: Number(k.open ?? k[1] ?? 0)
         })).filter(x => x.close > 0);
-        const liveTick = await refreshSingleTickerLive(sym, market);
+        const liveTick = await refreshSingleTickerLive(sym, market, true);
         if (liveTick && state.klines.length > 0 && Number(liveTick.price) > 0) {
           state.klines[state.klines.length - 1].close = Number(liveTick.price);
         }
@@ -1329,7 +1457,7 @@
 
     async function syncBingxReal(verbose = false) {
       const hasCreds = Boolean(state.apiKey && state.apiSecret);
-      recordBotRealOutcome(8, hasCreds, hasCreds ? `API pronta per ${state.activeMarket}` : "API Key o Secret mancante");
+      recordBotRealOutcome(8, hasCreds, hasCreds ? `API pronta per ${state.activeMarket}` : "API Key o Secret Key mancante");
       if (!hasCreds) {
         state.realSynced = false;
         state.equityTotal = 0;
@@ -1467,7 +1595,7 @@
     async function sendRealOrder(symbol, positionSide, market = "SPOT", origin = "MANUALE", customUsdt = null, sideOverride = null) {
       const sym = String(symbol || "BTC-USDT").trim().toUpperCase();
       const mkt = market === "SWAP" ? "SWAP" : "SPOT";
-      await ensureFreshMarketSnapshot(6000, sym);
+      await ensureFreshMarketSnapshot(5000, sym);
       runQuantEmaMonitorAndBroadcast(false);
       adaptMasterRisk();
 
@@ -1560,12 +1688,12 @@
 
     async function checkKnightSwapProfitAuto() {
       if (!state.positions || state.positions.length === 0) return false;
-      await ensureFreshMarketSnapshot(6000);
+      await ensureFreshMarketSnapshot(5000);
       const targetPct = getKnightProfitTargetPct();
 
       for (let i = 0; i < state.positions.length; i++) {
         const p = state.positions[i];
-        const liveTick = await refreshSingleTickerLive(p.symbol, "SWAP");
+        const liveTick = await refreshSingleTickerLive(p.symbol, "SWAP", true);
         const curPrice = Number(liveTick?.price || state.markets[p.symbol]?.price || 0);
         const margBase = Math.max(1, Number(state.master?.adjMargin || state.marginUsdt || 10));
         const minProfitUsdt = Math.max(0.15, margBase * (targetPct / 100));
@@ -1598,7 +1726,7 @@
 
       for (const item of pf.items) {
         const entryP = Number(state.spotEntryPrices?.[item.asset] || 0);
-        const liveTick = await refreshSingleTickerLive(item.symbol, "SPOT");
+        const liveTick = await refreshSingleTickerLive(item.symbol, "SPOT", true);
         const curP = Number(liveTick?.price || state.markets[item.symbol]?.price || 0);
         const balQty = Number(state.spotBalances?.[item.asset] || 0);
         if (entryP > 0 && curP > 0 && balQty > 0) {
@@ -1626,7 +1754,7 @@
       if (!state.positions || state.positions.length === 0) return false;
       for (let i = 0; i < state.positions.length; i++) {
         const p = state.positions[i];
-        const liveTick = await refreshSingleTickerLive(p.symbol, "SWAP");
+        const liveTick = await refreshSingleTickerLive(p.symbol, "SWAP", true);
         const curPrice = Number(liveTick?.price || state.markets[p.symbol]?.price || 0);
         const margBase = Math.max(1, Number(state.master.adjMargin || state.marginUsdt || 10));
         const tpVal = margBase * (Number(state.master.tpPct || 1.8) / 100);
@@ -1655,13 +1783,13 @@
 
     async function runSpotPilotAutonomous() {
       const pf = SPOT_PORTFOLIOS[state.spotPortfolioKey] || SPOT_PORTFOLIOS.CRYPTO;
-      await ensureFreshMarketSnapshot(6000);
+      await ensureFreshMarketSnapshot(5000);
       runQuantEmaMonitorAndBroadcast(false);
       adaptMasterRisk();
 
       for (const item of pf.items) {
         const entryP = Number(state.spotEntryPrices?.[item.asset] || 0);
-        const liveTick = await refreshSingleTickerLive(item.symbol, "SPOT");
+        const liveTick = await refreshSingleTickerLive(item.symbol, "SPOT", true);
         const curP = Number(liveTick?.price || state.markets[item.symbol]?.price || 0);
         const balQty = Number(state.spotBalances?.[item.asset] || 0);
         if (entryP > 0 && curP > 0 && balQty > 0) {
@@ -1687,7 +1815,7 @@
       let availableCount = 0;
       const scanTs = Date.now();
       for (const item of pf.items) {
-        const { ok, j } = await callApi(`/api/bingx/ticker?symbol=${encodeURIComponent(item.symbol)}&market=SPOT`);
+        const { ok, j } = await callApi(`/api/bingx/ticker?symbol=${encodeURIComponent(item.symbol)}&market=SPOT&force=1`);
         if (ok && String(j?.code ?? "0") === "0") {
           availableCount += 1;
           state.markets[item.symbol] = {
@@ -2184,9 +2312,16 @@
         cr.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 mono";
       }
 
-      document.querySelectorAll(".spot-pilot-img").forEach(el => { el.src = getRealisticBotPhoto(13); });
-      document.querySelectorAll(".master-bot-img").forEach(el => { el.src = getRealisticBotPhoto(0); });
+      document.querySelectorAll(".spot-pilot-img").forEach(el => {
+        el.src = getRealisticBotPhoto(13);
+        el.onerror = () => { el.onerror = null; el.src = getFallbackBotSvg(13); };
+      });
+      document.querySelectorAll(".master-bot-img").forEach(el => {
+        el.src = getRealisticBotPhoto(0);
+        el.onerror = () => { el.onerror = null; el.src = getFallbackBotSvg(0); };
+      });
 
+      renderPhotoUploadUI();
       renderLiveFeedBadge();
       renderSpotPortfolioPanel();
       renderMaster();
@@ -2196,6 +2331,20 @@
       renderPositions();
       renderLogs();
     }
+
+    document.getElementById("inpBotPhotos").addEventListener("change", async e => {
+      await handlePhotoFilesUpload(e.target.files);
+      e.target.value = "";
+    });
+
+    document.getElementById("btnResetCustomPhotos").addEventListener("click", () => {
+      state.customPhotoPool = [];
+      state.customBotPhotos = {};
+      saveState();
+      renderAll();
+      addLog("[Foto Robot] Foto caricate azzerate: ripristinato profilo predefinito.", "info");
+      toast("Foto personalizzate rimosse.", "info");
+    });
 
     document.getElementById("btnSwitchSpot").addEventListener("click", () => setActiveMarket("SPOT"));
     document.getElementById("btnSwitchSwap").addEventListener("click", () => setActiveMarket("SWAP"));
@@ -2231,10 +2380,12 @@
     });
 
     document.getElementById("btnResetZero").addEventListener("click", () => {
-      const k = state.apiKey, s = state.apiSecret;
+      const k = state.apiKey, s = state.apiSecret, pool = state.customPhotoPool, byBot = state.customBotPhotos;
       state = createInitialState();
       state.apiKey = k;
       state.apiSecret = s;
+      state.customPhotoPool = pool;
+      state.customBotPhotos = byBot;
       runQuantEmaMonitorAndBroadcast(false);
       adaptMasterRisk();
       saveState();
