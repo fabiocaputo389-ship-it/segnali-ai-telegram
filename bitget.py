@@ -81,12 +81,23 @@ class BitgetClassic:
                 headers=headers,
                 timeout=self.timeout,
             )
-            r.raise_for_status()
-            data = r.json()
+            try:
+                data = r.json()
+            except ValueError:
+                data = None
+            if r.status_code >= 400:
+                detail = (
+                    f" ({data.get('code')}: {data.get('msg')})"
+                    if isinstance(data, dict)
+                    else f" ({r.text[:200]})"
+                )
+                raise BitgetError(f"Bitget HTTP {r.status_code}{detail}")
+            if not isinstance(data, dict):
+                raise BitgetError("Risposta Bitget non JSON")
+        except BitgetError:
+            raise
         except requests.RequestException as e:
             raise BitgetError(f"Errore rete Bitget: {e}") from e
-        except ValueError as e:
-            raise BitgetError("Risposta Bitget non JSON") from e
         if data.get("code") != "00000":
             raise BitgetError(f"Bitget {data.get('code')}: {data.get('msg')}")
         return data.get("data")
