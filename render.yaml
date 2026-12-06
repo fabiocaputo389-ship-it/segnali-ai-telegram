@@ -14,10 +14,14 @@ services:
         value: https://open-api.bingx.com
       - key: AUTO_TRADE_ENABLED
         value: "false"
+      - key: MIN_INVEST_USDT
+        value: "1.0"
+      - key: AUTO_ALLOC_PCT
+        value: "15.0"
       - key: RISK_PER_TRADE_PCT
         value: "2.0"
       - key: MIN_CONFLUENCE_SCORE
-        value: "85"
+        value: "80"
       - key: TP_ONLY_MODE
         value: "true"
       - key: ANTI_STALL_ENABLED
