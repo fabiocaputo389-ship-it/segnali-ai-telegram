@@ -56,6 +56,16 @@
     .badge-ok { background: rgba(0, 230, 118, 0.15); color: var(--green); border: 1px solid var(--green); }
     .badge-err { background: rgba(255, 59, 92, 0.15); color: var(--red); border: 1px solid var(--red); }
     .badge-cyan { background: rgba(0, 240, 255, 0.12); color: var(--cyan); border: 1px solid var(--cyan); }
+    .badge-amber { background: rgba(255, 179, 0, 0.14); color: var(--amber); border: 1px solid var(--amber); }
+
+    @keyframes pulseHook {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.45); }
+      50% { box-shadow: 0 0 14px 2px rgba(0, 230, 118, 0.35); }
+    }
+    .hooked-row {
+      background: rgba(0, 230, 118, 0.11) !important;
+      animation: pulseHook 2s infinite;
+    }
 
     .account-strip { display: flex; align-items: center; gap: 18px; font-family: var(--font-mono); }
     .stat-box span { display: block; font-size: 10px; color: var(--text-dim); }
@@ -73,7 +83,8 @@
       cursor: pointer;
     }
     input[type="number"] { width: 78px; cursor: text; }
-    input[type="text"], input[type="password"] { cursor: text; width: 100%; }
+    input[type="text"], input[type="password"], input[type="search"] { cursor: text; }
+    input[type="text"], input[type="password"] { width: 100%; }
     button:hover { border-color: var(--cyan); }
     .btn-on { background: rgba(0, 230, 118, 0.18); border-color: var(--green); color: var(--green); font-weight: 700; }
     .btn-off { color: var(--text-dim); }
@@ -104,6 +115,47 @@
       align-items: center;
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .category-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat-btn { padding: 6px 11px; font-size: 11px; font-weight: 700; }
+    .cat-btn.active { background: var(--cyan); color: #000; border-color: var(--cyan); }
+
+    .search-box-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 220px;
+      max-width: 340px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 6px 10px;
+      font-size: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.14);
     }
 
     .commander-strip {
@@ -120,7 +172,7 @@
     .cmd-box span { display: block; font-size: 9px; color: var(--text-dim); }
     .cmd-box strong { font-size: 13px; }
 
-    .table-responsive { width: 100%; overflow-x: auto; }
+    .table-responsive { width: 100%; overflow-x: auto; max-height: 290px; overflow-y: auto; }
     table.data-table {
       width: 100%;
       border-collapse: collapse;
@@ -128,6 +180,9 @@
       font-size: 11px;
     }
     table.data-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       text-align: left;
       color: var(--text-dim);
       font-size: 10px;
@@ -193,7 +248,7 @@
       border-radius: 6px;
     }
 
-    .filter-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .filter-tabs { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
     .tab-btn { padding: 4px 8px; font-size: 10px; }
     .tab-btn.active { background: var(--cyan); color: #000; font-weight: 700; border-color: var(--cyan); }
     .scanner-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
@@ -209,6 +264,7 @@
       align-items: center;
     }
     .scan-item:hover, .scan-item.active { border-color: var(--cyan); background: #13203b; }
+    .scan-item.hooked { border-color: var(--green); box-shadow: inset 3px 0 0 var(--green); }
     .score-pill { padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-weight: 800; font-size: 10px; }
 
     .pos-card {
@@ -279,6 +335,8 @@
       <span>NEXUS OMEGA // 4K BRAIN & BINGX</span>
       <span id="connBadge" class="badge badge-err">NON SINCRONIZZATO</span>
       <span id="envBadge" class="badge badge-cyan">--</span>
+      <span id="catBadge" class="badge badge-amber">CAT: ALL</span>
+      <span id="hookBadge" class="badge badge-cyan">AGGANCIO: IN ATTESA</span>
     </div>
 
     <div class="account-strip">
@@ -310,6 +368,35 @@
 
   <div class="section-wrap">
 
+    <div class="category-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--cyan);">CATEGORIA MONITORATA:</span>
+        <div class="cat-pills" id="topCatPills">
+          <button class="cat-btn active" data-cat="ALL" onclick="selectCategory('ALL')">TUTTI I MERCATI</button>
+          <button class="cat-btn" data-cat="CRYPTO" onclick="selectCategory('CRYPTO')">CRIPTO</button>
+          <button class="cat-btn" data-cat="INDEX" onclick="selectCategory('INDEX')">INDICI</button>
+          <button class="cat-btn" data-cat="STOCK" onclick="selectCategory('STOCK')">AZIONI</button>
+          <button class="cat-btn" data-cat="COMMODITY" onclick="selectCategory('COMMODITY')">MATERIE PRIME</button>
+          <button class="cat-btn" data-cat="FOREX" onclick="selectCategory('FOREX')">FOREX & VALUTE</button>
+        </div>
+      </div>
+
+      <div class="search-box-wrap">
+        <input
+          id="marketSearchInput"
+          type="search"
+          class="search-input"
+          placeholder="Cerca coppia o valuta (es. BTC, EUR, NVDA, XAU)..."
+          autocomplete="off"
+          oninput="handleSearchInput(this.value)"
+          onkeydown="if(event.key==='Enter') selectFirstFilteredMarket()"
+        />
+        <button class="btn-mini" onclick="clearMarketSearch()" title="Pulisci ricerca">✕</button>
+      </div>
+
+      <span id="catMonitorInfo" style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Monitoraggio: ALL</span>
+    </div>
+
     <div class="panel">
       <div class="panel-title">
         <span>CAPO ROBOT // HODLIE-00 COMMANDER (STUDIO, CALCOLO EV & GESTIONE TP)</span>
@@ -328,6 +415,7 @@
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span style="font-size:12px;color:#00e676;">SEGNALI CERTI AD ALTO SCORE // MONITORAGGIO LIVE</span>
           <span id="sigCount" class="badge badge-ok">0 SEGNALI CERTI</span>
+          <span id="sigCatLabel" class="badge badge-cyan">CAT: ALL</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button id="certOnlyBtn" class="btn-on btn-mini" onclick="toggleCertaintyOnly()">SOLO CERTI: ON</button>
@@ -349,6 +437,7 @@
           <thead>
             <tr>
               <th>COPPIA</th>
+              <th>CATEGORIA</th>
               <th>DIREZIONE</th>
               <th>CERTEZZA</th>
               <th>SCORE</th>
@@ -362,7 +451,38 @@
             </tr>
           </thead>
           <tbody id="signalsTableBody">
-            <tr><td colspan="11" style="color:var(--text-dim);padding:14px;text-align:center;">In attesa di segnali certi con alto score e EV positivo...</td></tr>
+            <tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">In attesa di segnali certi con alto score e EV positivo...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="border: 1px solid rgba(0, 240, 255, 0.35);">
+      <div class="panel-title">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span>SEGNALI MONITORATI IN TEMPO REALE // SCORE & AGGANCIO ROBOT</span>
+          <span id="monCount" class="badge badge-cyan">0 MONITORATI</span>
+          <span id="hookedCount" class="badge badge-ok">0 AGGANCIATI</span>
+        </div>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Mostra direzione, score, filtri e stato aggancio</span>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>COPPIA</th>
+              <th>CATEGORIA</th>
+              <th>DIR</th>
+              <th>SCORE</th>
+              <th>CERTEZZA</th>
+              <th>EV (USDT)</th>
+              <th>ADX / RVOL</th>
+              <th>STATO AGGANCIO</th>
+              <th>AZIONI</th>
+            </tr>
+          </thead>
+          <tbody id="monitoredTableBody">
+            <tr><td colspan="9" style="color:var(--text-dim);padding:12px;text-align:center;">Scansione segnali in corso...</td></tr>
           </tbody>
         </table>
       </div>
@@ -413,8 +533,8 @@
 
     <div class="panel">
       <div class="panel-title">
-        <span>TABELLA LAVORO ROBOT // CAPO & SQUADRA HODLIE</span>
-        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Tocca "Galleria" per foto dal telefono</span>
+        <span>COME STANNO LAVORANDO I ROBOT // CAPO & SQUADRA HODLIE</span>
+        <span id="robotsCatTag" class="badge badge-cyan">MONITOR: ALL</span>
       </div>
       <div class="table-responsive">
         <table class="data-table">
@@ -423,8 +543,9 @@
               <th>FOTO</th>
               <th>ROBOT</th>
               <th>RUOLO</th>
-              <th>LAVORO ATTIVO IN TEMPO REALE</th>
-              <th>STATO / METRICA</th>
+              <th>COSA STA FACENDO ORA</th>
+              <th>STATO</th>
+              <th>METRICA</th>
               <th>GALLERIA</th>
             </tr>
           </thead>
@@ -441,13 +562,30 @@
         <span>SCANNER MERCATI BINGX</span>
         <span id="marketCount">0</span>
       </div>
-      <div class="filter-tabs">
-        <button class="tab-btn active" onclick="setFilter('ALL', this)">TUTTI</button>
-        <button class="tab-btn" onclick="setFilter('CRYPTO', this)">CRYPTO</button>
-        <button class="tab-btn" onclick="setFilter('COMMODITY', this)">MATERIE</button>
-        <button class="tab-btn" onclick="setFilter('INDEX', this)">INDICI</button>
-        <button class="tab-btn" onclick="setFilter('FOREX', this)">FOREX</button>
-        <button class="tab-btn" onclick="setFilter('STOCK', this)">AZIONI</button>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input
+          id="scannerQuickSearch"
+          type="search"
+          class="search-input"
+          placeholder="Filtra per simbolo o nome..."
+          autocomplete="off"
+          oninput="handleSearchInput(this.value)"
+          onkeydown="if(event.key==='Enter') selectFirstFilteredMarket()"
+        />
+        <select id="sortSelect" onchange="handleSortChange(this.value)" title="Ordina mercati" style="padding:6px 7px;font-size:10px;">
+          <option value="score" selected>Score</option>
+          <option value="ev">EV $</option>
+          <option value="certainty">Certezza</option>
+          <option value="symbol">A-Z</option>
+        </select>
+      </div>
+      <div class="filter-tabs" id="scannerFilterTabs">
+        <button class="tab-btn active" data-cat="ALL" onclick="selectCategory('ALL')">TUTTI</button>
+        <button class="tab-btn" data-cat="CRYPTO" onclick="selectCategory('CRYPTO')">CRIPTO</button>
+        <button class="tab-btn" data-cat="INDEX" onclick="selectCategory('INDEX')">INDICI</button>
+        <button class="tab-btn" data-cat="STOCK" onclick="selectCategory('STOCK')">AZIONI</button>
+        <button class="tab-btn" data-cat="COMMODITY" onclick="selectCategory('COMMODITY')">MATERIE</button>
+        <button class="tab-btn" data-cat="FOREX" onclick="selectCategory('FOREX')">FOREX</button>
       </div>
       <div id="scannerList" class="scanner-list"></div>
     </div>
@@ -544,7 +682,9 @@
 
   <script>
     let selectedSymbol = "BTC-USDT";
-    let activeFilter = "ALL";
+    let activeCategory = "ALL";
+    let searchQuery = "";
+    let sortMode = "score";
     let autoTradeState = false;
     let commanderState = true;
     let certaintyOnlyState = true;
@@ -552,7 +692,207 @@
     let tpOnlyState = true;
     let antiStallState = true;
     let latestScanner = [];
+    let openPositionSymbols = new Set();
+    let userManuallyPickedSymbol = false;
     let pendingRobotIdForGallery = null;
+
+    const DEFAULT_SYMBOLS_BY_CAT = {
+      ALL: "BTC-USDT",
+      CRYPTO: "BTC-USDT",
+      INDEX: "NAS100-USDT",
+      STOCK: "NVDA-USDT",
+      COMMODITY: "XAU-USDT",
+      FOREX: "EUR-USDT"
+    };
+
+    function getHookState(item, minScore) {
+      const m = item.math || {};
+      const ev = Number(m.ev_usdt || 0);
+      const cert = Number(m.certainty_pct || 0);
+      const isOpen = openPositionSymbols.has(item.symbol);
+      const qualifies =
+        (item.direction === "BUY" || item.direction === "SELL") &&
+        Number(item.score || 0) >= minScore &&
+        Boolean(item.ema_aligned) &&
+        Boolean(item.anti_fakeout_ok) &&
+        ev > 0 &&
+        cert >= 65;
+
+      if (isOpen) {
+        return { hooked: true, code: "APERTA", label: "AGGANCIO ATTIVO (A MERCATO)", badgeCls: "badge-ok" };
+      }
+      if (qualifies && (autoTradeState || commanderState)) {
+        return { hooked: true, code: "PRONTO", label: "SEGNALE AGGANCIATO (AUTO)", badgeCls: "badge-ok" };
+      }
+      if (qualifies) {
+        return { hooked: true, code: "QUALIFICATO", label: "AGGANCIO PRONTO (MANUALE)", badgeCls: "badge-cyan" };
+      }
+      if (item.direction !== "BUY" && item.direction !== "SELL") {
+        return { hooked: false, code: "NEUTRAL", label: "IN MONITORAGGIO (NEUTRAL)", badgeCls: "badge-amber" };
+      }
+      if (Number(item.score || 0) < minScore) {
+        return { hooked: false, code: "SCORE", label: `ATTESA SCORE >= ${minScore}`, badgeCls: "badge-amber" };
+      }
+      if (!item.ema_aligned || !item.anti_fakeout_ok) {
+        return { hooked: false, code: "SHIELD", label: "FILTRO EMA / ANTI-FAKEOUT", badgeCls: "badge-amber" };
+      }
+      if (ev <= 0) {
+        return { hooked: false, code: "EV", label: "EV NON POSITIVO", badgeCls: "badge-err" };
+      }
+      return { hooked: false, code: "SCAN", label: "MONITORAGGIO LIVE", badgeCls: "badge-cyan" };
+    }
+
+    function sortMarkets(list) {
+      const copy = [...list];
+      if (sortMode === "ev") {
+        copy.sort((a, b) => Number((b.math && b.math.ev_usdt) || 0) - Number((a.math && a.math.ev_usdt) || 0));
+      } else if (sortMode === "certainty") {
+        copy.sort((a, b) => Number((b.math && b.math.certainty_pct) || 0) - Number((a.math && a.math.certainty_pct) || 0));
+      } else if (sortMode === "symbol") {
+        copy.sort((a, b) => String(a.symbol || "").localeCompare(String(b.symbol || "")));
+      } else {
+        copy.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+      }
+      return copy;
+    }
+
+    function getFilteredMarkets() {
+      const q = (searchQuery || "").trim().toLowerCase();
+      const filtered = latestScanner.filter(item => {
+        const catOk = activeCategory === "ALL" || item.category === activeCategory;
+        if (!catOk) return false;
+        if (!q) return true;
+        const sym = String(item.symbol || "").toLowerCase();
+        const name = String(item.name || "").toLowerCase();
+        const cat = String(item.category || "").toLowerCase();
+        return sym.includes(q) || name.includes(q) || cat.includes(q);
+      });
+      return sortMarkets(filtered);
+    }
+
+    function handleSortChange(val) {
+      sortMode = val || "score";
+      renderScanner();
+      renderMonitoredTable(latestScanner, Number(document.getElementById("minScoreInput").value || 80));
+    }
+
+    function handleSearchInput(val) {
+      searchQuery = val || "";
+      const topInp = document.getElementById("marketSearchInput");
+      const sideInp = document.getElementById("scannerQuickSearch");
+      if (topInp && topInp.value !== searchQuery) topInp.value = searchQuery;
+      if (sideInp && sideInp.value !== searchQuery) sideInp.value = searchQuery;
+      renderScanner();
+      renderMonitoredTable(latestScanner, Number(document.getElementById("minScoreInput").value || 80));
+    }
+
+    function clearMarketSearch() {
+      handleSearchInput("");
+    }
+
+    function selectFirstFilteredMarket() {
+      const filtered = getFilteredMarkets();
+      if (filtered.length > 0) {
+        selectSymbol(filtered[0].symbol, true);
+      }
+    }
+
+    function syncCategoryButtonsUI(cat) {
+      document.querySelectorAll("#topCatPills .cat-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === cat);
+      });
+      document.querySelectorAll("#scannerFilterTabs .tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === cat);
+      });
+      document.getElementById("catBadge").textContent = `CAT: ${cat}`;
+      document.getElementById("sigCatLabel").textContent = `CAT: ${cat}`;
+      document.getElementById("robotsCatTag").textContent = `MONITOR: ${cat}`;
+      const qSuffix = searchQuery.trim() ? ` | Filtro: "${searchQuery.trim()}"` : "";
+      document.getElementById("catMonitorInfo").textContent = `Monitoraggio: ${cat}${qSuffix}`;
+    }
+
+    async function selectCategory(cat) {
+      activeCategory = cat || "ALL";
+      userManuallyPickedSymbol = false;
+      syncCategoryButtonsUI(activeCategory);
+
+      const filtered = getFilteredMarkets();
+      if (filtered.length > 0 && !filtered.some(x => x.symbol === selectedSymbol)) {
+        selectedSymbol = filtered[0].symbol;
+      } else if (filtered.length === 0 && DEFAULT_SYMBOLS_BY_CAT[activeCategory]) {
+        selectedSymbol = DEFAULT_SYMBOLS_BY_CAT[activeCategory];
+      }
+
+      await fetch("/api/set-category", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: activeCategory })
+      });
+      fetchState();
+    }
+
+    function renderMonitoredTable(items, minScore) {
+      const tbody = document.getElementById("monitoredTableBody");
+      const filtered = getFilteredMarkets();
+
+      // Mostra priorita' ai segnali direzionali (BUY/SELL) e agganciati, poi gli altri monitorati
+      const ordered = [...filtered].sort((a, b) => {
+        const ha = getHookState(a, minScore).hooked ? 1 : 0;
+        const hb = getHookState(b, minScore).hooked ? 1 : 0;
+        if (ha !== hb) return hb - ha;
+        const da = (a.direction === "BUY" || a.direction === "SELL") ? 1 : 0;
+        const db = (b.direction === "BUY" || b.direction === "SELL") ? 1 : 0;
+        if (da !== db) return db - da;
+        return Number(b.score || 0) - Number(a.score || 0);
+      });
+
+      const hookedItems = ordered.filter(x => getHookState(x, minScore).hooked);
+      document.getElementById("monCount").textContent = `${ordered.length} MONITORATI`;
+      document.getElementById("hookedCount").textContent = `${hookedItems.length} AGGANCIATI`;
+
+      const hookBadge = document.getElementById("hookBadge");
+      if (hookedItems.length > 0) {
+        hookBadge.className = "badge badge-ok";
+        hookBadge.textContent = `AGGANCIO: ${hookedItems[0].symbol} (${hookedItems.length})`;
+      } else {
+        hookBadge.className = "badge badge-cyan";
+        hookBadge.textContent = "AGGANCIO: IN ATTESA";
+      }
+
+      if (!ordered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color:var(--text-dim);padding:12px;text-align:center;">Nessun mercato monitorato corrispondente ai filtri.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = ordered.slice(0, 25).map(item => {
+        const hs = getHookState(item, minScore);
+        const m = item.math || {};
+        const ev = Number(m.ev_usdt || 0);
+        const cert = Number(m.certainty_pct || 0);
+        const dirCls = item.direction === "BUY" ? "c-green" : (item.direction === "SELL" ? "c-red" : "c-amber");
+        const scoreCls = Number(item.score || 0) >= minScore ? "c-green" : "c-cyan";
+        return `
+          <tr class="${hs.hooked ? 'hooked-row' : ''}">
+            <td style="cursor:pointer;" onclick="selectSymbol('${item.symbol}', true)">
+              <strong style="color:#fff;">${item.symbol}</strong>
+            </td>
+            <td><span class="badge badge-cyan">${item.category}</span></td>
+            <td class="${dirCls}" style="font-weight:800;">${item.direction}</td>
+            <td class="${scoreCls}" style="font-weight:800;">${item.score}/100</td>
+            <td>${cert.toFixed(1)}%</td>
+            <td class="${ev >= 0 ? 'c-green' : 'c-red'}" style="font-weight:700;">${ev >= 0 ? '+' : ''}${ev.toFixed(3)}</td>
+            <td>ADX ${Number(item.adx || 0).toFixed(1)} | ${Number(item.rvol || 1).toFixed(2)}x</td>
+            <td><span class="badge ${hs.badgeCls}">${hs.label}</span></td>
+            <td style="white-space:nowrap;">
+              <button class="btn-mini" onclick="selectSymbol('${item.symbol}', true)">GRAFICO</button>
+              ${(item.direction === "BUY" || item.direction === "SELL")
+                ? `<button class="btn-mini ${item.direction === 'BUY' ? 'btn-buy' : 'btn-sell'}" onclick="executeSignalRow('${item.symbol}', '${item.direction}')">${item.direction}</button>`
+                : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
 
     async function saveAndSyncCredentials() {
       const apiKey = document.getElementById("apiKeyInput").value.trim();
@@ -655,64 +995,58 @@
       }
     }
 
-    function renderRobotsTable(sel, mem, imgs, cmdRep) {
+    function renderRobotsTable(robotsWork, sel, mem, imgs, cmdRep) {
       const tbody = document.getElementById("robotsTableBody");
       const activeSym = sel ? sel.symbol : selectedSymbol;
 
-      const cmdWork = cmdRep && cmdRep.math_note
-        ? `${cmdRep.math_note} | Azione: ${cmdRep.action || "STUDIO"}`
-        : "Calcolo EV, Kelly e gestione TP in corso";
-      const fakeoutTxt = sel
-        ? (sel.anti_fakeout_ok ? `Scudo OK su ${activeSym} (no wick trap)` : `Filtro wick attivo su ${activeSym}`)
-        : "Scansione rotture false attiva";
-      const vectorTxt = sel
-        ? `Analisi ${activeSym} su ${sel.exact_tf || "15M"} | Strategia: ${sel.strategy || "SCAN"}`
-        : "Scansione EMA 9/21/50/200, ADX e RVOL";
-      const sniperTxt = sel
-        ? `Target TP ${sel.tp} | SL ${sel.sl} | Anti-Stallo ${antiStallState ? "ON" : "OFF"}`
-        : `Gestione TP automatico & Anti-Stallo (${antiStallState ? "ON" : "OFF"})`;
-      const oracleTxt = `Apprendimento da W:${mem.wins || 0} / L:${mem.losses || 0} | TPx ${mem.tp_multiplier || 2.4}`;
-
-      const rows = [
+      const fallbackRows = [
         {
           id: "HODLIE-00",
           role: "CAPO ROBOT // Matematica & Profitto",
-          work: cmdWork,
-          metric: cmdRep ? `EV +${cmdRep.ev_usdt} USDT` : "ATTIVO"
+          task: cmdRep && cmdRep.math_note ? cmdRep.math_note : `Studio EV e Kelly su ${activeCategory}`,
+          status: commanderState ? "ATTIVO" : "PAUSA",
+          metric: cmdRep ? `EV +${cmdRep.ev_usdt} USDT` : "--"
         },
         {
           id: "HODLIE-01",
           role: "SENTINEL // Anti-Rottura",
-          work: fakeoutTxt,
-          metric: sel ? `Score ${sel.score}/100` : "ATTIVO"
+          task: sel ? `Verifica anti-fakeout su ${activeSym}` : `Scansione wick su ${activeCategory}`,
+          status: "ATTIVO",
+          metric: sel ? `Score ${sel.score}/100` : "--"
         },
         {
           id: "HODLIE-02",
           role: "VECTOR // Cervello 4K Multi-TF",
-          work: vectorTxt,
-          metric: sel ? `ADX ${sel.adx} | RVOL ${sel.rvol}x` : "ATTIVO"
+          task: `Analisi EMA/ADX/RVOL su ${activeCategory}`,
+          status: "ATTIVO",
+          metric: sel ? `ADX ${sel.adx} | RVOL ${sel.rvol}x` : "--"
         },
         {
           id: "HODLIE-03",
           role: "SNIPER-TP // Profitto & Anti-Stallo",
-          work: sniperTxt,
-          metric: `R:R 1:${sel ? sel.rr : "2.4"}`
+          task: `Gestione TP/SL e protezione anti-stallo (${antiStallState ? "ON" : "OFF"})`,
+          status: antiStallState ? "ANTI-STALL ON" : "OFF",
+          metric: `TPx ${mem.tp_multiplier || 2.4}`
         },
         {
           id: "HODLIE-04",
           role: "ORACLE-RL // Memoria Errori",
-          work: oracleTxt,
+          task: "Apprendimento da esiti reali BingX",
+          status: "APPRENDIMENTO",
           metric: `Lezioni: ${mem.lessons_learned || 0}`
         }
       ];
+
+      const rows = (robotsWork && robotsWork.length > 0) ? robotsWork : fallbackRows;
 
       tbody.innerHTML = rows.map(r => `
         <tr>
           <td><img class="hodlie-img" src="${imgs[r.id] || ""}" alt="${r.id}" /></td>
           <td><strong class="c-cyan">${r.id}</strong></td>
           <td>${r.role}</td>
-          <td>${r.work}</td>
-          <td><span class="c-green">${r.metric}</span></td>
+          <td>${r.task}</td>
+          <td><span class="badge badge-ok">${r.status}</span></td>
+          <td><span class="c-green" style="font-weight:700;">${r.metric}</span></td>
           <td><button class="btn-mini" onclick="openGalleryForRobot('${r.id}')">Galleria</button></td>
         </tr>
       `).join("");
@@ -720,25 +1054,39 @@
 
     function renderSignalsTable(signals) {
       const tbody = document.getElementById("signalsTableBody");
-      const countEl = document.getElementById("sigCount");
-      countEl.textContent = `${signals.length} SEGNALI CERTI`;
+      const q = (searchQuery || "").trim().toLowerCase();
+      const visibleSignals = signals.filter(s => {
+        const catOk = activeCategory === "ALL" || s.category === activeCategory;
+        if (!catOk) return false;
+        if (!q) return true;
+        return String(s.symbol || "").toLowerCase().includes(q)
+          || String(s.category || "").toLowerCase().includes(q)
+          || String(s.strategy || "").toLowerCase().includes(q);
+      });
 
-      if (!signals.length) {
-        tbody.innerHTML = `<tr><td colspan="11" style="color:var(--text-dim);padding:14px;text-align:center;">Nessun segnale certo sopra soglia al momento: il Capo Robot sta filtrando i setup deboli.</td></tr>`;
+      const countEl = document.getElementById("sigCount");
+      countEl.textContent = `${visibleSignals.length} SEGNALI CERTI`;
+
+      if (!visibleSignals.length) {
+        tbody.innerHTML = `<tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">Nessun segnale certo per la categoria <strong>${activeCategory}</strong>${q ? ` con filtro "<strong>${q}</strong>"` : ""}.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = signals.map(s => {
+      tbody.innerHTML = visibleSignals.map(s => {
         const isBuy = s.direction === "BUY";
         const dirCls = isBuy ? "c-green" : "c-red";
         const cert = Number(s.certainty_pct || 0);
         const certColor = cert >= 85 ? "#00e676" : "#00f0ff";
+        const isHooked = openPositionSymbols.has(s.symbol) || (autoTradeState || commanderState);
         return `
-          <tr style="background: rgba(15, 23, 42, 0.72);">
-            <td style="cursor:pointer;" onclick="selectSymbol('${s.symbol}')">
+          <tr class="${isHooked ? 'hooked-row' : ''}" style="background: rgba(15, 23, 42, 0.72);">
+            <td style="cursor:pointer;" onclick="selectSymbol('${s.symbol}', true)">
               <strong style="color:#fff;font-size:12px;">${s.symbol}</strong>
-              <span class="badge badge-ok" style="margin-left:6px;padding:1px 5px;font-size:9px;">CERTO</span>
+              <span class="badge ${openPositionSymbols.has(s.symbol) ? 'badge-ok' : 'badge-cyan'}" style="margin-left:6px;padding:1px 5px;font-size:9px;">
+                ${openPositionSymbols.has(s.symbol) ? 'AGGANCIO ATTIVO' : (isHooked ? 'AGGANCIO AUTO' : 'CERTO')}
+              </span>
             </td>
+            <td><span class="badge badge-cyan">${s.category}</span></td>
             <td class="${dirCls}" style="font-weight:900;font-size:12px;">${s.direction}</td>
             <td>
               <div style="font-weight:800;color:${certColor};">${cert.toFixed(1)}%</div>
@@ -783,24 +1131,26 @@
       document.getElementById(valId).textContent = text;
     }
 
-    function setFilter(cat, btn) {
-      activeFilter = cat;
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderScanner();
-    }
-
-    function renderScanner() {
+    function renderScanner(minScore = 80) {
       const list = document.getElementById("scannerList");
-      const filtered = activeFilter === "ALL" ? latestScanner : latestScanner.filter(x => x.category === activeFilter);
+      const filtered = getFilteredMarkets();
+
       document.getElementById("marketCount").textContent = `${filtered.length}`;
+      if (!filtered.length) {
+        list.innerHTML = `<div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;padding:8px;">Nessun mercato trovato per "${searchQuery}" in ${activeCategory}.</div>`;
+        return;
+      }
+
       list.innerHTML = filtered.map(item => {
+        const hs = getHookState(item, minScore);
         const dirColor = item.direction === "BUY" ? "c-green" : (item.direction === "SELL" ? "c-red" : "c-amber");
-        const scoreBg = item.score >= 80 ? "background:rgba(0,230,118,0.2);color:#00e676;" : "background:#1e293b;color:#94a3b8;";
+        const scoreBg = item.score >= minScore ? "background:rgba(0,230,118,0.2);color:#00e676;" : "background:#1e293b;color:#94a3b8;";
+        const subLabel = item.name ? ` · ${item.name}` : "";
         return `
-          <div class="scan-item ${item.symbol === selectedSymbol ? 'active' : ''}" onclick="selectSymbol('${item.symbol}')">
+          <div class="scan-item ${item.symbol === selectedSymbol ? 'active' : ''} ${hs.hooked ? 'hooked' : ''}" onclick="selectSymbol('${item.symbol}', true)">
             <div>
-              <strong>${item.symbol}</strong> <span style="font-size:10px;color:var(--text-dim);">[${item.category}]</span>
+              <strong>${item.symbol}</strong> <span style="font-size:10px;color:var(--text-dim);">[${item.category}]${subLabel}</span>
+              ${hs.hooked ? `<span class="badge badge-ok" style="margin-left:5px;padding:1px 5px;font-size:9px;">AGGANCIO</span>` : ""}
               <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-top:2px;">
                 ${item.price} | ADX ${item.adx} | RVOL ${item.rvol}x
               </div>
@@ -866,9 +1216,10 @@
       }).join("");
     }
 
-    function selectSymbol(sym) {
+    function selectSymbol(sym, manual = false) {
       selectedSymbol = sym;
-      renderScanner();
+      if (manual) userManuallyPickedSymbol = true;
+      renderScanner(Number(document.getElementById("minScoreInput").value || 80));
       fetchState();
     }
 
@@ -943,6 +1294,12 @@
         const res = await fetch(`/api/state?symbol=${encodeURIComponent(selectedSymbol)}`);
         const data = await res.json();
 
+        activeCategory = data.active_category || activeCategory || "ALL";
+        syncCategoryButtonsUI(activeCategory);
+
+        const posList = data.account.positions || [];
+        openPositionSymbols = new Set(posList.map(p => p.symbol));
+
         const connBadge = document.getElementById("connBadge");
         if (data.account.connected && !data.account.error) {
           connBadge.className = "badge badge-ok";
@@ -959,7 +1316,7 @@
         }
         document.getElementById("keyMetaCell").innerHTML = `Key: <strong class="c-cyan">${cMeta.masked_api_key || "VUOTA"}</strong> | Secret: <strong class="${cMeta.has_secret ? 'c-green' : 'c-red'}">${cMeta.has_secret ? 'OK' : 'NO'}</strong>`;
         const lastSync = cMeta.last_sync || {};
-        document.getElementById("syncSummaryCell").textContent = `Equity: ${data.account.equity.toFixed(2)} USDT | Pos: ${(data.account.positions || []).length}`;
+        document.getElementById("syncSummaryCell").textContent = `Equity: ${data.account.equity.toFixed(2)} USDT | Pos: ${posList.length}`;
         document.getElementById("syncStatusText").textContent = lastSync.last_sync ? `Ultimo sync: ${lastSync.last_sync} (${lastSync.source || ""})` : "Auto-sync attivo";
 
         document.getElementById("accEquity").textContent = `${data.account.equity.toFixed(2)} USDT`;
@@ -994,7 +1351,7 @@
 
         const mem = data.memory || {};
         const imgs = mem.robot_images || {};
-        renderRobotsTable(data.selected, mem, imgs, cmdRep);
+        renderRobotsTable(data.robots_work || [], data.selected, mem, imgs, cmdRep);
 
         const lessons = mem.recent_lessons || [];
         document.getElementById("lessonsBox").innerHTML = lessons.length
@@ -1016,14 +1373,28 @@
         stallBtn.textContent = `ANTI-STALLO: ${antiStallState ? 'ON' : 'OFF'}`;
         stallBtn.className = antiStallState ? "btn-on" : "btn-off";
 
-        renderSignalsTable(data.signals || []);
         latestScanner = data.scanner || [];
-        renderScanner();
-        renderPositionsWithTpGauge(data.account.positions || []);
+
+        // Se un segnale viene agganciato e l'utente non ha bloccato manualmente un altro simbolo, aggancia il grafico
+        if (!userManuallyPickedSymbol && (autoTradeState || commanderState)) {
+          const hookedTop = latestScanner.find(x =>
+            (activeCategory === "ALL" || x.category === activeCategory) && getHookState(x, activeMinScore).hooked
+          );
+          if (hookedTop && hookedTop.symbol !== selectedSymbol) {
+            selectedSymbol = hookedTop.symbol;
+          }
+        }
+
+        renderSignalsTable(data.signals || []);
+        renderMonitoredTable(latestScanner, activeMinScore);
+        renderScanner(activeMinScore);
+        renderPositionsWithTpGauge(posList);
 
         const sel = data.selected;
         if (sel) {
-          document.getElementById("activeTitle").textContent = `${sel.symbol} // ${sel.direction}`;
+          const selHook = getHookState(sel, activeMinScore);
+          const hookTag = selHook.hooked ? ` [${selHook.code}]` : "";
+          document.getElementById("activeTitle").textContent = `${sel.symbol} // ${sel.direction}${hookTag}`;
           document.getElementById("activePrice").textContent = `${sel.price} USDT`;
           document.getElementById("bExactTf").textContent = sel.exact_tf || data.timeframe.toUpperCase();
           document.getElementById("bStrategy").textContent = sel.strategy || "SCAN";
