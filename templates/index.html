@@ -107,7 +107,7 @@
     .hodlie-name { font-family: var(--font-mono); font-weight: 800; font-size: 12px; color: var(--cyan); }
     .hodlie-role { font-size: 11px; color: var(--text-main); font-weight: 600; margin-top: 2px; }
     .hodlie-stat { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 3px; }
-    .img-edit-btn { margin-top: 4px; padding: 2px 6px; font-size: 9px; }
+    .img-edit-btn { margin-top: 4px; padding: 2px 7px; font-size: 9px; }
 
     .grid-main {
       display: grid;
@@ -252,6 +252,8 @@
 </head>
 <body>
 
+  <input id="galleryInput" type="file" accept="image/*" style="display:none;" onchange="handleGalleryFileSelected(event)" />
+
   <div class="topbar">
     <div class="brand">
       <span>NEXUS OMEGA // 4K BRAIN & BINGX</span>
@@ -291,7 +293,7 @@
         <div class="hodlie-name">HODLIE-01 // SENTINEL</div>
         <div class="hodlie-role">Anti-Rottura & Wick Shield</div>
         <div class="hodlie-stat" id="h1Status">Scudo attivo</div>
-        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-01')">Immagine</button>
+        <button class="img-edit-btn" onclick="openGalleryForRobot('HODLIE-01')">Carica da Galleria</button>
       </div>
     </div>
 
@@ -301,7 +303,7 @@
         <div class="hodlie-name">HODLIE-02 // VECTOR</div>
         <div class="hodlie-role">EMA, ADX & RVOL Scanner</div>
         <div class="hodlie-stat" id="h2Status">Allineamento trend</div>
-        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-02')">Immagine</button>
+        <button class="img-edit-btn" onclick="openGalleryForRobot('HODLIE-02')">Carica da Galleria</button>
       </div>
     </div>
 
@@ -311,7 +313,7 @@
         <div class="hodlie-name">HODLIE-03 // SNIPER-TP</div>
         <div class="hodlie-role">TP Auto & TP Anti-Stallo</div>
         <div class="hodlie-stat" id="h3Status">Caccia al TP attiva</div>
-        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-03')">Immagine</button>
+        <button class="img-edit-btn" onclick="openGalleryForRobot('HODLIE-03')">Carica da Galleria</button>
       </div>
     </div>
 
@@ -321,7 +323,7 @@
         <div class="hodlie-name">HODLIE-04 // ORACLE-RL</div>
         <div class="hodlie-role">Apprendimento Errori & PnL</div>
         <div class="hodlie-stat" id="h4Status">W: 0 | L: 0 | TPx: 2.40</div>
-        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-04')">Immagine</button>
+        <button class="img-edit-btn" onclick="openGalleryForRobot('HODLIE-04')">Carica da Galleria</button>
       </div>
     </div>
   </div>
@@ -355,7 +357,6 @@
         <span id="activePrice" style="font-family:var(--font-mono);font-size:15px;color:#fff;">--</span>
       </div>
 
-      <!-- CERVELLO 4K LIVE -->
       <div class="brain-banner">
         <div class="brain-cell"><span>TIMEFRAME ESATTO</span><strong id="bExactTf">--</strong></div>
         <div class="brain-cell"><span>STRATEGIA OTTIMA</span><strong id="bStrategy">--</strong></div>
@@ -447,6 +448,45 @@
     let tpOnlyState = true;
     let antiStallState = true;
     let latestScanner = [];
+    let pendingRobotIdForGallery = null;
+
+    function openGalleryForRobot(robotId) {
+      pendingRobotIdForGallery = robotId;
+      const input = document.getElementById("galleryInput");
+      input.value = "";
+      input.click();
+    }
+
+    async function handleGalleryFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      const robotId = pendingRobotIdForGallery;
+      if (!file || !robotId) return;
+
+      const localPreviewUrl = URL.createObjectURL(file);
+      const imgEl = document.getElementById(`img-${robotId}`);
+      if (imgEl) imgEl.src = localPreviewUrl;
+
+      const formData = new FormData();
+      formData.append("robot_id", robotId);
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("/api/upload-robot-image", {
+          method: "POST",
+          body: formData
+        });
+        const out = await res.json();
+        if (!out.ok) {
+          alert("Errore caricamento foto: " + (out.error || "Riprova"));
+        }
+        await fetchState();
+      } catch (err) {
+        alert("Errore di rete durante il caricamento della foto.");
+      } finally {
+        URL.revokeObjectURL(localPreviewUrl);
+        pendingRobotIdForGallery = null;
+      }
+    }
 
     function setGauge(arcId, valId, pct, text, color) {
       const clamped = Math.max(0, Math.min(1, pct));
@@ -573,17 +613,6 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ min_invest_usdt: val })
-      });
-      fetchState();
-    }
-
-    async function editRobotImage(robotId) {
-      const url = prompt(`Inserisci URL immagine per ${robotId}:`);
-      if (!url) return;
-      await fetch("/api/set-robot-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ robot_id: robotId, image_url: url.trim() })
       });
       fetchState();
     }
