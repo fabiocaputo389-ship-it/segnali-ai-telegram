@@ -13,6 +13,7 @@ from flask import Flask, jsonify, request, render_template
 app = Flask(__name__)
 
 BITGET_BASE_URL = "https://api.bitget.com"
+MIN_START_USDT = 2.0
 
 
 def get_creds():
@@ -104,21 +105,17 @@ def get_contract_meta(symbol: str, product_type: str = "USDT-FUTURES") -> dict:
                 size_mult = Decimal("1")
         except Exception:
             size_mult = Decimal("1")
-        try:
-            min_trade_usdt = float(row.get("minTradeUSDT", 5) or 5)
-        except Exception:
-            min_trade_usdt = 5.0
         return {
             "pricePlace": max(0, min(10, price_place)),
             "volumePlace": max(0, min(8, volume_place)),
             "sizeMultiplier": size_mult,
-            "minTradeUSDT": max(5.0, min_trade_usdt),
+            "minStartUsdt": MIN_START_USDT,
         }
     return {
         "pricePlace": 4,
         "volumePlace": 2,
         "sizeMultiplier": Decimal("1"),
-        "minTradeUSDT": 5.0,
+        "minStartUsdt": MIN_START_USDT,
     }
 
 
@@ -139,7 +136,6 @@ def get_ticker_price(symbol: str, product_type: str = "USDT-FUTURES") -> float:
 
 def set_leverage_one_way(symbol: str, leverage: int, product_type: str = "USDT-FUTURES", margin_coin: str = "USDT"):
     lev = max(1, min(125, int(leverage or 1)))
-    # Modalità One-way: nessun holdSide
     payload = {
         "symbol": symbol,
         "productType": product_type,
@@ -156,7 +152,7 @@ def index():
 
 @app.route("/api/health", methods=["GET"])
 def health():
-    return jsonify({"ok": True, "mode": "one-way", "timestamp": int(time.time() * 1000)})
+    return jsonify({"ok": True, "mode": "one-way", "minStartUsdt": MIN_START_USDT, "timestamp": int(time.time() * 1000)})
 
 
 @app.route("/api/bitget/contracts", methods=["GET"])
@@ -170,6 +166,12 @@ def api_contracts():
 def api_tickers():
     product_type = (request.args.get("productType") or "USDT-FUTURES").strip()
     res = bitget_request("GET", "/api/v2/mix/market/tickers", query={"productType": product_type}, auth=False)
+    return jsonify(res)
+
+
+@app.route("/api/bitget/spot-tickers", methods=["GET"])
+def api_spot_tickers():
+    res = bitget_request("GET", "/api/v2/spot/market/tickers", query={}, auth=False)
     return jsonify(res)
 
 
@@ -213,6 +215,12 @@ def api_positions():
         query={"productType": product_type, "marginCoin": margin_coin},
         auth=True,
     )
+    return jsonify(res)
+
+
+@app.route("/api/bitget/spot-balances", methods=["GET"])
+def api_spot_balances():
+    res = bitget_request("GET", "/api/v2/spot/account/assets", query={}, auth=True)
     return jsonify(res)
 
 
@@ -272,24 +280,20 @@ def api_order():
 
     leverage = max(1, min(125, int(data.get("leverage") or 1)))
     try:
-        margin_usdt = float(data.get("marginUsdt") or 6.0)
+        margin_usdt = float(data.get("marginUsdt") or MIN_START_USDT)
     except Exception:
-        margin_usdt = 6.0
+        margin_usdt = MIN_START_USDT
 
     if not symbol:
         return jsonify({"code": "40002", "msg": "Simbolo mancante", "data": None})
 
-    meta = get_contract_meta(symbol, product_type=product_type)
-    min_notional = max(6.0, float(meta.get("minTradeUSDT") or 5.0) + 1.0)
+    if margin_usdt < MIN_START_USDT:
+        margin_usdt = MIN_START_USDT
 
-    # Allinea la leva sul contratto in modalità One-way
+    meta = get_contract_meta(symbol, product_type=product_type)
     lev_res = set_leverage_one_way(symbol, leverage, product_type=product_type, margin_coin=margin_coin)
 
-    # Garantisce controvalore >= 6 USDT anche dopo riduzioni del margine
-    notional_usdt = margin_usdt * leverage
-    if notional_usdt < min_notional:
-        margin_usdt = round(min_notional / max(1, leverage), 4)
-        notional_usdt = margin_usdt * leverage
+    notional_usdt = max(MIN_START_USDT, margin_usdt * leverage)
 
     px = get_ticker_price(symbol, product_type=product_type)
     if px <= 0:
@@ -308,10 +312,6 @@ def api_order():
     qty_dec = (raw_qty / step).to_integral_value(rounding=ROUND_DOWN) * step
     if qty_dec <= 0:
         qty_dec = step
-
-    # Se l'arrotondamento per difetto porta il controvalore sotto il minimo, aggiunge uno step
-    while (qty_dec * Decimal(str(px))) < Decimal(str(min_notional)):
-        qty_dec += step
 
     size_str = format_num_str(qty_dec)
     order_body = {
@@ -350,7 +350,6 @@ def api_close():
     if not symbol:
         return jsonify({"code": "40002", "msg": "Simbolo mancante per chiusura posizione", "data": None})
 
-    # In modalità One-way non inviamo holdSide
     close_body = {
         "symbol": symbol,
         "productType": product_type,
@@ -358,7 +357,6 @@ def api_close():
     }
     res = bitget_request("POST", "/api/v2/mix/order/close-positions", body=close_body, auth=True)
 
-    # Fallback: se Bitget richiede ordine di chiusura a mercato inverso in One-way
     if res.get("code") != "00000":
         pos_res = bitget_request("GET", "/api/v2/mix/position/single-position", query={
             "symbol": symbol,
