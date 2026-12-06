@@ -2,14 +2,10 @@ services:
   - type: web
     name: hodlie-pro-4k-classic
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
     healthCheckPath: /health
-    disk:
-      name: hodlie-classic-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
@@ -24,15 +20,15 @@ services:
       - key: BITGET_PASSPHRASE
         sync: false
       - key: TRADING_MODE
-        value: paper
+        value: live
       - key: ENABLE_LIVE_TRADING
-        value: "false"
+        value: "true"
       - key: AUTO_TRADE_ENABLED
-        value: "false"
+        value: "true"
       - key: AUTO_SCAN_ENABLED
         value: "true"
       - key: DB_PATH
-        value: /var/data/hodlie.db
+        value: ./hodlie.db
       - key: SCAN_PRODUCTS
         value: USDT-FUTURES,USDC-FUTURES,COIN-FUTURES
       - key: AUTO_PRODUCTS
@@ -60,7 +56,7 @@ services:
       - key: AUTO_LEVERAGE
         value: 3
       - key: ANTI_STALL_ENABLED
-        value: "false"
+        value: "true"
       - key: ANTI_STALL_POLL_SECONDS
         value: 15
       - key: ANTI_STALL_GIVEBACK_PCT
