@@ -73,50 +73,17 @@
       cursor: pointer;
     }
     input[type="number"] { width: 78px; cursor: text; }
+    input[type="text"], input[type="password"] { cursor: text; width: 100%; }
     button:hover { border-color: var(--cyan); }
     .btn-on { background: rgba(0, 230, 118, 0.18); border-color: var(--green); color: var(--green); font-weight: 700; }
     .btn-off { color: var(--text-dim); }
     .btn-buy { background: var(--green); color: #000; font-weight: 800; border: none; padding: 10px 15px; }
     .btn-sell { background: var(--red); color: #fff; font-weight: 800; border: none; padding: 10px 15px; }
     .btn-panic { background: rgba(255, 59, 92, 0.18); border-color: var(--red); color: var(--red); font-weight: 700; }
+    .btn-sync { background: rgba(0, 240, 255, 0.16); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+    .btn-mini { padding: 4px 8px; font-size: 10px; }
 
-    .hodlie-squad {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      padding: 12px 14px 0 14px;
-    }
-    @media (max-width: 1150px) { .hodlie-squad { grid-template-columns: repeat(2, 1fr); } }
-    .hodlie-card {
-      background: linear-gradient(145deg, #0d1628, #080e1a);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-    .hodlie-img {
-      width: 54px;
-      height: 54px;
-      border-radius: 8px;
-      object-fit: cover;
-      border: 1px solid rgba(0, 240, 255, 0.45);
-      flex-shrink: 0;
-    }
-    .hodlie-name { font-family: var(--font-mono); font-weight: 800; font-size: 12px; color: var(--cyan); }
-    .hodlie-role { font-size: 11px; color: var(--text-main); font-weight: 600; margin-top: 2px; }
-    .hodlie-stat { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 3px; }
-    .img-edit-btn { margin-top: 4px; padding: 2px 7px; font-size: 9px; }
-
-    .grid-main {
-      display: grid;
-      grid-template-columns: 350px 1fr 365px;
-      gap: 14px;
-      padding: 14px;
-    }
-    @media (max-width: 1320px) { .grid-main { grid-template-columns: 1fr; } }
-
+    .section-wrap { padding: 12px 14px 0 14px; display: flex; flex-direction: column; gap: 12px; }
     .panel {
       background: var(--bg-panel);
       border: 1px solid var(--border);
@@ -138,6 +105,46 @@
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
     }
+
+    .table-responsive { width: 100%; overflow-x: auto; }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    table.data-table th {
+      text-align: left;
+      color: var(--text-dim);
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      background: #070d19;
+    }
+    table.data-table td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+      vertical-align: middle;
+    }
+    table.data-table tr:hover td { background: rgba(19, 32, 59, 0.55); }
+
+    .hodlie-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 7px;
+      object-fit: cover;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      vertical-align: middle;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 340px 1fr 350px;
+      gap: 14px;
+      padding: 14px;
+    }
+    @media (max-width: 1320px) { .grid-main { grid-template-columns: 1fr; } }
 
     .brain-banner {
       display: grid;
@@ -166,7 +173,7 @@
 
     #chartCanvas {
       width: 100%;
-      height: 300px;
+      height: 290px;
       background: #060b14;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -175,10 +182,9 @@
     .filter-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
     .tab-btn { padding: 4px 8px; font-size: 10px; }
     .tab-btn.active { background: var(--cyan); color: #000; font-weight: 700; border-color: var(--cyan); }
-    .scanner-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .signals-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .scanner-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 
-    .scan-item, .signal-card {
+    .scan-item {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -188,7 +194,7 @@
       justify-content: space-between;
       align-items: center;
     }
-    .scan-item:hover, .scan-item.active, .signal-card:hover { border-color: var(--cyan); background: #13203b; }
+    .scan-item:hover, .scan-item.active { border-color: var(--cyan); background: #13203b; }
     .score-pill { padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-weight: 800; font-size: 10px; }
 
     .pos-card {
@@ -198,7 +204,7 @@
       padding: 10px 12px;
       margin-bottom: 8px;
       display: grid;
-      grid-template-columns: 1fr 135px;
+      grid-template-columns: 1fr 125px;
       gap: 12px;
       align-items: center;
     }
@@ -234,7 +240,7 @@
       font-size: 11px;
     }
     .log-box {
-      max-height: 205px;
+      max-height: 210px;
       overflow-y: auto;
       font-family: var(--font-mono);
       font-size: 11px;
@@ -257,7 +263,7 @@
   <div class="topbar">
     <div class="brand">
       <span>NEXUS OMEGA // 4K BRAIN & BINGX</span>
-      <span id="connBadge" class="badge badge-err">CHECK ENV...</span>
+      <span id="connBadge" class="badge badge-err">NON SINCRONIZZATO</span>
       <span id="envBadge" class="badge badge-cyan">--</span>
     </div>
 
@@ -286,56 +292,104 @@
     </div>
   </div>
 
-  <div class="hodlie-squad">
-    <div class="hodlie-card">
-      <img id="img-HODLIE-01" class="hodlie-img" src="" alt="HODLIE-01" />
-      <div>
-        <div class="hodlie-name">HODLIE-01 // SENTINEL</div>
-        <div class="hodlie-role">Anti-Rottura & Wick Shield</div>
-        <div class="hodlie-stat" id="h1Status">Scudo attivo</div>
-        <button class="img-edit-btn" onclick="openGalleryForRobot('HODLIE-01')">Carica da Galleria</button>
+  <div class="section-wrap">
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>TABELLA CHIAVI API & SINCRONIZZAZIONE ACCOUNT BINGX</span>
+        <span id="syncStatusText" style="font-family:var(--font-mono);font-size:10px;color:var(--amber);">In attesa di sincronizzazione</span>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>AMBIENTE</th>
+              <th>API KEY</th>
+              <th>SECRET KEY</th>
+              <th>STATO CHIAVI</th>
+              <th>SINCRONIZZAZIONE ACCOUNT</th>
+              <th>AZIONI</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <select id="apiEnvSelect">
+                  <option value="https://open-api.bingx.com">LIVE USDT-M</option>
+                  <option value="https://open-api-vst.bingx.com">DEMO VST</option>
+                </select>
+              </td>
+              <td>
+                <input id="apiKeyInput" type="text" placeholder="Inserisci BingX API Key..." autocomplete="off" />
+              </td>
+              <td>
+                <input id="apiSecretInput" type="password" placeholder="Inserisci BingX Secret Key..." autocomplete="off" />
+              </td>
+              <td id="keyMetaCell">--</td>
+              <td id="syncSummaryCell">Equity: 0.00 | Pos: 0</td>
+              <td style="white-space:nowrap;">
+                <button class="btn-buy btn-mini" onclick="saveAndSyncCredentials()">SALVA & SYNC</button>
+                <button class="btn-sync btn-mini" onclick="syncBingxNow()">SYNC ORA</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
-    <div class="hodlie-card">
-      <img id="img-HODLIE-02" class="hodlie-img" src="" alt="HODLIE-02" />
-      <div>
-        <div class="hodlie-name">HODLIE-02 // VECTOR</div>
-        <div class="hodlie-role">EMA, ADX & RVOL Scanner</div>
-        <div class="hodlie-stat" id="h2Status">Allineamento trend</div>
-        <button class="img-edit-btn" onclick="openGalleryForRobot('HODLIE-02')">Carica da Galleria</button>
+    <div class="panel">
+      <div class="panel-title">
+        <span>TABELLA LAVORO ROBOT // SQUADRA HODLIE</span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Tocca "Galleria" per foto dal telefono</span>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>FOTO</th>
+              <th>ROBOT</th>
+              <th>RUOLO</th>
+              <th>LAVORO ATTIVO IN TEMPO REALE</th>
+              <th>STATO / METRICA</th>
+              <th>GALLERIA</th>
+            </tr>
+          </thead>
+          <tbody id="robotsTableBody"></tbody>
+        </table>
       </div>
     </div>
 
-    <div class="hodlie-card">
-      <img id="img-HODLIE-03" class="hodlie-img" src="" alt="HODLIE-03" />
-      <div>
-        <div class="hodlie-name">HODLIE-03 // SNIPER-TP</div>
-        <div class="hodlie-role">TP Auto & TP Anti-Stallo</div>
-        <div class="hodlie-stat" id="h3Status">Caccia al TP attiva</div>
-        <button class="img-edit-btn" onclick="openGalleryForRobot('HODLIE-03')">Carica da Galleria</button>
+    <div class="panel">
+      <div class="panel-title">
+        <span>TABELLA SEGNALI LIVE // 4K BRAIN</span>
+        <span id="sigCount">0 SEGNALI</span>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>COPPIA</th>
+              <th>DIREZIONE</th>
+              <th>STRATEGIA</th>
+              <th>SCORE</th>
+              <th>ENTRY</th>
+              <th>TAKE PROFIT</th>
+              <th>STOP LOSS</th>
+              <th>R:R</th>
+              <th>ESEGUI</th>
+            </tr>
+          </thead>
+          <tbody id="signalsTableBody">
+            <tr><td colspan="9" style="color:var(--text-dim);">In attesa di setup ad alto punteggio...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
-    <div class="hodlie-card">
-      <img id="img-HODLIE-04" class="hodlie-img" src="" alt="HODLIE-04" />
-      <div>
-        <div class="hodlie-name">HODLIE-04 // ORACLE-RL</div>
-        <div class="hodlie-role">Apprendimento Errori & PnL</div>
-        <div class="hodlie-stat" id="h4Status">W: 0 | L: 0 | TPx: 2.40</div>
-        <button class="img-edit-btn" onclick="openGalleryForRobot('HODLIE-04')">Carica da Galleria</button>
-      </div>
-    </div>
   </div>
 
   <div class="grid-main">
     <div class="panel">
-      <div class="panel-title">
-        <span>SALA SEGNALI LIVE</span>
-        <span id="sigCount">0 SEGNALI</span>
-      </div>
-      <div id="signalsList" class="signals-list"></div>
-
       <div class="panel-title">
         <span>SCANNER MERCATI BINGX</span>
         <span id="marketCount">0</span>
@@ -450,6 +504,34 @@
     let latestScanner = [];
     let pendingRobotIdForGallery = null;
 
+    async function saveAndSyncCredentials() {
+      const apiKey = document.getElementById("apiKeyInput").value.trim();
+      const secretKey = document.getElementById("apiSecretInput").value.trim();
+      const baseUrl = document.getElementById("apiEnvSelect").value;
+
+      const res = await fetch("/api/bingx-credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: apiKey, secret_key: secretKey, base_url: baseUrl })
+      });
+      const out = await res.json();
+      if (!out.ok) {
+        alert("Sincronizzazione BingX: " + (out.error || "Errore"));
+      } else {
+        document.getElementById("apiSecretInput").value = "";
+      }
+      await fetchState();
+    }
+
+    async function syncBingxNow() {
+      const res = await fetch("/api/bingx-sync", { method: "POST" });
+      const out = await res.json();
+      if (!out.ok) {
+        alert("Sync BingX: " + (out.error || "Errore"));
+      }
+      await fetchState();
+    }
+
     function openGalleryForRobot(robotId) {
       pendingRobotIdForGallery = robotId;
       const input = document.getElementById("galleryInput");
@@ -461,10 +543,6 @@
       const file = event.target.files && event.target.files[0];
       const robotId = pendingRobotIdForGallery;
       if (!file || !robotId) return;
-
-      const localPreviewUrl = URL.createObjectURL(file);
-      const imgEl = document.getElementById(`img-${robotId}`);
-      if (imgEl) imgEl.src = localPreviewUrl;
 
       const formData = new FormData();
       formData.append("robot_id", robotId);
@@ -483,9 +561,99 @@
       } catch (err) {
         alert("Errore di rete durante il caricamento della foto.");
       } finally {
-        URL.revokeObjectURL(localPreviewUrl);
         pendingRobotIdForGallery = null;
       }
+    }
+
+    function renderRobotsTable(sel, mem, imgs) {
+      const tbody = document.getElementById("robotsTableBody");
+      const activeSym = sel ? sel.symbol : selectedSymbol;
+      const fakeoutTxt = sel
+        ? (sel.anti_fakeout_ok ? `Scudo OK su ${activeSym} (no wick trap)` : `Filtro wick attivo su ${activeSym}`)
+        : "Scansione rotture false attiva";
+      const vectorTxt = sel
+        ? `Analisi ${activeSym} su ${sel.exact_tf || "15M"} | Strategia: ${sel.strategy || "SCAN"}`
+        : "Scansione EMA 9/21/50/200, ADX e RVOL";
+      const sniperTxt = sel
+        ? `Target TP ${sel.tp} | SL ${sel.sl} | Anti-Stallo ${antiStallState ? "ON" : "OFF"}`
+        : `Gestione TP automatico & Anti-Stallo (${antiStallState ? "ON" : "OFF"})`;
+      const oracleTxt = `Apprendimento da W:${mem.wins || 0} / L:${mem.losses || 0} | TPx ${mem.tp_multiplier || 2.4}`;
+
+      const rows = [
+        {
+          id: "HODLIE-01",
+          role: "SENTINEL // Anti-Rottura",
+          work: fakeoutTxt,
+          metric: sel ? `Score ${sel.score}/100` : "ATTIVO"
+        },
+        {
+          id: "HODLIE-02",
+          role: "VECTOR // Cervello 4K Multi-TF",
+          work: vectorTxt,
+          metric: sel ? `ADX ${sel.adx} | RVOL ${sel.rvol}x` : "ATTIVO"
+        },
+        {
+          id: "HODLIE-03",
+          role: "SNIPER-TP // Profitto & Anti-Stallo",
+          work: sniperTxt,
+          metric: `R:R 1:${sel ? sel.rr : "2.4"}`
+        },
+        {
+          id: "HODLIE-04",
+          role: "ORACLE-RL // Memoria Errori",
+          work: oracleTxt,
+          metric: `Lezioni: ${mem.lessons_learned || 0}`
+        }
+      ];
+
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><img class="hodlie-img" src="${imgs[r.id] || ""}" alt="${r.id}" /></td>
+          <td><strong class="c-cyan">${r.id}</strong></td>
+          <td>${r.role}</td>
+          <td>${r.work}</td>
+          <td><span class="c-green">${r.metric}</span></td>
+          <td><button class="btn-mini" onclick="openGalleryForRobot('${r.id}')">Galleria</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderSignalsTable(signals) {
+      const tbody = document.getElementById("signalsTableBody");
+      document.getElementById("sigCount").textContent = `${signals.length} SEGNALI`;
+      if (!signals.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="color:var(--text-dim);">In attesa di setup ad alto punteggio...</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = signals.map(s => {
+        const cls = s.direction === "BUY" ? "c-green" : "c-red";
+        return `
+          <tr>
+            <td style="cursor:pointer;" onclick="selectSymbol('${s.symbol}')"><strong class="c-cyan">${s.symbol}</strong></td>
+            <td class="${cls}" style="font-weight:800;">${s.direction}</td>
+            <td>${s.strategy}</td>
+            <td><span class="c-green" style="font-weight:800;">${s.score} PT</span></td>
+            <td>${s.entry}</td>
+            <td class="c-green">${s.tp}</td>
+            <td class="c-red">${s.sl}</td>
+            <td>1:${s.rr}</td>
+            <td><button class="btn-mini btn-buy" onclick="executeSignalRow('${s.symbol}', '${s.direction}')">Apri</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function executeSignalRow(sym, direction) {
+      const minInv = parseFloat(document.getElementById("minInvestInput").value || "1.0");
+      if (!confirm(`Eseguire segnale ${direction} su ${sym} (base da ${minInv}$)?`)) return;
+      const res = await fetch("/api/manual-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbol: sym, direction, invest_usdt: minInv })
+      });
+      const out = await res.json();
+      if (!out.ok) alert("Errore BingX: " + out.error);
+      await fetchState();
     }
 
     function setGauge(arcId, valId, pct, text, color) {
@@ -500,29 +668,6 @@
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       renderScanner();
-    }
-
-    function renderSignals(signals) {
-      const box = document.getElementById("signalsList");
-      document.getElementById("sigCount").textContent = `${signals.length} SEGNALI`;
-      if (!signals.length) {
-        box.innerHTML = `<div style="color:var(--text-dim);font-size:11px;font-family:var(--font-mono);">In attesa di setup ad alto punteggio...</div>`;
-        return;
-      }
-      box.innerHTML = signals.map(s => {
-        const cls = s.direction === "BUY" ? "c-green" : "c-red";
-        return `
-          <div class="signal-card" onclick="selectSymbol('${s.symbol}')">
-            <div>
-              <strong>${s.symbol}</strong> <span class="${cls}" style="font-weight:800;font-family:var(--font-mono);">${s.direction}</span>
-              <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">
-                ${s.strategy} | TP ${s.tp} | R:R 1:${s.rr}
-              </div>
-            </div>
-            <span class="score-pill" style="background:rgba(0,230,118,0.18);color:#00e676;">${s.score} PT</span>
-          </div>
-        `;
-      }).join("");
     }
 
     function renderScanner() {
@@ -681,12 +826,21 @@
         const connBadge = document.getElementById("connBadge");
         if (data.account.connected && !data.account.error) {
           connBadge.className = "badge badge-ok";
-          connBadge.textContent = "BINGX API CONNESSO";
+          connBadge.textContent = "BINGX SINCRONIZZATO";
         } else {
           connBadge.className = "badge badge-err";
           connBadge.textContent = data.account.error || "CHIAVI MANCANTI";
         }
         document.getElementById("envBadge").textContent = data.account.env;
+
+        const cMeta = data.credentials_meta || {};
+        if (cMeta.base_url) {
+          document.getElementById("apiEnvSelect").value = cMeta.base_url;
+        }
+        document.getElementById("keyMetaCell").innerHTML = `Key: <strong class="c-cyan">${cMeta.masked_api_key || "VUOTA"}</strong> | Secret: <strong class="${cMeta.has_secret ? 'c-green' : 'c-red'}">${cMeta.has_secret ? 'OK' : 'NO'}</strong>`;
+        const lastSync = cMeta.last_sync || {};
+        document.getElementById("syncSummaryCell").textContent = `Equity: ${data.account.equity.toFixed(2)} USDT | Pos: ${(data.account.positions || []).length}`;
+        document.getElementById("syncStatusText").textContent = lastSync.last_sync ? `Ultimo sync: ${lastSync.last_sync} (${lastSync.source || ""})` : "Auto-sync attivo";
 
         document.getElementById("accEquity").textContent = `${data.account.equity.toFixed(2)} USDT`;
         document.getElementById("accAvail").textContent = `${data.account.available.toFixed(2)} USDT`;
@@ -696,13 +850,8 @@
         document.getElementById("lblMinInv").textContent = `${Number(data.min_invest_usdt || 1).toFixed(2)}$`;
 
         const mem = data.memory || {};
-        document.getElementById("h4Status").textContent = `W: ${mem.wins || 0} | L: ${mem.losses || 0} | TPx: ${mem.tp_multiplier || 2.4}`;
-
         const imgs = mem.robot_images || {};
-        ["HODLIE-01", "HODLIE-02", "HODLIE-03", "HODLIE-04"].forEach(rid => {
-          const el = document.getElementById(`img-${rid}`);
-          if (el && imgs[rid]) el.src = imgs[rid];
-        });
+        renderRobotsTable(data.selected, mem, imgs);
 
         const lessons = mem.recent_lessons || [];
         document.getElementById("lessonsBox").innerHTML = lessons.length
@@ -724,7 +873,7 @@
         stallBtn.textContent = `ANTI-STALLO: ${antiStallState ? 'ON' : 'OFF'}`;
         stallBtn.className = antiStallState ? "btn-on" : "btn-off";
 
-        renderSignals(data.signals || []);
+        renderSignalsTable(data.signals || []);
         latestScanner = data.scanner || [];
         renderScanner();
         renderPositionsWithTpGauge(data.account.positions || []);
@@ -742,10 +891,6 @@
           document.getElementById("lblRr").textContent = `(R:R 1:${sel.rr})`;
           document.getElementById("lblSl").textContent = sel.sl;
           document.getElementById("lblAutoSize").textContent = `| Auto-Size da ${Number(data.min_invest_usdt || 1).toFixed(2)}$ (${data.auto_alloc_pct}% cap)`;
-
-          document.getElementById("h1Status").textContent = sel.anti_fakeout_ok ? "Scudo ATTIVO: rottura pulita" : "Allerta wick trap";
-          document.getElementById("h2Status").textContent = sel.ema_aligned ? "EMA & Trend ALLINEATI" : "Attesa allineamento EMA";
-          document.getElementById("h3Status").textContent = `Target TP ${sel.tp} | Anti-Stallo ${antiStallState ? 'ON' : 'OFF'}`;
 
           setGauge("gScoreArc", "gScoreVal", sel.score / 100, `${sel.score}/100`, sel.score >= 80 ? "#00e676" : "#00f0ff");
           setGauge("gAdxArc", "gAdxVal", sel.adx / 60, sel.adx.toFixed(1), sel.adx >= 20 ? "#00e676" : "#ffb300");
