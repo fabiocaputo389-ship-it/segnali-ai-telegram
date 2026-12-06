@@ -1,4 +1,5 @@
 import base64
+from decimal import Decimal, InvalidOperation, ROUND_DOWN
 import hashlib
 import hmac
 import json
@@ -24,12 +25,14 @@ BITGET_BASE_URL = os.environ.get("BITGET_BASE_URL", "https://api.bitget.com").rs
 DEFAULT_HOST = os.environ.get("HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.environ.get("PORT", "5000"))
 MARKET_CACHE_TTL_SEC = float(os.environ.get("MARKET_CACHE_TTL_SEC", "2.0"))
+CONTRACT_CACHE_TTL_SEC = float(os.environ.get("CONTRACT_CACHE_TTL_SEC", "300.0"))
 DEFAULT_PRODUCT_TYPE = os.environ.get("BITGET_PRODUCT_TYPE", "USDT-FUTURES").strip().upper()
 DEFAULT_MARGIN_COIN = os.environ.get("BITGET_MARGIN_COIN", "USDT").strip().upper()
 
 _CACHE_LOCK = threading.Lock()
 _TICKER_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _KLINES_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_CONTRACT_SPEC_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 
 GRANULARITY_MAP: Dict[str, str] = {
     "1m": "1m",
@@ -54,22 +57,61 @@ def map_granularity(raw_interval: str) -> str:
     return GRANULARITY_MAP.get(iv.lower(), iv)
 
 
-def format_qty_for_price(qty: float) -> str:
+def _to_decimal(val: Any, default: str = "0") -> Decimal:
+    if val is None:
+        return Decimal(default)
+    s = str(val).strip()
+    if not s:
+        return Decimal(default)
+    try:
+        d = Decimal(s)
+        if d.is_nan() or d.is_infinite():
+            return Decimal(default)
+        return d
+    except InvalidOperation:
+        return Decimal(default)
+
+
+def format_decimal_step(value: float, decimals: int, step_multiplier: int = 1) -> str:
+    dec_places = max(0, min(12, int(decimals)))
+    step_mult = max(1, int(step_multiplier))
+    val_dec = _to_decimal(value, "0")
+    if val_dec <= 0:
+        return "0"
+
+    quantum = Decimal("1") if dec_places == 0 else Decimal(f"1e-{dec_places}")
+    step_size = quantum * Decimal(step_mult)
+    floored = (val_dec / step_size).to_integral_value(rounding=ROUND_DOWN) * step_size
+    if floored <= 0:
+        floored = step_size
+
+    if dec_places == 0:
+        return str(int(floored))
+    text = f"{floored:.{dec_places}f}"
+    return text
+
+
+def format_qty_for_price(qty: float, decimals: Optional[int] = None, step_multiplier: int = 1) -> str:
     if qty <= 0:
         return "0.001"
+    if decimals is not None:
+        formatted = format_decimal_step(qty, decimals, step_multiplier).rstrip("0").rstrip(".")
+        return formatted if formatted else "0.0001"
     if qty >= 100:
-        decimals = 2
+        dec = 2
     elif qty >= 1:
-        decimals = 4
+        dec = 4
     elif qty >= 0.01:
-        decimals = 5
+        dec = 5
     else:
-        decimals = 6
-    formatted = f"{qty:.{decimals}f}".rstrip("0").rstrip(".")
+        dec = 6
+    formatted = f"{qty:.{dec}f}".rstrip("0").rstrip(".")
     return formatted if formatted else "0.0001"
 
 
-def format_price_for_value(price: float) -> str:
+def format_price_for_value(price: float, decimals: Optional[int] = None, step_multiplier: int = 1) -> str:
+    if decimals is not None:
+        return format_decimal_step(price, decimals, step_multiplier)
     if price >= 1000:
         return f"{price:.2f}"
     if price >= 10:
@@ -77,6 +119,89 @@ def format_price_for_value(price: float) -> str:
     if price >= 0.1:
         return f"{price:.5f}"
     return f"{price:.6f}"
+
+
+def get_contract_spec(symbol: str, market: str = "SWAP") -> Dict[str, Any]:
+    sym = normalize_symbol(symbol)
+    mkt = (market or "SWAP").strip().upper()
+    cache_key = f"{mkt}:{sym}"
+    now = time.time()
+
+    with _CACHE_LOCK:
+        cached = _CONTRACT_SPEC_CACHE.get(cache_key)
+        if cached and (now - cached[0]) <= CONTRACT_CACHE_TTL_SEC:
+            return dict(cached[1])
+
+    spec: Dict[str, Any] = {
+        "pricePlace": None,
+        "priceEndStep": 1,
+        "volumePlace": None,
+        "sizeMultiplier": 1,
+        "quotePrecision": 2,
+    }
+
+    q_sym = urllib.parse.quote(sym)
+    if mkt == "SWAP":
+        url = f"{BITGET_BASE_URL}/api/v2/mix/market/contracts?productType={DEFAULT_PRODUCT_TYPE}&symbol={q_sym}"
+        _, payload = http_get_json(url)
+        if str(payload.get("code", "")) in ("00000", "0"):
+            raw_list = payload.get("data") if isinstance(payload.get("data"), list) else []
+            for item in raw_list:
+                if not isinstance(item, dict):
+                    continue
+                if str(item.get("symbol") or "").upper() == sym or len(raw_list) == 1:
+                    if item.get("pricePlace") is not None and str(item.get("pricePlace")).strip() != "":
+                        try:
+                            spec["pricePlace"] = int(item["pricePlace"])
+                        except Exception:
+                            pass
+                    if item.get("priceEndStep") is not None and str(item.get("priceEndStep")).strip() != "":
+                        try:
+                            spec["priceEndStep"] = max(1, int(item["priceEndStep"]))
+                        except Exception:
+                            pass
+                    if item.get("volumePlace") is not None and str(item.get("volumePlace")).strip() != "":
+                        try:
+                            spec["volumePlace"] = int(item["volumePlace"])
+                        except Exception:
+                            pass
+                    if item.get("sizeMultiplier") is not None and str(item.get("sizeMultiplier")).strip() != "":
+                        try:
+                            sm = _to_decimal(item["sizeMultiplier"], "1")
+                            if sm > 0:
+                                spec["sizeMultiplier"] = float(sm)
+                        except Exception:
+                            pass
+                    break
+    else:
+        url = f"{BITGET_BASE_URL}/api/v2/spot/public/symbols?symbol={q_sym}"
+        _, payload = http_get_json(url)
+        if str(payload.get("code", "")) in ("00000", "0"):
+            raw_list = payload.get("data") if isinstance(payload.get("data"), list) else []
+            for item in raw_list:
+                if not isinstance(item, dict):
+                    continue
+                if str(item.get("symbol") or "").upper() == sym or len(raw_list) == 1:
+                    if item.get("pricePrecision") is not None and str(item.get("pricePrecision")).strip() != "":
+                        try:
+                            spec["pricePlace"] = int(item["pricePrecision"])
+                        except Exception:
+                            pass
+                    if item.get("quantityPrecision") is not None and str(item.get("quantityPrecision")).strip() != "":
+                        try:
+                            spec["volumePlace"] = int(item["quantityPrecision"])
+                        except Exception:
+                            pass
+                    if item.get("quotePrecision") is not None and str(item.get("quotePrecision")).strip() != "":
+                        try:
+                            spec["quotePrecision"] = max(0, int(item["quotePrecision"]))
+                        except Exception:
+                            pass
+                    break
+
+    with _CACHE_LOCK:
+        _CONTRACT_SPEC_CACHE[cache_key] = (now, spec)
+    return dict(spec)
 
 
 def get_credentials() -> Tuple[str, str, str]:
@@ -530,6 +655,9 @@ def api_order():
         return jsonify({"code": -1, "msg": "Importo USDT non valido"}), 400
 
     if market == "SPOT":
+        spot_spec = get_contract_spec(symbol, "SPOT")
+        q_prec = int(spot_spec.get("quotePrecision") if spot_spec.get("quotePrecision") is not None else 2)
+        v_place = spot_spec.get("volumePlace")
         spot_body: Dict[str, Any] = {
             "symbol": symbol,
             "side": side,
@@ -537,13 +665,13 @@ def api_order():
             "force": "gtc",
         }
         if side == "buy":
-            spot_body["size"] = f"{margin_usdt:.2f}"
+            spot_body["size"] = format_decimal_step(margin_usdt, q_prec, 1).rstrip("0").rstrip(".") or f"{margin_usdt:.2f}"
         else:
             ticker = fetch_ticker_data(symbol, "SPOT", force=True)
             px = float(ticker.get("price") or 0)
             if px <= 0:
                 return jsonify({"code": -1, "msg": f"Prezzo SPOT non disponibile per {symbol}"}), 400
-            spot_body["size"] = format_qty_for_price(margin_usdt / px)
+            spot_body["size"] = format_qty_for_price(margin_usdt / px, decimals=v_place)
 
         status, payload = bitget_signed_request("POST", "/api/v2/spot/trade/place-order", None, spot_body, api_key, api_secret, passphrase)
         if status == 200 and str(payload.get("code", "")) == "00000":
@@ -571,8 +699,15 @@ def api_order():
     if px <= 0:
         return jsonify({"code": -1, "msg": f"Prezzo SWAP non disponibile per {symbol}"}), 400
 
+    spec = get_contract_spec(symbol, "SWAP")
+    price_place = spec.get("pricePlace")
+    price_step = int(spec.get("priceEndStep") or 1)
+    vol_place = spec.get("volumePlace")
+    size_mult = float(spec.get("sizeMultiplier") or 1)
+
     notional_usdt = margin_usdt * leverage
-    qty_str = format_qty_for_price(notional_usdt / px)
+    raw_qty = (notional_usdt / px) * size_mult
+    qty_str = format_qty_for_price(raw_qty, decimals=vol_place)
 
     mix_body: Dict[str, Any] = {
         "symbol": symbol,
@@ -594,10 +729,10 @@ def api_order():
     is_short = position_side == "SHORT" or side == "sell"
     if tp_f and tp_f > 0:
         tp_price = px * (1.0 - tp_f / 100.0) if is_short else px * (1.0 + tp_f / 100.0)
-        mix_body["presetStopSurplusPrice"] = format_price_for_value(tp_price)
+        mix_body["presetStopSurplusPrice"] = format_price_for_value(tp_price, decimals=price_place, step_multiplier=price_step)
     if sl_f and sl_f > 0:
         sl_price = px * (1.0 + sl_f / 100.0) if is_short else px * (1.0 - sl_f / 100.0)
-        mix_body["presetStopLossPrice"] = format_price_for_value(sl_price)
+        mix_body["presetStopLossPrice"] = format_price_for_value(sl_price, decimals=price_place, step_multiplier=price_step)
 
     status, payload = bitget_signed_request("POST", "/api/v2/mix/order/place-order", None, mix_body, api_key, api_secret, passphrase)
     if status == 200 and str(payload.get("code", "")) == "00000":
