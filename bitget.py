@@ -1,4 +1,4 @@
-"""Bitget Classic Futures REST v2 connector. No UTA v3 endpoints."""
+"""Bitget Classic Futures & Spot REST v2 connector. No UTA v3 endpoints."""
 import os, time, json, hmac, base64, hashlib
 from urllib.parse import urlencode
 import requests
@@ -30,23 +30,47 @@ class BitgetClassic:
         if data.get('code')!='00000': raise BitgetError(f"Bitget {data.get('code')}: {data.get('msg')}")
         return data.get('data')
     def account(self, product='USDT-FUTURES'):
+        if product == 'SPOT':
+            return self._req('GET','/api/v2/spot/account/assets',private=True) or []
         return self._req('GET','/api/v2/mix/account/accounts',{'productType':product},private=True)
     def contracts(self, product='USDT-FUTURES'):
+        if product == 'SPOT':
+            rows = self._req('GET','/api/v2/spot/public/symbols') or []
+            norm = []
+            for x in rows:
+                if x.get('symbol') and x.get('status','online') in ('online','normal'):
+                    item = dict(x)
+                    item.setdefault('symbolStatus','normal')
+                    item.setdefault('symbolType','spot')
+                    item.setdefault('sizeMultiplier', x.get('minTradeAmount') or '0.0001')
+                    item.setdefault('minTradeNum', x.get('minTradeAmount') or '0.0001')
+                    item.setdefault('supportMarginCoins', [x.get('quoteCoin','USDT')])
+                    norm.append(item)
+            return norm
         return self._req('GET','/api/v2/mix/market/contracts',{'productType':product}) or []
     def contract_spec(self,product,symbol):
-        rows=self._req('GET','/api/v2/mix/market/contracts',{'productType':product,'symbol':symbol}) or []
+        rows=self.contracts(product)
         return next((x for x in rows if x.get('symbol')==symbol),None)
-    def candles(self, product,symbol,interval='5m',limit=200):
+    def candles(self, product,symbol,interval='5m',limit=220):
+        if product == 'SPOT':
+            gran_map = {'1m':'1min','5m':'5min','15m':'15min','1H':'1h','4H':'4h','1D':'1day','1W':'1week'}
+            gran = gran_map.get(interval, interval)
+            return self._req('GET','/api/v2/spot/market/candles',{'symbol':symbol,'granularity':gran,'limit':min(1000,int(limit))}) or []
         return self._req('GET','/api/v2/mix/market/candles',{'productType':product,'symbol':symbol,'granularity':interval,'limit':min(1000,int(limit))}) or []
     def positions(self, product='USDT-FUTURES'):
+        if product == 'SPOT':
+            return []
         return self._req('GET','/api/v2/mix/position/all-position',{'productType':product},private=True) or []
     def history(self, product='USDT-FUTURES',limit=100):
+        if product == 'SPOT':
+            return []
         data=self._req('GET','/api/v2/mix/position/history-position',{'productType':product,'limit':min(100,int(limit))},private=True) or {}
         return data.get('list',[]) if isinstance(data,dict) else data
     def account_detail(self,symbol,product,margin_coin):
         return self._req('GET','/api/v2/mix/account/account',{'symbol':symbol,'productType':product,'marginCoin':margin_coin},private=True)
     def position_mode(self, product='USDT-FUTURES'):
-        # The account-list endpoint omits posMode; use Get Single Account.
+        if product == 'SPOT':
+            return 'spot'
         specs=self.contracts(product)
         if not specs: return None
         spec=next((x for x in specs if x.get('symbolStatus','normal')=='normal' and x.get('symbolType','perpetual')=='perpetual'),specs[0]); coins=spec.get('supportMarginCoins') or []
@@ -54,13 +78,21 @@ class BitgetClassic:
         detail=self.account_detail(spec['symbol'],product,coin)
         return detail.get('posMode') if isinstance(detail,dict) else None
     def set_position_mode(self, product='USDT-FUTURES', mode='hedge_mode'):
+        if product == 'SPOT':
+            return {'status':'spot_no_position_mode'}
         return self._req('POST','/api/v2/mix/account/set-position-mode',body={'productType':product,'posMode':mode},private=True)
     def set_leverage(self,symbol,product,margin_coin,leverage,hold_side=None):
+        if product == 'SPOT':
+            return {'status':'spot_no_leverage'}
         body={'symbol':symbol,'productType':product,'marginCoin':margin_coin,'leverage':str(leverage)}
         if hold_side in ('long','short'): body['holdSide']=hold_side
         return self._req('POST','/api/v2/mix/account/set-leverage',body=body,private=True)
     def place_market(self,symbol,product,margin_coin,side,trade_side,size,tp,sl,margin_mode='isolated'):
-        if side not in ('buy','sell') or trade_side!='open': raise ValueError('Apertura Hedge non valida')
+        if side not in ('buy','sell'): raise ValueError('Lato ordine non valido')
+        if product == 'SPOT':
+            body={'symbol':symbol,'side':side,'orderType':'market','force':'gtc','size':str(size)}
+            return self._req('POST','/api/v2/spot/trade/place-order',body=body,private=True)
+        if trade_side!='open': raise ValueError('Apertura Hedge non valida')
         if side=='buy' and not (sl < tp): raise ValueError('LONG: SL deve essere sotto TP')
         if side=='sell' and not (tp < sl): raise ValueError('SHORT: TP deve essere sotto SL')
         body={'symbol':symbol,'productType':product,'marginMode':margin_mode,'marginCoin':margin_coin,
