@@ -559,35 +559,29 @@
 
   <script>
     const STORAGE_KEY = "hodlie_v10_bitget_autonomous_v1";
+    const FALLBACK_ROBOT_SVG = "/static/robots/default-robot.svg";
 
     const DEFAULT_BOT_PHOTOS = {
-      0: "/static/robots/28950_2.jpg",
-      1: "/static/robots/28955_2.jpg",
-      2: "/static/robots/28952_2.jpg",
-      3: "/static/robots/28950_2.jpg",
-      4: "/static/robots/28947_2.jpg",
-      5: "/static/robots/28948_2.png",
-      6: "/static/robots/28950_2.jpg",
-      7: "/static/robots/28955_2.jpg",
-      8: "/static/robots/28952_2.jpg",
-      9: "/static/robots/28948_2.png",
-      10: "/static/robots/28947_2.jpg",
-      11: "/static/robots/28952_2.jpg",
-      12: "/static/robots/28950_2.jpg",
-      13: "/static/robots/28955_2.jpg",
-      14: "/static/robots/28952_2.jpg",
-      15: "/static/robots/28950_2.jpg"
+      0: FALLBACK_ROBOT_SVG,
+      1: FALLBACK_ROBOT_SVG,
+      2: FALLBACK_ROBOT_SVG,
+      3: FALLBACK_ROBOT_SVG,
+      4: FALLBACK_ROBOT_SVG,
+      5: FALLBACK_ROBOT_SVG,
+      6: FALLBACK_ROBOT_SVG,
+      7: FALLBACK_ROBOT_SVG,
+      8: FALLBACK_ROBOT_SVG,
+      9: FALLBACK_ROBOT_SVG,
+      10: FALLBACK_ROBOT_SVG,
+      11: FALLBACK_ROBOT_SVG,
+      12: FALLBACK_ROBOT_SVG,
+      13: FALLBACK_ROBOT_SVG,
+      14: FALLBACK_ROBOT_SVG,
+      15: FALLBACK_ROBOT_SVG
     };
 
     function getFallbackBotSvg(botId) {
-      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
-          <rect width="240" height="240" fill="#081020"/>
-          <circle cx="120" cy="92" r="42" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-          <path d="M56 205c0-34 28-58 64-58s64 24 64 58" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-          <text x="120" y="100" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="16" font-weight="bold">BOT #${botId}</text>
-        </svg>`
-      )}`;
+      return FALLBACK_ROBOT_SVG;
     }
 
     function getRealisticBotPhoto(botId) {
