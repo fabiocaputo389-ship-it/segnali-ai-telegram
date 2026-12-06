@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hodlie v10.0 · Dashboard Completa, Robot &amp; Cervello 4K</title>
+  <title>Hodlie v10.0 · Dashboard Completa, API Bitget, Robot &amp; Cervello 4K</title>
   <style>
     :root {
       --bg: #070b14;
@@ -64,7 +64,7 @@
     .muted { color: var(--muted); font-size: 12px; }
     .kv { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed rgba(148,163,184,0.1); }
     .kv:last-child { border-bottom: none; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
     .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
     .robot-card {
       background: var(--panel-2); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 12px;
@@ -119,8 +119,35 @@
 
     <div class="card">
       <div class="card-title">
+        <span>🔑 Chiavi API Bitget (Salvataggio Locale Browser)</span>
+        <span class="badge warn" id="apiStatusBadge">API NON IMPOSTATE</span>
+      </div>
+      <div class="muted">Inserisci API Key, API Secret e Passphrase Bitget. Vengono inviate solo alle tue route locali verso Bitget.</div>
+      <div class="form-grid">
+        <label class="field">
+          Bitget API Key
+          <input type="password" id="inpApiKey" placeholder="bg_..." autocomplete="off" />
+        </label>
+        <label class="field">
+          Bitget API Secret
+          <input type="password" id="inpApiSecret" placeholder="Secret key..." autocomplete="off" />
+        </label>
+        <label class="field">
+          Bitget Passphrase
+          <input type="password" id="inpApiPass" placeholder="Passphrase..." autocomplete="off" />
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+        <button class="primary" id="btnSaveKeys">Salva e Connetti API</button>
+        <button id="btnToggleSecretVis">Mostra / Nascondi Chiavi</button>
+        <button class="danger" id="btnClearKeys">Cancella Chiavi</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
         <span>FLOTTA ROBOT OPERATIVI · Attivazione e Controllo</span>
-        <span class="muted" id="activeRobotsCount">3 Robot Pronti</span>
+        <span class="muted" id="activeRobotsCount">3/3 Robot Attivi</span>
       </div>
       <div class="grid-3">
         <div class="robot-card">
@@ -273,20 +300,18 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "hodlie_v10_full_robots_4k_v1";
+    const STORAGE_KEY = "hodlie_v10_full_api_robots_4k_v1";
+    const KEYS_STORAGE_KEY = "hodlie_v10_bitget_keys_v1";
     const MIN_START_USDT = 2;
 
     const state = {
+      creds: { key: "", secret: "", passphrase: "" },
       marginUsdt: MIN_START_USDT,
       leverage: 5,
       tpPct: 3.5,
       slPct: -0.6,
       autoEnabled: true,
-      robots: {
-        r1: true,
-        r2: true,
-        r3: true,
-      },
+      robots: { r1: true, r2: true, r3: true },
       focusSymbol: "BTCUSDT",
       rotationIdx: 0,
       universe: [],
@@ -303,6 +328,51 @@
       brainLastAction: "Pronto",
       brainNextGoal: "Sincronizzazione Bitget",
     };
+
+    function getAuthHeaders(extra = {}) {
+      const h = Object.assign({ "Content-Type": "application/json" }, extra);
+      if (state.creds.key) h["X-Bitget-Key"] = state.creds.key;
+      if (state.creds.secret) h["X-Bitget-Secret"] = state.creds.secret;
+      if (state.creds.passphrase) h["X-Bitget-Passphrase"] = state.creds.passphrase;
+      return h;
+    }
+
+    function updateApiBadge() {
+      const badge = document.getElementById("apiStatusBadge");
+      const hasAll = Boolean(state.creds.key && state.creds.secret && state.creds.passphrase);
+      if (hasAll) {
+        badge.textContent = "API CONNESSE";
+        badge.className = "badge ok";
+      } else {
+        badge.textContent = "API NON IMPOSTATE";
+        badge.className = "badge warn";
+      }
+    }
+
+    function loadKeys() {
+      try {
+        const raw = localStorage.getItem(KEYS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state.creds.key = (parsed.key || "").trim();
+        state.creds.secret = (parsed.secret || "").trim();
+        state.creds.passphrase = (parsed.passphrase || "").trim();
+        document.getElementById("inpApiKey").value = state.creds.key;
+        document.getElementById("inpApiSecret").value = state.creds.secret;
+        document.getElementById("inpApiPass").value = state.creds.passphrase;
+      } catch (_) {}
+      updateApiBadge();
+    }
+
+    function saveKeys() {
+      state.creds.key = (document.getElementById("inpApiKey").value || "").trim();
+      state.creds.secret = (document.getElementById("inpApiSecret").value || "").trim();
+      state.creds.passphrase = (document.getElementById("inpApiPass").value || "").trim();
+      try {
+        localStorage.setItem(KEYS_STORAGE_KEY, JSON.stringify(state.creds));
+      } catch (_) {}
+      updateApiBadge();
+    }
 
     function setBrainWork(phase, action, nextGoal) {
       state.brainPhase = phase;
@@ -499,7 +569,7 @@
 
       const res = await fetch("/api/bitget/sync-leverage", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           productType: "USDT-FUTURES",
           marginCoin: "USDT",
@@ -513,7 +583,7 @@
         addLog(`Leva Bitget allineata a ${state.leverage}x su ${Object.keys(res.data?.synced || {}).length} coppie (One-Way).`, "ok");
       } else {
         state.leverageSynced = false;
-        addLog(`Allineamento leva parziale/avviso: ${res.msg || res.code}`, "warn");
+        addLog(`Allineamento leva: ${res.msg || res.code}`, "warn");
       }
       syncInputsFromState();
     }
@@ -521,9 +591,9 @@
     async function fetchAccountAndPositions() {
       setBrainWork("Controllo Portafoglio", "Verifica posizioni Futures e asset Spot su Bitget", "Attivazione Robot Guardiano 4K");
       const [accRes, posRes, spotBalRes] = await Promise.all([
-        fetch("/api/bitget/account?productType=USDT-FUTURES&marginCoin=USDT").then((r) => r.json()).catch(() => ({})),
-        fetch("/api/bitget/positions?productType=USDT-FUTURES&marginCoin=USDT").then((r) => r.json()).catch(() => ({})),
-        fetch("/api/bitget/spot-balances").then((r) => r.json()).catch(() => ({})),
+        fetch("/api/bitget/account?productType=USDT-FUTURES&marginCoin=USDT", { headers: getAuthHeaders() }).then((r) => r.json()).catch(() => ({})),
+        fetch("/api/bitget/positions?productType=USDT-FUTURES&marginCoin=USDT", { headers: getAuthHeaders() }).then((r) => r.json()).catch(() => ({})),
+        fetch("/api/bitget/spot-balances", { headers: getAuthHeaders() }).then((r) => r.json()).catch(() => ({})),
       ]);
 
       if (accRes.code === "00000") {
@@ -657,7 +727,7 @@
       setBrainWork("Chiusura Posizione", `Invio chiusura su ${symbol}`, "Aggiornamento portafoglio");
       const res = await fetch("/api/bitget/close", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           symbol,
           productType: "USDT-FUTURES",
@@ -687,7 +757,7 @@
 
       const res = await fetch("/api/bitget/order", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           symbol: sym,
           side,
@@ -733,6 +803,29 @@
         setBrainWork("Standby Auto", "Automazione in pausa", "Monitoraggio manuale / 4K attivo");
       }
     }
+
+    document.getElementById("btnSaveKeys").addEventListener("click", async () => {
+      saveKeys();
+      addLog("Chiavi API Bitget salvate. Sincronizzazione saldo e leva in corso...", "ok");
+      await syncLeverageToBitget();
+      await fetchAccountAndPositions();
+    });
+
+    document.getElementById("btnToggleSecretVis").addEventListener("click", () => {
+      const ids = ["inpApiKey", "inpApiSecret", "inpApiPass"];
+      const makeText = document.getElementById("inpApiKey").type === "password";
+      ids.forEach((id) => { document.getElementById(id).type = makeText ? "text" : "password"; });
+    });
+
+    document.getElementById("btnClearKeys").addEventListener("click", () => {
+      state.creds = { key: "", secret: "", passphrase: "" };
+      localStorage.removeItem(KEYS_STORAGE_KEY);
+      document.getElementById("inpApiKey").value = "";
+      document.getElementById("inpApiSecret").value = "";
+      document.getElementById("inpApiPass").value = "";
+      updateApiBadge();
+      addLog("Chiavi API Bitget rimosse dal browser.", "warn");
+    });
 
     document.getElementById("btnSyncNow").addEventListener("click", async () => {
       await fetchMarketAndTickers();
@@ -808,9 +901,10 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       loadState();
+      loadKeys();
       syncInputsFromState();
-      setBrainWork("Avvio", "Caricamento Dashboard + Robot + Spot & Futures 4K", "Scansione mercato");
-      addLog("Dashboard Hodlie v10.0 avviata con Flotta Robot, Min 2$, One-Way e Cervello 4K.", "ok");
+      setBrainWork("Avvio", "Caricamento Dashboard + API + Robot + Spot & Futures 4K", "Scansione mercato");
+      addLog("Dashboard Hodlie v10.0 avviata con Chiavi API, Robot, Min 2$, One-Way e Cervello 4K.", "ok");
       await fetchMarketAndTickers();
       updateFocusCard();
       await syncLeverageToBitget();
