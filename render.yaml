@@ -1,21 +1,22 @@
 services:
   - type: web
-    name: nexus-bitget-quant-terminal
-    runtime: python
-    plan: free
+    name: nexus-bingx-terminal
+    env: python
+    plan: starter
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
-    healthCheckPath: /healthz
+    startCommand: gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.11
-      - key: BITGET_PRODUCT_TYPE
-        value: USDT-FUTURES
-      - key: BITGET_MARGIN_MODE
-        value: crossed
-      - key: BITGET_API_KEY
+      - key: BINGX_API_KEY
         sync: false
-      - key: BITGET_API_SECRET
+      - key: BINGX_SECRET_KEY
         sync: false
-      - key: BITGET_API_PASSPHRASE
-        sync: false
+      - key: BINGX_BASE_URL
+        value: https://open-api.bingx.com
+      - key: AUTO_TRADE_ENABLED
+        value: "false"
+      - key: RISK_PER_TRADE_PCT
+        value: "2.0"
+      - key: MIN_CONFLUENCE_SCORE
+        value: "85"
+      - key: TP_ONLY_MODE
+        value: "true"
