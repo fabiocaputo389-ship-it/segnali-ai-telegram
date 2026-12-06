@@ -35,6 +35,7 @@ MIN_INVEST_USDT = max(1.0, float(os.environ.get("MIN_INVEST_USDT", "1.0")))
 AUTO_ALLOC_PCT = float(os.environ.get("AUTO_ALLOC_PCT", "15.0"))
 RISK_PER_TRADE_PCT = float(os.environ.get("RISK_PER_TRADE_PCT", "2.0"))
 MIN_CONFLUENCE_SCORE = int(os.environ.get("MIN_CONFLUENCE_SCORE", "80"))
+MIN_CERTAINTY_PCT = float(os.environ.get("MIN_CERTAINTY_PCT", "78.0"))
 TP_ONLY_MODE = os.environ.get("TP_ONLY_MODE", "true").lower() == "true"
 
 ANTI_STALL_ENABLED = os.environ.get("ANTI_STALL_ENABLED", "true").lower() == "true"
@@ -140,6 +141,8 @@ def save_memory(mem: dict):
 SYSTEM_STATE = {
     "auto_trade": AUTO_TRADE_ENABLED,
     "commander_enabled": COMMANDER_ENABLED,
+    "certainty_only": True,
+    "min_score_filter": MIN_CONFLUENCE_SCORE,
     "tp_only": TP_ONLY_MODE,
     "anti_stall": ANTI_STALL_ENABLED,
     "min_invest_usdt": MIN_INVEST_USDT,
@@ -154,6 +157,7 @@ SYSTEM_STATE = {
         "best_symbol": "--",
         "ev_usdt": 0.0,
         "win_prob": 0.0,
+        "certainty_pct": 0.0,
         "rr": 0.0,
         "action": "ATTESA",
         "math_note": "Inizializzazione calcolo matematico..."
@@ -260,17 +264,6 @@ class BingXClient:
         if symbol:
             params["symbol"] = symbol
         return self._request("GET", "/openApi/swap/v2/user/positions", params, signed=True)
-
-    def get_open_orders(self, symbol: str = None):
-        params = {}
-        if symbol:
-            params["symbol"] = symbol
-        return self._request("GET", "/openApi/swap/v2/trade/openOrders", params, signed=True)
-
-    def cancel_all_orders(self, symbol: str):
-        return self._request("DELETE", "/openApi/swap/v2/trade/allOpenOrders", {
-            "symbol": symbol
-        }, signed=True)
 
     def get_income_history(self, income_type: str = "REALIZED_PNL", limit: int = 50):
         return self._request("GET", "/openApi/swap/v2/user/income", {
@@ -552,10 +545,6 @@ def compute_smart_allocation(equity: float, available: float, score: int, levera
 # CAPO ROBOT (HODLIE-00 COMMANDER): CALCOLO MATEMATICO, TP & GESTIONE PROFITTO
 # ==============================================================================
 def commander_math_evaluation(analysis: dict, equity: float, available: float) -> dict:
-    """
-    Calcola probabilita' stimata di successo, R:R netto, Expected Value (EV) in USDT
-    e frazione matematica per puntare alla massimizzazione del profitto.
-    """
     price = float(analysis.get("price", 0.0))
     sl = float(analysis.get("sl", 0.0))
     tp = float(analysis.get("tp", 0.0))
@@ -567,25 +556,23 @@ def commander_math_evaluation(analysis: dict, equity: float, available: float) -
     reward_dist = max(abs(tp - price), 0.0)
     rr = reward_dist / risk_dist
 
-    # Stima probabilita' matematica P_win basata su score 4K, forza trend ADX e volume RVOL
     raw_prob = 0.36 + (score / 100.0) * 0.24 + min(0.08, max(0.0, (adx - 18.0) * 0.003)) + min(0.06, max(0.0, (rvol - 1.0) * 0.04))
     if not analysis.get("anti_fakeout_ok", False):
         raw_prob -= 0.12
     p_win = max(0.25, min(0.78, raw_prob))
     p_loss = 1.0 - p_win
 
-    # Criterio di Kelly frazionario (0.25x Kelly) per stabilita' del conto
     b = max(rr, 0.1)
     kelly_f = ((b * p_win) - p_loss) / b
     safe_kelly_f = max(0.0, min(0.25, kelly_f * 0.25))
 
     with STATE_LOCK:
         min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
+        min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_CONFLUENCE_SCORE))
 
     base_cap = max(min_inv, equity * max(0.05, safe_kelly_f))
     alloc_margin = min(base_cap, available * 0.85) if available >= min_inv else 0.0
 
-    # Profitto e perdita stimati sul movimento percentuale netto (al netto ~0.12% fee stimate)
     move_gain_pct = max(0.0, (reward_dist / max(price, 1e-9)) - 0.0012)
     move_loss_pct = max(0.001, (risk_dist / max(price, 1e-9)) + 0.0012)
     lev_est = calculate_dynamic_leverage(equity if equity > 0 else 50.0, analysis.get("atr_pct", 0.5))
@@ -594,17 +581,30 @@ def commander_math_evaluation(analysis: dict, equity: float, available: float) -
     loss_usdt = alloc_margin * lev_est * move_loss_pct
     ev_usdt = (p_win * win_usdt) - (p_loss * loss_usdt)
 
+    certainty_score = (
+        score * 0.52
+        + (20.0 if analysis.get("ema_aligned", False) else 0.0)
+        + (16.0 if analysis.get("anti_fakeout_ok", False) else 0.0)
+        + min(7.0, max(0.0, (adx - 18.0) * 0.35))
+        + min(5.0, max(0.0, (rvol - 1.0) * 3.0))
+    )
+    if ev_usdt <= 0:
+        certainty_score -= 15.0
+    certainty_pct = round(max(0.0, min(99.0, certainty_score)), 1)
+
     approved = (
         analysis.get("direction") in ("BUY", "SELL")
         and analysis.get("ema_aligned", False)
         and analysis.get("anti_fakeout_ok", False)
         and rr >= 1.8
         and ev_usdt > 0
-        and score >= MIN_CONFLUENCE_SCORE
+        and score >= min_score_thr
+        and certainty_pct >= MIN_CERTAINTY_PCT
     )
 
     return {
         "p_win": round(p_win * 100.0, 1),
+        "certainty_pct": certainty_pct,
         "rr": round(rr, 2),
         "kelly_pct": round(safe_kelly_f * 100.0, 2),
         "alloc_margin": round(alloc_margin, 2),
@@ -614,13 +614,6 @@ def commander_math_evaluation(analysis: dict, equity: float, available: float) -
 
 
 def commander_manage_positions(raw_positions: list):
-    """
-    Il Capo Robot studia ogni posizione aperta:
-    - imposta TP/SL su BingX se assenti
-    - alza il Take Profit (TP) in direzione del profitto quando la posizione spinge
-    - sposta lo Stop Loss in profitto/breakeven
-    - chiude la posizione se raggiunge il target o inverte con profitto consolidato
-    """
     if not bingx.is_configured() or not raw_positions:
         return
 
@@ -666,9 +659,7 @@ def commander_manage_positions(raw_positions: list):
                 save_memory(SYSTEM_STATE["memory"])
 
             tp_price = float(meta.get("tp", entry * (1.015 if side == "LONG" else 0.985)))
-            sl_price = float(meta.get("sl", entry * (0.994 if side == "LONG" else 1.006)))
 
-        # 1. Se la posizione e' gia' in profitto forte (>= 1.5%), estende il TP per puntare a piu' guadagno
         if side == "LONG":
             gain_pct = ((mark - entry) / entry) * 100.0
             if gain_pct >= 1.5 and key not in SYSTEM_STATE["tp_upgraded_done"]:
@@ -1206,7 +1197,7 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
 def scanner_worker():
     sync_bingx_client_from_state()
     refresh_contracts_cache()
-    add_log("SYSTEM", "HODLIE-00 COMMANDER", "Capo Robot & Cervello 4K attivi: studio mercato, calcolo EV e gestione TP/profitto avviati.")
+    add_log("SYSTEM", "HODLIE-00 COMMANDER", "Capo Robot & Cervello 4K attivi: solo segnali certi ad alto score.")
     cycle = 0
     while True:
         try:
@@ -1235,6 +1226,8 @@ def scanner_worker():
                 tf = SYSTEM_STATE["timeframe"]
                 auto_on = SYSTEM_STATE["auto_trade"]
                 cmd_on = SYSTEM_STATE["commander_enabled"]
+                cert_only = SYSTEM_STATE.get("certainty_only", True)
+                min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_CONFLUENCE_SCORE))
                 tp_only = SYSTEM_STATE["tp_only"]
 
             results = []
@@ -1251,13 +1244,23 @@ def scanner_worker():
                     if not best_math or math_eval["ev_usdt"] > best_math["math"]["ev_usdt"]:
                         best_math = analysis
 
-                    if analysis["direction"] in ("BUY", "SELL") and analysis["score"] >= 65:
+                    is_certain_signal = (
+                        analysis["direction"] in ("BUY", "SELL")
+                        and analysis["score"] >= min_score_thr
+                        and analysis["ema_aligned"]
+                        and analysis["anti_fakeout_ok"]
+                        and math_eval["ev_usdt"] > 0
+                        and (not cert_only or math_eval["certainty_pct"] >= MIN_CERTAINTY_PCT)
+                    )
+
+                    if is_certain_signal:
                         signals.append({
                             "symbol": analysis["symbol"],
                             "category": analysis["category"],
                             "direction": analysis["direction"],
                             "strategy": analysis["strategy"],
                             "score": analysis["score"],
+                            "certainty_pct": math_eval["certainty_pct"],
                             "rr": analysis["rr"],
                             "ev_usdt": math_eval["ev_usdt"],
                             "p_win": math_eval["p_win"],
@@ -1274,10 +1277,11 @@ def scanner_worker():
                         (auto_on or cmd_on)
                         and tp_condition_ok
                         and analysis["direction"] in ("BUY", "SELL")
-                        and analysis["score"] >= MIN_CONFLUENCE_SCORE
+                        and analysis["score"] >= min_score_thr
                         and analysis["ema_aligned"]
                         and analysis["anti_fakeout_ok"]
-                        and (not cmd_on or math_eval["approved"])
+                        and math_eval["ev_usdt"] > 0
+                        and math_eval["certainty_pct"] >= MIN_CERTAINTY_PCT
                     )
 
                     if should_open:
@@ -1288,18 +1292,19 @@ def scanner_worker():
                 time.sleep(0.16)
 
             results.sort(key=lambda x: x["score"], reverse=True)
-            signals.sort(key=lambda x: (x["ev_usdt"], x["score"]), reverse=True)
+            signals.sort(key=lambda x: (x["certainty_pct"], x["score"], x["ev_usdt"]), reverse=True)
 
             report = {
                 "status": "ATTIVO" if cmd_on else "IN PAUSA",
                 "best_symbol": best_math["symbol"] if best_math else "--",
                 "ev_usdt": best_math["math"]["ev_usdt"] if best_math else 0.0,
                 "win_prob": best_math["math"]["p_win"] if best_math else 0.0,
+                "certainty_pct": best_math["math"]["certainty_pct"] if best_math else 0.0,
                 "rr": best_math["math"]["rr"] if best_math else 0.0,
-                "action": "APERTURA & TP" if (best_math and best_math["math"]["approved"]) else "FILTRO EV / ATTESA",
+                "action": "APERTURA & TP" if (best_math and best_math["math"]["approved"]) else "FILTRO CERTEZZA / ATTESA",
                 "math_note": (
-                    f"Best {best_math['symbol']} | P_win {best_math['math']['p_win']}% | EV +{best_math['math']['ev_usdt']} USDT | Kelly {best_math['math']['kelly_pct']}%"
-                    if best_math else "Nessun setup con EV positivo al momento."
+                    f"Best {best_math['symbol']} | Certezza {best_math['math']['certainty_pct']}% | EV +{best_math['math']['ev_usdt']} USDT | Kelly {best_math['math']['kelly_pct']}%"
+                    if best_math else "Nessun setup certo con EV positivo al momento."
                 )
             }
 
@@ -1417,6 +1422,20 @@ def api_commander_close_winners():
     return jsonify({"ok": True, "closed_positions": closed})
 
 
+@app.route("/api/set-signal-filter", methods=["POST"])
+def api_set_signal_filter():
+    data = request.get_json(silent=True) or {}
+    with STATE_LOCK:
+        if "certainty_only" in data:
+            SYSTEM_STATE["certainty_only"] = bool(data["certainty_only"])
+        if "min_score" in data:
+            SYSTEM_STATE["min_score_filter"] = max(60, min(98, int(data["min_score"])))
+        c_only = SYSTEM_STATE["certainty_only"]
+        m_score = SYSTEM_STATE["min_score_filter"]
+    add_log("SYSTEM", "HODLIE-00 COMMANDER", f"Filtro segnali aggiornato: Solo Certi={'ON' if c_only else 'OFF'} | Score min={m_score}.")
+    return jsonify({"ok": True, "certainty_only": c_only, "min_score": m_score})
+
+
 @app.route("/api/state")
 def api_state():
     sync_bingx_client_from_state()
@@ -1425,6 +1444,8 @@ def api_state():
         tf = SYSTEM_STATE["timeframe"]
         auto_on = SYSTEM_STATE["auto_trade"]
         cmd_on = SYSTEM_STATE["commander_enabled"]
+        cert_only = SYSTEM_STATE.get("certainty_only", True)
+        min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_CONFLUENCE_SCORE))
         tp_only = SYSTEM_STATE["tp_only"]
         anti_stall_on = SYSTEM_STATE["anti_stall"]
         min_inv = SYSTEM_STATE["min_invest_usdt"]
@@ -1483,13 +1504,14 @@ def api_state():
     return jsonify({
         "auto_trade": auto_on,
         "commander_enabled": cmd_on,
+        "certainty_only": cert_only,
         "commander_report": cmd_report,
         "tp_only": tp_only,
         "anti_stall": anti_stall_on,
         "min_invest_usdt": min_inv,
         "auto_alloc_pct": AUTO_ALLOC_PCT,
         "timeframe": tf,
-        "min_score": MIN_CONFLUENCE_SCORE,
+        "min_score": min_score_thr,
         "last_scan": last_scan,
         "scanner": scan_results,
         "signals": signals_feed,
