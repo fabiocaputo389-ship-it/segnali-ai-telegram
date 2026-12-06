@@ -16,7 +16,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s"
 )
-logger = logging.getLogger("NEXUS-HODLIE-PRO")
+logger = logging.getLogger("NEXUS-4K-BRAIN")
 
 app = Flask(__name__)
 
@@ -28,8 +28,10 @@ BINGX_SECRET_KEY = os.environ.get("BINGX_SECRET_KEY", "").strip()
 BINGX_BASE_URL = os.environ.get("BINGX_BASE_URL", "https://open-api.bingx.com").strip().rstrip("/")
 
 AUTO_TRADE_ENABLED = os.environ.get("AUTO_TRADE_ENABLED", "false").lower() == "true"
+MIN_INVEST_USDT = max(1.0, float(os.environ.get("MIN_INVEST_USDT", "1.0")))
+AUTO_ALLOC_PCT = float(os.environ.get("AUTO_ALLOC_PCT", "15.0"))
 RISK_PER_TRADE_PCT = float(os.environ.get("RISK_PER_TRADE_PCT", "2.0"))
-MIN_CONFLUENCE_SCORE = int(os.environ.get("MIN_CONFLUENCE_SCORE", "85"))
+MIN_CONFLUENCE_SCORE = int(os.environ.get("MIN_CONFLUENCE_SCORE", "80"))
 TP_ONLY_MODE = os.environ.get("TP_ONLY_MODE", "true").lower() == "true"
 
 ANTI_STALL_ENABLED = os.environ.get("ANTI_STALL_ENABLED", "true").lower() == "true"
@@ -84,11 +86,11 @@ def load_memory() -> dict:
         "losses": 0,
         "penalties": {},
         "tp_multiplier": 2.4,
-        "sl_buffer": 1.65,
+        "sl_buffer": 1.6,
         "processed_ids": [],
         "recent_lessons": [],
         "robot_images": dict(DEFAULT_ROBOT_IMAGES),
-        "positions_meta": {}  # chiave: "SYMBOL:SIDE" -> {entry, tp, sl, opened_at, peak_price, tp_progress_pct}
+        "positions_meta": {}
     }
     if not os.path.exists(MEMORY_FILE):
         return default_mem
@@ -108,16 +110,18 @@ def save_memory(mem: dict):
         with open(MEMORY_FILE, "w", encoding="utf-8") as f:
             json.dump(mem, f, indent=2)
     except Exception as e:
-        logger.error(f"Errore salvataggio memoria robot: {e}")
+        logger.error(f"Errore salvataggio memoria: {e}")
 
 
 SYSTEM_STATE = {
     "auto_trade": AUTO_TRADE_ENABLED,
     "tp_only": TP_ONLY_MODE,
     "anti_stall": ANTI_STALL_ENABLED,
+    "min_invest_usdt": MIN_INVEST_USDT,
     "timeframe": "15m",
     "scan_results": [],
     "signals_feed": [],
+    "contracts_cache": {},
     "last_scan_time": None,
     "trade_logs": [],
     "cooldowns": {},
@@ -135,7 +139,7 @@ def add_log(level: str, robot: str, message: str):
             "robot": robot,
             "message": message
         })
-        SYSTEM_STATE["trade_logs"] = SYSTEM_STATE["trade_logs"][:90]
+        SYSTEM_STATE["trade_logs"] = SYSTEM_STATE["trade_logs"][:100]
     logger.info(f"[{level}][{robot}] {message}")
 
 
@@ -192,11 +196,24 @@ class BingXClient:
         except Exception as e:
             return {"code": -500, "msg": str(e)}
 
+    def get_contracts(self):
+        return self._request("GET", "/openApi/swap/v2/quote/contracts", {}, signed=False)
+
     def get_klines(self, symbol: str, interval: str = "15m", limit: int = 220):
         return self._request("GET", "/openApi/swap/v3/quote/klines", {
             "symbol": symbol,
             "interval": interval,
             "limit": limit
+        }, signed=False)
+
+    def get_book_ticker(self, symbol: str):
+        return self._request("GET", "/openApi/swap/v2/quote/bookTicker", {
+            "symbol": symbol
+        }, signed=False)
+
+    def get_premium_index(self, symbol: str):
+        return self._request("GET", "/openApi/swap/v2/quote/premiumIndex", {
+            "symbol": symbol
         }, signed=False)
 
     def get_balance(self):
@@ -292,8 +309,27 @@ class BingXClient:
 bingx = BingXClient(BINGX_API_KEY, BINGX_SECRET_KEY, BINGX_BASE_URL)
 
 
+def refresh_contracts_cache():
+    res = bingx.get_contracts()
+    if res.get("code") == 0 and isinstance(res.get("data"), list):
+        c_map = {}
+        for c in res["data"]:
+            sym = c.get("symbol")
+            if sym:
+                c_map[sym] = {
+                    "quantityPrecision": int(c.get("quantityPrecision", 3)),
+                    "pricePrecision": int(c.get("pricePrecision", 4)),
+                    "tradeMinUSDT": float(c.get("tradeMinUSDT", 2.0)),
+                    "tradeMinQuantity": float(c.get("tradeMinQuantity", 0.001)),
+                    "maxLongLeverage": int(c.get("maxLongLeverage", 100)),
+                    "maxShortLeverage": int(c.get("maxShortLeverage", 100))
+                }
+        with STATE_LOCK:
+            SYSTEM_STATE["contracts_cache"] = c_map
+
+
 # ==============================================================================
-# INDICATORI & ROBOT UMANOIDI HODLIE
+# INDICATORI & CERVELLO 4K MULTI-TIMEFRAME
 # ==============================================================================
 def calc_ema(series: np.ndarray, period: int) -> np.ndarray:
     alpha = 2.0 / (period + 1.0)
@@ -344,16 +380,96 @@ def calc_atr_and_adx(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray, pe
     return atr, float(dx)
 
 
-def calculate_dynamic_leverage(equity: float, atr_pct: float) -> int:
-    if equity <= 20.0:
+def parse_klines_arrays(raw_data):
+    if not raw_data or len(raw_data) < 205:
+        return None
+    if isinstance(raw_data[0], dict):
+        ordered = sorted(raw_data, key=lambda x: int(x["time"]))
+        opens = np.array([float(x["open"]) for x in ordered])
+        highs = np.array([float(x["high"]) for x in ordered])
+        lows = np.array([float(x["low"]) for x in ordered])
+        closes = np.array([float(x["close"]) for x in ordered])
+        volumes = np.array([float(x["volume"]) for x in ordered])
+        times = [int(x["time"]) for x in ordered]
+    else:
+        ordered = sorted(raw_data, key=lambda x: int(x[0]))
+        opens = np.array([float(x[1]) for x in ordered])
+        highs = np.array([float(x[2]) for x in ordered])
+        lows = np.array([float(x[3]) for x in ordered])
+        closes = np.array([float(x[4]) for x in ordered])
+        volumes = np.array([float(x[5]) for x in ordered])
+        times = [int(x[0]) for x in ordered]
+    return times, opens, highs, lows, closes, volumes
+
+
+def calculate_dynamic_leverage(equity: float, atr_pct: float, max_lev: int = 100) -> int:
+    if equity <= 15.0:
         base_lev = 20
-    elif equity <= 200.0:
-        base_lev = 12
+    elif equity <= 100.0:
+        base_lev = 15
+    elif equity <= 500.0:
+        base_lev = 10
     else:
         base_lev = 7
-    if atr_pct > 1.8:
-        base_lev = max(3, int(base_lev * 0.6))
-    return base_lev
+
+    if atr_pct > 2.2:
+        base_lev = max(3, int(base_lev * 0.55))
+    elif atr_pct > 1.4:
+        base_lev = max(4, int(base_lev * 0.8))
+
+    return min(base_lev, max(1, max_lev))
+
+
+def compute_smart_allocation(equity: float, available: float, score: int, leverage: int, price: float, symbol: str):
+    """
+    Calcola automaticamente la quantita' da investire partendo da MIN_INVEST_USDT (default 1.0 USDT)
+    e scalando in base allo score del cervello 4K, al capitale disponibile e ai vincoli BingX.
+    """
+    with STATE_LOCK:
+        min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
+        c_info = SYSTEM_STATE.get("contracts_cache", {}).get(symbol, {})
+
+    qty_prec = int(c_info.get("quantityPrecision", 3 if price >= 100 else (2 if price >= 1 else 0)))
+    min_usdt_notional = max(float(c_info.get("tradeMinUSDT", 2.0)), 1.0)
+    min_qty_contract = float(c_info.get("tradeMinQuantity", 0.0))
+
+    # Margine automatico calcolato sul capitale e sulla qualita' del segnale
+    quality_factor = 1.0 + max(0.0, (score - 75) / 50.0)  # fino a 1.5x
+    auto_margin = max(min_inv, equity * (AUTO_ALLOC_PCT / 100.0) * quality_factor)
+    auto_margin = min(auto_margin, available * 0.90)
+
+    if auto_margin < min(min_inv, available):
+        return 0.0, 0.0, 0.0
+
+    # Nozionale in USDT (margine * leva)
+    notional_usdt = auto_margin * leverage
+
+    # Se il nozionale e' inferiore al minimo contrattuale BingX, alza il margine compatibile col saldo
+    if notional_usdt < min_usdt_notional:
+        needed_margin = min_usdt_notional / max(leverage, 1)
+        if needed_margin <= available * 0.92:
+            auto_margin = max(auto_margin, needed_margin)
+            notional_usdt = auto_margin * leverage
+        else:
+            return 0.0, 0.0, 0.0
+
+    raw_qty = notional_usdt / max(price, 1e-9)
+    if min_qty_contract > raw_qty:
+        needed_notional = min_qty_contract * price
+        needed_margin = needed_notional / max(leverage, 1)
+        if needed_margin <= available * 0.92:
+            raw_qty = min_qty_contract
+            auto_margin = needed_margin
+        else:
+            return 0.0, 0.0, 0.0
+
+    qty = round(raw_qty, qty_prec)
+    step = 10 ** (-qty_prec) if qty_prec > 0 else 1.0
+    if qty < step:
+        qty = step
+
+    actual_margin = (qty * price) / max(leverage, 1)
+    return round(actual_margin, 2), qty, leverage
 
 
 def robot_hodlie_oracle_learn():
@@ -384,9 +500,9 @@ def robot_hodlie_oracle_learn():
                 for suffix in ("BUY", "SELL"):
                     k = f"{sym}:{suffix}"
                     mem["penalties"][k] = min(35, mem["penalties"].get(k, 0) + 10)
-                mem["sl_buffer"] = min(2.4, round(mem.get("sl_buffer", 1.65) + 0.1, 2))
+                mem["sl_buffer"] = min(2.3, round(mem.get("sl_buffer", 1.6) + 0.1, 2))
                 mem["tp_multiplier"] = max(1.8, round(mem.get("tp_multiplier", 2.4) - 0.1, 2))
-                lesson = f"Errore {pnl:.2f} USDT su {sym}: penalita' +10 e buffer SL portato a {mem['sl_buffer']} ATR."
+                lesson = f"Appreso da perdita {pnl:.2f} USDT su {sym}: SL buffer {mem['sl_buffer']} ATR, penalita' attiva."
                 mem["recent_lessons"].insert(0, lesson)
                 mem["recent_lessons"] = mem["recent_lessons"][:15]
                 add_log("LEARN", "HODLIE-04 ORACLE-RL", lesson)
@@ -398,7 +514,7 @@ def robot_hodlie_oracle_learn():
                     if k in mem["penalties"]:
                         mem["penalties"][k] = max(0, mem["penalties"][k] - 5)
                 mem["tp_multiplier"] = min(3.2, round(mem.get("tp_multiplier", 2.4) + 0.05, 2))
-                lesson = f"Profitto +{pnl:.2f} USDT su {sym}: moltiplicatore TP ottimizzato a {mem['tp_multiplier']}x ATR."
+                lesson = f"Guadagno +{pnl:.2f} USDT su {sym}: TP target scalato a {mem['tp_multiplier']}x ATR."
                 mem["recent_lessons"].insert(0, lesson)
                 mem["recent_lessons"] = mem["recent_lessons"][:15]
                 add_log("LEARN", "HODLIE-04 ORACLE-RL", lesson)
@@ -409,12 +525,6 @@ def robot_hodlie_oracle_learn():
 
 
 def evaluate_positions_and_anti_stall(raw_positions: list):
-    """
-    HODLIE-03 // SNIPER-TP:
-    Calcola avanzamento percentuale verso il TP, aggiorna il picco di prezzo,
-    sposta a Breakeven e applica il TP ANTI-STALLO in caso di ritracciamento
-    dal picco o stallo prolungato sotto il TP.
-    """
     enriched = []
     now_ts = time.time()
 
@@ -423,7 +533,7 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
         mem = SYSTEM_STATE["memory"]
         pos_meta_map = mem.setdefault("positions_meta", {})
         tp_mult = mem.get("tp_multiplier", 2.4)
-        sl_buf = mem.get("sl_buffer", 1.65)
+        sl_buf = mem.get("sl_buffer", 1.6)
         meta_dirty = False
 
     active_keys = set()
@@ -433,7 +543,7 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
         if amt == 0:
             continue
         sym = p.get("symbol")
-        side = p.get("positionSide")  # LONG o SHORT
+        side = p.get("positionSide")
         entry = float(p.get("avgPrice", 0))
         mark = float(p.get("markPrice", 0))
         pnl = float(p.get("unrealizedProfit", 0))
@@ -447,8 +557,7 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
         with STATE_LOCK:
             meta = SYSTEM_STATE["memory"]["positions_meta"].get(key)
             if not meta:
-                # Ricostruisce stima TP/SL se aperta fuori dal terminale
-                est_sl_dist = max(entry * 0.006, entry * 0.0025 * sl_buf)
+                est_sl_dist = max(entry * 0.005, entry * 0.002 * sl_buf)
                 est_tp_dist = est_sl_dist * tp_mult
                 tp_val = entry + est_tp_dist if side == "LONG" else entry - est_tp_dist
                 sl_val = entry - est_sl_dist if side == "LONG" else entry + est_sl_dist
@@ -464,7 +573,7 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
                 meta_dirty = True
 
             tp_price = float(meta.get("tp", entry * (1.015 if side == "LONG" else 0.985)))
-            sl_price = float(meta.get("sl", entry * (0.993 if side == "LONG" else 1.007)))
+            sl_price = float(meta.get("sl", entry * (0.994 if side == "LONG" else 1.006)))
             opened_at = float(meta.get("opened_at", now_ts))
             peak_price = float(meta.get("peak_price", mark))
 
@@ -495,9 +604,8 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
             elapsed_sec = int(now_ts - opened_at)
             stall_status = "ATTIVO"
 
-            # Breakeven automatico sopra +1.2% favorevole
             be_key = f"{sym}:{side}:{round(entry, 5)}"
-            if fav_move_pct >= 1.2 and be_key not in SYSTEM_STATE["breakeven_done"]:
+            if fav_move_pct >= 1.1 and be_key not in SYSTEM_STATE["breakeven_done"]:
                 close_side = "SELL" if side == "LONG" else "BUY"
                 be_price = round(entry * (1.0005 if side == "LONG" else 0.9995), 6)
                 be_res = bingx.place_stop_market_only(sym, close_side, side, abs(amt), be_price)
@@ -505,12 +613,10 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
                     SYSTEM_STATE["breakeven_done"].add(be_key)
                     add_log("TP-GUARD", "HODLIE-03 SNIPER-TP", f"Breakeven blindato su {sym} ({side}) a {be_price}.")
 
-            # TP ANTI-STALLO: chiude in anticipo proteggendo il guadagno se c'e' ritracciamento dal picco
-            # oppure stallo prolungato con profitto positivo ma sotto il TP
             trigger_pullback = (
                 anti_stall_on
                 and pnl > 0
-                and fav_move_pct >= 0.55
+                and fav_move_pct >= 0.5
                 and pullback_ratio_pct >= ANTI_STALL_PULLBACK_PCT
             )
             trigger_stagnation = (
@@ -524,7 +630,7 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
                 reason_txt = (
                     f"Ritracciamento picco {pullback_ratio_pct:.1f}%"
                     if trigger_pullback
-                    else f"Stallo {elapsed_sec}s al {tp_progress:.1f}% del TP"
+                    else f"Stallo {elapsed_sec}s al {tp_progress:.1f}% TP"
                 )
                 close_res = bingx.close_position_market(sym, side, abs(amt))
                 if close_res.get("code") == 0:
@@ -532,7 +638,7 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
                     add_log(
                         "ANTI-STALL",
                         "HODLIE-03 SNIPER-TP",
-                        f"Chiusura anticipata in guadagno (+{pnl:.2f} USDT) su {sym} ({side}): {reason_txt}."
+                        f"Profitto bloccato (+{pnl:.2f} USDT) su {sym} ({side}): {reason_txt}."
                     )
                     meta_dirty = True
 
@@ -558,7 +664,6 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
 
     if meta_dirty:
         with STATE_LOCK:
-            # Rimuove metadati posizioni ormai chiuse
             stale = [k for k in SYSTEM_STATE["memory"]["positions_meta"] if k not in active_keys]
             for k in stale:
                 del SYSTEM_STATE["memory"]["positions_meta"][k]
@@ -567,29 +672,19 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
     return enriched
 
 
-def analyze_market_math(symbol: str, category: str, name: str, interval: str = "15m"):
+def brain_4k_analyze_market(symbol: str, category: str, name: str, interval: str = "15m", deep: bool = False):
+    """
+    Cervello 4K: analizza il timeframe attivo + filtro di conferma su timeframe superiore
+    per determinare il Timeframe Esatto Dominante, la Strategia Ottimale e il punteggio.
+    """
     res = bingx.get_klines(symbol, interval=interval, limit=220)
     if res.get("code") != 0 or not res.get("data"):
         return None
 
-    raw = res["data"]
-    if isinstance(raw[0], dict):
-        raw = sorted(raw, key=lambda x: int(x["time"]))
-        opens = np.array([float(x["open"]) for x in raw])
-        highs = np.array([float(x["high"]) for x in raw])
-        lows = np.array([float(x["low"]) for x in raw])
-        closes = np.array([float(x["close"]) for x in raw])
-        volumes = np.array([float(x["volume"]) for x in raw])
-    else:
-        raw = sorted(raw, key=lambda x: int(x[0]))
-        opens = np.array([float(x[1]) for x in raw])
-        highs = np.array([float(x[2]) for x in raw])
-        lows = np.array([float(x[3]) for x in raw])
-        closes = np.array([float(x[4]) for x in raw])
-        volumes = np.array([float(x[5]) for x in raw])
-
-    if len(closes) < 205:
+    parsed = parse_klines_arrays(res["data"])
+    if not parsed:
         return None
+    times, opens, highs, lows, closes, volumes = parsed
 
     live_price = float(closes[-1])
     c_open, c_high, c_low, c_close, c_vol = opens[-2], highs[-2], lows[-2], closes[-2], volumes[-2]
@@ -604,6 +699,26 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
     avg_vol = float(np.mean(volumes[-22:-2]))
     rvol = (c_vol / avg_vol) if avg_vol > 0 else 1.0
 
+    # Conferma su timeframe superiore per il Cervello 4K
+    htf_map = {"1m": "15m", "5m": "1h", "15m": "1h", "1h": "4h", "4h": "1d", "1d": "1d"}
+    htf = htf_map.get(interval, "1h")
+    htf_bias = "NEUTRAL"
+    exact_tf = interval.upper()
+
+    if deep:
+        htf_res = bingx.get_klines(symbol, interval=htf, limit=60)
+        htf_parsed = parse_klines_arrays(htf_res.get("data")) if htf_res.get("code") == 0 else None
+        if htf_parsed:
+            _, _, _, _, h_closes, _ = htf_parsed
+            h_ema21 = calc_ema(h_closes[:-1], 21)[-1]
+            h_ema50 = calc_ema(h_closes[:-1], 50)[-1]
+            if h_closes[-2] > h_ema21 and h_ema21 >= h_ema50:
+                htf_bias = "BULL"
+                exact_tf = f"{interval.upper()} + {htf.upper()}"
+            elif h_closes[-2] < h_ema21 and h_ema21 <= h_ema50:
+                htf_bias = "BEAR"
+                exact_tf = f"{interval.upper()} + {htf.upper()}"
+
     bull_ema = (ema9 > ema21 > ema50) and (c_close > ema200)
     bear_ema = (ema9 < ema21 < ema50) and (c_close < ema200)
 
@@ -613,73 +728,82 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
     lower_wick = min(c_open, c_close) - c_low
 
     anti_fakeout_long = (
-        body_ratio >= 0.45 and
-        (upper_wick / candle_range) < 0.35 and
+        body_ratio >= 0.42 and
+        (upper_wick / candle_range) < 0.36 and
         c_close > c_open and
         c_close > ema9
     )
     anti_fakeout_short = (
-        body_ratio >= 0.45 and
-        (lower_wick / candle_range) < 0.35 and
+        body_ratio >= 0.42 and
+        (lower_wick / candle_range) < 0.36 and
         c_close < c_open and
         c_close < ema9
     )
 
     score = 0
     direction = "NEUTRAL"
+    strategy = "DEFENSIVE SCAN"
     reasons = []
 
     if bull_ema:
         direction = "BUY"
+        strategy = "MOMENTUM BREAKOUT" if adx >= 24 else "EMA TREND FOLLOW"
         score += 30
-        reasons.append("HODLIE-02 VECTOR: EMA 9>21>50>200 allineate")
+        reasons.append("EMA 9>21>50>200 allineate rialziste")
         if anti_fakeout_long:
             score += 25
-            reasons.append("HODLIE-01 SENTINEL: Scudo anti-rottura superato")
-        if rvol >= 1.3:
+            reasons.append("Scudo anti-rottura superato")
+        if rvol >= 1.25:
             score += 15
-            reasons.append(f"HODLIE-02 VECTOR: RVOL {rvol:.2f}x confermato")
-        if adx >= 22:
+            reasons.append(f"RVOL {rvol:.2f}x volume confermato")
+        if adx >= 20:
             score += 15
-            reasons.append(f"HODLIE-02 VECTOR: ADX {adx:.1f} trend forte")
-        if 48 <= rsi <= 68:
+            reasons.append(f"ADX {adx:.1f} direzione attiva")
+        if 45 <= rsi <= 70:
             score += 15
-            reasons.append(f"RSI {rsi:.1f} zona momentum sana")
-        elif rsi > 74:
-            score -= 25
-            reasons.append("HODLIE-01 SENTINEL: Blocco ipercomprato RSI")
+            reasons.append(f"RSI {rsi:.1f} margine di spinta")
+        elif rsi > 75:
+            score -= 20
+            reasons.append("Filtro ipercomprato RSI")
+        if htf_bias == "BULL":
+            score = min(100, score + 5)
+            reasons.append(f"Allineamento HTF {htf.upper()} confermato")
     elif bear_ema:
         direction = "SELL"
+        strategy = "BEAR BREAKDOWN" if adx >= 24 else "EMA SHORT FLOW"
         score += 30
-        reasons.append("HODLIE-02 VECTOR: EMA 9<21<50<200 allineate")
+        reasons.append("EMA 9<21<50<200 allineate ribassiste")
         if anti_fakeout_short:
             score += 25
-            reasons.append("HODLIE-01 SENTINEL: Scudo anti-rottura superato")
-        if rvol >= 1.3:
+            reasons.append("Scudo anti-rottura superato")
+        if rvol >= 1.25:
             score += 15
-            reasons.append(f"HODLIE-02 VECTOR: RVOL {rvol:.2f}x confermato")
-        if adx >= 22:
+            reasons.append(f"RVOL {rvol:.2f}x volume confermato")
+        if adx >= 20:
             score += 15
-            reasons.append(f"HODLIE-02 VECTOR: ADX {adx:.1f} trend forte")
-        if 32 <= rsi <= 52:
+            reasons.append(f"ADX {adx:.1f} direzione attiva")
+        if 30 <= rsi <= 55:
             score += 15
-            reasons.append(f"RSI {rsi:.1f} zona momentum sana")
-        elif rsi < 26:
-            score -= 25
-            reasons.append("HODLIE-01 SENTINEL: Blocco ipervenduto RSI")
+            reasons.append(f"RSI {rsi:.1f} margine di spinta")
+        elif rsi < 25:
+            score -= 20
+            reasons.append("Filtro ipervenduto RSI")
+        if htf_bias == "BEAR":
+            score = min(100, score + 5)
+            reasons.append(f"Allineamento HTF {htf.upper()} confermato")
     else:
-        reasons.append("HODLIE-02 VECTOR: Mercato in consolidamento")
+        reasons.append("Trend non allineato: protezione capitale attiva")
 
     with STATE_LOCK:
         mem = SYSTEM_STATE["memory"]
         tp_mult = mem.get("tp_multiplier", 2.4)
-        sl_buf = mem.get("sl_buffer", 1.65)
+        sl_buf = mem.get("sl_buffer", 1.6)
         pen_key = f"{symbol}:{direction}"
         penalty = mem.get("penalties", {}).get(pen_key, 0) if direction in ("BUY", "SELL") else 0
 
     if penalty > 0:
         score -= penalty
-        reasons.append(f"HODLIE-04 ORACLE-RL: Penalita' storica -{penalty} pt")
+        reasons.append(f"Oracle-RL penalita' -{penalty} pt")
 
     score = max(0, min(100, score))
 
@@ -702,12 +826,15 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
 
     rr_ratio = round(abs(tp_price - live_price) / max(abs(live_price - sl_price), 1e-9), 2)
 
-    return {
+    out = {
         "symbol": symbol,
         "category": category,
         "name": name,
         "price": live_price,
         "direction": direction,
+        "strategy": strategy,
+        "exact_tf": exact_tf,
+        "htf_bias": htf_bias,
         "score": score,
         "rr": rr_ratio,
         "ema9": round(ema9, 5),
@@ -725,10 +852,13 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
         "tp1": round(tp1_price, 6),
         "tp": round(tp_price, 6),
         "tp_multiplier": tp_mult,
-        "reasons": reasons,
-        "klines": [
+        "reasons": reasons
+    }
+
+    if deep:
+        out["klines"] = [
             {
-                "t": int(raw[i]["time"]) if isinstance(raw[i], dict) else int(raw[i][0]),
+                "t": times[i],
                 "o": float(opens[i]),
                 "h": float(highs[i]),
                 "l": float(lows[i]),
@@ -737,10 +867,25 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
             }
             for i in range(len(closes) - 60, len(closes))
         ]
-    }
+        # Dati bookTicker e funding live
+        bt = bingx.get_book_ticker(symbol)
+        if bt.get("code") == 0 and isinstance(bt.get("data"), dict):
+            bid = float(bt["data"].get("bidPrice", live_price))
+            ask = float(bt["data"].get("askPrice", live_price))
+            spread_pct = ((ask - bid) / max(ask, 1e-9)) * 100.0
+            out["bid"] = bid
+            out["ask"] = ask
+            out["spread_pct"] = round(spread_pct, 4)
+
+        pm = bingx.get_premium_index(symbol)
+        if pm.get("code") == 0 and isinstance(pm.get("data"), dict):
+            out["funding_rate"] = round(float(pm["data"].get("lastFundingRate", 0.0)) * 100.0, 4)
+            out["mark_price"] = float(pm["data"].get("markPrice", live_price))
+
+    return out
 
 
-def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False):
+def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_invest_usdt: float = None):
     symbol = signal_data["symbol"]
     direction = signal_data["direction"]
     price = signal_data["price"]
@@ -761,8 +906,12 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False):
     available_margin = float(b_info.get("availableMargin", 0.0))
     equity = float(b_info.get("equity", available_margin))
 
-    if available_margin < 1.0:
-        return {"ok": False, "error": f"Margine insufficiente ({available_margin:.2f} USDT)."}
+    with STATE_LOCK:
+        min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
+        c_info = SYSTEM_STATE.get("contracts_cache", {}).get(symbol, {})
+
+    if available_margin < min_inv:
+        return {"ok": False, "error": f"Margine disponibile ({available_margin:.2f} USDT) sotto il minimo {min_inv:.2f} USDT."}
 
     pos_res = bingx.get_positions(symbol)
     if pos_res.get("code") == 0 and pos_res.get("data"):
@@ -770,33 +919,29 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False):
             if float(p.get("positionAmt", 0)) != 0:
                 return {"ok": False, "error": f"Posizione gia' attiva su {symbol}."}
 
-    leverage = calculate_dynamic_leverage(equity, signal_data.get("atr_pct", 0.5))
+    max_lev_sym = int(c_info.get("maxLongLeverage" if direction == "BUY" else "maxShortLeverage", 100))
+    leverage = calculate_dynamic_leverage(equity, signal_data.get("atr_pct", 0.5), max_lev_sym)
     position_side = "LONG" if direction == "BUY" else "SHORT"
 
     bingx.set_margin_type(symbol, "ISOLATED")
     bingx.set_leverage(symbol, position_side, leverage)
 
-    risk_usdt = equity * (RISK_PER_TRADE_PCT / 100.0)
-    sl_dist = abs(price - sl)
-    if sl_dist <= 0:
-        return {"ok": False, "error": "Distanza SL non valida."}
-
-    raw_qty = risk_usdt / sl_dist
-    max_notional = available_margin * leverage * 0.85
-    if (raw_qty * price) > max_notional:
-        raw_qty = max_notional / price
-
-    if price >= 1000:
-        qty = round(raw_qty, 3)
-    elif price >= 10:
-        qty = round(raw_qty, 2)
-    elif price >= 0.1:
-        qty = round(raw_qty, 1)
+    if is_auto or not custom_invest_usdt:
+        invest_usdt, qty, leverage = compute_smart_allocation(
+            equity=equity,
+            available=available_margin,
+            score=signal_data.get("score", 80),
+            leverage=leverage,
+            price=price,
+            symbol=symbol
+        )
     else:
-        qty = round(raw_qty, 0)
+        invest_usdt = max(min_inv, min(float(custom_invest_usdt), available_margin * 0.92))
+        qty_prec = int(c_info.get("quantityPrecision", 3 if price >= 100 else (2 if price >= 1 else 0)))
+        qty = round((invest_usdt * leverage) / max(price, 1e-9), qty_prec)
 
-    if qty <= 0:
-        return {"ok": False, "error": "Quantita' troppo piccola per BingX."}
+    if qty <= 0 or invest_usdt <= 0:
+        return {"ok": False, "error": "Impossibile calcolare quantita' valida con il margine disponibile."}
 
     order_res = bingx.place_order_with_tp_sl(
         symbol=symbol,
@@ -808,7 +953,7 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False):
     )
 
     if order_res.get("code") == 0:
-        mode_tag = "AUTO-BOT" if is_auto else "MANUALE"
+        mode_tag = "AUTO-BRAIN" if is_auto else "MANUALE"
         meta_key = f"{symbol}:{position_side}"
         with STATE_LOCK:
             SYSTEM_STATE["cooldowns"][symbol] = time.time() + 900
@@ -825,9 +970,9 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False):
         add_log(
             "EXEC",
             "HODLIE-03 SNIPER-TP",
-            f"[{mode_tag}] {direction} {symbol} | Qty {qty} | {leverage}x | TP {tp} | SL {sl}"
+            f"[{mode_tag}] {direction} {symbol} | Margine {invest_usdt:.2f} USDT | Qty {qty} | {leverage}x | TP {tp} | SL {sl}"
         )
-        return {"ok": True, "order": order_res.get("data"), "leverage": leverage, "qty": qty}
+        return {"ok": True, "order": order_res.get("data"), "leverage": leverage, "qty": qty, "invest_usdt": invest_usdt}
     else:
         err_msg = order_res.get("msg", "Errore BingX")
         add_log("ERROR", "HODLIE-01 SENTINEL", f"Ordine rifiutato su {symbol}: {err_msg}")
@@ -835,9 +980,15 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False):
 
 
 def scanner_worker():
-    add_log("SYSTEM", "HODLIE SQUAD", "Sala Segnali & Scanner 4K avviati con TP Anti-Stallo.")
+    refresh_contracts_cache()
+    add_log("SYSTEM", "4K BRAIN", "Cervello 4K & Squadra Hodlie attivi. Avvio da $1 USDT abilitato.")
+    cycle = 0
     while True:
         try:
+            cycle += 1
+            if cycle % 25 == 1:
+                refresh_contracts_cache()
+
             robot_hodlie_oracle_learn()
 
             if bingx.is_configured():
@@ -854,24 +1005,22 @@ def scanner_worker():
             signals = []
 
             for m in BINGX_MARKETS:
-                analysis = analyze_market_math(m["symbol"], m["category"], m["name"], interval=tf)
+                analysis = brain_4k_analyze_market(m["symbol"], m["category"], m["name"], interval=tf, deep=False)
                 if analysis:
-                    summary = {k: v for k, v in analysis.items() if k != "klines"}
-                    results.append(summary)
+                    results.append(analysis)
 
                     if analysis["direction"] in ("BUY", "SELL") and analysis["score"] >= 65:
                         signals.append({
                             "symbol": analysis["symbol"],
                             "category": analysis["category"],
                             "direction": analysis["direction"],
+                            "strategy": analysis["strategy"],
                             "score": analysis["score"],
                             "rr": analysis["rr"],
                             "entry": analysis["price"],
                             "tp": analysis["tp"],
                             "tp1": analysis["tp1"],
-                            "sl": analysis["sl"],
-                            "anti_fakeout_ok": analysis["anti_fakeout_ok"],
-                            "ema_aligned": analysis["ema_aligned"]
+                            "sl": analysis["sl"]
                         })
 
                     rr_ratio = abs(analysis["tp"] - analysis["price"]) / max(abs(analysis["price"] - analysis["sl"]), 1e-9)
@@ -889,7 +1038,7 @@ def scanner_worker():
                         if time.time() > cd:
                             execute_signal_on_bingx(analysis, is_auto=True)
 
-                time.sleep(0.18)
+                time.sleep(0.16)
 
             results.sort(key=lambda x: x["score"], reverse=True)
             signals.sort(key=lambda x: x["score"], reverse=True)
@@ -921,13 +1070,14 @@ def api_state():
         auto_on = SYSTEM_STATE["auto_trade"]
         tp_only = SYSTEM_STATE["tp_only"]
         anti_stall_on = SYSTEM_STATE["anti_stall"]
+        min_inv = SYSTEM_STATE["min_invest_usdt"]
         scan_results = list(SYSTEM_STATE["scan_results"])
         signals_feed = list(SYSTEM_STATE["signals_feed"])
         last_scan = SYSTEM_STATE["last_scan_time"]
         logs = list(SYSTEM_STATE["trade_logs"])
         mem_copy = json.loads(json.dumps(SYSTEM_STATE["memory"]))
 
-    chart_data = analyze_market_math(selected_symbol, "ACTIVE", selected_symbol, interval=tf)
+    chart_data = brain_4k_analyze_market(selected_symbol, "ACTIVE", selected_symbol, interval=tf, deep=True)
 
     account_info = {
         "connected": bingx.is_configured(),
@@ -957,8 +1107,8 @@ def api_state():
         "auto_trade": auto_on,
         "tp_only": tp_only,
         "anti_stall": anti_stall_on,
-        "anti_stall_pullback_pct": ANTI_STALL_PULLBACK_PCT,
-        "anti_stall_max_sec": ANTI_STALL_MAX_SECONDS,
+        "min_invest_usdt": min_inv,
+        "auto_alloc_pct": AUTO_ALLOC_PCT,
         "timeframe": tf,
         "min_score": MIN_CONFLUENCE_SCORE,
         "last_scan": last_scan,
@@ -969,6 +1119,16 @@ def api_state():
         "memory": mem_copy,
         "logs": logs
     })
+
+
+@app.route("/api/set-min-invest", methods=["POST"])
+def api_set_min_invest():
+    data = request.get_json(silent=True) or {}
+    val = max(1.0, float(data.get("min_invest_usdt", 1.0)))
+    with STATE_LOCK:
+        SYSTEM_STATE["min_invest_usdt"] = val
+    add_log("SYSTEM", "4K BRAIN", f"Base minima investimento impostata a {val:.2f} USDT.")
+    return jsonify({"ok": True, "min_invest_usdt": val})
 
 
 @app.route("/api/set-robot-image", methods=["POST"])
@@ -984,7 +1144,7 @@ def api_set_robot_image():
         SYSTEM_STATE["memory"].setdefault("robot_images", {})[robot_id] = img_url
         save_memory(SYSTEM_STATE["memory"])
 
-    add_log("SYSTEM", robot_id, "Immagine avatar aggiornata e salvata nella memoria.")
+    add_log("SYSTEM", robot_id, "Immagine robot aggiornata.")
     return jsonify({"ok": True})
 
 
@@ -994,7 +1154,7 @@ def api_toggle_auto():
     new_state = bool(data.get("enabled", False))
     with STATE_LOCK:
         SYSTEM_STATE["auto_trade"] = new_state
-    add_log("SYSTEM", "HODLIE SQUAD", f"Auto-Trading {'ATTIVATO' if new_state else 'DISATTIVATO'}.")
+    add_log("SYSTEM", "4K BRAIN", f"Auto-Trading {'ATTIVATO (size automatica)' if new_state else 'DISATTIVATO'}.")
     return jsonify({"ok": True, "auto_trade": new_state})
 
 
@@ -1034,13 +1194,14 @@ def api_manual_order():
     data = request.get_json(silent=True) or {}
     symbol = data.get("symbol", "BTC-USDT")
     forced_dir = data.get("direction")
+    invest_usdt = data.get("invest_usdt")
 
     with STATE_LOCK:
         tf = SYSTEM_STATE["timeframe"]
         tp_mult = SYSTEM_STATE["memory"].get("tp_multiplier", 2.4)
-        sl_buf = SYSTEM_STATE["memory"].get("sl_buffer", 1.65)
+        sl_buf = SYSTEM_STATE["memory"].get("sl_buffer", 1.6)
 
-    analysis = analyze_market_math(symbol, "MANUAL", symbol, interval=tf)
+    analysis = brain_4k_analyze_market(symbol, "MANUAL", symbol, interval=tf, deep=False)
     if not analysis:
         return jsonify({"ok": False, "error": f"Dati non disponibili per {symbol}."})
 
@@ -1056,7 +1217,7 @@ def api_manual_order():
             analysis["sl"] = round(price + sl_dist, 6)
             analysis["tp"] = round(price - tp_dist, 6)
 
-    res = execute_signal_on_bingx(analysis, is_auto=False)
+    res = execute_signal_on_bingx(analysis, is_auto=False, custom_invest_usdt=invest_usdt)
     return jsonify(res)
 
 
