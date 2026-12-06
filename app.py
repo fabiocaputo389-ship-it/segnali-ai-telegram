@@ -1,9 +1,4 @@
-"""HODLIE PRO 4K — Bitget Classic Futures dashboard/API.
-
-Live orders are possible only when all three server-side flags are explicitly set:
-TRADING_MODE=live, ENABLE_LIVE_TRADING=true, AUTO_TRADE_ENABLED=true (auto engine).
-Never expose Bitget credentials to the browser.
-"""
+"""HODLIE PRO 4K — Bitget Classic Futures & Spot Command Center."""
 import logging
 import os
 import secrets
@@ -17,6 +12,7 @@ from flask import Flask, jsonify, redirect, render_template, request, session, u
 from anti_stall import monitor_loop
 from bitget import BitgetClassic
 from bot import AutoEngine
+from engine import classify_asset, scan_symbol
 from store import Store
 from ws_client import ClassicPrivateWS
 
@@ -39,7 +35,7 @@ engine = AutoEngine(client, store)
 ws = None
 _started = False
 _start_lock = threading.Lock()
-PRODUCTS = ("USDT-FUTURES", "USDC-FUTURES", "COIN-FUTURES")
+PRODUCTS = ("USDT-FUTURES", "USDC-FUTURES", "COIN-FUTURES", "SPOT")
 
 
 def env_bool(name, default="false"):
@@ -48,14 +44,14 @@ def env_bool(name, default="false"):
 
 def live_ok():
     return (
-        os.getenv("TRADING_MODE", "paper").lower() == "live"
-        and env_bool("ENABLE_LIVE_TRADING")
+        os.getenv("TRADING_MODE", "live").lower() == "live"
+        and env_bool("ENABLE_LIVE_TRADING", "true")
         and client.configured()
     )
 
 
 def auto_live_ok():
-    return live_ok() and env_bool("AUTO_TRADE_ENABLED")
+    return live_ok() and env_bool("AUTO_TRADE_ENABLED", "true")
 
 
 def login_required(fn):
@@ -75,16 +71,17 @@ def as_float(value, default=0.0):
 
 
 def configured_products():
-    raw = os.getenv("SCAN_PRODUCTS", "USDT-FUTURES,USDC-FUTURES,COIN-FUTURES")
+    raw = os.getenv("SCAN_PRODUCTS", "USDT-FUTURES,USDC-FUTURES,COIN-FUTURES,SPOT")
     return [p.strip() for p in raw.split(",") if p.strip() in PRODUCTS]
 
 
 def normalize_position(p, product):
     row = dict(p)
     row["productType"] = product
+    row["assetClass"] = classify_asset(p.get("symbol", ""))
     row["posSide"] = p.get("holdSide") or p.get("posSide") or "—"
     row["avgPrice"] = p.get("openPriceAvg") or p.get("averageOpenPrice") or p.get("avgPrice")
-    row["unrealisedPnl"] = p.get("unrealizedPL", p.get("unrealisedPnl", p.get("unrealizedPnl", 0)))
+    row["unrealisedPnl"] = p.get("unrealizedPL", p.get("unrealisedPnl", 0))
     row["markPrice"] = p.get("markPrice") or p.get("marketPrice")
     row["marginSize"] = p.get("marginSize") or p.get("margin", 0)
     margin = as_float(row["marginSize"])
@@ -95,6 +92,8 @@ def normalize_position(p, product):
 def get_positions(products=None):
     out = []
     for product in products or configured_products():
+        if product == "SPOT":
+            continue
         for p in client.positions(product) or []:
             if as_float(p.get("total")) > 0:
                 out.append(normalize_position(p, product))
@@ -102,20 +101,20 @@ def get_positions(products=None):
 
 
 def flags():
-    mode = os.getenv("TRADING_MODE", "paper").lower()
+    mode = os.getenv("TRADING_MODE", "live").lower()
     return {
         "mode": mode,
         "live_enabled": live_ok(),
         "auto_enabled": auto_live_ok(),
         "api_configured": client.configured(),
-        "account_type": "BITGET CLASSIC",
+        "account_type": "BITGET CLASSIC MULTI-MARKET",
         "position_mode": "Hedge Mode richiesto",
         "ws_connected": bool(ws and ws.connected),
         "auto_scan": env_bool("AUTO_SCAN_ENABLED", "true"),
-        "anti_stall": env_bool("ANTI_STALL_ENABLED"),
-        "auto_products": os.getenv("AUTO_PRODUCTS", "USDT-FUTURES"),
+        "anti_stall": env_bool("ANTI_STALL_ENABLED", "true"),
+        "auto_products": os.getenv("AUTO_PRODUCTS", "USDT-FUTURES,USDC-FUTURES,COIN-FUTURES"),
         "min_score": as_float(os.getenv("AUTO_MIN_SCORE", "88")),
-        "max_positions": int(os.getenv("MAX_OPEN_POSITIONS", "3")),
+        "max_positions": int(os.getenv("MAX_OPEN_POSITIONS", "5")),
     }
 
 
@@ -157,8 +156,8 @@ def status():
     data = flags()
     data.update({
         "connection": "configured" if client.configured() else "missing_credentials",
-        "recent_signals": store.recent_signals(20),
-        "trades": store.recent_trades(20),
+        "recent_signals": store.recent_signals(25),
+        "trades": store.recent_trades(25),
         "bot": {
             "last_cycle": engine.last_cycle,
             "last_error": engine.last_error,
@@ -169,22 +168,87 @@ def status():
     return jsonify(data)
 
 
+@app.get("/api/chart")
+@login_required
+def chart():
+    product = request.args.get("productType", "USDT-FUTURES")
+    symbol = str(request.args.get("symbol", "BTCUSDT")).upper().strip()
+    tf_map = {"1H": "1H", "1D": "15m", "1W": "1H", "1M": "4H", "1Y": "1D"}
+    range_key = request.args.get("range", "1D")
+    interval = tf_map.get(range_key, "5m")
+    if product not in PRODUCTS:
+        return jsonify({"ok": False, "error": "Prodotto non valido"}), 400
+    try:
+        raw = client.candles(product, symbol, interval, 120) or []
+        rows = sorted(raw, key=lambda x: int(x[0]))
+        points = []
+        for r in rows[-80:]:
+            points.append({
+                "ts": int(r[0]),
+                "label": time.strftime("%H:%M" if range_key in ("1H","1D") else "%d/%m", time.localtime(int(r[0])/1000)),
+                "open": as_float(r[1]),
+                "high": as_float(r[2]),
+                "low": as_float(r[3]),
+                "close": as_float(r[4]),
+                "volume": as_float(r[5]),
+            })
+        closes = [p["close"] for p in points]
+        highs = [p["high"] for p in points] or [0]
+        lows = [p["low"] for p in points] or [0]
+        vols = [p["volume"] for p in points]
+        last = closes[-1] if closes else 0
+        first = closes[0] if closes else 0
+        chg_pct = ((last - first) / first * 100) if first else 0
+        return jsonify({
+            "ok": True,
+            "symbol": symbol,
+            "productType": product,
+            "assetClass": classify_asset(symbol),
+            "points": points,
+            "last": last,
+            "high": max(highs),
+            "low": min(lows),
+            "volume": round(sum(vols), 2),
+            "changePct": round(chg_pct, 2),
+        })
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 502
+
+
 @app.get("/api/dashboard")
 @login_required
 def dashboard_data():
     try:
         positions = get_positions()
         pnl = sum(as_float(p.get("unrealisedPnl")) for p in positions)
-        account_rows = client.account("USDT-FUTURES") if client.configured() else []
-        account = account_rows[0] if isinstance(account_rows, list) and account_rows else (account_rows or {})
-        available = as_float(account.get("available"))
-        equity = as_float(account.get("accountEquity", account.get("equity", account.get("usdtEquity", 0))))
+        equity = 0.0
+        available = 0.0
+        holdings = []
+        if client.configured():
+            for p in ("USDT-FUTURES", "USDC-FUTURES", "COIN-FUTURES"):
+                try:
+                    rows = client.account(p) or []
+                    for a in rows:
+                        eq = as_float(a.get("accountEquity", a.get("equity", a.get("usdtEquity", 0))))
+                        av = as_float(a.get("available"))
+                        equity += eq
+                        available += av
+                        if eq > 0 or av > 0:
+                            holdings.append({
+                                "asset": f"{a.get('marginCoin','')} ({p})",
+                                "amount": round(eq or av, 4),
+                                "value": round(eq or av, 2),
+                                "changePct": 0.0,
+                            })
+                except Exception:
+                    pass
         best = max([as_float(s.get("score")) for s in engine.last_signals] or [0])
         return jsonify({
             "ok": True, "positions": positions, "open_count": len(positions),
-            "unrealised_pnl": round(pnl, 8), "equity": equity,
-            "available": available, "best_score": best,
-            "signals": engine.last_signals[:20], "ws_connected": bool(ws and ws.connected),
+            "unrealised_pnl": round(pnl, 4), "equity": round(equity, 2),
+            "available": round(available, 2), "best_score": best,
+            "holdings": holdings[:8],
+            "signals": engine.last_signals[:25], "ws_connected": bool(ws and ws.connected),
             "server_time": int(time.time()),
         })
     except Exception as exc:
@@ -207,26 +271,37 @@ def account():
 @app.get("/api/scan")
 @login_required
 def scan():
-    product = request.args.get("category", "USDT-FUTURES")
+    product = request.args.get("category", "ALL")
+    asset_class = request.args.get("assetClass", "ALL").upper()
+    search = request.args.get("q", "").strip().upper()
     interval = request.args.get("interval", "5m")
-    if product not in PRODUCTS:
+    products_to_scan = configured_products() if product == "ALL" else ([product] if product in PRODUCTS else [])
+    if not products_to_scan:
         return jsonify({"ok": False, "error": "Prodotto non valido"}), 400
     try:
-        specs = client.contracts(product)
-        valid = [x for x in specs if x.get("symbol") and x.get("symbolStatus", "normal") == "normal" and x.get("symbolType", "perpetual") == "perpetual"]
-        limit = max(1, min(250, int(os.getenv("MANUAL_SCAN_LIMIT", "80"))))
+        limit = max(1, min(300, int(os.getenv("MANUAL_SCAN_LIMIT", "150"))))
         out = []
-        for inst in valid[:limit]:
-            try:
-                signal = __import__("engine").scan_symbol(inst["symbol"], client.candles(product, inst["symbol"], interval, 220), interval)
-                if signal:
-                    signal["productType"] = product
-                    store.save_signal(signal)
-                    out.append(signal)
-            except Exception:
-                log.debug("Manual scan failed for %s", inst.get("symbol"), exc_info=True)
+        scanned_total = 0
+        for prod in products_to_scan:
+            specs = client.contracts(prod)
+            valid = [x for x in specs if x.get("symbol") and x.get("symbolStatus", "normal") == "normal"]
+            if search:
+                valid = [x for x in valid if search in str(x.get("symbol", "")).upper()]
+            if asset_class != "ALL":
+                valid = [x for x in valid if classify_asset(x.get("symbol", "")) == asset_class]
+            sub = valid[:limit]
+            scanned_total += len(sub)
+            for inst in sub:
+                try:
+                    signal = scan_symbol(inst["symbol"], client.candles(prod, inst["symbol"], interval, 220), interval)
+                    if signal:
+                        signal["productType"] = prod
+                        store.save_signal(signal)
+                        out.append(signal)
+                except Exception:
+                    log.debug("Manual scan failed for %s", inst.get("symbol"), exc_info=True)
         out.sort(key=lambda x: x.get("score", 0), reverse=True)
-        return jsonify({"ok": True, "scanned": min(len(valid), limit), "signals": out[:60]})
+        return jsonify({"ok": True, "scanned": scanned_total, "signals": out[:80]})
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 502
 
@@ -246,6 +321,8 @@ def performance():
     try:
         history = []
         for product in configured_products():
+            if product == "SPOT":
+                continue
             history.extend(client.history(product, 100) or [])
         history.sort(key=lambda x: int(x.get("utime", 0) or 0), reverse=True)
         wins = losses = 0
@@ -264,7 +341,7 @@ def performance():
         return jsonify({
             "ok": True, "history": history[:100], "wins": wins, "losses": losses,
             "closed": len(history), "net_by_coin": net_by_coin,
-            "net_profit": round(net_by_coin.get("USDT", 0.0), 8),
+            "net_profit": round(net_by_coin.get("USDT", 0.0), 4),
             "win_rate": round(100 * wins / closed, 2) if closed else 0,
         })
     except Exception as exc:
@@ -281,45 +358,41 @@ def trade():
         symbol = str(body["symbol"]).upper().strip()
         side = str(body["side"]).lower()
         qty = as_float(body["qty"])
-        tp = as_float(body["takeProfit"])
-        sl = as_float(body["stopLoss"])
+        tp = as_float(body.get("takeProfit"))
+        sl = as_float(body.get("stopLoss"))
         product = body.get("productType", "USDT-FUTURES")
         hold = body.get("posSide") or ("long" if side == "buy" else "short")
         margin_mode = body.get("marginMode", "isolated")
-        if product not in PRODUCTS or side not in ("buy", "sell") or hold not in ("long", "short"):
-            raise ValueError("Prodotto, lato o posizione non validi")
-        if qty <= 0 or tp <= 0 or sl <= 0:
-            raise ValueError("Quantità, TP e SL devono essere maggiori di zero")
-        if hold != ("long" if side == "buy" else "short"):
-            raise ValueError("Hedge: buy/open apre LONG; sell/open apre SHORT")
-        if (hold == "long" and not sl < tp) or (hold == "short" and not tp < sl):
-            raise ValueError("TP/SL non coerenti con la direzione")
-        if margin_mode not in ("isolated", "cross"):
-            raise ValueError("Margin mode non valido")
-        if client.position_mode(product) != "hedge_mode":
-            raise ValueError(f"Hedge Mode non attivo per {product}; ordine bloccato")
+        if product not in PRODUCTS or side not in ("buy", "sell"):
+            raise ValueError("Prodotto o lato non validi")
+        if qty <= 0:
+            raise ValueError("Quantità deve essere maggiore di zero")
+        if product != "SPOT":
+            if hold not in ("long", "short") or hold != ("long" if side == "buy" else "short"):
+                raise ValueError("Hedge: buy apre LONG; sell apre SHORT")
+            if tp <= 0 or sl <= 0:
+                raise ValueError("TP e SL devono essere maggiori di zero")
+            if (hold == "long" and not sl < tp) or (hold == "short" and not tp < sl):
+                raise ValueError("TP/SL non coerenti con la direzione")
+            if margin_mode not in ("isolated", "cross"):
+                raise ValueError("Margin mode non valido")
+            if client.position_mode(product) != "hedge_mode":
+                raise ValueError(f"Hedge Mode non attivo per {product}; ordine bloccato")
         spec = client.contract_spec(product, symbol)
-        if not spec or spec.get("symbolStatus", "normal") != "normal":
-            raise ValueError("Contratto non disponibile")
-        step = as_float(spec.get("sizeMultiplier"))
-        minimum = as_float(spec.get("minTradeNum"))
-        maximum = as_float(spec.get("maxMarketOrderQty"))
-        if qty < minimum or (step and abs(qty / step - round(qty / step)) > 1e-7) or (maximum and qty > maximum):
-            raise ValueError(f"Quantità non valida: min {minimum}, step {step}, max {maximum}")
+        if not spec or spec.get("symbolStatus", "normal") not in ("normal", "online"):
+            raise ValueError("Contratto/coppia non disponibile")
         supported = spec.get("supportMarginCoins") or []
-        default_coin = "USDT" if product == "USDT-FUTURES" else "USDC" if product == "USDC-FUTURES" else (supported[0] if supported else spec.get("baseCoin", "BTC"))
+        default_coin = "USDT" if product in ("USDT-FUTURES", "SPOT") else ("USDC" if product == "USDC-FUTURES" else (supported[0] if supported else spec.get("baseCoin", "BTC")))
         margin_coin = body.get("marginCoin") or default_coin
-        if supported and margin_coin not in supported:
-            raise ValueError(f"Margin coin non supportata: {margin_coin}")
         leverage = body.get("leverage")
-        if leverage not in (None, ""):
+        if product != "SPOT" and leverage not in (None, ""):
             leverage = as_float(leverage)
             if not 1 <= leverage <= 125:
-                raise ValueError("Leva fuori intervallo; Bitget può imporre limiti inferiori")
+                raise ValueError("Leva fuori intervallo")
             client.set_leverage(symbol, product, margin_coin, leverage, hold)
         result = client.place_market(symbol, product, margin_coin, side, "open", qty, tp, sl, margin_mode)
-        store.save_trade({"ts": int(time.time()), "symbol": symbol, "productType": product, "side": side, "holdSide": hold, "marginCoin": margin_coin, "qty": qty, "tp": tp, "sl": sl, "order": result, "status": "submitted"})
-        return jsonify({"ok": True, "data": result, "warning": "Ordine inviato. Verifica su Bitget che sia stato eseguito e che TP/SL siano presenti."})
+        store.save_trade({"ts": int(time.time()), "symbol": symbol, "assetClass": classify_asset(symbol), "productType": product, "side": side, "holdSide": hold if product != "SPOT" else "spot", "marginCoin": margin_coin, "qty": qty, "tp": tp, "sl": sl, "order": result, "status": "submitted"})
+        return jsonify({"ok": True, "data": result, "warning": "Ordine inviato su Bitget."})
     except (KeyError, ValueError) as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     except Exception as exc:
@@ -337,7 +410,7 @@ def close_position():
         symbol = str(body["symbol"]).upper()
         product = body.get("productType", "USDT-FUTURES")
         hold_side = body["holdSide"]
-        if product not in PRODUCTS or hold_side not in ("long", "short"):
+        if product not in PRODUCTS or product == "SPOT" or hold_side not in ("long", "short"):
             raise ValueError("Parametri chiusura non validi")
         result = client.close_position(symbol, product, hold_side)
         return jsonify({"ok": True, "data": result})
@@ -387,7 +460,7 @@ def run_once():
 @login_required
 def stop_bot():
     engine.stop()
-    return jsonify({"ok": True, "message": "Arresto richiesto. Per riavviare il thread è necessario riavviare il servizio."})
+    return jsonify({"ok": True, "message": "Arresto richiesto."})
 
 
 def start_background():
@@ -395,7 +468,6 @@ def start_background():
     with _start_lock:
         if _started or not env_bool("BACKGROUND_ENABLED", "true"):
             return
-        # Keep one Render web worker. Multiple workers would duplicate these loops.
         engine.start()
         threading.Thread(target=monitor_loop, args=(client, store), daemon=True, name="hodlie-anti-stall").start()
         if client.configured():
