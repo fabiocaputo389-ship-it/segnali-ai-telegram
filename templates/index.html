@@ -3,1258 +3,665 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEXUS BITGET QUANT TERMINAL v16.0 — CORTEX-4K</title>
+  <title>NEXUS OMEGA // HODLIE HUMANOID QUANT 4K</title>
   <style>
     :root {
-      --bg: #070b12;
-      --panel: #0e1522;
-      --panel-2: #131c2e;
-      --border: #22314d;
-      --text: #e6eefc;
-      --muted: #8fa3c4;
-      --accent: #00d4ff;
-      --accent-2: #7c5cff;
-      --green: #16c784;
-      --red: #ea3943;
-      --amber: #f5b942;
+      --bg-void: #04070d;
+      --bg-panel: #0a101d;
+      --bg-card: #0f172a;
+      --border: #1e293b;
+      --cyan: #00f0ff;
+      --green: #00e676;
+      --red: #ff3b5c;
+      --amber: #ffb300;
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      touch-action: manipulation;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at top right, rgba(124, 92, 255, 0.14), transparent 40%),
-                  radial-gradient(circle at top left, rgba(0, 212, 255, 0.12), transparent 45%),
-                  var(--bg);
-      color: var(--text);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.45;
-      min-height: 100vh;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      overflow-x: hidden;
     }
-
-    header.topbar {
+    .topbar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 14px 20px;
-      background: rgba(14, 21, 34, 0.92);
+      align-items: center;
+      padding: 12px 20px;
+      background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      backdrop-filter: blur(8px);
+      gap: 12px;
     }
-
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-    }
-
-    .brand-badge {
-      padding: 6px 10px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #05080f;
+      gap: 10px;
       font-weight: 800;
-      font-size: 0.8rem;
-      letter-spacing: 0.06em;
+      font-size: 15px;
+      letter-spacing: 1px;
+      color: var(--cyan);
     }
-
-    .brand h1 {
-      font-size: 1.05rem;
+    .badge {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       font-weight: 700;
     }
+    .badge-ok { background: rgba(0, 230, 118, 0.15); color: var(--green); border: 1px solid var(--green); }
+    .badge-err { background: rgba(255, 59, 92, 0.15); color: var(--red); border: 1px solid var(--red); }
+    .badge-cyan { background: rgba(0, 240, 255, 0.12); color: var(--cyan); border: 1px solid var(--cyan); }
 
-    .brand p {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .account-strip { display: flex; align-items: center; gap: 18px; font-family: var(--font-mono); }
+    .stat-box span { display: block; font-size: 10px; color: var(--text-dim); }
+    .stat-box strong { font-size: 14px; }
 
-    .controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    button, select, input {
-      background: var(--panel-2);
-      color: var(--text);
+    .controls-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, button {
+      background: var(--bg-card);
+      color: var(--text-main);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.82rem;
-      outline: none;
-    }
-
-    button {
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       cursor: pointer;
-      font-weight: 600;
-      transition: all 0.15s ease;
     }
+    button:hover { border-color: var(--cyan); }
+    .btn-on { background: rgba(0, 230, 118, 0.18); border-color: var(--green); color: var(--green); font-weight: 700; }
+    .btn-off { color: var(--text-dim); }
+    .btn-buy { background: var(--green); color: #000; font-weight: 800; border: none; padding: 10px 16px; }
+    .btn-sell { background: var(--red); color: #fff; font-weight: 800; border: none; padding: 10px 16px; }
+    .btn-panic { background: rgba(255, 59, 92, 0.18); border-color: var(--red); color: var(--red); font-weight: 700; }
 
-    button:hover {
-      border-color: var(--accent);
-    }
-
-    button.active {
-      background: linear-gradient(135deg, rgba(0, 212, 255, 0.22), rgba(124, 92, 255, 0.22));
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    button.buy {
-      background: rgba(22, 199, 132, 0.18);
-      border-color: var(--green);
-      color: #7bf0be;
-    }
-
-    button.sell {
-      background: rgba(234, 57, 67, 0.18);
-      border-color: var(--red);
-      color: #ff8b92;
-    }
-
-    .pill {
-      padding: 6px 10px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-    }
-
-    .pill.live {
-      border-color: var(--green);
-      color: var(--green);
-    }
-
-    .pill.sim {
-      border-color: var(--amber);
-      color: var(--amber);
-    }
-
-    .kpi-grid {
+    /* SQUADRA ROBOT UMANOIDI HODLIE */
+    .hodlie-squad {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(4, 1fr);
       gap: 12px;
-      padding: 16px 20px 0;
+      padding: 12px 14px 0 14px;
     }
-
-    .kpi-card {
-      background: var(--panel);
+    @media (max-width: 1100px) { .hodlie-squad { grid-template-columns: repeat(2, 1fr); } }
+    .hodlie-card {
+      background: linear-gradient(145deg, #0d1628, #080e1a);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
     }
-
-    .kpi-label {
-      font-size: 0.74rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+    .hodlie-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
+    .hodlie-name { font-family: var(--font-mono); font-weight: 800; font-size: 12px; color: var(--cyan); }
+    .hodlie-role { font-size: 11px; color: var(--text-main); font-weight: 600; margin-top: 2px; }
+    .hodlie-stat { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 4px; }
 
-    .kpi-val {
-      font-size: 1.2rem;
-      font-weight: 800;
-      margin-top: 4px;
-    }
-
-    .kpi-sub {
-      font-size: 0.74rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .main-grid {
+    .grid-main {
       display: grid;
-      grid-template-columns: 1.7fr 1fr;
+      grid-template-columns: 350px 1fr 350px;
       gap: 14px;
-      padding: 16px 20px 28px;
+      padding: 14px;
     }
-
-    @media (max-width: 1080px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-    }
+    @media (max-width: 1280px) { .grid-main { grid-template-columns: 1fr; } }
 
     .panel {
-      background: var(--panel);
+      background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 8px;
       padding: 14px;
-      margin-bottom: 14px;
-    }
-
-    .panel-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .panel-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-    }
-
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      max-height: 460px;
-      overflow-y: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid rgba(34, 49, 77, 0.65);
-      text-align: left;
-      white-space: nowrap;
-    }
-
-    th {
-      color: var(--muted);
-      font-size: 0.73rem;
-      text-transform: uppercase;
-      position: sticky;
-      top: 0;
-      background: var(--panel-2);
-      cursor: pointer;
-    }
-
-    tr.asset-row {
-      cursor: pointer;
-    }
-
-    tr.asset-row:hover {
-      background: rgba(0, 212, 255, 0.06);
-    }
-
-    tr.asset-row.selected {
-      background: rgba(124, 92, 255, 0.16);
-    }
-
-    .pos { color: var(--green); font-weight: 700; }
-    .neg { color: var(--red); font-weight: 700; }
-    .warn { color: var(--amber); font-weight: 700; }
-
-    canvas.chart {
-      width: 100%;
-      height: 250px;
-      background: #080d16;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: block;
-    }
-
-    .two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    @media (max-width: 640px) {
-      .two-col {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.8rem;
-    }
-
-    .log-list {
-      max-height: 200px;
-      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      font-size: 0.77rem;
+      gap: 12px;
+    }
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
     }
 
-    .log-item {
-      padding: 7px 9px;
-      border-radius: 8px;
-      background: var(--panel-2);
-      border-left: 3px solid var(--accent);
+    .gauges-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .gauge-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      text-align: center;
+    }
+    .gauge-card svg { width: 100%; max-width: 115px; height: 66px; }
+    .gauge-label { font-size: 10px; color: var(--text-dim); margin-top: 3px; text-transform: uppercase; }
+    .gauge-val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
+
+    #chartCanvas {
+      width: 100%;
+      height: 340px;
+      background: #060b14;
+      border: 1px solid var(--border);
+      border-radius: 6px;
     }
 
-    .log-item.alert { border-left-color: var(--amber); }
-    .log-item.win { border-left-color: var(--green); }
-    .log-item.loss { border-left-color: var(--red); }
+    .filter-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tab-btn { padding: 4px 8px; font-size: 10px; }
+    .tab-btn.active { background: var(--cyan); color: #000; font-weight: 700; border-color: var(--cyan); }
+    .scanner-list { max-height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .scan-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .scan-item:hover, .scan-item.active { border-color: var(--cyan); background: #13203b; }
+    .score-pill { padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-weight: 800; font-size: 10px; }
 
-    .hidden { display: none !important; }
+    .shield-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .shield-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; }
+    th, td { padding: 7px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-dim); font-weight: 600; }
+    .log-box {
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: #050811;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .log-line { margin-bottom: 5px; line-height: 1.35; }
+    .c-green { color: var(--green); }
+    .c-red { color: var(--red); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
   </style>
 </head>
 <body>
-  <header class="topbar">
+
+  <div class="topbar">
     <div class="brand">
-      <div class="brand-badge">BITGET QUANT v16.0</div>
+      <span>NEXUS OMEGA // HODLIE HUMANOID 4K</span>
+      <span id="connBadge" class="badge badge-err">CHECK ENV...</span>
+      <span id="envBadge" class="badge badge-cyan">--</span>
+    </div>
+
+    <div class="account-strip">
+      <div class="stat-box"><span>EQUITY</span><strong id="accEquity">0.00 USDT</strong></div>
+      <div class="stat-box"><span>MARGINE</span><strong id="accAvail">0.00 USDT</strong></div>
+      <div class="stat-box"><span>PNL LIVE</span><strong id="accPnl">0.00 USDT</strong></div>
+      <div class="stat-box"><span>LEZIONI AI</span><strong id="memLessons" class="c-cyan">0</strong></div>
+    </div>
+
+    <div class="controls-strip">
+      <select id="tfSelect" onchange="changeTimeframe()">
+        <option value="1m">1M</option>
+        <option value="5m">5M</option>
+        <option value="15m" selected>15M</option>
+        <option value="1h">1H</option>
+        <option value="4h">4H</option>
+        <option value="1d">1D</option>
+      </select>
+      <button id="tpOnlyBtn" class="btn-on" onclick="toggleTpOnly()">TP-ONLY: ON</button>
+      <button id="autoBtn" class="btn-off" onclick="toggleAutoTrade()">AUTO-BOT: OFF</button>
+      <button class="btn-panic" onclick="closeAllPositions()">CHIUDI TUTTO</button>
+    </div>
+  </div>
+
+  <!-- 4 ROBOT UMANOIDI IN STILE HODLIE -->
+  <div class="hodlie-squad">
+    <div class="hodlie-card">
+      <div class="hodlie-avatar">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2">
+          <rect x="6" y="4" width="12" height="9" rx="2"/><path d="M12 2v2"/><circle cx="9.5" cy="8.5" r="1" fill="#00f0ff"/><circle cx="14.5" cy="8.5" r="1" fill="#00f0ff"/><path d="M8 17h8l1 5H7l1-5z"/>
+        </svg>
+      </div>
       <div>
-        <h1>NEXUS BITGET QUANT TERMINAL — CORTEX-4K</h1>
-        <p id="statusSubtitle">72 Mercati Bitget • Spinta Auto • OMEGA-GUARD 9-Layer • Profit Timeframe</p>
+        <div class="hodlie-name">HODLIE-01 // SENTINEL</div>
+        <div class="hodlie-role">Scudo Anti-Rottura & Anti-Fakeout</div>
+        <div class="hodlie-stat" id="h1Status">Blocco wick trap & rotture false</div>
       </div>
     </div>
 
-    <div class="controls-row">
-      <span id="feedBadge" class="pill sim">FEED: INIZIALIZZAZIONE</span>
-      <button id="btnOrderMode" class="active" onclick="toggleOrderMode()">ORDINI: AUTOMATICI</button>
-      <button id="btnMarketMode" onclick="toggleMarketMode()">MERCATO: PERP / DUAL</button>
-      <button id="btnThrustMode" class="active" onclick="toggleThrustMode()">SPINTA AUTO: ON</button>
-      <button id="btnTickMode" class="active" onclick="toggleAutoTick()">AUTO-TICK (2s): ON</button>
-      <button onclick="runAutonomousCycle(true)">FORZA CICLO ORA</button>
-    </div>
-  </header>
-
-  <section class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-label">Capitale & Equity</div>
-      <div class="kpi-val" id="kpiEquity">$10,000.00</div>
-      <div class="kpi-sub" id="kpiLevInfo">Leva standard: 5x (20x HFT se &le; $2.00)</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">CORTEX-4K Self-Learning</div>
-      <div class="kpi-val" id="kpiTheta">Soglia &theta;: 0.64</div>
-      <div class="kpi-sub" id="kpiBrainStats">Errori corretti: 0 • Win Rate: 0%</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">OMEGA-GUARD Anti-Fakeout</div>
-      <div class="kpi-val" id="kpiBlocked">0 Bloccati</div>
-      <div class="kpi-sub" id="kpiSaved">Capitale protetto: $0.00</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Spinta Pre-Candela</div>
-      <div class="kpi-val" id="kpiThrustLeader">--</div>
-      <div class="kpi-sub" id="kpiThrustEta">In attesa carica energetica</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Posizioni Aperte</div>
-      <div class="kpi-val" id="kpiOpenPos">0</div>
-      <div class="kpi-sub" id="kpiUnrealized">PnL non realizzato: $0.00</div>
-    </div>
-  </section>
-
-  <main class="main-grid">
-    <div>
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">Scanner Mercati Bitget (Cripto, Azioni/ETF, Indici, Materie Prime, Forex)</span>
-          <div class="controls-row">
-            <select id="catFilter" onchange="renderTable()">
-              <option value="ALL">Tutte le Categorie (72)</option>
-              <option value="CRYPTO">Cripto Spot & Perp</option>
-              <option value="STOCKS">Azioni & ETF Bitget</option>
-              <option value="INDICES">Indici Globali</option>
-              <option value="COMMODITIES">Materie Prime & Metalli</option>
-              <option value="FOREX">Forex & Valute</option>
-            </select>
-            <input id="searchInput" type="text" placeholder="Cerca simbolo (es. BTC, NVDA, XAU)..." oninput="renderTable()" />
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th onclick="sortBy('symbol')">Simbolo</th>
-                <th onclick="sortBy('category')">Mercato</th>
-                <th onclick="sortBy('price')">Prezzo</th>
-                <th onclick="sortBy('change24h')">24h %</th>
-                <th onclick="sortBy('charge')">Carica Spinta</th>
-                <th onclick="sortBy('breakoutStatus')">Rottura / Fakeout</th>
-                <th onclick="sortBy('profitTfMinutes')">Profit TF (TP1/TP2)</th>
-                <th onclick="sortBy('score')">Score AI</th>
-              </tr>
-            </thead>
-            <tbody id="scannerBody"></tbody>
-          </table>
-        </div>
+    <div class="hodlie-card">
+      <div class="hodlie-avatar">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00e676" stroke-width="2">
+          <rect x="6" y="4" width="12" height="9" rx="2"/><path d="M12 2v2"/><circle cx="9.5" cy="8.5" r="1" fill="#00e676"/><circle cx="14.5" cy="8.5" r="1" fill="#00e676"/><path d="M8 17h8l1 5H7l1-5z"/>
+        </svg>
       </div>
-
-      <div class="panel">
-        <div class="tabs">
-          <button id="tabCortex" class="active" onclick="switchTab('cortex')">CORTEX-4K & Spinta Auto</button>
-          <button id="tabPositions" onclick="switchTab('positions')">Posizioni & Spot Wallet</button>
-          <button id="tabApi" onclick="switchTab('api')">Bitget API & Bridge TP/SL</button>
-        </div>
-
-        <div id="viewCortex">
-          <div class="two-col" style="margin-bottom:10px;">
-            <div class="box">
-              <strong>CORTEX-4K Neural Weights</strong>
-              <div id="weightsBox" style="margin-top:6px; color:var(--muted);"></div>
-              <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
-                <button onclick="simulateImpulse('LONG')">Simula Carica LONG</button>
-                <button onclick="simulateImpulse('SHORT')">Simula Carica SHORT</button>
-                <button onclick="simulateErrorCorrection()">Simula Errore & Auto-Fix</button>
-              </div>
-            </div>
-            <div class="box">
-              <strong>Log Cervello, Pre-Allerte & Esecuzioni</strong>
-              <div id="brainLog" class="log-list" style="margin-top:6px;"></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="viewPositions" class="hidden">
-          <div class="panel-header">
-            <span class="panel-title">Posizioni Attive & Inventario Spot 1x</span>
-            <button onclick="closeAllPositions()">Chiudi Tutte</button>
-          </div>
-          <div class="table-wrap" style="max-height:220px;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Asset</th>
-                  <th>Lato / Tipo</th>
-                  <th>Size</th>
-                  <th>Entry</th>
-                  <th>TP1 / TP2 / SL</th>
-                  <th>Profit TF</th>
-                  <th>PnL</th>
-                  <th>Azione</th>
-                </tr>
-              </thead>
-              <tbody id="positionsBody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div id="viewApi" class="hidden">
-          <div class="two-col" style="margin-bottom:10px;">
-            <div class="box">
-              <strong>Configurazione Bitget API (Sandbox / Bridge)</strong>
-              <div style="display:grid; gap:8px; margin-top:8px;">
-                <input id="apiKeyInput" type="password" placeholder="Bitget API Key (non salvata su repo)" />
-                <input id="apiSecretInput" type="password" placeholder="Bitget Secret Key" />
-                <input id="apiPassInput" type="password" placeholder="Bitget API Passphrase" />
-                <div class="two-col">
-                  <select id="bitgetProductType">
-                    <option value="USDT-FUTURES">USDT-FUTURES</option>
-                    <option value="SPOT">SPOT (1x)</option>
-                    <option value="COIN-FUTURES">COIN-FUTURES</option>
-                    <option value="USDC-FUTURES">USDC-FUTURES</option>
-                  </select>
-                  <select id="bitgetMarginMode">
-                    <option value="crossed">CROSSED</option>
-                    <option value="isolated">ISOLATED</option>
-                  </select>
-                </div>
-                <button onclick="saveBitgetApiConfig()">Salva Profilo Bitget API</button>
-              </div>
-            </div>
-            <div class="box">
-              <strong>Bridge Ordini Automatici TP/SL (OCO/Plan)</strong>
-              <div id="apiBridgeLog" class="log-list" style="margin-top:8px;"></div>
-            </div>
-          </div>
-        </div>
+      <div>
+        <div class="hodlie-name">HODLIE-02 // VECTOR</div>
+        <div class="hodlie-role">EMA Ribbon, ADX & RVOL Scanner</div>
+        <div class="hodlie-stat" id="h2Status">Allineamento trend & volumi</div>
       </div>
     </div>
 
-    <div>
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title" id="selectedTitle">BTCUSDT — Analisi Live</span>
-          <span class="pill" id="selectedSignalBadge">NEUTRAL</span>
-        </div>
-
-        <canvas id="priceChart" class="chart" width="600" height="250"></canvas>
-
-        <div class="two-col" style="margin-top:12px;">
-          <div class="box" id="thrustDetailBox">Carica Spinta: --</div>
-          <div class="box" id="profitTfBox">Profit Timeframe: --</div>
-        </div>
-
-        <div class="box" style="margin-top:10px;" id="omegaGuardBox">
-          OMEGA-GUARD (9 Filtri Anti-Fakeout): --
-        </div>
-
-        <div class="box" style="margin-top:10px;">
-          <strong>Ticket Ordini & Livelli Automatici (TP1 / TP2 / SL)</strong>
-          <div class="two-col" style="margin-top:8px;">
-            <div>
-              <label style="font-size:0.72rem; color:var(--muted);">Capitale USDT</label>
-              <input id="capitalInput" type="number" step="0.5" min="1" value="10000" onchange="updateCapital()" style="width:100%;" />
-            </div>
-            <div>
-              <label style="font-size:0.72rem; color:var(--muted);">Rischio % per Trade</label>
-              <input id="riskPctInput" type="number" step="0.25" min="0.25" max="10" value="1.5" onchange="recomputeSelected()" style="width:100%;" />
-            </div>
-          </div>
-          <div id="orderPlanBox" style="margin-top:8px; font-size:0.78rem; color:var(--muted);"></div>
-          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-            <button class="buy" onclick="executeManualOrder('LONG')">BUY / LONG (TP1+TP2+SL)</button>
-            <button class="sell" id="btnShortOrder" onclick="executeManualOrder('SHORT')">SELL / SHORT (TP1+TP2+SL)</button>
-            <button onclick="simulateBreakoutTest()">Testa Rottura / Fakeout</button>
-          </div>
-        </div>
+    <div class="hodlie-card">
+      <div class="hodlie-avatar">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffb300" stroke-width="2">
+          <rect x="6" y="4" width="12" height="9" rx="2"/><path d="M12 2v2"/><circle cx="9.5" cy="8.5" r="1" fill="#ffb300"/><circle cx="14.5" cy="8.5" r="1" fill="#ffb300"/><path d="M8 17h8l1 5H7l1-5z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="hodlie-name">HODLIE-03 // SNIPER-TP</div>
+        <div class="hodlie-role">Cacciatore TP & Breakeven Guard</div>
+        <div class="hodlie-stat" id="h3Status">Target TP attivo su apertura</div>
       </div>
     </div>
-  </main>
+
+    <div class="hodlie-card">
+      <div class="hodlie-avatar">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2">
+          <rect x="6" y="4" width="12" height="9" rx="2"/><path d="M12 2v2"/><circle cx="9.5" cy="8.5" r="1" fill="#c084fc"/><circle cx="14.5" cy="8.5" r="1" fill="#c084fc"/><path d="M8 17h8l1 5H7l1-5z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="hodlie-name">HODLIE-04 // ORACLE-RL</div>
+        <div class="hodlie-role">Apprendimento da Errori & PnL</div>
+        <div class="hodlie-stat" id="h4Status">W: 0 | L: 0 | TPx: 2.40</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <!-- SCANNER -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>MARKET SCANNER BINGX</span>
+        <span id="marketCount">0 MERCATI</span>
+      </div>
+      <div class="filter-tabs">
+        <button class="tab-btn active" onclick="setFilter('ALL', this)">TUTTI</button>
+        <button class="tab-btn" onclick="setFilter('CRYPTO', this)">CRYPTO</button>
+        <button class="tab-btn" onclick="setFilter('COMMODITY', this)">MATERIE PRIME</button>
+        <button class="tab-btn" onclick="setFilter('INDEX', this)">INDICI</button>
+        <button class="tab-btn" onclick="setFilter('FOREX', this)">FOREX</button>
+        <button class="tab-btn" onclick="setFilter('STOCK', this)">AZIONI</button>
+      </div>
+      <div id="scannerList" class="scanner-list"></div>
+    </div>
+
+    <!-- GRAFICO & ESECUZIONE -->
+    <div class="panel">
+      <div class="panel-title">
+        <span id="activeTitle">BTC-USDT // ANALISI</span>
+        <span id="activePrice" style="font-family:var(--font-mono);font-size:15px;color:#fff;">--</span>
+      </div>
+
+      <div class="gauges-row">
+        <div class="gauge-card">
+          <svg viewBox="0 0 120 70">
+            <path d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+            <path id="gScoreArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
+          </svg>
+          <div class="gauge-val" id="gScoreVal">0/100</div>
+          <div class="gauge-label">AI SCORE</div>
+        </div>
+        <div class="gauge-card">
+          <svg viewBox="0 0 120 70">
+            <path d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+            <path id="gAdxArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#00e676" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
+          </svg>
+          <div class="gauge-val" id="gAdxVal">0.0</div>
+          <div class="gauge-label">TREND ADX</div>
+        </div>
+        <div class="gauge-card">
+          <svg viewBox="0 0 120 70">
+            <path d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+            <path id="gRsiArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#ffb300" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
+          </svg>
+          <div class="gauge-val" id="gRsiVal">50.0</div>
+          <div class="gauge-label">RSI (14)</div>
+        </div>
+        <div class="gauge-card">
+          <svg viewBox="0 0 120 70">
+            <path d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+            <path id="gRvolArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
+          </svg>
+          <div class="gauge-val" id="gRvolVal">1.00x</div>
+          <div class="gauge-label">RVOL</div>
+        </div>
+      </div>
+
+      <canvas id="chartCanvas"></canvas>
+
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--bg-card);padding:12px;border-radius:6px;border:1px solid var(--border);gap:10px;">
+        <div style="font-family:var(--font-mono);font-size:12px;">
+          <div>TAKE PROFIT TARGET: <strong id="lblTp" class="c-green">--</strong> <span id="lblTp1" style="color:var(--text-dim);font-size:11px;"></span></div>
+          <div>STOP LOSS PROTETTIVO: <strong id="lblSl" class="c-red">--</strong></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-buy" onclick="sendManualOrder('BUY')">LONG -> TP</button>
+          <button class="btn-sell" onclick="sendManualOrder('SELL')">SHORT -> TP</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title"><span>POSIZIONI APERTE SU BINGX</span></div>
+        <table>
+          <thead>
+            <tr><th>SIMBOLO</th><th>LATO</th><th>SIZE</th><th>ENTRY</th><th>MARK</th><th>LEVA</th><th>PNL</th></tr>
+          </thead>
+          <tbody id="positionsBody">
+            <tr><td colspan="7" style="color:var(--text-dim);">Nessuna posizione aperta</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MEMORIA ROBOT & LOG -->
+    <div class="panel">
+      <div class="panel-title"><span>PARAMETRI EMA & SCUDI</span></div>
+      <div class="shield-grid">
+        <div class="shield-item">EMA 9: <strong id="vEma9" class="c-cyan">--</strong></div>
+        <div class="shield-item">EMA 21: <strong id="vEma21" class="c-cyan">--</strong></div>
+        <div class="shield-item">EMA 50: <strong id="vEma50" class="c-amber">--</strong></div>
+        <div class="shield-item">EMA 200: <strong id="vEma200" class="c-amber">--</strong></div>
+        <div class="shield-item">ALLINEAMENTO: <strong id="vAlign">--</strong></div>
+        <div class="shield-item">ANTI-FAKEOUT: <strong id="vFakeout">--</strong></div>
+      </div>
+
+      <div class="panel-title"><span>MEMORIA APPRENDIMENTO ERRORI</span></div>
+      <div id="lessonsBox" style="font-family:var(--font-mono);font-size:11px;color:var(--c-amber);background:var(--bg-card);padding:8px;border-radius:6px;border:1px solid var(--border);max-height:110px;overflow-y:auto;">
+        Nessun errore storico registrato: precisione nominale attiva.
+      </div>
+
+      <div class="panel-title"><span>LOG SQUADRA HODLIE</span></div>
+      <div id="logBox" class="log-box"></div>
+    </div>
+  </div>
 
   <script>
-    const UNIVERSE_SPEC = [
-      // CRYPTO (22)
-      ["BTCUSDT", "CRYPTO", 96420, 0.022], ["ETHUSDT", "CRYPTO", 3420, 0.026],
-      ["SOLUSDT", "CRYPTO", 218.5, 0.036], ["XRPUSDT", "CRYPTO", 2.14, 0.034],
-      ["BGBUSDT", "CRYPTO", 4.68, 0.028], ["DOGEUSDT", "CRYPTO", 0.382, 0.042],
-      ["ADAUSDT", "CRYPTO", 1.04, 0.032], ["AVAXUSDT", "CRYPTO", 44.2, 0.035],
-      ["LINKUSDT", "CRYPTO", 24.8, 0.033], ["SUIUSDT", "CRYPTO", 4.35, 0.041],
-      ["TONUSDT", "CRYPTO", 6.12, 0.030], ["HYPEUSDT", "CRYPTO", 28.4, 0.046],
-      ["TAOUSDT", "CRYPTO", 512.0, 0.040], ["XLMUSDT", "CRYPTO", 0.445, 0.037],
-      ["PEPEUSDT", "CRYPTO", 0.0000214, 0.052], ["NEARUSDT", "CRYPTO", 6.45, 0.034],
-      ["DOTUSDT", "CRYPTO", 8.15, 0.031], ["ARBUSDT", "CRYPTO", 1.08, 0.035],
-      ["OPUSDT", "CRYPTO", 2.32, 0.036], ["LTCUSDT", "CRYPTO", 118.4, 0.025],
-      ["SHIBUSDT", "CRYPTO", 0.0000278, 0.048], ["TRXUSDT", "CRYPTO", 0.246, 0.021],
+    let selectedSymbol = "BTC-USDT";
+    let activeFilter = "ALL";
+    let autoTradeState = false;
+    let tpOnlyState = true;
+    let latestScanner = [];
 
-      // STOCKS & ETF (18)
-      ["NVDAUSDT", "STOCKS", 142.8, 0.024], ["TSLAUSDT", "STOCKS", 358.4, 0.034],
-      ["AAPLUSDT", "STOCKS", 246.2, 0.015], ["MSFTUSDT", "STOCKS", 438.5, 0.016],
-      ["GOOGLUSDT", "STOCKS", 184.3, 0.017], ["AMZNUSDT", "STOCKS", 216.9, 0.019],
-      ["METAUSDT", "STOCKS", 594.0, 0.022], ["AMDUSDT", "STOCKS", 136.7, 0.029],
-      ["COINUSDT", "STOCKS", 289.5, 0.038], ["MSTRUSDT", "STOCKS", 412.0, 0.045],
-      ["NFLXUSDT", "STOCKS", 892.0, 0.020], ["SOXLUSDT", "STOCKS", 34.6, 0.044],
-      ["SOXSUSDT", "STOCKS", 19.8, 0.043], ["KORUUSDT", "STOCKS", 54.2, 0.031],
-      ["SKHYNIXUSDT", "STOCKS", 126.5, 0.027], ["ANTUSDT", "STOCKS", 68.4, 0.025],
-      ["QQQUSDT", "STOCKS", 514.2, 0.014], ["SPYUSDT", "STOCKS", 598.6, 0.011],
-
-      // INDICES (8)
-      ["NAS100USDT", "INDICES", 21240, 0.013], ["US30USDT", "INDICES", 44680, 0.010],
-      ["SP500USDT", "INDICES", 6045, 0.011], ["JP225USDT", "INDICES", 39420, 0.015],
-      ["HK50USDT", "INDICES", 19860, 0.019], ["HKTECHUSDT", "INDICES", 4490, 0.024],
-      ["AUS200USDT", "INDICES", 8410, 0.012], ["DAX40USDT", "INDICES", 20180, 0.012],
-
-      // COMMODITIES & METALS (8)
-      ["XAUUSDT", "COMMODITIES", 2685.4, 0.012], ["XAGUSDT", "COMMODITIES", 31.42, 0.021],
-      ["CLUSDT", "COMMODITIES", 69.85, 0.022], ["BZUSDT", "COMMODITIES", 73.40, 0.021],
-      ["NATGASUSDT", "COMMODITIES", 3.18, 0.039], ["XPTUSDT", "COMMODITIES", 962.0, 0.018],
-      ["XPALLUSDT", "COMMODITIES", 1015.0, 0.023], ["COPPERUSDT", "COMMODITIES", 4.28, 0.019],
-
-      // FOREX (8) -> 64 total
-      ["EURUSD", "FOREX", 1.0542, 0.007], ["GBPUSD", "FOREX", 1.2735, 0.008],
-      ["USDJPY", "FOREX", 151.84, 0.009], ["AUDUSD", "FOREX", 0.6428, 0.009],
-      ["USDCAD", "FOREX", 1.4045, 0.007], ["USDCHF", "FOREX", 0.8842, 0.007],
-      ["EURJPY", "FOREX", 160.05, 0.010], ["GBPJPY", "FOREX", 193.34, 0.012]
-    ];
-
-    const state = {
-      capital: 10000,
-      orderMode: "AUTO",     // "AUTO" | "MANUAL"
-      marketMode: "DUAL",    // "DUAL" | "SPOT"
-      thrustAuto: true,
-      autoTick: true,
-      selectedSymbol: "BTCUSDT",
-      sortField: "charge",
-      sortAsc: false,
-      theta: 0.64,
-      errorsFixed: 0,
-      wins: 0,
-      losses: 0,
-      blockedFakeouts: 0,
-      savedCapital: 0,
-      weights: {
-        emaAlignment: 0.24,
-        mtfConfluence: 0.20,
-        volumeExpansion: 0.20,
-        domImbalance: 0.18,
-        antiFakeout: 0.18
-      },
-      assets: [],
-      positions: [],
-      logs: [],
-      bridgeLogs: [],
-      apiConfig: {
-        productType: "USDT-FUTURES",
-        marginMode: "crossed",
-        configured: false
-      }
-    };
-
-    function initAssets() {
-      state.assets = UNIVERSE_SPEC.map(([symbol, category, price, vol]) => {
-        const candles = [];
-        let p = price * (1 - (Math.random() - 0.5) * vol * 4);
-        for (let i = 0; i < 45; i++) {
-          const drift = (Math.random() - 0.48) * vol * p * 0.45;
-          const open = p;
-          const close = Math.max(open * 0.94, open + drift);
-          const high = Math.max(open, close) * (1 + Math.random() * vol * 0.35);
-          const low = Math.min(open, close) * (1 - Math.random() * vol * 0.35);
-          const volume = Math.round(500 + Math.random() * 4500);
-          candles.push({ open, high, low, close, volume });
-          p = close;
-        }
-        candles[candles.length - 1].close = price;
-        const asset = {
-          symbol,
-          category,
-          price,
-          change24h: (Math.random() - 0.45) * 6.5,
-          vol,
-          candles,
-          charge: 40 + Math.random() * 55,
-          chargeDir: Math.random() > 0.5 ? "LONG" : "SHORT",
-          etaSec: Math.floor(8 + Math.random() * 35),
-          preAlertSent: false,
-          breakoutStatus: "CONSOLIDAMENTO",
-          filtersPassed: 7,
-          score: 0.62,
-          side: "NEUTRAL",
-          profitTfMinutes: 45,
-          tp1Min: 20,
-          tp2Min: 45,
-          timeStopMin: 120
-        };
-        evaluateAsset(asset);
-        return asset;
-      });
+    function setGauge(arcId, valId, pct, text, color) {
+      const clamped = Math.max(0, Math.min(1, pct));
+      document.getElementById(arcId).style.strokeDashoffset = 141 - (141 * clamped);
+      if (color) document.getElementById(arcId).style.stroke = color;
+      document.getElementById(valId).textContent = text;
     }
 
-    function evaluateAsset(asset) {
-      const c = asset.candles;
-      const last = c[c.length - 1];
-      const prev = c[c.length - 2] || last;
-      const avgVol = c.slice(-15).reduce((s, x) => s + x.volume, 0) / 15;
-      const volRatio = last.volume / Math.max(1, avgVol);
-      const range = Math.max(1e-9, last.high - last.low);
-      const upperWickRatio = (last.high - Math.max(last.open, last.close)) / range;
-      const lowerWickRatio = (Math.min(last.open, last.close) - last.low) / range;
-
-      // 9-layer OMEGA-GUARD checks
-      let passed = 0;
-      if (volRatio >= 0.95) passed++;
-      if (upperWickRatio < 0.44 && lowerWickRatio < 0.44) passed++;
-      if (Math.abs(last.close - prev.close) / Math.max(1e-9, prev.close) < asset.vol * 2.5) passed++;
-      if (asset.charge >= 25) passed++;
-      if (last.volume > 0) passed++;
-      if (c.length >= 20) passed++;
-      if (asset.category !== "FOREX" || Math.abs(asset.change24h) < 4.5) passed++;
-      if (asset.chargeDir === "LONG" || state.marketMode !== "SPOT") passed++;
-      if (passed >= 6) passed++;
-
-      asset.filtersPassed = Math.min(9, passed);
-
-      const recentHigh = Math.max(...c.slice(-12, -1).map(x => x.high));
-      const recentLow = Math.min(...c.slice(-12, -1).map(x => x.low));
-
-      if (last.close > recentHigh && volRatio >= 1.25 && upperWickRatio < 0.35) {
-        asset.breakoutStatus = "ROTTURA VALIDA";
-      } else if (last.high > recentHigh && last.close <= recentHigh && upperWickRatio >= 0.42) {
-        asset.breakoutStatus = "TRAPPOLA / STOP-HUNT";
-      } else if (last.low < recentLow && last.close >= recentLow && lowerWickRatio >= 0.42) {
-        asset.breakoutStatus = "TRAPPOLA / STOP-HUNT";
-      } else if ((last.close > recentHigh || last.close < recentLow) && volRatio < 1.1) {
-        asset.breakoutStatus = "ROTTURA DEBOLE";
-      } else {
-        asset.breakoutStatus = "CONSOLIDAMENTO";
-      }
-
-      if (asset.breakoutStatus === "TRAPPOLA / STOP-HUNT" || asset.breakoutStatus === "ROTTURA DEBOLE") {
-        state.blockedFakeouts++;
-        state.savedCapital += Math.max(15, state.capital * 0.002);
-        asset.charge = Math.max(15, asset.charge - 22);
-      }
-
-      const w = state.weights;
-      const rawScore = Math.min(
-        0.97,
-        Math.max(
-          0.18,
-          w.emaAlignment * (0.55 + Math.random() * 0.4) +
-          w.mtfConfluence * (0.50 + Math.random() * 0.45) +
-          w.volumeExpansion * Math.min(1, volRatio / 1.6) +
-          w.domImbalance * (0.45 + Math.random() * 0.5) +
-          w.antiFakeout * (asset.filtersPassed / 9)
-        )
-      );
-
-      asset.score = Number(rawScore.toFixed(2));
-      if (asset.score >= state.theta && asset.filtersPassed >= 7 && asset.breakoutStatus !== "TRAPPOLA / STOP-HUNT") {
-        if (asset.chargeDir === "SHORT" && state.marketMode === "SPOT") {
-          asset.side = "NEUTRAL";
-        } else {
-          asset.side = asset.chargeDir;
-        }
-      } else {
-        asset.side = "NEUTRAL";
-      }
-
-      // Exact Profit Timeframe calculation
-      const tfBase = asset.category === "CRYPTO" ? 28 : asset.category === "STOCKS" ? 45 : asset.category === "FOREX" ? 60 : 50;
-      const speedMult = Math.max(0.55, Math.min(1.6, 0.75 + (asset.charge / 100) * 0.65));
-      asset.tp1Min = Math.max(5, Math.round((tfBase * 0.55) / speedMult));
-      asset.tp2Min = Math.max(asset.tp1Min + 10, Math.round(tfBase / speedMult));
-      asset.timeStopMin = Math.round(asset.tp2Min * 2.2);
-      asset.profitTfMinutes = asset.tp2Min;
+    function setFilter(cat, btn) {
+      activeFilter = cat;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderScanner();
     }
 
-    function stepMarket() {
-      for (const asset of state.assets) {
-        const last = asset.candles[asset.candles.length - 1];
-        const deltaPct = (Math.random() - 0.49) * asset.vol * 0.35;
-        const nextClose = Math.max(1e-7, asset.price * (1 + deltaPct));
-        const nextHigh = Math.max(nextClose, asset.price) * (1 + Math.random() * asset.vol * 0.18);
-        const nextLow = Math.min(nextClose, asset.price) * (1 - Math.random() * asset.vol * 0.18);
-
-        last.close = nextClose;
-        last.high = Math.max(last.high, nextHigh);
-        last.low = Math.min(last.low, nextLow);
-        last.volume += Math.round(50 + Math.random() * 450);
-
-        // Pre-candle energy charge buildup
-        const chargeStep = (Math.random() - 0.42) * 14;
-        asset.charge = Math.max(8, Math.min(99, Number((asset.charge + chargeStep).toFixed(1))));
-        if (asset.charge < 35 && Math.random() < 0.25) {
-          asset.chargeDir = (Math.random() > 0.45 || state.marketMode === "SPOT") ? "LONG" : "SHORT";
-        }
-        asset.etaSec = Math.max(2, Math.round(((100 - asset.charge) / 3) + Math.random() * 6));
-        asset.price = nextClose;
-        asset.change24h += (Math.random() - 0.5) * 0.18;
-
-        evaluateAsset(asset);
-
-        // Pre-alert before signal & handoff to robot
-        if (asset.charge >= 68 && !asset.preAlertSent) {
-          asset.preAlertSent = true;
-          pushLog(
-            `PRE-ALLERTA SPINTA ${asset.chargeDir} su ${asset.symbol} (Carica ${asset.charge}%, ETA ~${asset.etaSec}s) -> Comunicazione al robot CORTEX-4K`,
-            "alert"
-          );
-        } else if (asset.charge < 55) {
-          asset.preAlertSent = false;
-        }
-
-        if (state.thrustAuto && state.orderMode === "AUTO" && asset.charge >= 88 && asset.side !== "NEUTRAL") {
-          openPosition(asset, asset.side, "AUTO-THRUST");
-          asset.charge = 32;
-          asset.preAlertSent = false;
-        }
-      }
-
-      updatePositionsPnL();
-      renderAll();
-    }
-
-    function computeBracket(asset, side) {
-      const entry = asset.price;
-      const dist = Math.max(entry * 0.0035, entry * asset.vol * 0.45);
-      const sl = side === "LONG" ? entry - dist : entry + dist;
-      const tp1 = side === "LONG" ? entry + dist * 1.4 : entry - dist * 1.4;
-      const tp2 = side === "LONG" ? entry + dist * 2.5 : entry - dist * 2.5;
-      const lev = getDynamicLeverage();
-      const riskAmt = state.capital * (Number(document.getElementById("riskPctInput").value || 1.5) / 100);
-      const sizeQuote = Math.min(state.capital * lev * 0.25, riskAmt * lev * 3);
-      const qty = sizeQuote / Math.max(1e-7, entry);
-      return { entry, sl, tp1, tp2, lev, qty, sizeQuote };
-    }
-
-    function getDynamicLeverage() {
-      if (state.marketMode === "SPOT") return 1;
-      if (state.capital <= 2.0) return 20;
-      return 5;
-    }
-
-    function openPosition(asset, side, source) {
-      if (state.positions.length >= 6) return;
-      if (side === "SHORT" && state.marketMode === "SPOT") {
-        pushLog(`Bloccato SHORT su ${asset.symbol}: in modalità SPOT (1x) sono attivi solo ordini LONG.`, "alert");
-        return;
-      }
-      const b = computeBracket(asset, side);
-      const pos = {
-        id: "POS-" + Math.floor(1000 + Math.random() * 9000),
-        symbol: asset.symbol,
-        side,
-        mode: state.marketMode === "SPOT" ? "SPOT 1x" : `${b.lev}x PERP`,
-        source,
-        qty: b.qty,
-        entry: b.entry,
-        sl: b.sl,
-        tp1: b.tp1,
-        tp2: b.tp2,
-        profitTf: `TP1 ~${asset.tp1Min}m / TP2 ~${asset.tp2Min}m`,
-        pnl: 0
-      };
-      state.positions.unshift(pos);
-      state.bridgeLogs.unshift({
-        time: new Date().toLocaleTimeString(),
-        msg: `[${source}] ${side} ${asset.symbol} @ ${formatPrice(b.entry)} | TP1 ${formatPrice(b.tp1)} | TP2 ${formatPrice(b.tp2)} | SL ${formatPrice(b.sl)} (${state.apiConfig.productType})`
-      });
-      pushLog(`Robot esegue ${side} su ${asset.symbol} (${pos.mode}) con TP1/TP2/SL automatici.`, "win");
-    }
-
-    function executeManualOrder(side) {
-      const asset = getSelectedAsset();
-      if (!asset) return;
-      openPosition(asset, side, state.orderMode === "AUTO" ? "AUTO-OVERRIDE" : "MANUALE-1CLICK");
-      renderAll();
-    }
-
-    function updatePositionsPnL() {
-      let unrealized = 0;
-      for (let i = state.positions.length - 1; i >= 0; i--) {
-        const p = state.positions[i];
-        const asset = state.assets.find(a => a.symbol === p.symbol);
-        if (!asset) continue;
-        const diff = p.side === "LONG" ? (asset.price - p.entry) : (p.entry - asset.price);
-        p.pnl = diff * p.qty;
-        unrealized += p.pnl;
-
-        // Automatic TP2 / SL exit
-        const hitTp2 = p.side === "LONG" ? asset.price >= p.tp2 : asset.price <= p.tp2;
-        const hitSl = p.side === "LONG" ? asset.price <= p.sl : asset.price >= p.sl;
-
-        if (hitTp2 || hitSl) {
-          state.capital = Math.max(0.5, state.capital + p.pnl);
-          if (p.pnl >= 0) {
-            state.wins++;
-            pushLog(`Chiuso ${p.symbol} in PROFITTO (+$${p.pnl.toFixed(2)}) su target automatico.`, "win");
-          } else {
-            state.losses++;
-            applySelfLearningErrorFix(p.symbol, p.pnl);
-          }
-          state.positions.splice(i, 1);
-        }
-      }
-      document.getElementById("kpiUnrealized").textContent = `PnL non realizzato: ${unrealized >= 0 ? "+" : ""}$${unrealized.toFixed(2)}`;
-    }
-
-    function applySelfLearningErrorFix(symbol, pnl) {
-      state.errorsFixed++;
-      state.theta = Math.min(0.84, Number((state.theta + 0.02).toFixed(2)));
-      state.weights.antiFakeout = Number(Math.min(0.32, state.weights.antiFakeout + 0.02).toFixed(3));
-      state.weights.volumeExpansion = Number(Math.min(0.30, state.weights.volumeExpansion + 0.015).toFixed(3));
-      const sum = Object.values(state.weights).reduce((a, b) => a + b, 0);
-      for (const k of Object.keys(state.weights)) {
-        state.weights[k] = Number((state.weights[k] / sum).toFixed(3));
-      }
-      pushLog(
-        `AUTO-CORREZIONE CORTEX-4K dopo loss $${Math.abs(pnl).toFixed(2)} su ${symbol}: soglia alzata a θ=${state.theta}, rinforzati filtri Anti-Fakeout & Volume.`,
-        "loss"
-      );
-    }
-
-    function closeAllPositions() {
-      for (const p of state.positions) {
-        state.capital = Math.max(0.5, state.capital + p.pnl);
-      }
-      state.positions = [];
-      pushLog("Chiusura manuale di tutte le posizioni attive.", "alert");
-      renderAll();
-    }
-
-    function simulateImpulse(dir) {
-      const asset = getSelectedAsset();
-      if (!asset) return;
-      asset.chargeDir = dir;
-      asset.charge = 91;
-      asset.etaSec = 3;
-      asset.filtersPassed = 8;
-      asset.breakoutStatus = "ROTTURA VALIDA";
-      evaluateAsset(asset);
-      asset.side = dir === "SHORT" && state.marketMode === "SPOT" ? "LONG" : dir;
-      pushLog(`Simulata carica ${asset.side} al 91% su ${asset.symbol}: pre-allerta inviata al robot.`, "alert");
-      if (state.orderMode === "AUTO") {
-        openPosition(asset, asset.side, "AUTO-THRUST-SIM");
-      }
-      renderAll();
-    }
-
-    function simulateErrorCorrection() {
-      const asset = getSelectedAsset();
-      applySelfLearningErrorFix(asset ? asset.symbol : "BTCUSDT", -48.5);
-      renderAll();
-    }
-
-    function simulateBreakoutTest() {
-      const asset = getSelectedAsset();
-      if (!asset) return;
-      asset.breakoutStatus = "TRAPPOLA / STOP-HUNT";
-      asset.filtersPassed = 5;
-      asset.side = "NEUTRAL";
-      state.blockedFakeouts++;
-      state.savedCapital += Math.max(25, state.capital * 0.003);
-      pushLog(`OMEGA-GUARD ha intercettato e bloccato una trappola/stop-hunt su ${asset.symbol} (wick rejection elevata).`, "alert");
-      renderAll();
-    }
-
-    function runAutonomousCycle(manualTrigger = false) {
-      if (manualTrigger) {
-        pushLog("Ciclo autonomo CORTEX-4K avviato manualmente su tutti i 64 strumenti Bitget.", "alert");
-      }
-      stepMarket();
-    }
-
-    function toggleOrderMode() {
-      state.orderMode = state.orderMode === "AUTO" ? "MANUAL" : "AUTO";
-      const btn = document.getElementById("btnOrderMode");
-      btn.textContent = state.orderMode === "AUTO" ? "ORDINI: AUTOMATICI" : "ORDINI: MANUALI";
-      btn.classList.toggle("active", state.orderMode === "AUTO");
-      pushLog(`Modalità ordini impostata su ${state.orderMode === "AUTO" ? "AUTOMATICI (Robot attivo)" : "MANUALI (Conferma utente)"}.`, "alert");
-      renderSelectedPanel();
-    }
-
-    function toggleMarketMode() {
-      state.marketMode = state.marketMode === "DUAL" ? "SPOT" : "DUAL";
-      const btn = document.getElementById("btnMarketMode");
-      btn.textContent = state.marketMode === "SPOT" ? "MERCATO: SPOT 1x" : "MERCATO: PERP / DUAL";
-      btn.classList.toggle("active", state.marketMode === "SPOT");
-      renderAll();
-    }
-
-    function toggleThrustMode() {
-      state.thrustAuto = !state.thrustAuto;
-      const btn = document.getElementById("btnThrustMode");
-      btn.textContent = `SPINTA AUTO: ${state.thrustAuto ? "ON" : "OFF"}`;
-      btn.classList.toggle("active", state.thrustAuto);
-    }
-
-    function toggleAutoTick() {
-      state.autoTick = !state.autoTick;
-      const btn = document.getElementById("btnTickMode");
-      btn.textContent = `AUTO-TICK (2s): ${state.autoTick ? "ON" : "OFF"}`;
-      btn.classList.toggle("active", state.autoTick);
-    }
-
-    function switchTab(tab) {
-      ["cortex", "positions", "api"].forEach(t => {
-        document.getElementById("view" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
-        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
-      });
-    }
-
-    function sortBy(field) {
-      if (state.sortField === field) state.sortAsc = !state.sortAsc;
-      else { state.sortField = field; state.sortAsc = false; }
-      renderTable();
-    }
-
-    function selectAsset(symbol) {
-      state.selectedSymbol = symbol;
-      renderTable();
-      renderSelectedPanel();
-    }
-
-    function getSelectedAsset() {
-      return state.assets.find(a => a.symbol === state.selectedSymbol) || state.assets[0];
-    }
-
-    function updateCapital() {
-      const val = Number(document.getElementById("capitalInput").value);
-      if (val > 0) state.capital = val;
-      renderAll();
-    }
-
-    function recomputeSelected() {
-      renderSelectedPanel();
-    }
-
-    function saveBitgetApiConfig() {
-      state.apiConfig.productType = document.getElementById("bitgetProductType").value;
-      state.apiConfig.marginMode = document.getElementById("bitgetMarginMode").value;
-      state.apiConfig.configured = Boolean(document.getElementById("apiKeyInput").value.trim());
-      state.bridgeLogs.unshift({
-        time: new Date().toLocaleTimeString(),
-        msg: `Profilo Bitget aggiornato -> ProductType: ${state.apiConfig.productType}, MarginMode: ${state.apiConfig.marginMode}`
-      });
-      renderBridgeLog();
-    }
-
-    function pushLog(msg, cls = "") {
-      state.logs.unshift({ time: new Date().toLocaleTimeString(), msg, cls });
-      if (state.logs.length > 40) state.logs.pop();
-    }
-
-    function formatPrice(p) {
-      if (p >= 1000) return p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      if (p >= 1) return p.toFixed(4);
-      return p.toFixed(7);
-    }
-
-    function renderTable() {
-      const cat = document.getElementById("catFilter").value;
-      const q = document.getElementById("searchInput").value.trim().toUpperCase();
-      const filtered = state.assets.filter(a => {
-        if (cat !== "ALL" && a.category !== cat) return false;
-        if (q && !a.symbol.includes(q) && !a.category.includes(q)) return false;
-        return true;
-      });
-
-      filtered.sort((a, b) => {
-        const va = a[state.sortField];
-        const vb = b[state.sortField];
-        if (typeof va === "string") return state.sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
-        return state.sortAsc ? va - vb : vb - va;
-      });
-
-      const tbody = document.getElementById("scannerBody");
-      tbody.innerHTML = filtered.slice(0, 64).map(a => {
-        const sel = a.symbol === state.selectedSymbol ? "selected" : "";
-        const chgCls = a.change24h >= 0 ? "pos" : "neg";
-        const brkCls = a.breakoutStatus === "ROTTURA VALIDA" ? "pos" : (a.breakoutStatus.includes("TRAPPOLA") || a.breakoutStatus.includes("DEBOLE") ? "neg" : "");
+    function renderScanner() {
+      const list = document.getElementById("scannerList");
+      const filtered = activeFilter === "ALL" ? latestScanner : latestScanner.filter(x => x.category === activeFilter);
+      document.getElementById("marketCount").textContent = `${filtered.length} MERCATI`;
+      list.innerHTML = filtered.map(item => {
+        const dirColor = item.direction === "BUY" ? "c-green" : (item.direction === "SELL" ? "c-red" : "c-amber");
+        const scoreBg = item.score >= 85 ? "background:rgba(0,230,118,0.2);color:#00e676;" : "background:#1e293b;color:#94a3b8;";
         return `
-          <tr class="asset-row ${sel}" onclick="selectAsset('${a.symbol}')">
-            <td><strong>${a.symbol}</strong></td>
-            <td>${a.category}</td>
-            <td>${formatPrice(a.price)}</td>
-            <td class="${chgCls}">${a.change24h >= 0 ? "+" : ""}${a.change24h.toFixed(2)}%</td>
-            <td><span class="${a.charge >= 68 ? "warn" : ""}">${a.charge.toFixed(0)}% ${a.chargeDir}</span></td>
-            <td class="${brkCls}">${a.breakoutStatus}</td>
-            <td>${a.tp1Min}m / ${a.tp2Min}m</td>
-            <td>${(a.score * 100).toFixed(0)}% (${a.side})</td>
-          </tr>
+          <div class="scan-item ${item.symbol === selectedSymbol ? 'active' : ''}" onclick="selectSymbol('${item.symbol}')">
+            <div>
+              <strong>${item.symbol}</strong> <span style="font-size:10px;color:var(--text-dim);">[${item.category}]</span>
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-top:2px;">
+                ${item.price} | ADX ${item.adx} | RVOL ${item.rvol}x
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div class="${dirColor}" style="font-weight:800;font-family:var(--font-mono);">${item.direction}</div>
+              <span class="score-pill" style="${scoreBg}">SCORE ${item.score}</span>
+            </div>
+          </div>
         `;
       }).join("");
     }
 
-    function renderSelectedPanel() {
-      const a = getSelectedAsset();
-      if (!a) return;
-      document.getElementById("selectedTitle").textContent = `${a.symbol} (${a.category}) — ${formatPrice(a.price)}`;
-      const badge = document.getElementById("selectedSignalBadge");
-      badge.textContent = `${a.side} • SCORE ${(a.score * 100).toFixed(0)}%`;
-      badge.className = "pill " + (a.side === "LONG" ? "live" : (a.side === "SHORT" ? "sim" : ""));
-
-      document.getElementById("thrustDetailBox").innerHTML = `
-        <strong>Carica Pre-Spinta (${a.chargeDir})</strong><br/>
-        Energia accumulata: <b>${a.charge.toFixed(1)}%</b> • ETA: <b>~${a.etaSec}s</b><br/>
-        Stato: <b>${a.charge >= 68 ? "PRE-ALLERTA ATTIVA" : "Accumulo in corso"}</b>
-      `;
-
-      document.getElementById("profitTfBox").innerHTML = `
-        <strong>Exact Profit Timeframe</strong><br/>
-        Target TP1: <b>~${a.tp1Min} min</b> • Target TP2: <b>~${a.tp2Min} min</b><br/>
-        Time-Stop massimo: <b>${a.timeStopMin} min</b>
-      `;
-
-      document.getElementById("omegaGuardBox").innerHTML = `
-        <strong>OMEGA-GUARD (9 Filtri Anti-Fakeout & Rotture)</strong><br/>
-        Filtri attivi: <b>${a.filtersPassed}/9</b> • Esito rottura: <b>${a.breakoutStatus}</b> • Modalità ordini: <b>${state.orderMode}</b>
-      `;
-
-      const sideForPlan = a.side === "NEUTRAL" ? (state.marketMode === "SPOT" ? "LONG" : a.chargeDir) : a.side;
-      const b = computeBracket(a, sideForPlan);
-      document.getElementById("orderPlanBox").innerHTML = `
-        Piano (${sideForPlan}, Leva ${b.lev}x, Size ~$${b.sizeQuote.toFixed(2)}):
-        Entry <b>${formatPrice(b.entry)}</b> |
-        TP1 <b class="pos">${formatPrice(b.tp1)}</b> |
-        TP2 <b class="pos">${formatPrice(b.tp2)}</b> |
-        SL <b class="neg">${formatPrice(b.sl)}</b>
-      `;
-
-      document.getElementById("btnShortOrder").disabled = state.marketMode === "SPOT";
-      drawChart(a);
+    function selectSymbol(sym) {
+      selectedSymbol = sym;
+      renderScanner();
+      fetchState();
     }
 
-    function drawChart(asset) {
-      const canvas = document.getElementById("priceChart");
+    function drawChart(data) {
+      if (!data || !data.klines || data.klines.length === 0) return;
+      const canvas = document.getElementById("chartCanvas");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
       const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width, h = rect.height;
       ctx.clearRect(0, 0, w, h);
 
-      const cs = asset.candles.slice(-36);
-      const maxP = Math.max(...cs.map(x => x.high));
-      const minP = Math.min(...cs.map(x => x.low));
-      const span = Math.max(1e-9, maxP - minP);
-      const padX = 16;
-      const padY = 18;
-      const stepX = (w - padX * 2) / cs.length;
+      const klines = data.klines;
+      let minP = Math.min(...klines.map(k => k.l), data.sl || Infinity);
+      let maxP = Math.max(...klines.map(k => k.h), data.tp || -Infinity);
+      const pad = (maxP - minP) * 0.08;
+      minP -= pad; maxP += pad;
 
-      const yOf = val => padY + (1 - (val - minP) / span) * (h - padY * 2);
+      const priceToY = p => h - ((p - minP) / (maxP - minP)) * h;
+      const stepX = (w - 70) / klines.length;
 
-      // Grid lines
-      ctx.strokeStyle = "rgba(143, 163, 196, 0.12)";
+      ctx.strokeStyle = "#111c30";
       ctx.lineWidth = 1;
-      for (let i = 0; i <= 4; i++) {
-        const gy = padY + (i / 4) * (h - padY * 2);
-        ctx.beginPath();
-        ctx.moveTo(padX, gy);
-        ctx.lineTo(w - padX, gy);
-        ctx.stroke();
+      for (let i = 1; i < 5; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 65, y); ctx.stroke();
       }
 
-      cs.forEach((c, idx) => {
-        const x = padX + idx * stepX + stepX * 0.5;
-        const bull = c.close >= c.open;
-        ctx.strokeStyle = bull ? "#16c784" : "#ea3943";
-        ctx.fillStyle = bull ? "#16c784" : "#ea3943";
-
-        // Wick
-        ctx.beginPath();
-        ctx.moveTo(x, yOf(c.high));
-        ctx.lineTo(x, yOf(c.low));
-        ctx.stroke();
-
-        // Body
-        const yOpen = yOf(c.open);
-        const yClose = yOf(c.close);
-        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
-        const bodyW = Math.max(3, stepX * 0.58);
-        ctx.fillRect(x - bodyW / 2, Math.min(yOpen, yClose), bodyW, bodyH);
+      klines.forEach((k, idx) => {
+        const x = idx * stepX + stepX * 0.5;
+        const isUp = k.c >= k.o;
+        ctx.strokeStyle = isUp ? "#00e676" : "#ff3b5c";
+        ctx.fillStyle = isUp ? "#00e676" : "#ff3b5c";
+        ctx.beginPath(); ctx.moveTo(x, priceToY(k.h)); ctx.lineTo(x, priceToY(k.l)); ctx.stroke();
+        const yO = priceToY(k.o), yC = priceToY(k.c);
+        ctx.fillRect(x - stepX * 0.3, Math.min(yO, yC), stepX * 0.6, Math.max(2, Math.abs(yC - yO)));
       });
-    }
 
-    function renderKPIs() {
-      document.getElementById("kpiEquity").textContent = `$${state.capital.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      const lev = getDynamicLeverage();
-      document.getElementById("kpiLevInfo").textContent = state.marketMode === "SPOT"
-        ? "Modalità SPOT 1x (Zero leva)"
-        : `Leva attiva: ${lev}x (${state.capital <= 2 ? "HFT <=$2 attivata" : "Standard"})`;
-
-      const tot = state.wins + state.losses;
-      const wr = tot > 0 ? ((state.wins / tot) * 100).toFixed(0) : "0";
-      document.getElementById("kpiTheta").textContent = `Soglia θ: ${state.theta.toFixed(2)}`;
-      document.getElementById("kpiBrainStats").textContent = `Errori corretti: ${state.errorsFixed} • Win Rate: ${wr}%`;
-
-      document.getElementById("kpiBlocked").textContent = `${state.blockedFakeouts} Bloccati`;
-      document.getElementById("kpiSaved").textContent = `Capitale protetto: $${state.savedCapital.toFixed(2)}`;
-
-      const top = [...state.assets].sort((a, b) => b.charge - a.charge)[0];
-      if (top) {
-        document.getElementById("kpiThrustLeader").textContent = `${top.symbol} ${top.charge.toFixed(0)}% ${top.chargeDir}`;
-        document.getElementById("kpiThrustEta").textContent = `ETA spinta ~${top.etaSec}s • Profit TF ~${top.tp2Min}m`;
+      function drawLevel(price, color, label) {
+        if (!price) return;
+        const y = priceToY(price);
+        ctx.strokeStyle = color;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 65, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.font = "bold 10px monospace";
+        ctx.fillText(`${label} ${price}`, w - 62, y + 3);
       }
 
-      document.getElementById("kpiOpenPos").textContent = `${state.positions.length}`;
+      drawLevel(data.tp, "#00e676", "TP");
+      drawLevel(data.price, "#00f0ff", "NOW");
+      drawLevel(data.sl, "#ff3b5c", "SL");
     }
 
-    function renderPositions() {
-      const body = document.getElementById("positionsBody");
-      if (!state.positions.length) {
-        body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">Nessuna posizione aperta al momento.</td></tr>`;
-        return;
-      }
-      body.innerHTML = state.positions.map(p => `
-        <tr>
-          <td><strong>${p.symbol}</strong></td>
-          <td>${p.side} (${p.mode})</td>
-          <td>${p.qty.toFixed(4)}</td>
-          <td>${formatPrice(p.entry)}</td>
-          <td>${formatPrice(p.tp1)} / ${formatPrice(p.tp2)} / ${formatPrice(p.sl)}</td>
-          <td>${p.profitTf}</td>
-          <td class="${p.pnl >= 0 ? "pos" : "neg"}">${p.pnl >= 0 ? "+" : ""}$${p.pnl.toFixed(2)}</td>
-          <td><button onclick="closeSinglePosition('${p.id}')">Chiudi</button></td>
-        </tr>
-      `).join("");
-    }
-
-    function closeSinglePosition(id) {
-      const idx = state.positions.findIndex(p => p.id === id);
-      if (idx === -1) return;
-      const p = state.positions[idx];
-      state.capital = Math.max(0.5, state.capital + p.pnl);
-      if (p.pnl >= 0) state.wins++; else state.losses++;
-      state.positions.splice(idx, 1);
-      renderAll();
-    }
-
-    function renderLogsAndWeights() {
-      document.getElementById("weightsBox").innerHTML = Object.entries(state.weights)
-        .map(([k, v]) => `<div>• <b>${k}</b>: ${(v * 100).toFixed(1)}%</div>`)
-        .join("");
-
-      document.getElementById("brainLog").innerHTML = state.logs.slice(0, 14)
-        .map(l => `<div class="log-item ${l.cls}"><b>[${l.time}]</b> ${l.msg}</div>`)
-        .join("");
-
-      renderBridgeLog();
-    }
-
-    function renderBridgeLog() {
-      document.getElementById("apiBridgeLog").innerHTML = state.bridgeLogs.slice(0, 12)
-        .map(l => `<div class="log-item"><b>[${l.time}]</b> ${l.msg}</div>`)
-        .join("") || `<div class="log-item">In attesa di ordini bracket TP1/TP2/SL verso Bitget API.</div>`;
-    }
-
-    function renderAll() {
-      renderKPIs();
-      renderTable();
-      renderSelectedPanel();
-      renderPositions();
-      renderLogsAndWeights();
-    }
-
-    async function syncPublicBitgetFeed() {
-      const badge = document.getElementById("feedBadge");
+    async function fetchState() {
       try {
-        const res = await fetch("/api/bitget/tickers?market=spot");
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const json = await res.json();
-        if (json.ok && Array.isArray(json.data) && json.data.length > 0) {
-          const map = new Map();
-          for (const row of json.data) {
-            if (row.symbol && row.lastPr) {
-              map.set(row.symbol.toUpperCase(), {
-                lastPr: Number(row.lastPr),
-                change24h: Number(row.change24h || 0) * 100
-              });
-            }
-          }
-          let updated = 0;
-          for (const asset of state.assets) {
-            const match = map.get(asset.symbol);
-            if (match && match.lastPr > 0) {
-              asset.price = match.lastPr;
-              asset.candles[asset.candles.length - 1].close = match.lastPr;
-              if (!Number.isNaN(match.change24h)) asset.change24h = match.change24h;
-              updated++;
-            }
-          }
-          if (updated > 0) {
-            badge.textContent = `BITGET LIVE (${updated} SYNC)`;
-            badge.className = "pill live";
-            return;
-          }
+        const res = await fetch(`/api/state?symbol=${encodeURIComponent(selectedSymbol)}`);
+        const data = await res.json();
+
+        const connBadge = document.getElementById("connBadge");
+        if (data.account.connected && !data.account.error) {
+          connBadge.className = "badge badge-ok";
+          connBadge.textContent = "BINGX API CONNESSO";
+        } else {
+          connBadge.className = "badge badge-err";
+          connBadge.textContent = data.account.error || "CHIAVI MANCANTI";
         }
-        badge.textContent = "BITGET QUANT SIM (FALLBACK)";
-        badge.className = "pill sim";
-      } catch (_) {
-        badge.textContent = "BITGET QUANT SIM (LOCAL/CORS)";
-        badge.className = "pill sim";
+        document.getElementById("envBadge").textContent = data.account.env;
+
+        document.getElementById("accEquity").textContent = `${data.account.equity.toFixed(2)} USDT`;
+        document.getElementById("accAvail").textContent = `${data.account.available.toFixed(2)} USDT`;
+        const pnlEl = document.getElementById("accPnl");
+        pnlEl.textContent = `${data.account.unrealized_pnl >= 0 ? '+' : ''}${data.account.unrealized_pnl.toFixed(2)} USDT`;
+        pnlEl.className = data.account.unrealized_pnl >= 0 ? "c-green" : "c-red";
+
+        const mem = data.memory || {};
+        document.getElementById("memLessons").textContent = mem.lessons_learned || 0;
+        document.getElementById("h4Status").textContent = `W: ${mem.wins || 0} | L: ${mem.losses || 0} | TPx: ${mem.tp_multiplier || 2.4}`;
+
+        const lessons = mem.recent_lessons || [];
+        document.getElementById("lessonsBox").innerHTML = lessons.length
+          ? lessons.map(x => `<div style="margin-bottom:4px;color:#ffb300;">• ${x}</div>`).join("")
+          : "Nessun errore storico registrato: precisione nominale attiva.";
+
+        autoTradeState = data.auto_trade;
+        const autoBtn = document.getElementById("autoBtn");
+        autoBtn.textContent = `AUTO-BOT: ${autoTradeState ? 'ON' : 'OFF'}`;
+        autoBtn.className = autoTradeState ? "btn-on" : "btn-off";
+
+        tpOnlyState = data.tp_only;
+        const tpBtn = document.getElementById("tpOnlyBtn");
+        tpBtn.textContent = `TP-ONLY: ${tpOnlyState ? 'ON' : 'OFF'}`;
+        tpBtn.className = tpOnlyState ? "btn-on" : "btn-off";
+
+        latestScanner = data.scanner || [];
+        renderScanner();
+
+        const sel = data.selected;
+        if (sel) {
+          document.getElementById("activeTitle").textContent = `${sel.symbol} // SEGNALE: ${sel.direction}`;
+          document.getElementById("activePrice").textContent = `${sel.price} USDT`;
+          document.getElementById("lblTp").textContent = sel.tp;
+          document.getElementById("lblTp1").textContent = `(TP1 Parziale: ${sel.tp1} | ${sel.tp_multiplier}x ATR)`;
+          document.getElementById("lblSl").textContent = sel.sl;
+
+          document.getElementById("h1Status").textContent = sel.anti_fakeout_ok ? "Scudo ATTIVO: wick pulita" : "Allerta: possibile wick trap";
+          document.getElementById("h2Status").textContent = sel.ema_aligned ? "EMA & Trend ALLINEATI" : "In attesa allineamento EMA";
+          document.getElementById("h3Status").textContent = `Target TP ${sel.tp} pronto`;
+
+          setGauge("gScoreArc", "gScoreVal", sel.score / 100, `${sel.score}/100`, sel.score >= 85 ? "#00e676" : "#00f0ff");
+          setGauge("gAdxArc", "gAdxVal", sel.adx / 60, sel.adx.toFixed(1), sel.adx >= 22 ? "#00e676" : "#ffb300");
+          setGauge("gRsiArc", "gRsiVal", sel.rsi / 100, sel.rsi.toFixed(1), "#ffb300");
+          setGauge("gRvolArc", "gRvolVal", sel.rvol / 3, `${sel.rvol.toFixed(2)}x`, sel.rvol >= 1.3 ? "#00e676" : "#00f0ff");
+
+          document.getElementById("vEma9").textContent = sel.ema9;
+          document.getElementById("vEma21").textContent = sel.ema21;
+          document.getElementById("vEma50").textContent = sel.ema50;
+          document.getElementById("vEma200").textContent = sel.ema200;
+
+          const alignEl = document.getElementById("vAlign");
+          alignEl.textContent = sel.ema_aligned ? "ALLINEATO" : "NO";
+          alignEl.className = sel.ema_aligned ? "c-green" : "c-red";
+
+          const fakeEl = document.getElementById("vFakeout");
+          fakeEl.textContent = sel.anti_fakeout_ok ? "PROTETTO OK" : "RISCHIO WICK";
+          fakeEl.className = sel.anti_fakeout_ok ? "c-green" : "c-amber";
+
+          drawChart(sel);
+        }
+
+        const posBody = document.getElementById("positionsBody");
+        if (data.account.positions && data.account.positions.length > 0) {
+          posBody.innerHTML = data.account.positions.map(p => `
+            <tr>
+              <td><strong>${p.symbol}</strong></td>
+              <td class="${p.side === 'LONG' ? 'c-green' : 'c-red'}">${p.side}</td>
+              <td>${p.amt}</td>
+              <td>${p.entryPrice}</td>
+              <td>${p.markPrice}</td>
+              <td>${p.leverage}x</td>
+              <td class="${p.pnl >= 0 ? 'c-green' : 'c-red'}">${p.pnl.toFixed(2)} USDT</td>
+            </tr>
+          `).join("");
+        } else {
+          posBody.innerHTML = `<tr><td colspan="7" style="color:var(--text-dim);">Nessuna posizione aperta</td></tr>`;
+        }
+
+        const logBox = document.getElementById("logBox");
+        logBox.innerHTML = (data.logs || []).map(l => {
+          const cls = l.level === "EXEC" || l.level === "TP-GUARD" ? "c-green" : (l.level === "ERROR" ? "c-red" : (l.level === "LEARN" ? "c-amber" : "c-cyan"));
+          return `<div class="log-line"><span style="color:#64748b;">[${l.time}]</span> <strong class="${cls}">[${l.robot}]</strong> ${l.message}</div>`;
+        }).join("");
+      } catch (e) {
+        console.error(e);
       }
     }
 
-    initAssets();
-    pushLog("CORTEX-4K avviato: monitoraggio su 64 mercati Bitget, Spinta Auto e OMEGA-GUARD 9-layer attivi.", "win");
-    renderAll();
-    syncPublicBitgetFeed();
+    async function toggleAutoTrade() {
+      await fetch("/api/toggle-auto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: !autoTradeState })
+      });
+      fetchState();
+    }
 
-    setInterval(() => {
-      if (state.autoTick) {
-        stepMarket();
-      }
-    }, 2000);
+    async function toggleTpOnly() {
+      await fetch("/api/toggle-tp-only", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tp_only: !tpOnlyState })
+      });
+      fetchState();
+    }
 
-    setInterval(syncPublicBitgetFeed, 15000);
+    async function changeTimeframe() {
+      const tf = document.getElementById("tfSelect").value;
+      await fetch("/api/set-timeframe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timeframe: tf })
+      });
+      fetchState();
+    }
+
+    async function sendManualOrder(direction) {
+      if (!confirm(`Aprire ordine ${direction} su ${selectedSymbol} puntando al TP con SL automatico su BingX?`)) return;
+      const res = await fetch("/api/manual-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbol: selectedSymbol, direction })
+      });
+      const out = await res.json();
+      if (!out.ok) alert("Errore BingX: " + out.error);
+      fetchState();
+    }
+
+    async function closeAllPositions() {
+      if (!confirm("Chiudere subito tutte le posizioni su BingX?")) return;
+      const res = await fetch("/api/close-all", { method: "POST" });
+      const out = await res.json();
+      if (!out.ok) alert("Errore: " + out.error);
+      fetchState();
+    }
+
+    setInterval(fetchState, 3000);
+    fetchState();
   </script>
 </body>
 </html>
