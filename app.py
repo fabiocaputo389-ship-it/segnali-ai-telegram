@@ -2,6 +2,7 @@ import os
 import time
 import hmac
 import json
+import base64
 import hashlib
 import logging
 import threading
@@ -11,6 +12,7 @@ from urllib.parse import urlencode
 import numpy as np
 import requests
 from flask import Flask, render_template, jsonify, request
+from werkzeug.utils import secure_filename
 
 logging.basicConfig(
     level=logging.INFO,
@@ -49,6 +51,9 @@ DEFAULT_ROBOT_IMAGES = {
     or "https://plus.unsplash.com/premium_photo-1764695396810-3992d6bc4e51?fm=jpg&q=60&w=1200&auto=format&fit=crop",
 }
 
+UPLOAD_FOLDER = os.path.join("static", "uploads")
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 MEMORY_FILE = "robot_memory.json"
 
 BINGX_MARKETS = [
@@ -90,6 +95,7 @@ def load_memory() -> dict:
         "processed_ids": [],
         "recent_lessons": [],
         "robot_images": dict(DEFAULT_ROBOT_IMAGES),
+        "robot_data_uris": {},
         "positions_meta": {}
     }
     if not os.path.exists(MEMORY_FILE):
@@ -100,6 +106,8 @@ def load_memory() -> dict:
             default_mem.update(loaded)
             if not default_mem.get("robot_images"):
                 default_mem["robot_images"] = dict(DEFAULT_ROBOT_IMAGES)
+            if not isinstance(default_mem.get("robot_data_uris"), dict):
+                default_mem["robot_data_uris"] = {}
             return default_mem
     except Exception:
         return default_mem
@@ -421,10 +429,6 @@ def calculate_dynamic_leverage(equity: float, atr_pct: float, max_lev: int = 100
 
 
 def compute_smart_allocation(equity: float, available: float, score: int, leverage: int, price: float, symbol: str):
-    """
-    Calcola automaticamente la quantita' da investire partendo da MIN_INVEST_USDT (default 1.0 USDT)
-    e scalando in base allo score del cervello 4K, al capitale disponibile e ai vincoli BingX.
-    """
     with STATE_LOCK:
         min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
         c_info = SYSTEM_STATE.get("contracts_cache", {}).get(symbol, {})
@@ -433,18 +437,15 @@ def compute_smart_allocation(equity: float, available: float, score: int, levera
     min_usdt_notional = max(float(c_info.get("tradeMinUSDT", 2.0)), 1.0)
     min_qty_contract = float(c_info.get("tradeMinQuantity", 0.0))
 
-    # Margine automatico calcolato sul capitale e sulla qualita' del segnale
-    quality_factor = 1.0 + max(0.0, (score - 75) / 50.0)  # fino a 1.5x
+    quality_factor = 1.0 + max(0.0, (score - 75) / 50.0)
     auto_margin = max(min_inv, equity * (AUTO_ALLOC_PCT / 100.0) * quality_factor)
     auto_margin = min(auto_margin, available * 0.90)
 
     if auto_margin < min(min_inv, available):
         return 0.0, 0.0, 0.0
 
-    # Nozionale in USDT (margine * leva)
     notional_usdt = auto_margin * leverage
 
-    # Se il nozionale e' inferiore al minimo contrattuale BingX, alza il margine compatibile col saldo
     if notional_usdt < min_usdt_notional:
         needed_margin = min_usdt_notional / max(leverage, 1)
         if needed_margin <= available * 0.92:
@@ -531,7 +532,7 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
     with STATE_LOCK:
         anti_stall_on = SYSTEM_STATE["anti_stall"]
         mem = SYSTEM_STATE["memory"]
-        pos_meta_map = mem.setdefault("positions_meta", {})
+        mem.setdefault("positions_meta", {})
         tp_mult = mem.get("tp_multiplier", 2.4)
         sl_buf = mem.get("sl_buffer", 1.6)
         meta_dirty = False
@@ -673,10 +674,6 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
 
 
 def brain_4k_analyze_market(symbol: str, category: str, name: str, interval: str = "15m", deep: bool = False):
-    """
-    Cervello 4K: analizza il timeframe attivo + filtro di conferma su timeframe superiore
-    per determinare il Timeframe Esatto Dominante, la Strategia Ottimale e il punteggio.
-    """
     res = bingx.get_klines(symbol, interval=interval, limit=220)
     if res.get("code") != 0 or not res.get("data"):
         return None
@@ -699,7 +696,6 @@ def brain_4k_analyze_market(symbol: str, category: str, name: str, interval: str
     avg_vol = float(np.mean(volumes[-22:-2]))
     rvol = (c_vol / avg_vol) if avg_vol > 0 else 1.0
 
-    # Conferma su timeframe superiore per il Cervello 4K
     htf_map = {"1m": "15m", "5m": "1h", "15m": "1h", "1h": "4h", "4h": "1d", "1d": "1d"}
     htf = htf_map.get(interval, "1h")
     htf_bias = "NEUTRAL"
@@ -867,7 +863,6 @@ def brain_4k_analyze_market(symbol: str, category: str, name: str, interval: str
             }
             for i in range(len(closes) - 60, len(closes))
         ]
-        # Dati bookTicker e funding live
         bt = bingx.get_book_ticker(symbol)
         if bt.get("code") == 0 and isinstance(bt.get("data"), dict):
             bid = float(bt["data"].get("bidPrice", live_price))
@@ -1076,6 +1071,12 @@ def api_state():
         last_scan = SYSTEM_STATE["last_scan_time"]
         logs = list(SYSTEM_STATE["trade_logs"])
         mem_copy = json.loads(json.dumps(SYSTEM_STATE["memory"]))
+        r_imgs = mem_copy.get("robot_images", {})
+        r_uris = mem_copy.get("robot_data_uris", {})
+        for rid, uri in r_uris.items():
+            if uri:
+                r_imgs[rid] = uri
+        mem_copy["robot_images"] = r_imgs
 
     chart_data = brain_4k_analyze_market(selected_symbol, "ACTIVE", selected_symbol, interval=tf, deep=True)
 
@@ -1131,6 +1132,47 @@ def api_set_min_invest():
     return jsonify({"ok": True, "min_invest_usdt": val})
 
 
+@app.route("/api/upload-robot-image", methods=["POST"])
+def api_upload_robot_image():
+    robot_id = (request.form.get("robot_id") or "").strip().upper()
+    if robot_id not in ("HODLIE-01", "HODLIE-02", "HODLIE-03", "HODLIE-04"):
+        return jsonify({"ok": False, "error": "Robot ID non valido."}), 400
+
+    if "file" not in request.files:
+        return jsonify({"ok": False, "error": "Nessun file immagine ricevuto dalla galleria."}), 400
+
+    file = request.files["file"]
+    if not file or not file.filename:
+        return jsonify({"ok": False, "error": "Nome file non valido."}), 400
+
+    filename = secure_filename(file.filename)
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in ALLOWED_EXTENSIONS:
+        return jsonify({"ok": False, "error": "Formato non supportato. Usa JPG, PNG, WEBP o GIF."}), 400
+
+    raw_bytes = file.read()
+    if len(raw_bytes) > 2_500_000:
+        return jsonify({"ok": False, "error": "Immagine troppo grande (max 2.5 MB)."}), 400
+
+    saved_name = f"{robot_id.lower()}_{int(time.time())}.{ext}"
+    disk_path = os.path.join(UPLOAD_FOLDER, saved_name)
+    with open(disk_path, "wb") as f:
+        f.write(raw_bytes)
+
+    mime = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext}"
+    data_uri = f"data:{mime};base64,{base64.b64encode(raw_bytes).decode('utf-8')}"
+    img_url = f"/static/uploads/{saved_name}"
+
+    with STATE_LOCK:
+        mem = SYSTEM_STATE["memory"]
+        mem.setdefault("robot_images", {})[robot_id] = img_url
+        mem.setdefault("robot_data_uris", {})[robot_id] = data_uri
+        save_memory(mem)
+
+    add_log("SYSTEM", robot_id, f"Foto caricata dalla galleria ({saved_name}).")
+    return jsonify({"ok": True, "image_url": img_url, "data_uri": data_uri})
+
+
 @app.route("/api/set-robot-image", methods=["POST"])
 def api_set_robot_image():
     data = request.get_json(silent=True) or {}
@@ -1141,8 +1183,10 @@ def api_set_robot_image():
         return jsonify({"ok": False, "error": "Robot ID o URL immagine non valido."})
 
     with STATE_LOCK:
-        SYSTEM_STATE["memory"].setdefault("robot_images", {})[robot_id] = img_url
-        save_memory(SYSTEM_STATE["memory"])
+        mem = SYSTEM_STATE["memory"]
+        mem.setdefault("robot_images", {})[robot_id] = img_url
+        mem.setdefault("robot_data_uris", {}).pop(robot_id, None)
+        save_memory(mem)
 
     add_log("SYSTEM", robot_id, "Immagine robot aggiornata.")
     return jsonify({"ok": True})
