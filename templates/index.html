@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEXUS OMEGA // HODLIE SIGNAL ROOM & SCANNER 4K</title>
+  <title>NEXUS OMEGA // 4K BRAIN & BINGX TERMINAL</title>
   <style>
     :root {
       --bg-void: #04070d;
@@ -14,7 +14,6 @@
       --green: #00e676;
       --red: #ff3b5c;
       --amber: #ffb300;
-      --purple: #c084fc;
       --text-main: #f8fafc;
       --text-dim: #94a3b8;
       --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
@@ -67,21 +66,20 @@
       background: var(--bg-card);
       color: var(--text-main);
       border: 1px solid var(--border);
-      padding: 7px 11px;
+      padding: 7px 10px;
       border-radius: 6px;
       font-family: var(--font-mono);
       font-size: 11px;
       cursor: pointer;
     }
-    input { cursor: text; }
+    input[type="number"] { width: 78px; cursor: text; }
     button:hover { border-color: var(--cyan); }
     .btn-on { background: rgba(0, 230, 118, 0.18); border-color: var(--green); color: var(--green); font-weight: 700; }
     .btn-off { color: var(--text-dim); }
-    .btn-buy { background: var(--green); color: #000; font-weight: 800; border: none; padding: 10px 16px; }
-    .btn-sell { background: var(--red); color: #fff; font-weight: 800; border: none; padding: 10px 16px; }
+    .btn-buy { background: var(--green); color: #000; font-weight: 800; border: none; padding: 10px 15px; }
+    .btn-sell { background: var(--red); color: #fff; font-weight: 800; border: none; padding: 10px 15px; }
     .btn-panic { background: rgba(255, 59, 92, 0.18); border-color: var(--red); color: var(--red); font-weight: 700; }
 
-    /* SQUADRA ROBOT CON IMMAGINI */
     .hodlie-squad {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -105,7 +103,6 @@
       object-fit: cover;
       border: 1px solid rgba(0, 240, 255, 0.45);
       flex-shrink: 0;
-      background: #060b14;
     }
     .hodlie-name { font-family: var(--font-mono); font-weight: 800; font-size: 12px; color: var(--cyan); }
     .hodlie-role { font-size: 11px; color: var(--text-main); font-weight: 600; margin-top: 2px; }
@@ -114,7 +111,7 @@
 
     .grid-main {
       display: grid;
-      grid-template-columns: 350px 1fr 360px;
+      grid-template-columns: 350px 1fr 365px;
       gap: 14px;
       padding: 14px;
     }
@@ -142,6 +139,19 @@
       padding-bottom: 8px;
     }
 
+    .brain-banner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: var(--font-mono);
+    }
+    .brain-cell span { display: block; font-size: 9px; color: var(--text-dim); }
+    .brain-cell strong { font-size: 12px; color: var(--cyan); }
+
     .gauges-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     .gauge-card {
       background: var(--bg-card);
@@ -150,13 +160,13 @@
       padding: 10px;
       text-align: center;
     }
-    .gauge-card svg { width: 100%; max-width: 115px; height: 64px; }
+    .gauge-card svg { width: 100%; max-width: 115px; height: 62px; }
     .gauge-label { font-size: 10px; color: var(--text-dim); margin-top: 2px; text-transform: uppercase; }
     .gauge-val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
 
     #chartCanvas {
       width: 100%;
-      height: 310px;
+      height: 300px;
       background: #060b14;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -165,8 +175,8 @@
     .filter-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
     .tab-btn { padding: 4px 8px; font-size: 10px; }
     .tab-btn.active { background: var(--cyan); color: #000; font-weight: 700; border-color: var(--cyan); }
-    .scanner-list { max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .signals-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .scanner-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .signals-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 
     .scan-item, .signal-card {
       background: var(--bg-card);
@@ -181,7 +191,6 @@
     .scan-item:hover, .scan-item.active, .signal-card:hover { border-color: var(--cyan); background: #13203b; }
     .score-pill { padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-weight: 800; font-size: 10px; }
 
-    /* POSIZIONI APERTE CON BARRA + TACHIMETRO VERSO IL TP */
     .pos-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -189,7 +198,7 @@
       padding: 10px 12px;
       margin-bottom: 8px;
       display: grid;
-      grid-template-columns: 1fr 140px;
+      grid-template-columns: 1fr 135px;
       gap: 12px;
       align-items: center;
     }
@@ -225,7 +234,7 @@
       font-size: 11px;
     }
     .log-box {
-      max-height: 210px;
+      max-height: 205px;
       overflow-y: auto;
       font-family: var(--font-mono);
       font-size: 11px;
@@ -245,7 +254,7 @@
 
   <div class="topbar">
     <div class="brand">
-      <span>NEXUS OMEGA // HODLIE SIGNAL ROOM 4K</span>
+      <span>NEXUS OMEGA // 4K BRAIN & BINGX</span>
       <span id="connBadge" class="badge badge-err">CHECK ENV...</span>
       <span id="envBadge" class="badge badge-cyan">--</span>
     </div>
@@ -254,7 +263,7 @@
       <div class="stat-box"><span>EQUITY</span><strong id="accEquity">0.00 USDT</strong></div>
       <div class="stat-box"><span>MARGINE</span><strong id="accAvail">0.00 USDT</strong></div>
       <div class="stat-box"><span>GUADAGNO LIVE</span><strong id="accPnl">0.00 USDT</strong></div>
-      <div class="stat-box"><span>LEZIONI AI</span><strong id="memLessons" class="c-cyan">0</strong></div>
+      <div class="stat-box"><span>BASE MIN</span><strong id="lblMinInv" class="c-cyan">1.00$</strong></div>
     </div>
 
     <div class="controls-strip">
@@ -266,14 +275,15 @@
         <option value="4h">4H</option>
         <option value="1d">1D</option>
       </select>
+      <label style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">MIN $:</label>
+      <input id="minInvestInput" type="number" step="0.5" min="1" value="1.0" onchange="updateMinInvest()" />
       <button id="stallBtn" class="btn-on" onclick="toggleAntiStall()">ANTI-STALLO: ON</button>
       <button id="tpOnlyBtn" class="btn-on" onclick="toggleTpOnly()">TP-ONLY: ON</button>
-      <button id="autoBtn" class="btn-off" onclick="toggleAutoTrade()">AUTO-BOT: OFF</button>
+      <button id="autoBtn" class="btn-off" onclick="toggleAutoTrade()">AUTO-BRAIN: OFF</button>
       <button class="btn-panic" onclick="closeAllPositions()">CHIUDI TUTTO</button>
     </div>
   </div>
 
-  <!-- 4 ROBOT UMANOIDI CON IMMAGINE MODIFICABILE -->
   <div class="hodlie-squad">
     <div class="hodlie-card">
       <img id="img-HODLIE-01" class="hodlie-img" src="" alt="HODLIE-01" />
@@ -281,7 +291,7 @@
         <div class="hodlie-name">HODLIE-01 // SENTINEL</div>
         <div class="hodlie-role">Anti-Rottura & Wick Shield</div>
         <div class="hodlie-stat" id="h1Status">Scudo attivo</div>
-        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-01')">Immagine Robot</button>
+        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-01')">Immagine</button>
       </div>
     </div>
 
@@ -291,7 +301,7 @@
         <div class="hodlie-name">HODLIE-02 // VECTOR</div>
         <div class="hodlie-role">EMA, ADX & RVOL Scanner</div>
         <div class="hodlie-stat" id="h2Status">Allineamento trend</div>
-        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-02')">Immagine Robot</button>
+        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-02')">Immagine</button>
       </div>
     </div>
 
@@ -301,7 +311,7 @@
         <div class="hodlie-name">HODLIE-03 // SNIPER-TP</div>
         <div class="hodlie-role">TP Auto & TP Anti-Stallo</div>
         <div class="hodlie-stat" id="h3Status">Caccia al TP attiva</div>
-        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-03')">Immagine Robot</button>
+        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-03')">Immagine</button>
       </div>
     </div>
 
@@ -311,13 +321,12 @@
         <div class="hodlie-name">HODLIE-04 // ORACLE-RL</div>
         <div class="hodlie-role">Apprendimento Errori & PnL</div>
         <div class="hodlie-stat" id="h4Status">W: 0 | L: 0 | TPx: 2.40</div>
-        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-04')">Immagine Robot</button>
+        <button class="img-edit-btn" onclick="editRobotImage('HODLIE-04')">Immagine</button>
       </div>
     </div>
   </div>
 
   <div class="grid-main">
-    <!-- SALA SEGNALI & SCANNER -->
     <div class="panel">
       <div class="panel-title">
         <span>SALA SEGNALI LIVE</span>
@@ -340,11 +349,18 @@
       <div id="scannerList" class="scanner-list"></div>
     </div>
 
-    <!-- GRAFICO, ESECUZIONE TP+SL AUTO & POSIZIONI CON TACHIMETRO TP -->
     <div class="panel">
       <div class="panel-title">
-        <span id="activeTitle">BTC-USDT // ANALISI</span>
+        <span id="activeTitle">BTC-USDT // 4K BRAIN</span>
         <span id="activePrice" style="font-family:var(--font-mono);font-size:15px;color:#fff;">--</span>
+      </div>
+
+      <!-- CERVELLO 4K LIVE -->
+      <div class="brain-banner">
+        <div class="brain-cell"><span>TIMEFRAME ESATTO</span><strong id="bExactTf">--</strong></div>
+        <div class="brain-cell"><span>STRATEGIA OTTIMA</span><strong id="bStrategy">--</strong></div>
+        <div class="brain-cell"><span>SPREAD LIVE</span><strong id="bSpread">--</strong></div>
+        <div class="brain-cell"><span>FUNDING RATE</span><strong id="bFunding">--</strong></div>
       </div>
 
       <div class="gauges-row">
@@ -354,7 +370,7 @@
             <path id="gScoreArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
           </svg>
           <div class="gauge-val" id="gScoreVal">0/100</div>
-          <div class="gauge-label">AI SCORE</div>
+          <div class="gauge-label">4K BRAIN SCORE</div>
         </div>
         <div class="gauge-card">
           <svg viewBox="0 0 120 70">
@@ -387,7 +403,7 @@
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--bg-card);padding:12px;border-radius:6px;border:1px solid var(--border);gap:10px;">
         <div style="font-family:var(--font-mono);font-size:12px;">
           <div>TAKE PROFIT AUTO: <strong id="lblTp" class="c-green">--</strong> <span id="lblRr" style="color:var(--cyan);font-size:11px;"></span></div>
-          <div>STOP LOSS AUTO: <strong id="lblSl" class="c-red">--</strong></div>
+          <div>STOP LOSS AUTO: <strong id="lblSl" class="c-red">--</strong> <span id="lblAutoSize" style="color:var(--amber);font-size:11px;"></span></div>
         </div>
         <div style="display:flex;gap:10px;">
           <button class="btn-buy" onclick="sendManualOrder('BUY')">LONG (TP+SL AUTO)</button>
@@ -403,7 +419,6 @@
       </div>
     </div>
 
-    <!-- COLONNA DESTRA: EMA, APPRENDIMENTO & LOG -->
     <div class="panel">
       <div class="panel-title"><span>PARAMETRI EMA & SCUDI</span></div>
       <div class="shield-grid">
@@ -416,11 +431,11 @@
       </div>
 
       <div class="panel-title"><span>MEMORIA APPRENDIMENTO ERRORI</span></div>
-      <div id="lessonsBox" style="font-family:var(--font-mono);font-size:11px;color:#ffb300;background:var(--bg-card);padding:8px;border-radius:6px;border:1px solid var(--border);max-height:115px;overflow-y:auto;">
+      <div id="lessonsBox" style="font-family:var(--font-mono);font-size:11px;color:#ffb300;background:var(--bg-card);padding:8px;border-radius:6px;border:1px solid var(--border);max-height:110px;overflow-y:auto;">
         Nessun errore registrato: precisione nominale attiva.
       </div>
 
-      <div class="panel-title"><span>LOG OPERATIVO & ANTI-STALLO</span></div>
+      <div class="panel-title"><span>LOG OPERATIVO 4K BRAIN</span></div>
       <div id="logBox" class="log-box"></div>
     </div>
   </div>
@@ -461,7 +476,7 @@
             <div>
               <strong>${s.symbol}</strong> <span class="${cls}" style="font-weight:800;font-family:var(--font-mono);">${s.direction}</span>
               <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">
-                TP ${s.tp} | SL ${s.sl} | R:R 1:${s.rr}
+                ${s.strategy} | TP ${s.tp} | R:R 1:${s.rr}
               </div>
             </div>
             <span class="score-pill" style="background:rgba(0,230,118,0.18);color:#00e676;">${s.score} PT</span>
@@ -476,7 +491,7 @@
       document.getElementById("marketCount").textContent = `${filtered.length}`;
       list.innerHTML = filtered.map(item => {
         const dirColor = item.direction === "BUY" ? "c-green" : (item.direction === "SELL" ? "c-red" : "c-amber");
-        const scoreBg = item.score >= 85 ? "background:rgba(0,230,118,0.2);color:#00e676;" : "background:#1e293b;color:#94a3b8;";
+        const scoreBg = item.score >= 80 ? "background:rgba(0,230,118,0.2);color:#00e676;" : "background:#1e293b;color:#94a3b8;";
         return `
           <div class="scan-item ${item.symbol === selectedSymbol ? 'active' : ''}" onclick="selectSymbol('${item.symbol}')">
             <div>
@@ -529,7 +544,7 @@
               </div>
               <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--text-dim);margin-top:4px;">
                 <span>Avanzamento TP: <strong class="c-cyan">${pct}%</strong></span>
-                <span>Ritraccio picco: ${p.pullbackPct}% | Anti-Stallo: ${p.antiStallStatus}</span>
+                <span>Ritraccio picco: ${p.pullbackPct}% | ${p.antiStallStatus}</span>
               </div>
             </div>
 
@@ -539,7 +554,7 @@
                 <path d="M10,48 A40,40 0 0,1 90,48" fill="none" stroke="#00e676" stroke-width="8" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="${dashOffset}"/>
               </svg>
               <div style="font-size:12px;font-weight:800;color:#00e676;">${pct}% TP</div>
-              <div style="font-size:9px;color:var(--text-dim);">TACHIMETRO TARGET</div>
+              <div style="font-size:9px;color:var(--text-dim);">TACHIMETRO TP</div>
             </div>
           </div>
         `;
@@ -552,16 +567,24 @@
       fetchState();
     }
 
+    async function updateMinInvest() {
+      const val = parseFloat(document.getElementById("minInvestInput").value || "1.0");
+      await fetch("/api/set-min-invest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ min_invest_usdt: val })
+      });
+      fetchState();
+    }
+
     async function editRobotImage(robotId) {
-      const url = prompt(`Inserisci URL immagine o percorso /static/robots/... per ${robotId}:`);
+      const url = prompt(`Inserisci URL immagine per ${robotId}:`);
       if (!url) return;
-      const res = await fetch("/api/set-robot-image", {
+      await fetch("/api/set-robot-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ robot_id: robotId, image_url: url.trim() })
       });
-      const out = await res.json();
-      if (!out.ok) alert("Errore: " + out.error);
       fetchState();
     }
 
@@ -641,9 +664,9 @@
         const pnlEl = document.getElementById("accPnl");
         pnlEl.textContent = `${data.account.unrealized_pnl >= 0 ? '+' : ''}${data.account.unrealized_pnl.toFixed(2)} USDT`;
         pnlEl.className = data.account.unrealized_pnl >= 0 ? "c-green" : "c-red";
+        document.getElementById("lblMinInv").textContent = `${Number(data.min_invest_usdt || 1).toFixed(2)}$`;
 
         const mem = data.memory || {};
-        document.getElementById("memLessons").textContent = mem.lessons_learned || 0;
         document.getElementById("h4Status").textContent = `W: ${mem.wins || 0} | L: ${mem.losses || 0} | TPx: ${mem.tp_multiplier || 2.4}`;
 
         const imgs = mem.robot_images || {};
@@ -659,7 +682,7 @@
 
         autoTradeState = data.auto_trade;
         const autoBtn = document.getElementById("autoBtn");
-        autoBtn.textContent = `AUTO-BOT: ${autoTradeState ? 'ON' : 'OFF'}`;
+        autoBtn.textContent = `AUTO-BRAIN: ${autoTradeState ? 'ON' : 'OFF'}`;
         autoBtn.className = autoTradeState ? "btn-on" : "btn-off";
 
         tpOnlyState = data.tp_only;
@@ -679,20 +702,26 @@
 
         const sel = data.selected;
         if (sel) {
-          document.getElementById("activeTitle").textContent = `${sel.symbol} // SEGNALE: ${sel.direction}`;
+          document.getElementById("activeTitle").textContent = `${sel.symbol} // ${sel.direction}`;
           document.getElementById("activePrice").textContent = `${sel.price} USDT`;
+          document.getElementById("bExactTf").textContent = sel.exact_tf || data.timeframe.toUpperCase();
+          document.getElementById("bStrategy").textContent = sel.strategy || "SCAN";
+          document.getElementById("bSpread").textContent = sel.spread_pct !== undefined ? `${sel.spread_pct}%` : "LIVE";
+          document.getElementById("bFunding").textContent = sel.funding_rate !== undefined ? `${sel.funding_rate}%` : "0.00%";
+
           document.getElementById("lblTp").textContent = sel.tp;
-          document.getElementById("lblRr").textContent = `(R:R 1:${sel.rr} | TP1: ${sel.tp1})`;
+          document.getElementById("lblRr").textContent = `(R:R 1:${sel.rr})`;
           document.getElementById("lblSl").textContent = sel.sl;
+          document.getElementById("lblAutoSize").textContent = `| Auto-Size da ${Number(data.min_invest_usdt || 1).toFixed(2)}$ (${data.auto_alloc_pct}% cap)`;
 
           document.getElementById("h1Status").textContent = sel.anti_fakeout_ok ? "Scudo ATTIVO: rottura pulita" : "Allerta wick trap";
           document.getElementById("h2Status").textContent = sel.ema_aligned ? "EMA & Trend ALLINEATI" : "Attesa allineamento EMA";
           document.getElementById("h3Status").textContent = `Target TP ${sel.tp} | Anti-Stallo ${antiStallState ? 'ON' : 'OFF'}`;
 
-          setGauge("gScoreArc", "gScoreVal", sel.score / 100, `${sel.score}/100`, sel.score >= 85 ? "#00e676" : "#00f0ff");
-          setGauge("gAdxArc", "gAdxVal", sel.adx / 60, sel.adx.toFixed(1), sel.adx >= 22 ? "#00e676" : "#ffb300");
+          setGauge("gScoreArc", "gScoreVal", sel.score / 100, `${sel.score}/100`, sel.score >= 80 ? "#00e676" : "#00f0ff");
+          setGauge("gAdxArc", "gAdxVal", sel.adx / 60, sel.adx.toFixed(1), sel.adx >= 20 ? "#00e676" : "#ffb300");
           setGauge("gRsiArc", "gRsiVal", sel.rsi / 100, sel.rsi.toFixed(1), "#ffb300");
-          setGauge("gRvolArc", "gRvolVal", sel.rvol / 3, `${sel.rvol.toFixed(2)}x`, sel.rvol >= 1.3 ? "#00e676" : "#00f0ff");
+          setGauge("gRvolArc", "gRvolVal", sel.rvol / 3, `${sel.rvol.toFixed(2)}x`, sel.rvol >= 1.25 ? "#00e676" : "#00f0ff");
 
           document.getElementById("vEma9").textContent = sel.ema9;
           document.getElementById("vEma21").textContent = sel.ema21;
@@ -758,11 +787,12 @@
     }
 
     async function sendManualOrder(direction) {
-      if (!confirm(`Aprire ordine ${direction} su ${selectedSymbol} con TP e SL automatici su BingX?`)) return;
+      const minInv = parseFloat(document.getElementById("minInvestInput").value || "1.0");
+      if (!confirm(`Aprire ordine ${direction} su ${selectedSymbol} (base da ${minInv}$ con leva e TP+SL automatici su BingX)?`)) return;
       const res = await fetch("/api/manual-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: selectedSymbol, direction })
+        body: JSON.stringify({ symbol: selectedSymbol, direction, invest_usdt: minInv })
       });
       const out = await res.json();
       if (!out.ok) alert("Errore BingX: " + out.error);
