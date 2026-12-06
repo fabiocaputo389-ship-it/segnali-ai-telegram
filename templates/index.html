@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Hodlie v10.0 · Bitget One-Way, Spot &amp; Futures 4K</title>
+  <title>Hodlie v10.0 · Dashboard Completa, Robot &amp; Cervello 4K</title>
   <style>
     :root {
       --bg: #070b14;
@@ -26,17 +26,18 @@
       padding: 14px;
       line-height: 1.45;
     }
-    .wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .wrap { max-width: 1340px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
     .badge {
       font-size: 11px; padding: 3px 8px; border-radius: 999px;
       background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
     }
     .badge.ok { background: rgba(34, 197, 94, 0.14); color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }
+    .badge.warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
     .badge.pulse {
       background: rgba(129, 140, 248, 0.2); color: #c7d2fe; border-color: rgba(129, 140, 248, 0.6);
       animation: pulseGlow 1.6s infinite alternate;
@@ -54,7 +55,7 @@
     button:hover { border-color: var(--accent); transform: translateY(-1px); }
     button.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border: none; color: #fff; }
     button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
     .card {
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
       display: flex; flex-direction: column; gap: 10px;
@@ -65,6 +66,11 @@
     .kv:last-child { border-bottom: none; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
     .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .robot-card {
+      background: var(--panel-2); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .robot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
     .brain-4k {
       background: linear-gradient(135deg, rgba(14, 165, 233, 0.13), rgba(129, 140, 248, 0.16), rgba(15, 23, 42, 0.96));
       border: 1px solid rgba(129, 140, 248, 0.5);
@@ -97,7 +103,7 @@
   <div class="wrap">
     <div class="topbar">
       <div class="brand">
-        <span>Hodlie v10.0 · Bitget SWAP &amp; SPOT</span>
+        <span>Hodlie v10.0 · SWAP &amp; SPOT + ROBOT</span>
         <span class="badge ok">ONE-WAY MODE</span>
         <span class="badge" id="levBadge">LEVA: 5x</span>
         <span class="badge" id="autoBadge">AUTO: ON</span>
@@ -108,6 +114,53 @@
         <button id="btnToggleAuto">Pausa / Avvia Auto</button>
         <button id="btnSyncLev">Allinea Leva Bitget</button>
         <button class="danger" id="btnResetState">Azzera Stato</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>FLOTTA ROBOT OPERATIVI · Attivazione e Controllo</span>
+        <span class="muted" id="activeRobotsCount">3 Robot Pronti</span>
+      </div>
+      <div class="grid-3">
+        <div class="robot-card">
+          <div class="robot-head">
+            <span>🤖 Robot 1 · Momentum One-Way</span>
+            <span class="badge ok" id="r1Badge">ATTIVO</span>
+          </div>
+          <div class="muted">Apre ordini Futures in modalità One-Way partendo da 2$ a salire seguendo la spinta del mercato.</div>
+          <div class="kv"><span>Direzione</span><strong id="r1Dir">AUTO (24h)</strong></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnToggleR1">Attiva / Pausa</button>
+            <button class="primary" id="btnRunR1Now">Esegui Ora</button>
+          </div>
+        </div>
+
+        <div class="robot-card">
+          <div class="robot-head">
+            <span>🌐 Robot 2 · Scanner &amp; Rotazione</span>
+            <span class="badge ok" id="r2Badge">ATTIVO</span>
+          </div>
+          <div class="muted">Ruota sulle coppie USDT-FUTURES di Bitget per evitare di bloccarsi sempre sullo stesso simbolo.</div>
+          <div class="kv"><span>Coppia Corrente</span><strong id="r2Sym">--</strong></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnToggleR2">Attiva / Pausa</button>
+            <button id="btnRunR2Now">Ruota Ora</button>
+          </div>
+        </div>
+
+        <div class="robot-card">
+          <div class="robot-head">
+            <span>🧠 Robot 3 · Guardiano 4K (Fut + Spot)</span>
+            <span class="badge ok" id="r3Badge">ATTIVO</span>
+          </div>
+          <div class="muted">Supervisiona posizioni Futures aperte e asset Spot, gestendo TP, SL e Trailing Lock automatico.</div>
+          <div class="kv"><span>Stato Guardiano</span><strong id="r3Status">Vigile</strong></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnToggleR3">Attiva / Pausa</button>
+            <button id="btnRunR3Now">Controlla Ora</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -214,13 +267,13 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span>Log Live · Cervello, Mercato, Spot &amp; Futures</span><span class="muted" id="logCount">0 righe</span></div>
+      <div class="card-title"><span>Log Live · Robot, Cervello, Mercato, Spot &amp; Futures</span><span class="muted" id="logCount">0 righe</span></div>
       <div class="log-box" id="logBox"></div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "hodlie_v10_oneway_4k_spot_fut_v1";
+    const STORAGE_KEY = "hodlie_v10_full_robots_4k_v1";
     const MIN_START_USDT = 2;
 
     const state = {
@@ -229,6 +282,11 @@
       tpPct: 3.5,
       slPct: -0.6,
       autoEnabled: true,
+      robots: {
+        r1: true,
+        r2: true,
+        r3: true,
+      },
       focusSymbol: "BTCUSDT",
       rotationIdx: 0,
       universe: [],
@@ -265,6 +323,7 @@
           tpPct: state.tpPct,
           slPct: state.slPct,
           autoEnabled: state.autoEnabled,
+          robots: state.robots,
           focusSymbol: state.focusSymbol,
           rotationIdx: state.rotationIdx,
           errors: state.errors,
@@ -283,6 +342,11 @@
         if (typeof parsed.tpPct === "number") state.tpPct = parsed.tpPct;
         if (typeof parsed.slPct === "number") state.slPct = parsed.slPct;
         if (typeof parsed.autoEnabled === "boolean") state.autoEnabled = parsed.autoEnabled;
+        if (parsed.robots && typeof parsed.robots === "object") {
+          state.robots.r1 = parsed.robots.r1 !== false;
+          state.robots.r2 = parsed.robots.r2 !== false;
+          state.robots.r3 = parsed.robots.r3 !== false;
+        }
         if (parsed.focusSymbol) state.focusSymbol = parsed.focusSymbol;
         if (typeof parsed.rotationIdx === "number") state.rotationIdx = parsed.rotationIdx;
         if (typeof parsed.errors === "number") state.errors = parsed.errors;
@@ -293,7 +357,7 @@
     function addLog(msg, level = "info") {
       const now = new Date().toLocaleTimeString("it-IT");
       state.logs.unshift({ time: now, msg, level });
-      if (state.logs.length > 180) state.logs.length = 180;
+      if (state.logs.length > 200) state.logs.length = 200;
       renderLogs();
     }
 
@@ -304,6 +368,21 @@
         const cls = item.level === "ok" ? "ok-txt" : item.level === "warn" ? "warn-txt" : item.level === "bad" ? "bad-txt" : "";
         return `<div class="${cls}">[${item.time}] ${item.msg}</div>`;
       }).join("");
+    }
+
+    function renderRobotsUI() {
+      const setBadge = (id, on) => {
+        const el = document.getElementById(id);
+        el.textContent = on ? "ATTIVO" : "PAUSA";
+        el.className = on ? "badge ok" : "badge warn";
+      };
+      setBadge("r1Badge", state.robots.r1);
+      setBadge("r2Badge", state.robots.r2);
+      setBadge("r3Badge", state.robots.r3);
+      const count = [state.robots.r1, state.robots.r2, state.robots.r3].filter(Boolean).length;
+      document.getElementById("activeRobotsCount").textContent = `${count}/3 Robot Attivi`;
+      document.getElementById("r2Sym").textContent = state.focusSymbol || "--";
+      document.getElementById("r3Status").textContent = state.robots.r3 ? (state.positions.length ? `Presidia ${state.positions.length} Fut` : "Vigile") : "In pausa";
     }
 
     function syncInputsFromState() {
@@ -318,6 +397,7 @@
       document.getElementById("errCount").textContent = `Errori: ${state.errors}`;
       document.getElementById("accBal").textContent = state.balanceUsdt !== null ? `Saldo: ${state.balanceUsdt.toFixed(2)} USDT` : "Saldo: -- USDT";
       document.getElementById("levSyncStatus").textContent = state.leverageSynced ? `Allineata a ${state.leverage}x` : "Da sincronizzare";
+      renderRobotsUI();
     }
 
     function readInputsToState() {
@@ -392,6 +472,7 @@
       state.focusSymbol = state.universe[state.rotationIdx];
       document.getElementById("selSymbol").value = state.focusSymbol;
       updateFocusCard();
+      renderRobotsUI();
       saveState();
     }
 
@@ -438,7 +519,7 @@
     }
 
     async function fetchAccountAndPositions() {
-      setBrainWork("Controllo Portafoglio", "Verifica posizioni Futures e asset Spot su Bitget", "Attivazione Cervello 4K");
+      setBrainWork("Controllo Portafoglio", "Verifica posizioni Futures e asset Spot su Bitget", "Attivazione Robot Guardiano 4K");
       const [accRes, posRes, spotBalRes] = await Promise.all([
         fetch("/api/bitget/account?productType=USDT-FUTURES&marginCoin=USDT").then((r) => r.json()).catch(() => ({})),
         fetch("/api/bitget/positions?productType=USDT-FUTURES&marginCoin=USDT").then((r) => r.json()).catch(() => ({})),
@@ -547,8 +628,8 @@
           </tr>
         `);
 
-        if (shouldClose && state.autoEnabled) {
-          addLog(`[CERVELLO 4K] ${pos.sym} ${pos.side}: ${action}`, "warn");
+        if (shouldClose && state.robots.r3) {
+          addLog(`[ROBOT 3 · CERVELLO 4K] ${pos.sym} ${pos.side}: ${action}`, "warn");
           await closePositionNow(pos.sym, true);
         }
       }
@@ -602,7 +683,7 @@
       const side = chg >= 0 ? "buy" : "sell";
       const margin = Math.max(MIN_START_USDT, state.marginUsdt);
 
-      setBrainWork("Esecuzione Ordine", `Invio ${sym} ${side.toUpperCase()} (margine ${margin}$, leva ${state.leverage}x)`, "Verifica esito Bitget");
+      setBrainWork("Esecuzione Ordine", `Robot 1 invia ${sym} ${side.toUpperCase()} (margine ${margin}$, leva ${state.leverage}x)`, "Verifica esito Bitget");
 
       const res = await fetch("/api/bitget/order", {
         method: "POST",
@@ -622,15 +703,15 @@
       if (res.code === "00000") {
         const m = res.meta || {};
         document.getElementById("lastOutcome").textContent = `${sym} ${side.toUpperCase()} OK (${m.leverage || state.leverage}x)`;
-        addLog(`[ORDINE OK] ${sym} ${side.toUpperCase()} qty=${m.size || "?"} leva=${m.leverage || state.leverage}x controvalore=${Number(m.notionalUsdt || margin * state.leverage).toFixed(2)} USDT`, "ok");
+        addLog(`[ROBOT 1 · ORDINE OK] ${sym} ${side.toUpperCase()} qty=${m.size || "?"} leva=${m.leverage || state.leverage}x controvalore=${Number(m.notionalUsdt || margin * state.leverage).toFixed(2)} USDT`, "ok");
         await fetchAccountAndPositions();
       } else {
         state.errors += 1;
         saveState();
         syncInputsFromState();
         document.getElementById("lastOutcome").textContent = `Errore ${sym}: ${res.msg || res.code}`;
-        addLog(`[ORDINE RIFIUTATO] ${sym} ${side.toUpperCase()} (${state.leverage}x, margine ${margin} USDT): ${res.msg || res.code}`, "bad");
-        rotateMarketSymbol(true);
+        addLog(`[ROBOT 1 · ORDINE RIFIUTATO] ${sym} ${side.toUpperCase()} (${state.leverage}x, margine ${margin} USDT): ${res.msg || res.code}`, "bad");
+        if (state.robots.r2) rotateMarketSymbol(true);
       }
     }
 
@@ -640,9 +721,12 @@
       await fetchAccountAndPositions();
 
       if (state.autoEnabled) {
-        rotateMarketSymbol(true);
-        setBrainWork("Rotazione Mercato", `Selezionata ${state.focusSymbol}`, state.positions.length === 0 ? "Valutazione apertura ordine" : "Gestione posizioni aperte");
-        if (state.positions.length === 0) {
+        if (state.robots.r2) {
+          rotateMarketSymbol(true);
+          addLog(`[ROBOT 2 · ROTAZIONE] Selezionata ${state.focusSymbol}`, "info");
+        }
+        setBrainWork("Ciclo Robot", `Focus ${state.focusSymbol}`, state.positions.length === 0 ? "Valutazione apertura ordine" : "Gestione posizioni aperte");
+        if (state.robots.r1 && state.positions.length === 0) {
           await openOrderForCurrentFocus();
         }
       } else {
@@ -679,6 +763,37 @@
       await fetchAccountAndPositions();
     });
 
+    document.getElementById("btnToggleR1").addEventListener("click", () => {
+      state.robots.r1 = !state.robots.r1;
+      saveState();
+      renderRobotsUI();
+      addLog(`Robot 1 (Momentum One-Way): ${state.robots.r1 ? "ATTIVATO" : "IN PAUSA"}.`, "info");
+    });
+    document.getElementById("btnRunR1Now").addEventListener("click", openOrderForCurrentFocus);
+
+    document.getElementById("btnToggleR2").addEventListener("click", () => {
+      state.robots.r2 = !state.robots.r2;
+      saveState();
+      renderRobotsUI();
+      addLog(`Robot 2 (Scanner & Rotazione): ${state.robots.r2 ? "ATTIVATO" : "IN PAUSA"}.`, "info");
+    });
+    document.getElementById("btnRunR2Now").addEventListener("click", () => {
+      rotateMarketSymbol(true);
+      setBrainWork("Robot 2 Rotazione", `Focus spostato su ${state.focusSymbol}`, "Pronto ad operare");
+      addLog(`[ROBOT 2] Coppia ruotata su ${state.focusSymbol}.`, "info");
+    });
+
+    document.getElementById("btnToggleR3").addEventListener("click", () => {
+      state.robots.r3 = !state.robots.r3;
+      saveState();
+      renderRobotsUI();
+      addLog(`Robot 3 (Guardiano 4K): ${state.robots.r3 ? "ATTIVATO" : "IN PAUSA"}.`, "info");
+    });
+    document.getElementById("btnRunR3Now").addEventListener("click", async () => {
+      await fetchAccountAndPositions();
+      addLog("[ROBOT 3] Controllo 4K eseguito su posizioni Futures e Spot.", "ok");
+    });
+
     document.getElementById("btnOpenNow").addEventListener("click", openOrderForCurrentFocus);
     document.getElementById("btnRotateNow").addEventListener("click", () => {
       rotateMarketSymbol(true);
@@ -694,8 +809,8 @@
     window.addEventListener("DOMContentLoaded", async () => {
       loadState();
       syncInputsFromState();
-      setBrainWork("Avvio", "Caricamento dashboard One-Way + Spot + Futures 4K", "Scansione mercato");
-      addLog("Dashboard Hodlie v10.0 avviata (Min 2$ · Spot & Futures · Cervello 4K).", "ok");
+      setBrainWork("Avvio", "Caricamento Dashboard + Robot + Spot & Futures 4K", "Scansione mercato");
+      addLog("Dashboard Hodlie v10.0 avviata con Flotta Robot, Min 2$, One-Way e Cervello 4K.", "ok");
       await fetchMarketAndTickers();
       updateFocusCard();
       await syncLeverageToBitget();
@@ -704,7 +819,7 @@
       setInterval(async () => {
         if (state.autoEnabled) {
           await runFullCycle();
-        } else {
+        } else if (state.robots.r3) {
           await fetchAccountAndPositions();
         }
       }, 20000);
