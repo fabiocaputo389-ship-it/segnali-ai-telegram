@@ -319,7 +319,48 @@
         <div class="cmd-box"><span>STATO CAPO</span><strong id="cmdStatus" class="c-green">ATTIVO</strong></div>
         <div class="cmd-box"><span>SETUP TOP EV</span><strong id="cmdBestSym" class="c-cyan">--</strong></div>
         <div class="cmd-box"><span>VALORE ATTESO (EV)</span><strong id="cmdEv" class="c-green">0.00 USDT</strong></div>
-        <div class="cmd-box"><span>PROBABILITA' / R:R</span><strong id="cmdProbRr" class="c-amber">0% | 1:0</strong></div>
+        <div class="cmd-box"><span>CERTEZZA / R:R</span><strong id="cmdProbRr" class="c-amber">0% | 1:0</strong></div>
+      </div>
+    </div>
+
+    <div class="panel" style="border: 1px solid rgba(0, 230, 118, 0.45); box-shadow: 0 0 18px rgba(0, 230, 118, 0.08);">
+      <div class="panel-title" style="padding-bottom: 10px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:#00e676;">SEGNALI CERTI AD ALTO SCORE // MONITORAGGIO LIVE</span>
+          <span id="sigCount" class="badge badge-ok">0 SEGNALI CERTI</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="certOnlyBtn" class="btn-on btn-mini" onclick="toggleCertaintyOnly()">SOLO CERTI: ON</button>
+          <label style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">SCORE MIN:</label>
+          <select id="minScoreSelect" style="padding:4px 7px;font-size:10px;" onchange="changeMinScoreFilter()">
+            <option value="75">75+</option>
+            <option value="80" selected>80+</option>
+            <option value="85">85+</option>
+            <option value="90">90+</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table" style="font-size:12px;">
+          <thead>
+            <tr>
+              <th>COPPIA</th>
+              <th>DIREZIONE</th>
+              <th>CERTEZZA</th>
+              <th>SCORE</th>
+              <th>STRATEGIA</th>
+              <th>EV STIMATO</th>
+              <th>ENTRY</th>
+              <th>TAKE PROFIT</th>
+              <th>STOP LOSS</th>
+              <th>R:R</th>
+              <th>ESEGUI</th>
+            </tr>
+          </thead>
+          <tbody id="signalsTableBody">
+            <tr><td colspan="11" style="color:var(--text-dim);padding:14px;text-align:center;">In attesa di segnali certi con alto score e EV positivo...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -384,34 +425,6 @@
             </tr>
           </thead>
           <tbody id="robotsTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">
-        <span>TABELLA SEGNALI LIVE // 4K BRAIN & EV</span>
-        <span id="sigCount">0 SEGNALI</span>
-      </div>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>COPPIA</th>
-              <th>DIREZIONE</th>
-              <th>STRATEGIA</th>
-              <th>SCORE</th>
-              <th>EV STIMATO</th>
-              <th>ENTRY</th>
-              <th>TAKE PROFIT</th>
-              <th>STOP LOSS</th>
-              <th>R:R</th>
-              <th>ESEGUI</th>
-            </tr>
-          </thead>
-          <tbody id="signalsTableBody">
-            <tr><td colspan="10" style="color:var(--text-dim);">In attesa di setup ad alto punteggio...</td></tr>
-          </tbody>
         </table>
       </div>
     </div>
@@ -530,6 +543,7 @@
     let activeFilter = "ALL";
     let autoTradeState = false;
     let commanderState = true;
+    let certaintyOnlyState = true;
     let tpOnlyState = true;
     let antiStallState = true;
     let latestScanner = [];
@@ -569,6 +583,25 @@
       const out = await res.json();
       if (!out.ok) alert("Errore: " + (out.error || "Riprova"));
       await fetchState();
+    }
+
+    async function toggleCertaintyOnly() {
+      await fetch("/api/set-signal-filter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ certainty_only: !certaintyOnlyState })
+      });
+      fetchState();
+    }
+
+    async function changeMinScoreFilter() {
+      const val = parseInt(document.getElementById("minScoreSelect").value || "80", 10);
+      await fetch("/api/set-signal-filter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ min_score: val })
+      });
+      fetchState();
     }
 
     function openGalleryForRobot(robotId) {
@@ -669,26 +702,44 @@
 
     function renderSignalsTable(signals) {
       const tbody = document.getElementById("signalsTableBody");
-      document.getElementById("sigCount").textContent = `${signals.length} SEGNALI`;
+      const countEl = document.getElementById("sigCount");
+      countEl.textContent = `${signals.length} SEGNALI CERTI`;
+
       if (!signals.length) {
-        tbody.innerHTML = `<tr><td colspan="10" style="color:var(--text-dim);">In attesa di setup ad alto punteggio...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="color:var(--text-dim);padding:14px;text-align:center;">Nessun segnale certo sopra soglia al momento: il Capo Robot sta filtrando i setup deboli.</td></tr>`;
         return;
       }
+
       tbody.innerHTML = signals.map(s => {
-        const cls = s.direction === "BUY" ? "c-green" : "c-red";
-        const evCls = Number(s.ev_usdt || 0) >= 0 ? "c-green" : "c-amber";
+        const isBuy = s.direction === "BUY";
+        const dirCls = isBuy ? "c-green" : "c-red";
+        const cert = Number(s.certainty_pct || 0);
+        const certColor = cert >= 85 ? "#00e676" : "#00f0ff";
         return `
-          <tr>
-            <td style="cursor:pointer;" onclick="selectSymbol('${s.symbol}')"><strong class="c-cyan">${s.symbol}</strong></td>
-            <td class="${cls}" style="font-weight:800;">${s.direction}</td>
+          <tr style="background: rgba(15, 23, 42, 0.72);">
+            <td style="cursor:pointer;" onclick="selectSymbol('${s.symbol}')">
+              <strong style="color:#fff;font-size:12px;">${s.symbol}</strong>
+              <span class="badge badge-ok" style="margin-left:6px;padding:1px 5px;font-size:9px;">CERTO</span>
+            </td>
+            <td class="${dirCls}" style="font-weight:900;font-size:12px;">${s.direction}</td>
+            <td>
+              <div style="font-weight:800;color:${certColor};">${cert.toFixed(1)}%</div>
+              <div style="width:68px;height:5px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px;">
+                <div style="width:${Math.min(100, cert)}%;height:100%;background:${certColor};"></div>
+              </div>
+            </td>
+            <td>
+              <span style="background:rgba(0,230,118,0.18);border:1px solid #00e676;color:#00e676;padding:3px 7px;border-radius:5px;font-weight:900;">
+                ${s.score}/100
+              </span>
+            </td>
             <td>${s.strategy}</td>
-            <td><span class="c-green" style="font-weight:800;">${s.score} PT</span></td>
-            <td class="${evCls}">+${Number(s.ev_usdt || 0).toFixed(3)}</td>
+            <td class="c-green" style="font-weight:800;">+${Number(s.ev_usdt || 0).toFixed(3)}</td>
             <td>${s.entry}</td>
-            <td class="c-green">${s.tp}</td>
-            <td class="c-red">${s.sl}</td>
-            <td>1:${s.rr}</td>
-            <td><button class="btn-mini btn-buy" onclick="executeSignalRow('${s.symbol}', '${s.direction}')">Apri</button></td>
+            <td class="c-green" style="font-weight:700;">${s.tp}</td>
+            <td class="c-red" style="font-weight:700;">${s.sl}</td>
+            <td class="c-cyan" style="font-weight:700;">1:${s.rr}</td>
+            <td><button class="btn-mini btn-buy" style="padding:6px 11px;font-size:11px;" onclick="executeSignalRow('${s.symbol}', '${s.direction}')">APRI</button></td>
           </tr>
         `;
       }).join("");
@@ -905,11 +956,19 @@
         cmdBtn.textContent = `CAPO-BOT: ${commanderState ? 'ON' : 'OFF'}`;
         cmdBtn.className = commanderState ? "btn-on" : "btn-off";
 
+        certaintyOnlyState = Boolean(data.certainty_only);
+        const certBtn = document.getElementById("certOnlyBtn");
+        certBtn.textContent = `SOLO CERTI: ${certaintyOnlyState ? 'ON' : 'OFF'}`;
+        certBtn.className = certaintyOnlyState ? "btn-on btn-mini" : "btn-off btn-mini";
+        if (data.min_score) {
+          document.getElementById("minScoreSelect").value = String(data.min_score);
+        }
+
         const cmdRep = data.commander_report || {};
         document.getElementById("cmdStatus").textContent = cmdRep.status || "ATTIVO";
         document.getElementById("cmdBestSym").textContent = cmdRep.best_symbol || "--";
         document.getElementById("cmdEv").textContent = `+${Number(cmdRep.ev_usdt || 0).toFixed(3)} USDT`;
-        document.getElementById("cmdProbRr").textContent = `${cmdRep.win_prob || 0}% | 1:${cmdRep.rr || 0}`;
+        document.getElementById("cmdProbRr").textContent = `${cmdRep.certainty_pct || 0}% | 1:${cmdRep.rr || 0}`;
         document.getElementById("cmdMathNote").textContent = cmdRep.math_note || "";
 
         const mem = data.memory || {};
