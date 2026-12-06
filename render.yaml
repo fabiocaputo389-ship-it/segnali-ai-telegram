@@ -1,19 +1,21 @@
 services:
   - type: web
-    name: hodlie-bitget-terminal
+    name: nexus-bitget-quant-terminal
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
-    healthCheckPath: /api/health
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.9
-      - key: BITGET_BASE_URL
-        value: https://api.bitget.com
+        value: 3.11.11
       - key: BITGET_PRODUCT_TYPE
         value: USDT-FUTURES
-      - key: BITGET_MARGIN_COIN
-        value: USDT
-      - key: MARKET_CACHE_TTL_SEC
-        value: "2.0"
+      - key: BITGET_MARGIN_MODE
+        value: crossed
+      - key: BITGET_API_KEY
+        sync: false
+      - key: BITGET_API_SECRET
+        sync: false
+      - key: BITGET_API_PASSPHRASE
+        sync: false
