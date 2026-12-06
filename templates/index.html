@@ -2,71 +2,444 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#070b14"><title>HODLIE PRO 4K · Command Center</title>
+<meta name="theme-color" content="#0b091d"><title>HODLIE PRO 4K · Multi-Market Terminal</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <style>
-:root{--bg:#070b14;--panel:#0d1524;--panel2:#101d31;--line:#1d2c43;--text:#e9f1ff;--muted:#8294af;--mint:#38e0b0;--cyan:#4bc8ff;--red:#ff637d;--amber:#ffc66d;--shadow:0 18px 55px #0007}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#15304c 0,transparent 38%),linear-gradient(145deg,#070b14,#091321 55%,#080d18);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,Segoe UI,Arial;min-height:100vh}header{height:76px;padding:0 clamp(16px,3vw,48px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #20314a;background:#08111de8;position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}.brand{display:flex;align-items:center;gap:13px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#42e6bd,#168bbd);display:grid;place-items:center;color:#03131b;font-weight:1000;font-size:20px;box-shadow:0 0 30px #32dcb455}.brand h1{font-size:17px;letter-spacing:.16em;margin:0}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.22em}.topright{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pill{padding:7px 11px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11px;letter-spacing:.08em}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:7px;box-shadow:0 0 10px currentColor}.dot.ok{background:var(--mint)}.dot.bad{background:var(--red)}a{color:var(--cyan);text-decoration:none}main{max-width:1900px;margin:auto;padding:26px clamp(14px,3vw,48px) 60px}.hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:6px 0 22px}.eyebrow{color:var(--mint);font-size:10px;letter-spacing:.25em;font-weight:800}.hero h2{font-size:clamp(23px,3vw,38px);letter-spacing:-.04em;margin:4px 0}.sub{color:var(--muted);font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}button{border:1px solid #2b4860;border-radius:9px;padding:10px 14px;background:#102338;color:#dff7ff;font-weight:700;cursor:pointer;transition:.18s}button:hover{transform:translateY(-1px);border-color:var(--mint)}button.primary{background:linear-gradient(110deg,#3be2b1,#25a9d2);color:#04141b;border:0}button.danger{background:#351b2a;border-color:#74364b;color:#ffb7c4}button:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;gap:15px}.gauges{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:15px}.panel{background:linear-gradient(145deg,#101d30eF,#0b1422f5);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}.panelhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.panelhead h3{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase}.tag{color:var(--muted);font-size:10px;letter-spacing:.1em}.gauge-card{min-height:222px;position:relative;overflow:hidden}.gauge-card:after{content:"";position:absolute;inset:auto -25% -85% -25%;height:150px;background:radial-gradient(ellipse,#1c9b8a18,transparent 70%);pointer-events:none}.gauge{width:100%;max-width:230px;margin:5px auto 0;position:relative}.gauge svg{width:100%;overflow:visible}.gauge .track{fill:none;stroke:#1d3046;stroke-width:13;stroke-linecap:round}.gauge .value{fill:none;stroke:var(--mint);stroke-width:13;stroke-linecap:round;stroke-dasharray:0 300;transition:stroke-dasharray .6s ease}.gauge.cyan .value{stroke:var(--cyan)}.gauge.red .value{stroke:var(--red)}.gauge .readout{position:absolute;inset:47% 0 auto;text-align:center;transform:translateY(-10%)}.gauge .number{font-size:clamp(24px,2.4vw,34px);font-weight:850;letter-spacing:-.05em}.gauge .unit{color:var(--muted);font-size:10px}.gauge-label{text-align:center;color:var(--muted);font-size:10px;letter-spacing:.15em;margin-top:-3px}.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.mini-stats div{background:#081321;border:1px solid #192a40;border-radius:9px;padding:9px}.mini-stats span{display:block;color:var(--muted);font-size:10px}.mini-stats b{font-size:14px}.layout{grid-template-columns:minmax(0,1.55fr) minmax(320px,.85fr);align-items:start}.stack{display:grid;gap:15px}.metrics{grid-template-columns:repeat(4,1fr);margin-bottom:15px}.metric{padding:14px 16px}.metric span{color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase}.metric strong{display:block;font-size:22px;margin-top:4px;letter-spacing:-.04em}.metric small{color:var(--muted);font-size:10px}.tablewrap{overflow:auto;max-height:430px;border-radius:9px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th{text-align:left;color:#8398b4;font-size:10px;text-transform:uppercase;letter-spacing:.1em;position:sticky;top:0;background:#0d1929;padding:12px 10px}td{padding:11px 10px;border-top:1px solid #1a2a40;color:#dce8f8}tr:hover td{background:#12243a66}.positive{color:var(--mint)!important}.negative{color:var(--red)!important}.muted{color:var(--muted)}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:block;color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase}input,select{width:100%;margin-top:5px;padding:11px;border:1px solid #243952;border-radius:9px;background:#081321;color:var(--text);outline:none}input:focus,select:focus{border-color:var(--mint)}.full{grid-column:1/-1}.signal-list{display:grid;gap:8px}.signal{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:11px;border:1px solid #1d3048;border-radius:10px;background:#0a1727}.signal strong{font-size:13px}.signal small{display:block;color:var(--muted);font-size:10px}.score{font-weight:900;color:var(--mint);font-size:16px}.bar{height:5px;border-radius:9px;background:#1a2a3e;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2cadd7,#40e0b0)}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#a8bed7;font-size:11px;max-height:170px;overflow:auto}.statusline{color:var(--muted);font-size:11px;min-height:18px}.warning{border:1px solid #735b30;background:#2c2416;color:#ffd996;padding:12px;border-radius:10px;font-size:11px;margin-bottom:15px}.hidden{display:none}@media(max-width:1100px){.gauges{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:650px){header{height:auto;min-height:68px;padding:12px 14px}.brand h1{font-size:13px}.topright .pill:nth-child(2){display:none}.gauges,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{align-items:flex-start;flex-direction:column}.panel{padding:14px}.gauge-card{min-height:200px}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.metric strong{font-size:18px}}
+:root{
+  --bg:#090818;--bg2:#120d2b;--card:#14102e99;--card-solid:#14102e;
+  --line:#2f265d;--line-hi:#6c4cff;--txt:#f4f2ff;--muted:#9b94c2;
+  --purple:#8b5cf6;--cyan:#38bdf8;--mint:#34d399;--red:#fb7185;--amber:#fbbf24
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--txt);font:13px/1.45 Inter,system-ui,-apple-system,Segoe UI,Arial;
+background:radial-gradient(circle at 80% 10%,#3b1d7a55 0,transparent 42%),radial-gradient(circle at 15% 85%,#173d7a55 0,transparent 45%),linear-gradient(135deg,var(--bg),var(--bg2))}
+.topbar{height:62px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);background:#0c0920e6;backdrop-filter:blur(14px);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.04em;font-size:15px}
+.pulse-dot{width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.searchbox{flex:1;max-width:340px;position:relative}
+.searchbox input{width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0a22;color:var(--txt);outline:none}
+.searchbox input:focus{border-color:var(--line-hi)}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#120e29;color:var(--muted);font-size:11px}
+.pill.live{border-color:#2dd4bf66;color:var(--mint)}
+button,select,input{font:inherit}
+button{cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#1c1640;color:var(--txt);padding:8px 12px;font-weight:600;transition:.15s}
+button:hover{border-color:var(--line-hi);transform:translateY(-1px)}
+button.primary{background:linear-gradient(90deg,#7c3aed,#3b82f6);border:0;color:#fff}
+button.buy{background:linear-gradient(90deg,#6366f1,#38bdf8);border:0;color:#fff}
+button.sell{background:linear-gradient(90deg,#be185d,#fb7185);border:0;color:#fff}
+button.danger{background:#3b1122;border-color:#881337;color:#fda4af}
+.wrap{max-width:1680px;margin:0 auto;padding:18px 22px 48px;display:grid;gap:14px}
+.kpi-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 14px 36px #00000055;backdrop-filter:blur(10px);min-width:0}
+.kpi-title{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kpi-val{font-size:24px;font-weight:800;margin-top:4px;letter-spacing:-.02em}
+.kpi-sub{font-size:11px;margin-top:3px;color:var(--muted)}
+.pos{color:var(--mint)}.neg{color:var(--red)}
+.main-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(310px,.9fr);gap:14px;align-items:start}
+.col{display:grid;gap:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-head h3{margin:0;font-size:14px;font-weight:700}
+.tf-bar,.filter-bar{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 10px;border-radius:8px;font-size:11px;border:1px solid var(--line);background:#0f0b24;color:var(--muted);cursor:pointer}
+.chip.active{background:linear-gradient(90deg,#7c3aed,#3b82f6);color:#fff;border-color:transparent}
+.chart-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:8px}
+.chart-meta b{color:var(--txt)}
+.chart-box{position:relative;height:260px;width:100%}
+.sub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tablewrap{overflow:auto;max-height:280px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+th{position:sticky;top:0;background:#110d29;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid #221b47}
+tr:hover td{background:#231b4d66}
+.trade-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.trade-tabs button.active-buy{background:linear-gradient(90deg,#6366f1,#38bdf8);border:0;color:#fff}
+.trade-tabs button.active-sell{background:linear-gradient(90deg,#be185d,#fb7185);border:0;color:#fff}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.full{grid-column:1/-1}
+label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+input,select{width:100%;margin-top:4px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#0c0920;color:var(--txt)}
+.watch-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:#0e0b24;border:1px solid #241d4b;margin-bottom:6px;cursor:pointer}
+.watch-item:hover{border-color:var(--line-hi)}
+.logbox{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#c4b5fd;background:#0b081d;border:1px solid #241d4b;border-radius:10px;padding:10px;max-height:140px;overflow:auto;white-space:pre-wrap}
+@media(max-width:1100px){.main-grid{grid-template-columns:1fr}.kpi-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.kpi-row,.sub-grid,.form-grid{grid-template-columns:1fr}.topbar{height:auto;padding:10px 14px}}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">H</div><div><h1>HODLIE PRO <span style="color:var(--mint)">4K</span></h1><small>CLASSIC FUTURES · COMMAND CENTER</small></div></div><div class="topright"><span class="pill"><i id="apiDot" class="dot"></i><span id="apiState">API CHECK</span></span><span class="pill"><i id="wsDot" class="dot"></i><span id="wsState">WS CHECK</span></span><span class="pill" id="modePill">MODE: —</span><a class="pill" href="/logout">ESCI ↗</a></div></header>
-<main>
-<div class="hero"><div><div class="eyebrow">LIVE MARKET INTELLIGENCE</div><h2>Trading Operations Dashboard</h2><div class="sub">Monitoraggio conto, posizioni Hedge, score tecnico e performance. Aggiornamento automatico.</div></div><div class="actions"><button onclick="testConnection()">TEST API</button><button onclick="refreshAll()">AGGIORNA</button><button class="primary" onclick="runScan()">SCANSIONE MERCATO</button></div></div>
-<div id="liveWarning" class="warning">Modalità protetta: trading reale non attivo. Per inviare ordini reali abilita esplicitamente le variabili server-side su Render e verifica prima il conto demo.</div>
-<section class="grid gauges">
- <article class="panel gauge-card"><div class="panelhead"><h3>Profitto non realizzato</h3><span class="tag">LIVE · REST</span></div><div class="gauge" id="pnlGauge"><svg viewBox="0 0 220 132"><path class="track" d="M20 112 A90 90 0 0 1 200 112"/><path class="value" d="M20 112 A90 90 0 0 1 200 112"/></svg><div class="readout"><div class="number" id="pnlGaugeValue">0.00</div><div class="unit">PNL AGGREGATO*</div></div></div><div class="gauge-label">SOMMA PNL POSIZIONI APERTE</div><div class="mini-stats"><div><span>Posizioni</span><b id="openCount">0</b></div><div><span>Equity</span><b id="equity">—</b></div><div><span>Disponibile</span><b id="available">—</b></div></div></article>
- <article class="panel gauge-card"><div class="panelhead"><h3>Best signal score</h3><span class="tag">0—100</span></div><div class="gauge cyan" id="scoreGauge"><svg viewBox="0 0 220 132"><path class="track" d="M20 112 A90 90 0 0 1 200 112"/><path class="value" d="M20 112 A90 90 0 0 1 200 112"/></svg><div class="readout"><div class="number" id="scoreValue">0</div><div class="unit">ALIGNMENT SCORE</div></div></div><div class="gauge-label">ALLINEAMENTO INDICATORI TECNICI</div><div class="mini-stats"><div><span>EMA</span><b>9 / 21 / 50 / 200</b></div><div><span>RSI</span><b>14</b></div><div><span>MACD</span><b>12 / 26 / 9</b></div></div></article>
- <article class="panel gauge-card"><div class="panelhead"><h3>Win rate</h3><span class="tag">STORICO</span></div><div class="gauge" id="winGauge"><svg viewBox="0 0 220 132"><path class="track" d="M20 112 A90 90 0 0 1 200 112"/><path class="value" d="M20 112 A90 90 0 0 1 200 112"/></svg><div class="readout"><div class="number" id="winValue">0%</div><div class="unit">CLOSED POSITIONS</div></div></div><div class="gauge-label">VINCENTI / PERDENTI CHIUSE</div><div class="mini-stats"><div><span>Vinte</span><b id="wins">0</b></div><div><span>Perse</span><b id="losses">0</b></div><div><span>Chiuse</span><b id="closed">0</b></div></div></article>
- <article class="panel gauge-card"><div class="panelhead"><h3>Auto engine</h3><span class="tag">SERVER</span></div><div class="gauge red" id="autoGauge"><svg viewBox="0 0 220 132"><path class="track" d="M20 112 A90 90 0 0 1 200 112"/><path class="value" d="M20 112 A90 90 0 0 1 200 112"/></svg><div class="readout"><div class="number" id="autoValue">OFF</div><div class="unit">AUTOMAZIONE</div></div></div><div class="gauge-label" id="autoCaption">IN ATTESA DI CONFIGURAZIONE</div><div class="mini-stats"><div><span>Score min</span><b id="minScore">—</b></div><div><span>Max pos.</span><b id="maxPositions">—</b></div><div><span>Anti-stallo</span><b id="antiStall">OFF</b></div></div></article>
-</section>
-<section class="grid metrics">
- <div class="panel metric"><span>PNL realizzato USDT</span><strong id="netProfit">0.0000</strong><small>Net profit storico, se disponibile</small></div>
- <div class="panel metric"><span>Segnali scanner</span><strong id="signalCount">0</strong><small id="scanStamp">Ultima scansione: —</small></div>
- <div class="panel metric"><span>Ultimo ciclo bot</span><strong id="lastCycle">—</strong><small id="botError">Nessun errore segnalato</small></div>
- <div class="panel metric"><span>Connessione WebSocket</span><strong id="wsMetric">—</strong><small>REST rimane fonte di riconciliazione</small></div>
-</section>
-<section class="grid layout">
- <div class="stack">
-  <article class="panel"><div class="panelhead"><h3>Posizioni aperte · Hedge</h3><span class="tag" id="positionStamp">AGGIORNAMENTO LIVE</span></div><div class="tablewrap"><table><thead><tr><th>Contratto</th><th>Lato</th><th>Size</th><th>Entry</th><th>Mark</th><th>Leva</th><th>PNL</th><th>PNL %</th><th>Azione</th></tr></thead><tbody id="positions"><tr><td colspan="9" class="muted">Caricamento posizioni…</td></tr></tbody></table></div></article>
-  <article class="panel"><div class="panelhead"><h3>Scanner · Segnali allineati</h3><span class="tag">EMA · RSI · MACD · VWAP · VOLUME · BREAKOUT</span></div><div class="tablewrap"><table><thead><tr><th>Simbolo</th><th>Direzione</th><th>Prezzo</th><th>Score</th><th>RSI</th><th>Vol x</th><th>TP</th><th>SL</th><th></th></tr></thead><tbody id="signals"><tr><td colspan="9" class="muted">Avvia una scansione per visualizzare i segnali.</td></tr></tbody></table></div><div id="scanState" class="statusline"></div></article>
-  <article class="panel"><div class="panelhead"><h3>Storico operazioni</h3><span class="tag">NET PROFIT</span></div><div class="tablewrap"><table><thead><tr><th>Simbolo</th><th>Lato</th><th>Entry</th><th>Exit</th><th>Net PNL</th><th>Data</th></tr></thead><tbody id="history"><tr><td colspan="6" class="muted">Caricamento storico…</td></tr></tbody></table></div></article>
- </div>
- <aside class="stack">
-  <article class="panel"><div class="panelhead"><h3>One-click execution</h3><span class="tag">CLASSIC · HEDGE</span></div><div class="formgrid">
-   <label>Prodotto<select id="product"><option>USDT-FUTURES</option><option>USDC-FUTURES</option><option>COIN-FUTURES</option></select></label>
-   <label>Contratto<input id="symbol" value="BTCUSDT" autocomplete="off"></label>
-   <label>Direzione<select id="side"><option value="buy">LONG · BUY</option><option value="sell">SHORT · SELL</option></select></label>
-   <label>Quantità<input id="qty" type="number" min="0" step="any" value="0.001"></label>
-   <label>Leva<input id="leverage" type="number" min="1" max="125" value="3"></label>
-   <label>Margine<select id="margin"><option value="isolated">Isolated</option><option value="cross">Cross</option></select></label>
-   <label>Take Profit<input id="tp" type="number" step="any" placeholder="Prezzo TP"></label>
-   <label>Stop Loss<input id="sl" type="number" step="any" placeholder="Prezzo SL"></label>
-   <div class="full"><button class="primary" style="width:100%" onclick="placeTrade()">INVIA ORDINE MARKET + TP/SL</button><div class="statusline" id="tradeOut">Il server controlla Hedge Mode, contratto, quantità e coerenza TP/SL.</div></div>
-  </div></article>
-  <article class="panel"><div class="panelhead"><h3>Controllo motore</h3><span class="tag">OPERAZIONI SERVER</span></div><div class="formgrid"><label>Mercato scanner<select id="category"><option>USDT-FUTURES</option><option>USDC-FUTURES</option><option>COIN-FUTURES</option></select></label><label>Timeframe<select id="interval"><option>1m</option><option selected>5m</option><option>15m</option><option>1H</option><option>4H</option></select></label></div><div class="actions" style="margin-top:12px"><button onclick="runBotOnce()">CICLO MANUALE</button><button onclick="setHedgeMode()">IMPOSTA HEDGE</button><button onclick="loadAccount()">CONTO</button></div><div id="botState" class="statusline">In attesa…</div><pre id="accountData">Dati conto non caricati.</pre></article>
-  <article class="panel"><div class="panelhead"><h3>Top score attuali</h3><span class="tag">SIGNAL RADAR</span></div><div class="signal-list" id="topSignals"><div class="muted">Nessun segnale disponibile.</div></div></article>
- </aside>
-</section>
-<div class="sub" style="margin:18px 3px">* Il PNL aggregato somma i valori restituiti dai diversi prodotti/valute: non è una conversione FX in USDT. Lo score è un punteggio di condizioni tecniche, non una probabilità di vincita. I grafici sono dashboard web responsive ad alta risoluzione, non un display fisico 4K garantito.</div>
+<header class="topbar">
+  <div class="brand"><span class="pulse-dot"></span><span>HODLIE PRO 4K</span><span class="pill live">LIVE MULTI-MARKET</span></div>
+  <div class="searchbox"><input id="qInput" placeholder="Cerca asset (BTC, NVDA, XAU, EUR, TSLA...)" onkeydown="if(event.key==='Enter')runScan()"></div>
+  <div class="top-actions">
+    <span class="pill" id="modeBadge">AUTO: ON · LIVE</span>
+    <span class="pill" id="wsBadge">WS: ...</span>
+    <button onclick="testConn()">Test API</button>
+    <button class="primary" onclick="runScan()">Scansiona</button>
+    <a class="pill" href="/logout">Esci</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpi-row">
+    <div class="card">
+      <div class="kpi-title">Portfolio Value</div>
+      <div class="kpi-val" id="kpiEquity">$0.00</div>
+      <div class="kpi-sub">Disponibile: <span id="kpiAvail">$0.00</span></div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Unrealized PNL</div>
+      <div class="kpi-val pos" id="kpiPnl">+$0.00</div>
+      <div class="kpi-sub">Posizioni aperte: <b id="kpiPosCount">0</b></div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Best Signal Score</div>
+      <div class="kpi-val" id="kpiScore">0</div>
+      <div class="kpi-sub">Soglia Auto: <b id="kpiMinScore">88</b> · Segnali: <b id="kpiSigCount">0</b></div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Win Rate / Auto Engine</div>
+      <div class="kpi-val" id="kpiWin">0%</div>
+      <div class="kpi-sub" id="kpiCycle">Ultimo ciclo: —</div>
+    </div>
+  </section>
+
+  <section class="main-grid">
+    <div class="col">
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h3 id="chartTitle">BTCUSDT · USDT-FUTURES</h3>
+            <div class="chart-meta">
+              <span>Prezzo: <b id="cLast">—</b></span>
+              <span>Var.: <b id="cChg">—</b></span>
+              <span>High: <b id="cHigh">—</b></span>
+              <span>Low: <b id="cLow">—</b></span>
+              <span>Volume: <b id="cVol">—</b></span>
+            </div>
+          </div>
+          <div class="tf-bar" id="tfBar">
+            <span class="chip" data-tf="1H">1H</span>
+            <span class="chip active" data-tf="1D">1D</span>
+            <span class="chip" data-tf="1W">1W</span>
+            <span class="chip" data-tf="1M">1M</span>
+            <span class="chip" data-tf="1Y">1Y</span>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="priceChart"></canvas></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h3>Scanner Multi-Mercato (Crypto · Azioni · Materie Prime · Forex/Indici)</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="prodSelect" style="width:auto">
+              <option value="ALL">Tutti i prodotti</option>
+              <option value="USDT-FUTURES" selected>USDT-FUTURES</option>
+              <option value="USDC-FUTURES">USDC-FUTURES</option>
+              <option value="COIN-FUTURES">COIN-FUTURES</option>
+              <option value="SPOT">SPOT</option>
+            </select>
+            <select id="tfScanSelect" style="width:auto">
+              <option value="1m">1m</option>
+              <option value="5m" selected>5m</option>
+              <option value="15m">15m</option>
+              <option value="1H">1H</option>
+              <option value="4H">4H</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-bar" id="assetTabs" style="margin-bottom:10px">
+          <span class="chip active" data-ac="ALL">Tutti</span>
+          <span class="chip" data-ac="CRYPTO">Crypto</span>
+          <span class="chip" data-ac="STOCKS">Azioni</span>
+          <span class="chip" data-ac="COMMODITIES">Materie Prime</span>
+          <span class="chip" data-ac="FOREX/INDICES">Forex & Indici</span>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Simbolo</th><th>Classe</th><th>Mercato</th><th>Dir.</th><th>Entry</th><th>Score</th><th>TP</th><th>SL</th><th></th></tr></thead>
+            <tbody id="signalsBody"><tr><td colspan="9" style="color:var(--muted)">In attesa di segnali o avvia Scansione...</td></tr></tbody>
+          </table>
+        </div>
+        <div id="scanStatus" style="margin-top:8px;font-size:11px;color:var(--muted)"></div>
+      </article>
+
+      <div class="sub-grid">
+        <article class="card">
+          <div class="card-head"><h3>Posizioni Aperte</h3><button onclick="refreshAll()">Sync</button></div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Simbolo</th><th>Lato</th><th>Size</th><th>Entry</th><th>Mark</th><th>PNL</th><th></th></tr></thead>
+              <tbody id="posBody"><tr><td colspan="7" style="color:var(--muted)">Nessuna posizione</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h3>Storico Chiusure</h3></div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Simbolo</th><th>Lato</th><th>Open</th><th>Close</th><th>Net PNL</th></tr></thead>
+              <tbody id="histBody"><tr><td colspan="5" style="color:var(--muted)">Nessun dato</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <aside class="col">
+      <article class="card">
+        <div class="card-head"><h3>Instant Trade · Manuale</h3><span class="pill" id="hedgePill">Hedge Mode</span></div>
+        <div class="trade-tabs">
+          <button id="tabBuy" class="active-buy" onclick="setSide('buy')">BUY / LONG</button>
+          <button id="tabSell" onclick="setSide('sell')">SELL / SHORT</button>
+        </div>
+        <div class="form-grid">
+          <label>Mercato
+            <select id="tProd">
+              <option value="USDT-FUTURES" selected>USDT-FUTURES</option>
+              <option value="USDC-FUTURES">USDC-FUTURES</option>
+              <option value="COIN-FUTURES">COIN-FUTURES</option>
+              <option value="SPOT">SPOT</option>
+            </select>
+          </label>
+          <label>Simbolo <input id="tSym" value="BTCUSDT"></label>
+          <label>Quantità <input id="tQty" type="number" step="any" value="0.001"></label>
+          <label>Leva <input id="tLev" type="number" min="1" max="125" value="3"></label>
+          <label>Take Profit <input id="tTp" type="number" step="any" placeholder="Opzionale su Spot"></label>
+          <label>Stop Loss <input id="tSl" type="number" step="any" placeholder="Opzionale su Spot"></label>
+          <label class="full">Margine
+            <select id="tMargin"><option value="isolated">Isolated</option><option value="cross">Cross</option></select>
+          </label>
+          <div class="full" style="display:flex;gap:8px;margin-top:4px">
+            <button class="primary" style="flex:1" onclick="placeOrder()">Place Order</button>
+            <button onclick="runCycleOnce()">Ciclo Auto</button>
+          </div>
+        </div>
+        <div id="tradeMsg" class="logbox" style="margin-top:10px">Pronto per esecuzione manuale o automatica.</div>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>Watchlist Multi-Asset</h3></div>
+        <div id="watchlist"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h3>Saldi / Holdings</h3></div>
+        <div id="holdingsBox" style="font-size:12px;color:var(--muted)">Caricamento saldi...</div>
+      </article>
+    </aside>
+  </section>
 </main>
+
 <script>
-const $=id=>document.getElementById(id);const fmt=(n,d=4)=>Number(n||0).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
-async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})},...opts});let d={};try{d=await r.json()}catch{}if(!r.ok||d.ok===false)throw Error(d.error||r.statusText);return d}
-function gauge(id,value,max=100){const el=$(id);if(!el)return;const path=el.querySelector('.value');const v=Math.max(0,Math.min(1,Math.abs(Number(value)||0)/max));const length=283;path.style.strokeDasharray=`${length*v} ${length}`}
-function setSigned(id,n){const el=$(id);el.textContent=fmt(n,4);el.className=Number(n)>=0?'positive':'negative'}
-async function refreshStatus(){try{const d=await api('/api/status');$('apiState').textContent=d.api_configured?'API CONFIGURATA':'API ASSENTE';$('apiDot').className='dot '+(d.api_configured?'ok':'bad');$('wsState').textContent=d.ws_connected?'WS ONLINE':'WS OFFLINE';$('wsDot').className='dot '+(d.ws_connected?'ok':'');$('modePill').textContent='MODE: '+String(d.mode||'—').toUpperCase()+' / '+(d.live_enabled?'LIVE ARMATO':'PROTETTO');$('liveWarning').classList.toggle('hidden',d.live_enabled);$('minScore').textContent=d.min_score;$('maxPositions').textContent=d.max_positions;$('antiStall').textContent=d.anti_stall?'ON':'OFF';$('autoValue').textContent=d.auto_enabled?'ON':'OFF';$('autoCaption').textContent=d.auto_enabled?'AUTOMAZIONE REALE ABILITATA':(d.auto_scan?'SCANNER ATTIVO · ORDINI OFF':'MOTORE FERMO');gauge('autoGauge',d.auto_enabled?100:0);$('lastCycle').textContent=d.bot?.last_cycle?new Date(d.bot.last_cycle*1000).toLocaleTimeString('it-IT'):'—';$('botError').textContent=d.bot?.last_error||'Nessun errore segnalato';$('signalCount').textContent=d.bot?.scanned_signals??0;$('wsMetric').textContent=d.ws_connected?'ONLINE':'OFFLINE';}catch(e){$('apiState').textContent=e.message;$('apiDot').className='dot bad'}}
-async function refreshDashboard(){try{const d=await api('/api/dashboard');$('openCount').textContent=d.open_count;$('pnlGaugeValue').textContent=fmt(d.unrealised_pnl,2);$('equity').textContent=d.equity?fmt(d.equity,2):'—';$('available').textContent=d.available?fmt(d.available,2):'—';gauge('pnlGauge',d.unrealised_pnl,Math.max(10,Math.abs(d.unrealised_pnl)*1.5));$('scoreValue').textContent=Math.round(d.best_score||0);gauge('scoreGauge',d.best_score||0);$('positionStamp').textContent='SYNC '+new Date().toLocaleTimeString('it-IT');renderPositions(d.positions||[]);renderTop(d.signals||[])}catch(e){$('positionStamp').textContent=e.message}}
-function renderPositions(rows){const b=$('positions');b.replaceChildren();if(!rows.length){b.innerHTML='<tr><td colspan="9" class="muted">Nessuna posizione aperta</td></tr>';return}rows.forEach(p=>{const tr=document.createElement('tr');const pnl=Number(p.unrealisedPnl||0);const vals=[p.symbol+' · '+p.productType,p.posSide,p.total,p.avgPrice,p.markPrice,(p.leverage||'—')+'x',fmt(pnl,4),fmt(p.profitRate,2)+'%'];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v??'—';if(i===6||i===7)td.className=pnl>=0?'positive':'negative';tr.appendChild(td)});const td=document.createElement('td'),btn=document.createElement('button');btn.className='danger';btn.textContent='CHIUDI';btn.onclick=()=>closePosition(p.symbol,p.productType,p.posSide);td.append(btn);tr.append(td);b.append(tr)})}
-function renderTop(rows){const b=$('topSignals');b.replaceChildren();if(!rows.length){b.textContent='Nessun segnale sopra soglia.';return}rows.slice(0,6).forEach(s=>{const div=document.createElement('div');div.className='signal';const left=document.createElement('div');const title=document.createElement('strong');title.textContent=s.symbol+' · '+s.direction;const small=document.createElement('small');small.textContent='TP '+s.take_profit+' · SL '+s.stop_loss;const bar=document.createElement('div');bar.className='bar';const fill=document.createElement('i');fill.style.width=Math.max(0,Math.min(100,s.score))+'%';bar.append(fill);left.append(title,small,bar);const score=document.createElement('span');score.className='score';score.textContent=Math.round(s.score);div.append(left,score);b.append(div)})}
-async function refreshPerformance(){try{const d=await api('/api/performance');$('wins').textContent=d.wins;$('losses').textContent=d.losses;$('closed').textContent=d.closed;$('winValue').textContent=fmt(d.win_rate,1)+'%';gauge('winGauge',d.win_rate);setSigned('netProfit',d.net_profit);const b=$('history');b.replaceChildren();if(!d.history.length){b.innerHTML='<tr><td colspan="6" class="muted">Nessuna posizione chiusa nello storico restituito.</td></tr>';return}d.history.forEach(x=>{const tr=document.createElement('tr'),p=Number(x.netProfit||0);[x.symbol,x.posSide,x.openPriceAvg,x.closePriceAvg,fmt(p,4),x.updatedTime?new Date(Number(x.updatedTime)).toLocaleString('it-IT'):'—'].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v??'—';if(i===4)td.className=p>=0?'positive':'negative';tr.appendChild(td)});b.append(tr)})}catch(e){$('history').innerHTML='<tr><td colspan="6">'+e.message+'</td></tr>'}}
-async function refreshAll(){await Promise.all([refreshStatus(),refreshDashboard(),refreshPerformance()])}
-async function testConnection(){try{const d=await api('/api/connection-test',{method:'POST',body:'{}'});$('tradeOut').textContent='Bitget Classic OK · posMode: '+d.position_mode;$('accountData').textContent=JSON.stringify(d.account,null,2);await refreshStatus()}catch(e){$('tradeOut').textContent=e.message}}
-async function loadAccount(){try{const d=await api('/api/account');$('accountData').textContent=JSON.stringify(d.data,null,2)}catch(e){$('accountData').textContent=e.message}}
-async function setHedgeMode(){const p=$('category').value;if(!confirm('Inviare richiesta per impostare Hedge Mode su '+p+'? Bitget può rifiutare con posizioni/ordini aperti.'))return;try{const d=await api('/api/hedge-mode',{method:'POST',body:JSON.stringify({productType:p})});$('botState').textContent=d.note||'Richiesta inviata';}catch(e){$('botState').textContent=e.message}}
-async function runScan(){const s=$('scanState');s.textContent='Scansione in corso…';try{const d=await api('/api/scan?category='+encodeURIComponent($('category').value)+'&interval='+encodeURIComponent($('interval').value));s.textContent='Strumenti analizzati: '+d.scanned+' · segnali: '+d.signals.length+' · '+new Date().toLocaleTimeString('it-IT');const b=$('signals');b.replaceChildren();if(!d.signals.length)b.innerHTML='<tr><td colspan="9" class="muted">Nessun segnale con i filtri attuali.</td></tr>';d.signals.forEach(x=>{const tr=document.createElement('tr');[x.symbol,x.direction,x.entry,Math.round(x.score),x.rsi,x.volume_ratio,x.take_profit,x.stop_loss].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v??'—';if(i===3)td.className='positive';tr.appendChild(td)});const td=document.createElement('td'),btn=document.createElement('button');btn.textContent='PREPARA';btn.onclick=()=>prefill(x);td.append(btn);tr.append(td);b.append(tr)});$('scoreValue').textContent=Math.round(d.signals[0]?.score||0);gauge('scoreGauge',d.signals[0]?.score||0);renderTop(d.signals)}catch(e){s.textContent=e.message}}
-function prefill(s){$('symbol').value=s.symbol;$('product').value=s.productType||$('category').value;$('side').value=s.direction==='LONG'?'buy':'sell';$('tp').value=s.take_profit;$('sl').value=s.stop_loss;}
-async function placeTrade(){const payload={symbol:$('symbol').value,productType:$('product').value,side:$('side').value,posSide:$('side').value==='buy'?'long':'short',qty:Number($('qty').value),takeProfit:Number($('tp').value),stopLoss:Number($('sl').value),leverage:$('leverage').value,marginMode:$('margin').value};if(!confirm('ATTENZIONE: confermi l’invio di un ordine Futures REALE su Bitget Classic?'))return;try{const d=await api('/api/trade',{method:'POST',body:JSON.stringify(payload)});$('tradeOut').textContent=JSON.stringify(d,null,2);await refreshAll()}catch(e){$('tradeOut').textContent=e.message}}
-async function closePosition(symbol,productType,holdSide){if(!confirm('Chiudere a mercato '+symbol+' '+holdSide.toUpperCase()+'?'))return;try{const d=await api('/api/close-position',{method:'POST',body:JSON.stringify({symbol,productType,holdSide})});$('tradeOut').textContent=JSON.stringify(d,null,2);await refreshAll()}catch(e){$('tradeOut').textContent=e.message}}
-async function runBotOnce(){try{const d=await api('/api/bot/run-once',{method:'POST',body:'{}'});$('botState').textContent='Ciclo completato · segnali: '+(d.signals?.length||0);await refreshAll()}catch(e){$('botState').textContent=e.message}}
-refreshAll();setInterval(refreshDashboard,5000);setInterval(refreshStatus,12000);setInterval(refreshPerformance,45000);
+const $=id=>document.getElementById(id);
+let side='buy', activeRange='1D', activeAssetClass='ALL', chart=null;
+const WATCH=[
+  {sym:'BTCUSDT',prod:'USDT-FUTURES',label:'Bitcoin · Crypto'},
+  {sym:'ETHUSDT',prod:'USDT-FUTURES',label:'Ethereum · Crypto'},
+  {sym:'XAUUSDT',prod:'USDT-FUTURES',label:'Gold / XAU · Commodity'},
+  {sym:'NVDAUSDT',prod:'USDT-FUTURES',label:'NVIDIA · Stock'},
+  {sym:'TSLAUSDT',prod:'USDT-FUTURES',label:'Tesla · Stock'},
+  {sym:'EURUSDT',prod:'USDT-FUTURES',label:'EUR · Forex'}
+];
+
+function setSide(s){
+  side=s;
+  $('tabBuy').className = s==='buy' ? 'active-buy' : '';
+  $('tabSell').className = s==='sell' ? 'active-sell' : '';
+}
+
+async function api(url,opts={}){
+  const r=await fetch(url,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})},...opts});
+  let d={}; try{d=await r.json()}catch{}
+  if(!r.ok||d.ok===false) throw new Error(d.error||r.statusText);
+  return d;
+}
+
+function renderWatchlist(){
+  const el=$('watchlist'); el.innerHTML='';
+  WATCH.forEach(w=>{
+    const row=document.createElement('div'); row.className='watch-item';
+    row.innerHTML=`<div><b>${w.sym}</b><div style="font-size:10px;color:var(--muted)">${w.label}</div></div><span style="color:var(--cyan);font-size:11px">Grafico →</span>`;
+    row.onclick=()=>selectAsset(w.sym,w.prod);
+    el.appendChild(row);
+  });
+}
+
+async function selectAsset(sym,prod){
+  $('tSym').value=sym;
+  if(prod && [...$('tProd').options].some(o=>o.value===prod)) $('tProd').value=prod;
+  await loadChart(sym, prod||'USDT-FUTURES', activeRange);
+}
+
+async function loadChart(sym,prod,rangeKey){
+  try{
+    const d=await api(`/api/chart?symbol=${encodeURIComponent(sym)}&productType=${encodeURIComponent(prod)}&range=${encodeURIComponent(rangeKey)}`);
+    $('chartTitle').textContent=`${d.symbol} · ${d.productType} (${d.assetClass})`;
+    $('cLast').textContent=d.last;
+    $('cChg').textContent=(d.changePct>=0?'+':'')+d.changePct+'%';
+    $('cChg').className=d.changePct>=0?'pos':'neg';
+    $('cHigh').textContent=d.high; $('cLow').textContent=d.low; $('cVol').textContent=d.volume;
+    const labels=d.points.map(p=>p.label);
+    const values=d.points.map(p=>p.close);
+    const ctx=$('priceChart').getContext('2d');
+    if(chart) chart.destroy();
+    chart=new Chart(ctx,{
+      type:'line',
+      data:{labels,datasets:[{label:d.symbol,data:values,borderColor:'#38bdf8',backgroundColor:'rgba(124,58,237,0.18)',fill:true,tension:0.25,pointRadius:0,borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#241c4a'},ticks:{color:'#9b94c2',maxTicksLimit:8}},y:{grid:{color:'#241c4a'},ticks:{color:'#9b94c2'}}}}
+    });
+  }catch(e){$('tradeMsg').textContent='Grafico: '+e.message}
+}
+
+async function refreshStatus(){
+  try{
+    const d=await api('/api/status');
+    $('modeBadge').textContent=`AUTO: ${d.auto_enabled?'ON':'OFF'} · ${d.live_enabled?'LIVE':'SAFE'}`;
+    $('wsBadge').textContent='WS: '+(d.ws_connected?'ON':'OFF');
+    $('kpiMinScore').textContent=d.min_score;
+    $('kpiSigCount').textContent=d.bot?.scanned_signals??0;
+    $('kpiCycle').textContent='Ultimo ciclo: '+(d.bot?.last_cycle?new Date(d.bot.last_cycle*1000).toLocaleTimeString('it-IT'):'—');
+    if(Array.isArray(d.recent_signals) && d.recent_signals.length) renderSignals(d.recent_signals);
+  }catch(e){$('tradeMsg').textContent=e.message}
+}
+
+async function refreshDashboard(){
+  try{
+    const d=await api('/api/dashboard');
+    $('kpiEquity').textContent='$'+Number(d.equity||0).toFixed(2);
+    $('kpiAvail').textContent='$'+Number(d.available||0).toFixed(2);
+    const pnl=Number(d.unrealised_pnl||0);
+    $('kpiPnl').textContent=(pnl>=0?'+$':'-$')+Math.abs(pnl).toFixed(2);
+    $('kpiPnl').className='kpi-val '+(pnl>=0?'pos':'neg');
+    $('kpiPosCount').textContent=d.open_count||0;
+    $('kpiScore').textContent=Math.round(d.best_score||0);
+    renderPositions(d.positions||[]);
+    const hb=$('holdingsBox');
+    if(d.holdings && d.holdings.length){
+      hb.innerHTML=d.holdings.map(h=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #221b47"><span>${h.asset}</span><b>${h.amount}</b></div>`).join('');
+    }else hb.textContent='Nessun saldo attivo o API non configurata.';
+  }catch(e){}
+}
+
+async function refreshPerf(){
+  try{
+    const d=await api('/api/performance');
+    $('kpiWin').textContent=Number(d.win_rate||0).toFixed(1)+'%';
+    const b=$('histBody'); b.innerHTML='';
+    if(!d.history?.length){b.innerHTML='<tr><td colspan="5" style="color:var(--muted)">Nessuna chiusura</td></tr>';return}
+    d.history.slice(0,25).forEach(x=>{
+      const p=Number(x.netProfit||0);
+      b.innerHTML+=`<tr><td>${x.symbol}</td><td>${x.posSide}</td><td>${x.openPriceAvg||'—'}</td><td>${x.closePriceAvg||'—'}</td><td class="${p>=0?'pos':'neg'}">${p.toFixed(4)}</td></tr>`;
+    });
+  }catch(e){}
+}
+
+function renderPositions(rows){
+  const b=$('posBody'); b.innerHTML='';
+  if(!rows.length){b.innerHTML='<tr><td colspan="7" style="color:var(--muted)">Nessuna posizione aperta</td></tr>';return}
+  rows.forEach(p=>{
+    const pnl=Number(p.unrealisedPnl||0);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${p.symbol}</td><td>${p.posSide}</td><td>${p.total}</td><td>${p.avgPrice||'—'}</td><td>${p.markPrice||'—'}</td><td class="${pnl>=0?'pos':'neg'}">${pnl.toFixed(4)}</td><td></td>`;
+    const btn=document.createElement('button'); btn.className='danger'; btn.textContent='Chiudi';
+    btn.onclick=()=>closePos(p.symbol,p.productType,p.posSide);
+    tr.lastChild.appendChild(btn); b.appendChild(tr);
+  });
+}
+
+function renderSignals(rows){
+  const b=$('signalsBody'); b.innerHTML='';
+  if(!rows.length){b.innerHTML='<tr><td colspan="9" style="color:var(--muted)">Nessun segnale</td></tr>';return}
+  rows.forEach(s=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><b>${s.symbol}</b></td><td>${s.assetClass||'CRYPTO'}</td><td>${s.productType||'—'}</td><td class="${s.direction==='LONG'?'pos':'neg'}">${s.direction}</td><td>${s.entry}</td><td class="pos"><b>${Math.round(s.score)}</b></td><td>${s.take_profit}</td><td>${s.stop_loss}</td><td></td>`;
+    const td=tr.lastChild;
+    const b1=document.createElement('button'); b1.textContent='Grafico'; b1.onclick=()=>selectAsset(s.symbol,s.productType);
+    const b2=document.createElement('button'); b2.textContent='Usa'; b2.style.marginLeft='4px';
+    b2.onclick=()=>{$('tSym').value=s.symbol;$('tProd').value=s.productType||'USDT-FUTURES';setSide(s.direction==='LONG'?'buy':'sell');$('tTp').value=s.take_profit;$('tSl').value=s.stop_loss};
+    td.append(b1,b2); b.appendChild(tr);
+  });
+}
+
+async function runScan(){
+  $('scanStatus').textContent='Scansione in corso...';
+  try{
+    const params=new URLSearchParams({category:$('prodSelect').value,assetClass:activeAssetClass,q:$('qInput').value.trim(),interval:$('tfScanSelect').value});
+    const d=await api('/api/scan?'+params.toString());
+    $('scanStatus').textContent=`Analizzati: ${d.scanned} · Segnali: ${d.signals.length} · ${new Date().toLocaleTimeString('it-IT')}`;
+    renderSignals(d.signals||[]);
+    if(d.signals?.[0]) $('kpiScore').textContent=Math.round(d.signals[0].score);
+  }catch(e){$('scanStatus').textContent='Errore: '+e.message}
+}
+
+async function placeOrder(){
+  const payload={
+    symbol:$('tSym').value.trim(),
+    productType:$('tProd').value,
+    side,
+    posSide:side==='buy'?'long':'short',
+    qty:Number($('tQty').value),
+    leverage:Number($('tLev').value),
+    takeProfit:Number($('tTp').value||0),
+    stopLoss:Number($('tSl').value||0),
+    marginMode:$('tMargin').value
+  };
+  if(!confirm(`Confermi ordine REALE ${side.toUpperCase()} su ${payload.symbol} (${payload.productType})?`)) return;
+  try{
+    const d=await api('/api/trade',{method:'POST',body:JSON.stringify(payload)});
+    $('tradeMsg').textContent=JSON.stringify(d,null,2);
+    await refreshAll();
+  }catch(e){$('tradeMsg').textContent='Errore: '+e.message}
+}
+
+async function closePos(symbol,productType,holdSide){
+  if(!confirm(`Chiudere ${symbol} ${holdSide}?`)) return;
+  try{
+    const d=await api('/api/close-position',{method:'POST',body:JSON.stringify({symbol,productType,holdSide})});
+    $('tradeMsg').textContent=JSON.stringify(d,null,2);
+    await refreshAll();
+  }catch(e){$('tradeMsg').textContent='Errore: '+e.message}
+}
+
+async function testConn(){
+  try{
+    const d=await api('/api/connection-test?productType='+$('tProd').value,{method:'POST',body:'{}'});
+    $('tradeMsg').textContent=`API OK · posMode: ${d.position_mode}`;
+  }catch(e){$('tradeMsg').textContent='Errore API: '+e.message}
+}
+
+async function runCycleOnce(){
+  try{
+    const d=await api('/api/bot/run-once',{method:'POST',body:'{}'});
+    $('tradeMsg').textContent=`Ciclo eseguito · segnali trovati: ${d.signals?.length||0}`;
+    await refreshAll();
+  }catch(e){$('tradeMsg').textContent='Errore ciclo: '+e.message}
+}
+
+document.querySelectorAll('#tfBar .chip').forEach(c=>{
+  c.onclick=()=>{
+    document.querySelectorAll('#tfBar .chip').forEach(x=>x.classList.remove('active'));
+    c.classList.add('active'); activeRange=c.dataset.tf;
+    loadChart($('tSym').value||'BTCUSDT',$('tProd').value||'USDT-FUTURES',activeRange);
+  };
+});
+
+document.querySelectorAll('#assetTabs .chip').forEach(c=>{
+  c.onclick=()=>{
+    document.querySelectorAll('#assetTabs .chip').forEach(x=>x.classList.remove('active'));
+    c.classList.add('active'); activeAssetClass=c.dataset.ac;
+    runScan();
+  };
+});
+
+async function refreshAll(){await Promise.all([refreshStatus(),refreshDashboard(),refreshPerf()])}
+renderWatchlist();
+loadChart('BTCUSDT','USDT-FUTURES','1D');
+refreshAll();
+setInterval(refreshDashboard,6000);
+setInterval(refreshStatus,15000);
+setInterval(refreshPerf,45000);
 </script>
-</body></html>
+</body>
+</html>
