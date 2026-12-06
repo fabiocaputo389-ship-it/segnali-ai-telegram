@@ -20,3 +20,17 @@ services:
         value: "85"
       - key: TP_ONLY_MODE
         value: "true"
+      - key: ANTI_STALL_ENABLED
+        value: "true"
+      - key: ANTI_STALL_PULLBACK_PCT
+        value: "35.0"
+      - key: ANTI_STALL_MAX_SECONDS
+        value: "1800"
+      - key: ROBOT_IMG_HODLIE_01
+        value: ""
+      - key: ROBOT_IMG_HODLIE_02
+        value: ""
+      - key: ROBOT_IMG_HODLIE_03
+        value: ""
+      - key: ROBOT_IMG_HODLIE_04
+        value: ""
