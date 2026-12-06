@@ -136,6 +136,7 @@ def get_ticker_price(symbol: str, product_type: str = "USDT-FUTURES") -> float:
 
 def set_leverage_one_way(symbol: str, leverage: int, product_type: str = "USDT-FUTURES", margin_coin: str = "USDT"):
     lev = max(1, min(125, int(leverage or 1)))
+    # Modalità One-way: nessun holdSide
     payload = {
         "symbol": symbol,
         "productType": product_type,
@@ -287,6 +288,7 @@ def api_order():
     if not symbol:
         return jsonify({"code": "40002", "msg": "Simbolo mancante", "data": None})
 
+    # Parte da un minimo di 2$ a salire
     if margin_usdt < MIN_START_USDT:
         margin_usdt = MIN_START_USDT
 
@@ -350,6 +352,7 @@ def api_close():
     if not symbol:
         return jsonify({"code": "40002", "msg": "Simbolo mancante per chiusura posizione", "data": None})
 
+    # Modalità One-way: nessun holdSide
     close_body = {
         "symbol": symbol,
         "productType": product_type,
