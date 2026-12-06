@@ -1,0 +1,73 @@
+"""Bitget Classic Futures REST v2 connector. No UTA v3 endpoints."""
+import os, time, json, hmac, base64, hashlib
+from urllib.parse import urlencode
+import requests
+
+BASE = os.getenv('BITGET_REST_URL', 'https://api.bitget.com')
+class BitgetError(RuntimeError): pass
+
+class BitgetClassic:
+    def __init__(self):
+        self.key=os.getenv('BITGET_API_KEY',''); self.secret=os.getenv('BITGET_SECRET_KEY',''); self.passphrase=os.getenv('BITGET_PASSPHRASE','')
+        self.timeout=float(os.getenv('HTTP_TIMEOUT','12')); self.http=requests.Session()
+        self.http.headers.update({'Content-Type':'application/json','locale':'en-US'})
+    def configured(self): return bool(self.key and self.secret and self.passphrase)
+    def _req(self, method, path, params=None, body=None, private=False):
+        params=params or {}; query=urlencode(sorted((k,str(v)) for k,v in params.items() if v is not None))
+        request_path=path+(('?'+query) if query else '')
+        payload=json.dumps(body,separators=(',',':')) if body is not None else ''
+        headers={}
+        if private:
+            if not self.configured(): raise BitgetError('Credenziali API non configurate')
+            ts=str(int(time.time()*1000)); prehash=ts+method.upper()+request_path+payload
+            sig=base64.b64encode(hmac.new(self.secret.encode(),prehash.encode(),hashlib.sha256).digest()).decode()
+            headers={'ACCESS-KEY':self.key,'ACCESS-SIGN':sig,'ACCESS-TIMESTAMP':ts,'ACCESS-PASSPHRASE':self.passphrase}
+        try:
+            r=self.http.request(method,BASE+request_path,data=payload if body is not None else None,headers=headers,timeout=self.timeout)
+            r.raise_for_status(); data=r.json()
+        except requests.RequestException as e: raise BitgetError(f'Errore rete Bitget: {e}') from e
+        except ValueError as e: raise BitgetError('Risposta Bitget non JSON') from e
+        if data.get('code')!='00000': raise BitgetError(f"Bitget {data.get('code')}: {data.get('msg')}")
+        return data.get('data')
+    def account(self, product='USDT-FUTURES'):
+        return self._req('GET','/api/v2/mix/account/accounts',{'productType':product},private=True)
+    def contracts(self, product='USDT-FUTURES'):
+        return self._req('GET','/api/v2/mix/market/contracts',{'productType':product}) or []
+    def contract_spec(self,product,symbol):
+        rows=self._req('GET','/api/v2/mix/market/contracts',{'productType':product,'symbol':symbol}) or []
+        return next((x for x in rows if x.get('symbol')==symbol),None)
+    def candles(self, product,symbol,interval='5m',limit=200):
+        return self._req('GET','/api/v2/mix/market/candles',{'productType':product,'symbol':symbol,'granularity':interval,'limit':min(1000,int(limit))}) or []
+    def positions(self, product='USDT-FUTURES'):
+        return self._req('GET','/api/v2/mix/position/all-position',{'productType':product},private=True) or []
+    def history(self, product='USDT-FUTURES',limit=100):
+        data=self._req('GET','/api/v2/mix/position/history-position',{'productType':product,'limit':min(100,int(limit))},private=True) or {}
+        return data.get('list',[]) if isinstance(data,dict) else data
+    def account_detail(self,symbol,product,margin_coin):
+        return self._req('GET','/api/v2/mix/account/account',{'symbol':symbol,'productType':product,'marginCoin':margin_coin},private=True)
+    def position_mode(self, product='USDT-FUTURES'):
+        # The account-list endpoint omits posMode; use Get Single Account.
+        specs=self.contracts(product)
+        if not specs: return None
+        spec=next((x for x in specs if x.get('symbolStatus','normal')=='normal' and x.get('symbolType','perpetual')=='perpetual'),specs[0]); coins=spec.get('supportMarginCoins') or []
+        coin=('USDT' if product=='USDT-FUTURES' else 'USDC' if product=='USDC-FUTURES' else (coins[0] if coins else spec.get('baseCoin','BTC')))
+        detail=self.account_detail(spec['symbol'],product,coin)
+        return detail.get('posMode') if isinstance(detail,dict) else None
+    def set_position_mode(self, product='USDT-FUTURES', mode='hedge_mode'):
+        return self._req('POST','/api/v2/mix/account/set-position-mode',body={'productType':product,'posMode':mode},private=True)
+    def set_leverage(self,symbol,product,margin_coin,leverage,hold_side=None):
+        body={'symbol':symbol,'productType':product,'marginCoin':margin_coin,'leverage':str(leverage)}
+        if hold_side in ('long','short'): body['holdSide']=hold_side
+        return self._req('POST','/api/v2/mix/account/set-leverage',body=body,private=True)
+    def place_market(self,symbol,product,margin_coin,side,trade_side,size,tp,sl,margin_mode='isolated'):
+        if side not in ('buy','sell') or trade_side!='open': raise ValueError('Apertura Hedge non valida')
+        if side=='buy' and not (sl < tp): raise ValueError('LONG: SL deve essere sotto TP')
+        if side=='sell' and not (tp < sl): raise ValueError('SHORT: TP deve essere sotto SL')
+        body={'symbol':symbol,'productType':product,'marginMode':margin_mode,'marginCoin':margin_coin,
+              'size':str(size),'side':side,'tradeSide':'open','orderType':'market',
+              'clientOid':'hodlie-'+str(int(time.time()*1000)),
+              'presetStopSurplusPrice':str(tp),'presetStopLossPrice':str(sl)}
+        return self._req('POST','/api/v2/mix/order/place-order',body=body,private=True)
+    def close_position(self,symbol,product,hold_side):
+        if hold_side not in ('long','short'): raise ValueError('holdSide obbligatorio in Hedge Mode')
+        return self._req('POST','/api/v2/mix/order/close-positions',body={'symbol':symbol,'productType':product,'holdSide':hold_side},private=True)
