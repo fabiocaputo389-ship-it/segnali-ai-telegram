@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Hodlie v10.0 · Bitget One-Way &amp; Cervello 4K</title>
+  <title>Dashboard Hodlie v10.0 · Bitget One-Way, Spot &amp; Futures 4K</title>
   <style>
     :root {
       --bg: #070b14;
@@ -26,7 +26,7 @@
       padding: 14px;
       line-height: 1.45;
     }
-    .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px;
@@ -37,6 +37,14 @@
       background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
     }
     .badge.ok { background: rgba(34, 197, 94, 0.14); color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }
+    .badge.pulse {
+      background: rgba(129, 140, 248, 0.2); color: #c7d2fe; border-color: rgba(129, 140, 248, 0.6);
+      animation: pulseGlow 1.6s infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 0 rgba(129, 140, 248, 0); }
+      to { box-shadow: 0 0 14px rgba(129, 140, 248, 0.45); }
+    }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button, input, select {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
@@ -47,26 +55,31 @@
     button.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border: none; color: #fff; }
     button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; }
     .card {
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
       display: flex; flex-direction: column; gap: 10px;
     }
-    .card-title { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .card-title { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .muted { color: var(--muted); font-size: 12px; }
     .kv { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed rgba(148,163,184,0.1); }
     .kv:last-child { border-bottom: none; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
     .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
     .brain-4k {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(129, 140, 248, 0.14), rgba(15, 23, 42, 0.95));
-      border: 1px solid rgba(129, 140, 248, 0.45);
-      box-shadow: 0 0 28px rgba(56, 189, 248, 0.08);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.13), rgba(129, 140, 248, 0.16), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(129, 140, 248, 0.5);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.09);
     }
     .brain-4k-banner {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 20, 0.65); border: 1px solid rgba(148,163,184,0.18);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 20, 0.72); border: 1px solid rgba(148,163,184,0.18);
     }
+    .brain-activity {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px;
+      padding: 10px 12px; border-radius: 10px; background: rgba(5, 8, 17, 0.75); border: 1px solid rgba(129,140,248,0.25);
+    }
+    .brain-step-box { font-size: 12px; }
+    .brain-step-box span { color: var(--muted); display: block; font-size: 11px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid rgba(148,163,184,0.12); }
     th { color: var(--muted); font-weight: 600; }
@@ -84,10 +97,11 @@
   <div class="wrap">
     <div class="topbar">
       <div class="brand">
-        <span>Hodlie v10.0 · Bitget SWAP</span>
+        <span>Hodlie v10.0 · Bitget SWAP &amp; SPOT</span>
         <span class="badge ok">ONE-WAY MODE</span>
         <span class="badge" id="levBadge">LEVA: 5x</span>
         <span class="badge" id="autoBadge">AUTO: ON</span>
+        <span class="badge pulse" id="brainLiveBadge">CERVELLO: INIZIALIZZAZIONE</span>
       </div>
       <div class="controls">
         <button class="primary" id="btnSyncNow">Sincronizza Ora</button>
@@ -102,8 +116,8 @@
         <div class="card-title"><span>Parametri Ordine &amp; Leva (One-Way)</span><span class="muted" id="accBal">Saldo: -- USDT</span></div>
         <div class="form-grid">
           <label class="field">
-            Margine (USDT, min 6)
-            <input type="number" id="inpMargin" min="6" step="0.5" value="6" />
+            Margine (USDT, min 2$)
+            <input type="number" id="inpMargin" min="2" step="0.5" value="2" />
           </label>
           <label class="field">
             Leva SWAP (1x - 50x)
@@ -131,7 +145,7 @@
         <div class="card-title"><span>Scanner Mercato Completo Bitget</span><span class="muted" id="mktCount">0 coppie</span></div>
         <div class="kv"><span>Coppia Focus Attiva</span><strong id="focusSym">--</strong></div>
         <div class="kv"><span>Prezzo / Var 24h</span><span id="focusPx">--</span></div>
-        <div class="kv"><span>Controvalore Minimo Sicuro</span><span class="ok-txt">≥ 6.00 USDT</span></div>
+        <div class="kv"><span>Partenza Ordini</span><span class="ok-txt">Da 2.00$ a salire</span></div>
         <div class="kv"><span>Ultimo Ciclo Mercato</span><span id="lastScanTime">--</span></div>
       </div>
 
@@ -139,56 +153,78 @@
         <div class="card-title"><span>Stato Motore &amp; Errori</span><span class="muted" id="errCount">Errori: 0</span></div>
         <div class="kv"><span>Modalità Posizione</span><span>One-Way (Unidirezionale)</span></div>
         <div class="kv"><span>Leva Sincronizzata su Bitget</span><span id="levSyncStatus">In attesa...</span></div>
-        <div class="kv"><span>Posizioni Aperte Reali</span><span id="openPosCount">0</span></div>
+        <div class="kv"><span>Posizioni Aperte (Fut + Spot)</span><span id="openPosCount">0</span></div>
         <div class="kv"><span>Ultimo Esito</span><span id="lastOutcome">Pronto</span></div>
       </div>
     </div>
 
     <div class="card brain-4k">
       <div class="card-title">
-        <span>CERVELLO 4K · Gestione Attiva Posizioni Aperte</span>
+        <span>CERVELLO 4K · Motore Attivo &amp; Gestione Posizioni Aperte (Futures + Spot)</span>
         <span class="badge" id="brain4kMode">4K ULTRA-GUARD ACTIVE</span>
       </div>
+
+      <div class="brain-activity">
+        <div class="brain-step-box">
+          <span>FASE ATTUALE DEL CERVELLO</span>
+          <strong id="brainPhase">Scansione &amp; Analisi</strong>
+        </div>
+        <div class="brain-step-box">
+          <span>ULTIMA AZIONE ESEGUITA</span>
+          <strong id="brainLastAction">Avvio sistema</strong>
+        </div>
+        <div class="brain-step-box">
+          <span>PROSSIMO OBIETTIVO</span>
+          <strong id="brainNextGoal">Monitoraggio posizioni &amp; mercato</strong>
+        </div>
+        <div class="brain-step-box">
+          <span>BATTITO CERVELLO</span>
+          <strong id="brainPulseTime">--:--:--</strong>
+        </div>
+      </div>
+
       <div class="brain-4k-banner">
         <div>
-          <div style="font-weight:700;font-size:13px;" id="brain4kHeadline">Nessuna posizione aperta — Cervello 4K in standby vigile</div>
-          <div class="muted" id="brain4kDetail">Quando apre un'operazione, gestisce protezione profitto, soglie TP/SL e chiusura automatica.</div>
+          <div style="font-weight:700;font-size:13px;" id="brain4kHeadline">Cervello 4K in ascolto — controllo posizioni Futures e asset Spot</div>
+          <div class="muted" id="brain4kDetail">Monitora PnL%, controvalore Spot, trailing profit e soglie di chiusura automatica.</div>
         </div>
         <div style="display:flex;gap:12px;font-size:12px;">
-          <div>Trail Lock: <strong id="brainTrailVal">+1.20%</strong></div>
+          <div>Trail Lock: <strong id="brainTrailVal">+1.58%</strong></div>
           <div>Emergency SL: <strong id="brainSlVal">-0.60%</strong></div>
         </div>
       </div>
+
       <table>
         <thead>
           <tr>
-            <th>Coppia</th>
-            <th>Lato</th>
+            <th>Mercato</th>
+            <th>Asset / Coppia</th>
+            <th>Lato / Tipo</th>
             <th>Qtà</th>
-            <th>Entry</th>
-            <th>Mark</th>
-            <th>PnL %</th>
-            <th>Azione Cervello 4K</th>
+            <th>Entry / Val. Unit.</th>
+            <th>Mark / Val. USDT</th>
+            <th>PnL / Stato</th>
             <th>Gestione</th>
           </tr>
         </thead>
         <tbody id="posTableBody">
-          <tr><td colspan="8" class="muted">Nessuna posizione aperta su Bitget</td></tr>
+          <tr><td colspan="8" class="muted">Nessuna posizione aperta Futures o asset Spot rilevato</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="card">
-      <div class="card-title"><span>Log Live · Mercato, Leva One-Way &amp; Cervello 4K</span><span class="muted" id="logCount">0 righe</span></div>
+      <div class="card-title"><span>Log Live · Cervello, Mercato, Spot &amp; Futures</span><span class="muted" id="logCount">0 righe</span></div>
       <div class="log-box" id="logBox"></div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "hodlie_v10_oneway_4k_state_v1";
+    const STORAGE_KEY = "hodlie_v10_oneway_4k_spot_fut_v1";
+    const MIN_START_USDT = 2;
 
     const state = {
-      marginUsdt: 6,
+      marginUsdt: MIN_START_USDT,
       leverage: 5,
       tpPct: 3.5,
       slPct: -0.6,
@@ -197,13 +233,29 @@
       rotationIdx: 0,
       universe: [],
       tickers: {},
+      spotTickers: {},
       positions: [],
+      spotAssets: [],
       balanceUsdt: null,
       leverageSynced: false,
       errors: 0,
       logs: [],
       peakPnlBySym: {},
+      brainPhase: "Inizializzazione",
+      brainLastAction: "Pronto",
+      brainNextGoal: "Sincronizzazione Bitget",
     };
+
+    function setBrainWork(phase, action, nextGoal) {
+      state.brainPhase = phase;
+      state.brainLastAction = action;
+      state.brainNextGoal = nextGoal;
+      document.getElementById("brainLiveBadge").textContent = `CERVELLO: ${phase.toUpperCase()}`;
+      document.getElementById("brainPhase").textContent = phase;
+      document.getElementById("brainLastAction").textContent = action;
+      document.getElementById("brainNextGoal").textContent = nextGoal;
+      document.getElementById("brainPulseTime").textContent = new Date().toLocaleTimeString("it-IT");
+    }
 
     function saveState() {
       try {
@@ -226,7 +278,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed.marginUsdt) state.marginUsdt = Math.max(6, Number(parsed.marginUsdt) || 6);
+        if (parsed.marginUsdt !== undefined) state.marginUsdt = Math.max(MIN_START_USDT, Number(parsed.marginUsdt) || MIN_START_USDT);
         if (parsed.leverage) state.leverage = Math.max(1, Math.min(50, Number(parsed.leverage) || 5));
         if (typeof parsed.tpPct === "number") state.tpPct = parsed.tpPct;
         if (typeof parsed.slPct === "number") state.slPct = parsed.slPct;
@@ -269,7 +321,7 @@
     }
 
     function readInputsToState() {
-      state.marginUsdt = Math.max(6, Number(document.getElementById("inpMargin").value) || 6);
+      state.marginUsdt = Math.max(MIN_START_USDT, Number(document.getElementById("inpMargin").value) || MIN_START_USDT);
       state.leverage = Math.max(1, Math.min(50, Math.round(Number(document.getElementById("inpLev").value) || 5)));
       state.tpPct = Number(document.getElementById("inpTp").value) || 3.5;
       state.slPct = Number(document.getElementById("inpSl").value) || -0.6;
@@ -286,9 +338,11 @@
     }
 
     async function fetchMarketAndTickers() {
-      const [cRes, tRes] = await Promise.all([
+      setBrainWork("Scansione Mercato", "Lettura contratti e ticker Futures + Spot", "Selezione coppia in rotazione");
+      const [cRes, tRes, sRes] = await Promise.all([
         fetch("/api/bitget/contracts?productType=USDT-FUTURES").then((r) => r.json()).catch(() => ({})),
         fetch("/api/bitget/tickers?productType=USDT-FUTURES").then((r) => r.json()).catch(() => ({})),
+        fetch("/api/bitget/spot-tickers").then((r) => r.json()).catch(() => ({})),
       ]);
 
       const tickerMap = {};
@@ -299,6 +353,15 @@
         }
       }
       state.tickers = tickerMap;
+
+      const spotMap = {};
+      if (sRes.code === "00000" && Array.isArray(sRes.data)) {
+        for (const st of sRes.data) {
+          const sym = (st.symbol || "").toUpperCase();
+          if (sym) spotMap[sym] = Number(st.lastPr || st.close || 0);
+        }
+      }
+      state.spotTickers = spotMap;
 
       const activeSyms = [];
       if (cRes.code === "00000" && Array.isArray(cRes.data)) {
@@ -324,7 +387,6 @@
       if (forceStep || !state.focusSymbol || !state.universe.includes(state.focusSymbol)) {
         state.rotationIdx = (state.rotationIdx + 1) % state.universe.length;
       } else {
-        // Sceglie una coppia diversa in rotazione sull'intero catalogo
         state.rotationIdx = (state.rotationIdx + 7) % state.universe.length;
       }
       state.focusSymbol = state.universe[state.rotationIdx];
@@ -348,6 +410,7 @@
 
     async function syncLeverageToBitget() {
       readInputsToState();
+      setBrainWork("Allineamento Leva", `Impostazione leva ${state.leverage}x su Bitget One-Way`, "Lettura saldo e posizioni");
       const targetSymbols = [
         state.focusSymbol,
         ...(state.universe.slice(0, 15)),
@@ -375,9 +438,11 @@
     }
 
     async function fetchAccountAndPositions() {
-      const [accRes, posRes] = await Promise.all([
+      setBrainWork("Controllo Portafoglio", "Verifica posizioni Futures e asset Spot su Bitget", "Attivazione Cervello 4K");
+      const [accRes, posRes, spotBalRes] = await Promise.all([
         fetch("/api/bitget/account?productType=USDT-FUTURES&marginCoin=USDT").then((r) => r.json()).catch(() => ({})),
         fetch("/api/bitget/positions?productType=USDT-FUTURES&marginCoin=USDT").then((r) => r.json()).catch(() => ({})),
+        fetch("/api/bitget/spot-balances").then((r) => r.json()).catch(() => ({})),
       ]);
 
       if (accRes.code === "00000") {
@@ -400,12 +465,29 @@
             const margin = Math.max(0.01, Number(p.marginSize || 0));
             const upl = Number(p.unrealizedPL || 0);
             const pnlPct = margin > 0 ? (upl / margin) * 100 : 0;
-            openRows.push({ sym, side, total, entry, mark, upl, pnlPct });
+            openRows.push({ market: "FUTURES", sym, side, total, entry, mark, upl, pnlPct, valUsdt: total * mark });
           }
         }
       }
       state.positions = openRows;
-      document.getElementById("openPosCount").textContent = String(openRows.length);
+
+      const spotList = [];
+      if (spotBalRes.code === "00000" && Array.isArray(spotBalRes.data)) {
+        for (const a of spotBalRes.data) {
+          const coin = (a.coin || "").toUpperCase();
+          const avail = Number(a.available || 0) + Number(a.locked || 0);
+          if (coin && avail > 0 && coin !== "USDT") {
+            const px = state.spotTickers[`${coin}USDT`] || Number(state.tickers[`${coin}USDT`]?.lastPr || 0);
+            const valUsdt = px > 0 ? avail * px : 0;
+            if (valUsdt >= 0.5 || avail > 0) {
+              spotList.push({ market: "SPOT", sym: `${coin}/USDT`, coin, side: "SPOT HOLD", total: avail, px, valUsdt });
+            }
+          }
+        }
+      }
+      state.spotAssets = spotList;
+
+      document.getElementById("openPosCount").textContent = `${openRows.length} Fut · ${spotList.length} Spot`;
       syncInputsFromState();
       await runBrain4KOnOpenPositions();
     }
@@ -415,14 +497,15 @@
       const headline = document.getElementById("brain4kHeadline");
       const detail = document.getElementById("brain4kDetail");
 
-      if (!state.positions.length) {
-        headline.textContent = "Nessuna posizione aperta — Cervello 4K in standby vigile";
-        detail.textContent = "Appena viene aperta un'operazione su Bitget, monitora PnL%, trailing profit e soglie di chiusura.";
-        tbody.innerHTML = `<tr><td colspan="8" class="muted">Nessuna posizione aperta su Bitget</td></tr>`;
+      const totalItems = state.positions.length + state.spotAssets.length;
+      if (!totalItems) {
+        headline.textContent = "Nessuna posizione aperta Futures o asset Spot — Cervello 4K in standby vigile";
+        detail.textContent = "Appena viene aperta un'operazione Futures o rilevato un asset Spot, calcola PnL%, trailing profit e soglie.";
+        tbody.innerHTML = `<tr><td colspan="8" class="muted">Nessuna posizione aperta Futures o asset Spot rilevato</td></tr>`;
         return;
       }
 
-      headline.textContent = `Cervello 4K attivo su ${state.positions.length} posizioni aperte`;
+      headline.textContent = `Cervello 4K attivo su ${state.positions.length} posizioni Futures e ${state.spotAssets.length} asset Spot`;
       detail.textContent = `Target TP: +${state.tpPct}% · Stop Protettivo: ${state.slPct}% · Trailing attivo sopra +${Math.max(0.8, (state.tpPct * 0.45)).toFixed(2)}%`;
 
       const trailTrigger = Math.max(0.8, state.tpPct * 0.45);
@@ -449,16 +532,17 @@
           action = `TRAIL ARMATO (Picco +${peak.toFixed(2)}%)`;
         }
 
+        setBrainWork("Gestione 4K Futures", `${pos.sym} ${pos.side}: ${action}`, "Controllo continuo TP / SL / Trail");
         const pnlCls = pos.pnlPct >= 0 ? "ok-txt" : "bad-txt";
         htmlRows.push(`
           <tr>
+            <td><span class="badge">FUTURES</span></td>
             <td><strong>${pos.sym}</strong></td>
             <td>${pos.side}</td>
             <td>${pos.total}</td>
             <td>${pos.entry}</td>
             <td>${pos.mark}</td>
-            <td class="${pnlCls}"><strong>${pos.pnlPct >= 0 ? "+" : ""}${pos.pnlPct.toFixed(2)}%</strong> (${pos.upl >= 0 ? "+" : ""}${pos.upl.toFixed(2)} USDT)</td>
-            <td>${action}</td>
+            <td class="${pnlCls}"><strong>${pos.pnlPct >= 0 ? "+" : ""}${pos.pnlPct.toFixed(2)}%</strong> (${pos.upl >= 0 ? "+" : ""}${pos.upl.toFixed(2)} USDT) · ${action}</td>
             <td><button class="danger" onclick="closePositionNow('${pos.sym}')">Chiudi</button></td>
           </tr>
         `);
@@ -469,11 +553,27 @@
         }
       }
 
+      for (const sp of state.spotAssets) {
+        htmlRows.push(`
+          <tr>
+            <td><span class="badge ok">SPOT</span></td>
+            <td><strong>${sp.sym}</strong></td>
+            <td>${sp.side}</td>
+            <td>${Number(sp.total).toFixed(6)}</td>
+            <td>${sp.px ? sp.px : "--"}</td>
+            <td>${sp.valUsdt > 0 ? `${sp.valUsdt.toFixed(2)} USDT` : "--"}</td>
+            <td class="ok-txt">Attivo in wallet Spot</td>
+            <td class="muted">Spot Hold</td>
+          </tr>
+        `);
+      }
+
       saveState();
       tbody.innerHTML = htmlRows.join("");
     }
 
     async function closePositionNow(symbol, silent = false) {
+      setBrainWork("Chiusura Posizione", `Invio chiusura su ${symbol}`, "Aggiornamento portafoglio");
       const res = await fetch("/api/bitget/close", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -500,7 +600,9 @@
       const tk = state.tickers[sym] || {};
       const chg = Number(tk.change24h || 0);
       const side = chg >= 0 ? "buy" : "sell";
-      const margin = Math.max(6, state.marginUsdt);
+      const margin = Math.max(MIN_START_USDT, state.marginUsdt);
+
+      setBrainWork("Esecuzione Ordine", `Invio ${sym} ${side.toUpperCase()} (margine ${margin}$, leva ${state.leverage}x)`, "Verifica esito Bitget");
 
       const res = await fetch("/api/bitget/order", {
         method: "POST",
@@ -538,11 +640,13 @@
       await fetchAccountAndPositions();
 
       if (state.autoEnabled) {
-        // Ruota su tutto il mercato e, se non ci sono già posizioni aperte, apre sull'asset di turno
         rotateMarketSymbol(true);
+        setBrainWork("Rotazione Mercato", `Selezionata ${state.focusSymbol}`, state.positions.length === 0 ? "Valutazione apertura ordine" : "Gestione posizioni aperte");
         if (state.positions.length === 0) {
           await openOrderForCurrentFocus();
         }
+      } else {
+        setBrainWork("Standby Auto", "Automazione in pausa", "Monitoraggio manuale / 4K attivo");
       }
     }
 
@@ -578,6 +682,7 @@
     document.getElementById("btnOpenNow").addEventListener("click", openOrderForCurrentFocus);
     document.getElementById("btnRotateNow").addEventListener("click", () => {
       rotateMarketSymbol(true);
+      setBrainWork("Rotazione Manuale", `Focus spostato su ${state.focusSymbol}`, "Pronto ad operare");
       addLog(`Focus spostato su ${state.focusSymbol}.`, "info");
     });
     document.getElementById("inpMargin").addEventListener("change", readInputsToState);
@@ -589,10 +694,10 @@
     window.addEventListener("DOMContentLoaded", async () => {
       loadState();
       syncInputsFromState();
-      addLog("Dashboard Hodlie v10.0 avviata (One-Way + Cervello 4K).", "ok");
+      setBrainWork("Avvio", "Caricamento dashboard One-Way + Spot + Futures 4K", "Scansione mercato");
+      addLog("Dashboard Hodlie v10.0 avviata (Min 2$ · Spot & Futures · Cervello 4K).", "ok");
       await fetchMarketAndTickers();
       updateFocusCard();
-      // Allinea subito la leva Bitget all'apertura della Dashboard
       await syncLeverageToBitget();
       await fetchAccountAndPositions();
 
