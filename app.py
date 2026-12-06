@@ -16,7 +16,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s"
 )
-logger = logging.getLogger("NEXUS-HODLIE")
+logger = logging.getLogger("NEXUS-HODLIE-PRO")
 
 app = Flask(__name__)
 
@@ -32,6 +32,21 @@ RISK_PER_TRADE_PCT = float(os.environ.get("RISK_PER_TRADE_PCT", "2.0"))
 MIN_CONFLUENCE_SCORE = int(os.environ.get("MIN_CONFLUENCE_SCORE", "85"))
 TP_ONLY_MODE = os.environ.get("TP_ONLY_MODE", "true").lower() == "true"
 
+ANTI_STALL_ENABLED = os.environ.get("ANTI_STALL_ENABLED", "true").lower() == "true"
+ANTI_STALL_PULLBACK_PCT = float(os.environ.get("ANTI_STALL_PULLBACK_PCT", "35.0"))
+ANTI_STALL_MAX_SECONDS = int(os.environ.get("ANTI_STALL_MAX_SECONDS", "1800"))
+
+DEFAULT_ROBOT_IMAGES = {
+    "HODLIE-01": os.environ.get("ROBOT_IMG_HODLIE_01", "").strip()
+    or "https://plus.unsplash.com/premium_photo-1764695396810-3992d6bc4e51?fm=jpg&q=60&w=1200&auto=format&fit=crop",
+    "HODLIE-02": os.environ.get("ROBOT_IMG_HODLIE_02", "").strip()
+    or "https://plus.unsplash.com/premium_photo-1764695396810-3992d6bc4e51?fm=jpg&q=60&w=1200&auto=format&fit=crop",
+    "HODLIE-03": os.environ.get("ROBOT_IMG_HODLIE_03", "").strip()
+    or "https://plus.unsplash.com/premium_photo-1764695396810-3992d6bc4e51?fm=jpg&q=60&w=1200&auto=format&fit=crop",
+    "HODLIE-04": os.environ.get("ROBOT_IMG_HODLIE_04", "").strip()
+    or "https://plus.unsplash.com/premium_photo-1764695396810-3992d6bc4e51?fm=jpg&q=60&w=1200&auto=format&fit=crop",
+}
+
 MEMORY_FILE = "robot_memory.json"
 
 BINGX_MARKETS = [
@@ -43,6 +58,7 @@ BINGX_MARKETS = [
     {"symbol": "SUI-USDT", "category": "CRYPTO", "name": "Sui Perpetual"},
     {"symbol": "DOGE-USDT", "category": "CRYPTO", "name": "Dogecoin Perpetual"},
     {"symbol": "AVAX-USDT", "category": "CRYPTO", "name": "Avalanche Perpetual"},
+    {"symbol": "LINK-USDT", "category": "CRYPTO", "name": "Chainlink Perpetual"},
     {"symbol": "XAU-USDT", "category": "COMMODITY", "name": "Gold Spot/Perp"},
     {"symbol": "XAG-USDT", "category": "COMMODITY", "name": "Silver Spot/Perp"},
     {"symbol": "USOIL-USDT", "category": "COMMODITY", "name": "WTI Crude Oil"},
@@ -66,11 +82,13 @@ def load_memory() -> dict:
         "lessons_learned": 0,
         "wins": 0,
         "losses": 0,
-        "penalties": {},       # chiave: "SYMBOL:DIRECTION" -> penalita score (0..40)
-        "tp_multiplier": 2.4,  # espansione target TP quando il sistema e' preciso
-        "sl_buffer": 1.65,     # buffer protettivo ATR
-        "processed_ids": [],   # id movimenti income gia' elaborati
-        "recent_lessons": []
+        "penalties": {},
+        "tp_multiplier": 2.4,
+        "sl_buffer": 1.65,
+        "processed_ids": [],
+        "recent_lessons": [],
+        "robot_images": dict(DEFAULT_ROBOT_IMAGES),
+        "positions_meta": {}  # chiave: "SYMBOL:SIDE" -> {entry, tp, sl, opened_at, peak_price, tp_progress_pct}
     }
     if not os.path.exists(MEMORY_FILE):
         return default_mem
@@ -78,6 +96,8 @@ def load_memory() -> dict:
         with open(MEMORY_FILE, "r", encoding="utf-8") as f:
             loaded = json.load(f)
             default_mem.update(loaded)
+            if not default_mem.get("robot_images"):
+                default_mem["robot_images"] = dict(DEFAULT_ROBOT_IMAGES)
             return default_mem
     except Exception:
         return default_mem
@@ -94,8 +114,10 @@ def save_memory(mem: dict):
 SYSTEM_STATE = {
     "auto_trade": AUTO_TRADE_ENABLED,
     "tp_only": TP_ONLY_MODE,
+    "anti_stall": ANTI_STALL_ENABLED,
     "timeframe": "15m",
     "scan_results": [],
+    "signals_feed": [],
     "last_scan_time": None,
     "trade_logs": [],
     "cooldowns": {},
@@ -113,7 +135,7 @@ def add_log(level: str, robot: str, message: str):
             "robot": robot,
             "message": message
         })
-        SYSTEM_STATE["trade_logs"] = SYSTEM_STATE["trade_logs"][:80]
+        SYSTEM_STATE["trade_logs"] = SYSTEM_STATE["trade_logs"][:90]
     logger.info(f"[{level}][{robot}] {message}")
 
 
@@ -192,17 +214,6 @@ class BingXClient:
             "limit": limit
         }, signed=True)
 
-    def get_open_orders(self, symbol: str):
-        return self._request("GET", "/openApi/swap/v2/trade/openOrders", {
-            "symbol": symbol
-        }, signed=True)
-
-    def cancel_order(self, symbol: str, order_id):
-        return self._request("DELETE", "/openApi/swap/v2/trade/order", {
-            "symbol": symbol,
-            "orderId": order_id
-        }, signed=True)
-
     def set_leverage(self, symbol: str, side: str, leverage: int):
         return self._request("POST", "/openApi/swap/v2/trade/leverage", {
             "symbol": symbol,
@@ -261,6 +272,16 @@ class BingXClient:
             "workingType": "MARK_PRICE"
         }, signed=True)
 
+    def close_position_market(self, symbol: str, position_side: str, quantity: float):
+        close_side = "SELL" if position_side == "LONG" else "BUY"
+        return self._request("POST", "/openApi/swap/v2/trade/order", {
+            "symbol": symbol,
+            "side": close_side,
+            "positionSide": position_side,
+            "type": "MARKET",
+            "quantity": abs(quantity)
+        }, signed=True)
+
     def close_all_positions(self, symbol: str = None):
         params = {}
         if symbol:
@@ -272,7 +293,7 @@ bingx = BingXClient(BINGX_API_KEY, BINGX_SECRET_KEY, BINGX_BASE_URL)
 
 
 # ==============================================================================
-# INDICATORI MATEMATICI & ROBOT UMANOIDI (STILE HODLIE)
+# INDICATORI & ROBOT UMANOIDI HODLIE
 # ==============================================================================
 def calc_ema(series: np.ndarray, period: int) -> np.ndarray:
     alpha = 2.0 / (period + 1.0)
@@ -336,10 +357,6 @@ def calculate_dynamic_leverage(equity: float, atr_pct: float) -> int:
 
 
 def robot_hodlie_oracle_learn():
-    """
-    HODLIE-04 // ORACLE-RL: Analizza i PnL realizzati su BingX e aggiorna
-    la memoria anti-errore del team robotico.
-    """
     if not bingx.is_configured():
         return
     res = bingx.get_income_history(income_type="REALIZED_PNL", limit=40)
@@ -364,27 +381,24 @@ def robot_hodlie_oracle_learn():
             if pnl < 0:
                 mem["losses"] = mem.get("losses", 0) + 1
                 mem["lessons_learned"] = mem.get("lessons_learned", 0) + 1
-                for key_suffix in ("BUY", "SELL"):
-                    k = f"{sym}:{key_suffix}"
-                    prev_pen = mem["penalties"].get(k, 0)
-                    mem["penalties"][k] = min(35, prev_pen + 10)
-                # Aumenta leggermente il cuscinetto SL e riduce l'aggressivita' del TP
+                for suffix in ("BUY", "SELL"):
+                    k = f"{sym}:{suffix}"
+                    mem["penalties"][k] = min(35, mem["penalties"].get(k, 0) + 10)
                 mem["sl_buffer"] = min(2.4, round(mem.get("sl_buffer", 1.65) + 0.1, 2))
                 mem["tp_multiplier"] = max(1.8, round(mem.get("tp_multiplier", 2.4) - 0.1, 2))
-                lesson = f"Perdita {pnl:.2f} USDT su {sym}: penalita' aumentata e SL buffer adattato a {mem['sl_buffer']} ATR."
+                lesson = f"Errore {pnl:.2f} USDT su {sym}: penalita' +10 e buffer SL portato a {mem['sl_buffer']} ATR."
                 mem["recent_lessons"].insert(0, lesson)
                 mem["recent_lessons"] = mem["recent_lessons"][:15]
                 add_log("LEARN", "HODLIE-04 ORACLE-RL", lesson)
-
             elif pnl > 0:
                 mem["wins"] = mem.get("wins", 0) + 1
                 mem["lessons_learned"] = mem.get("lessons_learned", 0) + 1
-                for key_suffix in ("BUY", "SELL"):
-                    k = f"{sym}:{key_suffix}"
+                for suffix in ("BUY", "SELL"):
+                    k = f"{sym}:{suffix}"
                     if k in mem["penalties"]:
                         mem["penalties"][k] = max(0, mem["penalties"][k] - 5)
                 mem["tp_multiplier"] = min(3.2, round(mem.get("tp_multiplier", 2.4) + 0.05, 2))
-                lesson = f"TP centrato (+{pnl:.2f} USDT) su {sym}: target TP scalato a {mem['tp_multiplier']}x ATR."
+                lesson = f"Profitto +{pnl:.2f} USDT su {sym}: moltiplicatore TP ottimizzato a {mem['tp_multiplier']}x ATR."
                 mem["recent_lessons"].insert(0, lesson)
                 mem["recent_lessons"] = mem["recent_lessons"][:15]
                 add_log("LEARN", "HODLIE-04 ORACLE-RL", lesson)
@@ -394,19 +408,27 @@ def robot_hodlie_oracle_learn():
             save_memory(mem)
 
 
-def robot_hodlie_sniper_tp_guard():
+def evaluate_positions_and_anti_stall(raw_positions: list):
     """
-    HODLIE-03 // SNIPER-TP: Monitora le posizioni aperte e quando il profitto
-    raggiunge almeno +1.2x il rischio iniziale, sposta lo Stop Loss a Breakeven
-    per proteggere il trade e lasciarlo correre fino al Take Profit.
+    HODLIE-03 // SNIPER-TP:
+    Calcola avanzamento percentuale verso il TP, aggiorna il picco di prezzo,
+    sposta a Breakeven e applica il TP ANTI-STALLO in caso di ritracciamento
+    dal picco o stallo prolungato sotto il TP.
     """
-    if not bingx.is_configured():
-        return
-    pos_res = bingx.get_positions()
-    if pos_res.get("code") != 0 or not pos_res.get("data"):
-        return
+    enriched = []
+    now_ts = time.time()
 
-    for p in pos_res["data"]:
+    with STATE_LOCK:
+        anti_stall_on = SYSTEM_STATE["anti_stall"]
+        mem = SYSTEM_STATE["memory"]
+        pos_meta_map = mem.setdefault("positions_meta", {})
+        tp_mult = mem.get("tp_multiplier", 2.4)
+        sl_buf = mem.get("sl_buffer", 1.65)
+        meta_dirty = False
+
+    active_keys = set()
+
+    for p in raw_positions:
         amt = float(p.get("positionAmt", 0))
         if amt == 0:
             continue
@@ -414,24 +436,135 @@ def robot_hodlie_sniper_tp_guard():
         side = p.get("positionSide")  # LONG o SHORT
         entry = float(p.get("avgPrice", 0))
         mark = float(p.get("markPrice", 0))
+        pnl = float(p.get("unrealizedProfit", 0))
+        lev = str(p.get("leverage", "10"))
         if entry <= 0 or mark <= 0:
             continue
 
-        be_key = f"{sym}:{side}:{round(entry, 5)}"
-        with STATE_LOCK:
-            if be_key in SYSTEM_STATE["breakeven_done"]:
-                continue
+        key = f"{sym}:{side}"
+        active_keys.add(key)
 
-        # Trigger breakeven al +1.2% di movimento favorevole sul prezzo
-        fav_move = ((mark - entry) / entry * 100.0) if side == "LONG" else ((entry - mark) / entry * 100.0)
-        if fav_move >= 1.2:
-            close_side = "SELL" if side == "LONG" else "BUY"
-            be_price = round(entry * (1.0005 if side == "LONG" else 0.9995), 6)
-            res = bingx.place_stop_market_only(sym, close_side, side, abs(amt), be_price)
-            if res.get("code") == 0:
-                with STATE_LOCK:
+        with STATE_LOCK:
+            meta = SYSTEM_STATE["memory"]["positions_meta"].get(key)
+            if not meta:
+                # Ricostruisce stima TP/SL se aperta fuori dal terminale
+                est_sl_dist = max(entry * 0.006, entry * 0.0025 * sl_buf)
+                est_tp_dist = est_sl_dist * tp_mult
+                tp_val = entry + est_tp_dist if side == "LONG" else entry - est_tp_dist
+                sl_val = entry - est_sl_dist if side == "LONG" else entry + est_sl_dist
+                meta = {
+                    "entry": entry,
+                    "tp": round(tp_val, 6),
+                    "sl": round(sl_val, 6),
+                    "opened_at": now_ts,
+                    "peak_price": mark,
+                    "anti_stall_status": "MONITORAGGIO"
+                }
+                SYSTEM_STATE["memory"]["positions_meta"][key] = meta
+                meta_dirty = True
+
+            tp_price = float(meta.get("tp", entry * (1.015 if side == "LONG" else 0.985)))
+            sl_price = float(meta.get("sl", entry * (0.993 if side == "LONG" else 1.007)))
+            opened_at = float(meta.get("opened_at", now_ts))
+            peak_price = float(meta.get("peak_price", mark))
+
+            if side == "LONG":
+                if mark > peak_price:
+                    peak_price = mark
+                    meta["peak_price"] = peak_price
+                    meta_dirty = True
+                total_span = max(tp_price - entry, 1e-9)
+                current_gain = mark - entry
+                peak_gain = max(0.0, peak_price - entry)
+                pullback_from_peak = max(0.0, peak_gain - max(0.0, current_gain))
+                pullback_ratio_pct = (pullback_from_peak / peak_gain * 100.0) if peak_gain > 0 else 0.0
+                fav_move_pct = ((mark - entry) / entry) * 100.0
+            else:
+                if mark < peak_price:
+                    peak_price = mark
+                    meta["peak_price"] = peak_price
+                    meta_dirty = True
+                total_span = max(entry - tp_price, 1e-9)
+                current_gain = entry - mark
+                peak_gain = max(0.0, entry - peak_price)
+                pullback_from_peak = max(0.0, peak_gain - max(0.0, current_gain))
+                pullback_ratio_pct = (pullback_from_peak / peak_gain * 100.0) if peak_gain > 0 else 0.0
+                fav_move_pct = ((entry - mark) / entry) * 100.0
+
+            tp_progress = max(0.0, min(100.0, (current_gain / total_span) * 100.0))
+            elapsed_sec = int(now_ts - opened_at)
+            stall_status = "ATTIVO"
+
+            # Breakeven automatico sopra +1.2% favorevole
+            be_key = f"{sym}:{side}:{round(entry, 5)}"
+            if fav_move_pct >= 1.2 and be_key not in SYSTEM_STATE["breakeven_done"]:
+                close_side = "SELL" if side == "LONG" else "BUY"
+                be_price = round(entry * (1.0005 if side == "LONG" else 0.9995), 6)
+                be_res = bingx.place_stop_market_only(sym, close_side, side, abs(amt), be_price)
+                if be_res.get("code") == 0:
                     SYSTEM_STATE["breakeven_done"].add(be_key)
-                add_log("TP-GUARD", "HODLIE-03 SNIPER-TP", f"Breakeven blindato su {sym} ({side}) a {be_price} — caccia al TP attiva.")
+                    add_log("TP-GUARD", "HODLIE-03 SNIPER-TP", f"Breakeven blindato su {sym} ({side}) a {be_price}.")
+
+            # TP ANTI-STALLO: chiude in anticipo proteggendo il guadagno se c'e' ritracciamento dal picco
+            # oppure stallo prolungato con profitto positivo ma sotto il TP
+            trigger_pullback = (
+                anti_stall_on
+                and pnl > 0
+                and fav_move_pct >= 0.55
+                and pullback_ratio_pct >= ANTI_STALL_PULLBACK_PCT
+            )
+            trigger_stagnation = (
+                anti_stall_on
+                and pnl > 0
+                and elapsed_sec >= ANTI_STALL_MAX_SECONDS
+                and tp_progress >= 25.0
+            )
+
+            if trigger_pullback or trigger_stagnation:
+                reason_txt = (
+                    f"Ritracciamento picco {pullback_ratio_pct:.1f}%"
+                    if trigger_pullback
+                    else f"Stallo {elapsed_sec}s al {tp_progress:.1f}% del TP"
+                )
+                close_res = bingx.close_position_market(sym, side, abs(amt))
+                if close_res.get("code") == 0:
+                    stall_status = "TP ANTI-STALLO ESEGUITO"
+                    add_log(
+                        "ANTI-STALL",
+                        "HODLIE-03 SNIPER-TP",
+                        f"Chiusura anticipata in guadagno (+{pnl:.2f} USDT) su {sym} ({side}): {reason_txt}."
+                    )
+                    meta_dirty = True
+
+            meta["anti_stall_status"] = stall_status
+
+        enriched.append({
+            "symbol": sym,
+            "side": side,
+            "amt": amt,
+            "entryPrice": entry,
+            "markPrice": mark,
+            "tpPrice": round(tp_price, 6),
+            "slPrice": round(sl_price, 6),
+            "tpProgress": round(tp_progress, 1),
+            "peakPrice": round(peak_price, 6),
+            "pullbackPct": round(pullback_ratio_pct, 1),
+            "elapsedSec": elapsed_sec,
+            "antiStallStatus": stall_status,
+            "pnl": pnl,
+            "pnlPct": round(fav_move_pct, 2),
+            "leverage": lev
+        })
+
+    if meta_dirty:
+        with STATE_LOCK:
+            # Rimuove metadati posizioni ormai chiuse
+            stale = [k for k in SYSTEM_STATE["memory"]["positions_meta"] if k not in active_keys]
+            for k in stale:
+                del SYSTEM_STATE["memory"]["positions_meta"][k]
+            save_memory(SYSTEM_STATE["memory"])
+
+    return enriched
 
 
 def analyze_market_math(symbol: str, category: str, name: str, interval: str = "15m"):
@@ -461,7 +594,6 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
     live_price = float(closes[-1])
     c_open, c_high, c_low, c_close, c_vol = opens[-2], highs[-2], lows[-2], closes[-2], volumes[-2]
 
-    # HODLIE-02 // VECTOR: EMA & ADX & RVOL
     ema9 = calc_ema(closes[:-1], 9)[-1]
     ema21 = calc_ema(closes[:-1], 21)[-1]
     ema50 = calc_ema(closes[:-1], 50)[-1]
@@ -475,7 +607,6 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
     bull_ema = (ema9 > ema21 > ema50) and (c_close > ema200)
     bear_ema = (ema9 < ema21 < ema50) and (c_close < ema200)
 
-    # HODLIE-01 // SENTINEL: Anti-Rottura & Wick Trap Shield
     candle_range = max(c_high - c_low, 1e-9)
     body_ratio = abs(c_close - c_open) / candle_range
     upper_wick = c_high - max(c_open, c_close)
@@ -510,7 +641,7 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
             reasons.append(f"HODLIE-02 VECTOR: RVOL {rvol:.2f}x confermato")
         if adx >= 22:
             score += 15
-            reasons.append(f"HODLIE-02 VECTOR: ADX {adx:.1f} trend direzionale")
+            reasons.append(f"HODLIE-02 VECTOR: ADX {adx:.1f} trend forte")
         if 48 <= rsi <= 68:
             score += 15
             reasons.append(f"RSI {rsi:.1f} zona momentum sana")
@@ -529,7 +660,7 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
             reasons.append(f"HODLIE-02 VECTOR: RVOL {rvol:.2f}x confermato")
         if adx >= 22:
             score += 15
-            reasons.append(f"HODLIE-02 VECTOR: ADX {adx:.1f} trend direzionale")
+            reasons.append(f"HODLIE-02 VECTOR: ADX {adx:.1f} trend forte")
         if 32 <= rsi <= 52:
             score += 15
             reasons.append(f"RSI {rsi:.1f} zona momentum sana")
@@ -537,9 +668,8 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
             score -= 25
             reasons.append("HODLIE-01 SENTINEL: Blocco ipervenduto RSI")
     else:
-        reasons.append("HODLIE-02 VECTOR: Mercato non allineato (attesa)")
+        reasons.append("HODLIE-02 VECTOR: Mercato in consolidamento")
 
-    # Applica penalita' appresa da HODLIE-04 ORACLE-RL
     with STATE_LOCK:
         mem = SYSTEM_STATE["memory"]
         tp_mult = mem.get("tp_multiplier", 2.4)
@@ -549,11 +679,10 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
 
     if penalty > 0:
         score -= penalty
-        reasons.append(f"HODLIE-04 ORACLE-RL: Penalita' storica -{penalty} pt applicata")
+        reasons.append(f"HODLIE-04 ORACLE-RL: Penalita' storica -{penalty} pt")
 
     score = max(0, min(100, score))
 
-    # HODLIE-03 // SNIPER-TP: Calcolo TP (Target Principale) e SL
     sl_distance = max(atr * sl_buf, live_price * 0.0025)
     tp_distance = sl_distance * tp_mult
     tp1_distance = tp_distance * 0.55
@@ -571,6 +700,8 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
         tp1_price = live_price + tp1_distance
         tp_price = live_price + tp_distance
 
+    rr_ratio = round(abs(tp_price - live_price) / max(abs(live_price - sl_price), 1e-9), 2)
+
     return {
         "symbol": symbol,
         "category": category,
@@ -578,6 +709,7 @@ def analyze_market_math(symbol: str, category: str, name: str, interval: str = "
         "price": live_price,
         "direction": direction,
         "score": score,
+        "rr": rr_ratio,
         "ema9": round(ema9, 5),
         "ema21": round(ema21, 5),
         "ema50": round(ema50, 5),
@@ -677,13 +809,24 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False):
 
     if order_res.get("code") == 0:
         mode_tag = "AUTO-BOT" if is_auto else "MANUALE"
+        meta_key = f"{symbol}:{position_side}"
+        with STATE_LOCK:
+            SYSTEM_STATE["cooldowns"][symbol] = time.time() + 900
+            SYSTEM_STATE["memory"]["positions_meta"][meta_key] = {
+                "entry": price,
+                "tp": tp,
+                "sl": sl,
+                "opened_at": time.time(),
+                "peak_price": price,
+                "anti_stall_status": "ATTIVO"
+            }
+            save_memory(SYSTEM_STATE["memory"])
+
         add_log(
             "EXEC",
             "HODLIE-03 SNIPER-TP",
             f"[{mode_tag}] {direction} {symbol} | Qty {qty} | {leverage}x | TP {tp} | SL {sl}"
         )
-        with STATE_LOCK:
-            SYSTEM_STATE["cooldowns"][symbol] = time.time() + 900
         return {"ok": True, "order": order_res.get("data"), "leverage": leverage, "qty": qty}
     else:
         err_msg = order_res.get("msg", "Errore BingX")
@@ -692,11 +835,15 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False):
 
 
 def scanner_worker():
-    add_log("SYSTEM", "HODLIE SQUAD", "Squadra robotica umanoidi online. Avvio scansione e apprendimento.")
+    add_log("SYSTEM", "HODLIE SQUAD", "Sala Segnali & Scanner 4K avviati con TP Anti-Stallo.")
     while True:
         try:
             robot_hodlie_oracle_learn()
-            robot_hodlie_sniper_tp_guard()
+
+            if bingx.is_configured():
+                pos_res = bingx.get_positions()
+                if pos_res.get("code") == 0 and pos_res.get("data"):
+                    evaluate_positions_and_anti_stall(pos_res["data"])
 
             with STATE_LOCK:
                 tf = SYSTEM_STATE["timeframe"]
@@ -704,16 +851,30 @@ def scanner_worker():
                 tp_only = SYSTEM_STATE["tp_only"]
 
             results = []
+            signals = []
+
             for m in BINGX_MARKETS:
                 analysis = analyze_market_math(m["symbol"], m["category"], m["name"], interval=tf)
                 if analysis:
                     summary = {k: v for k, v in analysis.items() if k != "klines"}
                     results.append(summary)
 
-                    # In TP-ONLY MODE il robot auto-entra solo se il rapporto TP/SL e' >= 2.0x e tutti gli scudi sono verdi
-                    rr_ratio = (
-                        abs(analysis["tp"] - analysis["price"]) / max(abs(analysis["price"] - analysis["sl"]), 1e-9)
-                    )
+                    if analysis["direction"] in ("BUY", "SELL") and analysis["score"] >= 65:
+                        signals.append({
+                            "symbol": analysis["symbol"],
+                            "category": analysis["category"],
+                            "direction": analysis["direction"],
+                            "score": analysis["score"],
+                            "rr": analysis["rr"],
+                            "entry": analysis["price"],
+                            "tp": analysis["tp"],
+                            "tp1": analysis["tp1"],
+                            "sl": analysis["sl"],
+                            "anti_fakeout_ok": analysis["anti_fakeout_ok"],
+                            "ema_aligned": analysis["ema_aligned"]
+                        })
+
+                    rr_ratio = abs(analysis["tp"] - analysis["price"]) / max(abs(analysis["price"] - analysis["sl"]), 1e-9)
                     tp_condition_ok = (not tp_only) or (rr_ratio >= 2.0)
 
                     if (
@@ -731,8 +892,11 @@ def scanner_worker():
                 time.sleep(0.18)
 
             results.sort(key=lambda x: x["score"], reverse=True)
+            signals.sort(key=lambda x: x["score"], reverse=True)
+
             with STATE_LOCK:
                 SYSTEM_STATE["scan_results"] = results
+                SYSTEM_STATE["signals_feed"] = signals[:12]
                 SYSTEM_STATE["last_scan_time"] = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
 
         except Exception as e:
@@ -756,7 +920,9 @@ def api_state():
         tf = SYSTEM_STATE["timeframe"]
         auto_on = SYSTEM_STATE["auto_trade"]
         tp_only = SYSTEM_STATE["tp_only"]
+        anti_stall_on = SYSTEM_STATE["anti_stall"]
         scan_results = list(SYSTEM_STATE["scan_results"])
+        signals_feed = list(SYSTEM_STATE["signals_feed"])
         last_scan = SYSTEM_STATE["last_scan_time"]
         logs = list(SYSTEM_STATE["trade_logs"])
         mem_copy = json.loads(json.dumps(SYSTEM_STATE["memory"]))
@@ -785,33 +951,41 @@ def api_state():
 
         pos = bingx.get_positions()
         if pos.get("code") == 0 and pos.get("data"):
-            active_pos = []
-            for p in pos["data"]:
-                amt = float(p.get("positionAmt", 0))
-                if amt != 0:
-                    active_pos.append({
-                        "symbol": p.get("symbol"),
-                        "side": p.get("positionSide"),
-                        "amt": amt,
-                        "entryPrice": float(p.get("avgPrice", 0)),
-                        "markPrice": float(p.get("markPrice", 0)),
-                        "pnl": float(p.get("unrealizedProfit", 0)),
-                        "leverage": p.get("leverage")
-                    })
-            account_info["positions"] = active_pos
+            account_info["positions"] = evaluate_positions_and_anti_stall(pos["data"])
 
     return jsonify({
         "auto_trade": auto_on,
         "tp_only": tp_only,
+        "anti_stall": anti_stall_on,
+        "anti_stall_pullback_pct": ANTI_STALL_PULLBACK_PCT,
+        "anti_stall_max_sec": ANTI_STALL_MAX_SECONDS,
         "timeframe": tf,
         "min_score": MIN_CONFLUENCE_SCORE,
         "last_scan": last_scan,
         "scanner": scan_results,
+        "signals": signals_feed,
         "selected": chart_data,
         "account": account_info,
         "memory": mem_copy,
         "logs": logs
     })
+
+
+@app.route("/api/set-robot-image", methods=["POST"])
+def api_set_robot_image():
+    data = request.get_json(silent=True) or {}
+    robot_id = (data.get("robot_id") or "").strip().upper()
+    img_url = (data.get("image_url") or "").strip()
+
+    if robot_id not in ("HODLIE-01", "HODLIE-02", "HODLIE-03", "HODLIE-04") or not img_url:
+        return jsonify({"ok": False, "error": "Robot ID o URL immagine non valido."})
+
+    with STATE_LOCK:
+        SYSTEM_STATE["memory"].setdefault("robot_images", {})[robot_id] = img_url
+        save_memory(SYSTEM_STATE["memory"])
+
+    add_log("SYSTEM", robot_id, "Immagine avatar aggiornata e salvata nella memoria.")
+    return jsonify({"ok": True})
 
 
 @app.route("/api/toggle-auto", methods=["POST"])
@@ -832,6 +1006,16 @@ def api_toggle_tp_only():
         SYSTEM_STATE["tp_only"] = new_state
     add_log("SYSTEM", "HODLIE-03 SNIPER-TP", f"Modalita' TP-Only {'ATTIVA' if new_state else 'DISATTIVA'}.")
     return jsonify({"ok": True, "tp_only": new_state})
+
+
+@app.route("/api/toggle-anti-stall", methods=["POST"])
+def api_toggle_anti_stall():
+    data = request.get_json(silent=True) or {}
+    new_state = bool(data.get("anti_stall", True))
+    with STATE_LOCK:
+        SYSTEM_STATE["anti_stall"] = new_state
+    add_log("SYSTEM", "HODLIE-03 SNIPER-TP", f"TP Anti-Stallo {'ATTIVO' if new_state else 'DISATTIVO'}.")
+    return jsonify({"ok": True, "anti_stall": new_state})
 
 
 @app.route("/api/set-timeframe", methods=["POST"])
