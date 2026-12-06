@@ -34,7 +34,7 @@ app.config.update(
 )
 
 client = BitgetClassic()
-store = Store(os.getenv("DB_PATH", "/var/data/hodlie.db"))
+store = Store(os.getenv("DB_PATH", "./hodlie.db"))
 engine = AutoEngine(client, store)
 ws = None
 _started = False
