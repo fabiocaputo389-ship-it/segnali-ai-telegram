@@ -185,7 +185,7 @@ def chart():
         for r in rows[-80:]:
             points.append({
                 "ts": int(r[0]),
-                "label": time.strftime("%H:%M" if range_key in ("1H","1D") else "%d/%m", time.localtime(int(r[0])/1000)),
+                "label": time.strftime("%H:%M" if range_key in ("1H", "1D") else "%d/%m", time.localtime(int(r[0]) / 1000)),
                 "open": as_float(r[1]),
                 "high": as_float(r[2]),
                 "low": as_float(r[3]),
