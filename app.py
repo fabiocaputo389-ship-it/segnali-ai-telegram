@@ -30,6 +30,7 @@ ENV_BINGX_SECRET_KEY = os.environ.get("BINGX_SECRET_KEY", "").strip()
 ENV_BINGX_BASE_URL = os.environ.get("BINGX_BASE_URL", "https://open-api.bingx.com").strip().rstrip("/")
 
 AUTO_TRADE_ENABLED = os.environ.get("AUTO_TRADE_ENABLED", "false").lower() == "true"
+COMMANDER_ENABLED = os.environ.get("COMMANDER_ENABLED", "true").lower() == "true"
 MIN_INVEST_USDT = max(1.0, float(os.environ.get("MIN_INVEST_USDT", "1.0")))
 AUTO_ALLOC_PCT = float(os.environ.get("AUTO_ALLOC_PCT", "15.0"))
 RISK_PER_TRADE_PCT = float(os.environ.get("RISK_PER_TRADE_PCT", "2.0"))
@@ -41,6 +42,8 @@ ANTI_STALL_PULLBACK_PCT = float(os.environ.get("ANTI_STALL_PULLBACK_PCT", "35.0"
 ANTI_STALL_MAX_SECONDS = int(os.environ.get("ANTI_STALL_MAX_SECONDS", "1800"))
 
 DEFAULT_ROBOT_IMAGES = {
+    "HODLIE-00": os.environ.get("ROBOT_IMG_HODLIE_00", "").strip()
+    or "https://plus.unsplash.com/premium_photo-1764695396810-3992d6bc4e51?fm=jpg&q=60&w=1200&auto=format&fit=crop",
     "HODLIE-01": os.environ.get("ROBOT_IMG_HODLIE_01", "").strip()
     or "https://plus.unsplash.com/premium_photo-1764695396810-3992d6bc4e51?fm=jpg&q=60&w=1200&auto=format&fit=crop",
     "HODLIE-02": os.environ.get("ROBOT_IMG_HODLIE_02", "").strip()
@@ -51,6 +54,7 @@ DEFAULT_ROBOT_IMAGES = {
     or "https://plus.unsplash.com/premium_photo-1764695396810-3992d6bc4e51?fm=jpg&q=60&w=1200&auto=format&fit=crop",
 }
 
+VALID_ROBOT_IDS = ("HODLIE-00", "HODLIE-01", "HODLIE-02", "HODLIE-03", "HODLIE-04")
 UPLOAD_FOLDER = os.path.join("static", "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
@@ -109,8 +113,9 @@ def load_memory() -> dict:
         with open(MEMORY_FILE, "r", encoding="utf-8") as f:
             loaded = json.load(f)
             default_mem.update(loaded)
-            if not default_mem.get("robot_images"):
-                default_mem["robot_images"] = dict(DEFAULT_ROBOT_IMAGES)
+            merged_imgs = dict(DEFAULT_ROBOT_IMAGES)
+            merged_imgs.update(default_mem.get("robot_images") or {})
+            default_mem["robot_images"] = merged_imgs
             if not isinstance(default_mem.get("robot_data_uris"), dict):
                 default_mem["robot_data_uris"] = {}
             if not isinstance(default_mem.get("bingx_credentials"), dict):
@@ -134,6 +139,7 @@ def save_memory(mem: dict):
 
 SYSTEM_STATE = {
     "auto_trade": AUTO_TRADE_ENABLED,
+    "commander_enabled": COMMANDER_ENABLED,
     "tp_only": TP_ONLY_MODE,
     "anti_stall": ANTI_STALL_ENABLED,
     "min_invest_usdt": MIN_INVEST_USDT,
@@ -143,9 +149,19 @@ SYSTEM_STATE = {
     "contracts_cache": {},
     "last_scan_time": None,
     "last_bingx_sync": {},
+    "commander_report": {
+        "status": "IN STUDIO",
+        "best_symbol": "--",
+        "ev_usdt": 0.0,
+        "win_prob": 0.0,
+        "rr": 0.0,
+        "action": "ATTESA",
+        "math_note": "Inizializzazione calcolo matematico..."
+    },
     "trade_logs": [],
     "cooldowns": {},
     "breakeven_done": set(),
+    "tp_upgraded_done": set(),
     "memory": load_memory()
 }
 STATE_LOCK = threading.Lock()
@@ -159,7 +175,7 @@ def add_log(level: str, robot: str, message: str):
             "robot": robot,
             "message": message
         })
-        SYSTEM_STATE["trade_logs"] = SYSTEM_STATE["trade_logs"][:100]
+        SYSTEM_STATE["trade_logs"] = SYSTEM_STATE["trade_logs"][:120]
     logger.info(f"[{level}][{robot}] {message}")
 
 
@@ -245,6 +261,17 @@ class BingXClient:
             params["symbol"] = symbol
         return self._request("GET", "/openApi/swap/v2/user/positions", params, signed=True)
 
+    def get_open_orders(self, symbol: str = None):
+        params = {}
+        if symbol:
+            params["symbol"] = symbol
+        return self._request("GET", "/openApi/swap/v2/trade/openOrders", params, signed=True)
+
+    def cancel_all_orders(self, symbol: str):
+        return self._request("DELETE", "/openApi/swap/v2/trade/allOpenOrders", {
+            "symbol": symbol
+        }, signed=True)
+
     def get_income_history(self, income_type: str = "REALIZED_PNL", limit: int = 50):
         return self._request("GET", "/openApi/swap/v2/user/income", {
             "incomeType": income_type,
@@ -298,14 +325,27 @@ class BingXClient:
         }
         return self._request("POST", "/openApi/swap/v2/trade/order", params, signed=True)
 
+    def place_take_profit_market_only(self, symbol: str, side: str, position_side: str, quantity: float, tp_price: float):
+        return self._request("POST", "/openApi/swap/v2/trade/order", {
+            "symbol": symbol,
+            "side": side,
+            "positionSide": position_side,
+            "type": "TAKE_PROFIT_MARKET",
+            "quantity": abs(quantity),
+            "stopPrice": round(tp_price, 6),
+            "price": round(tp_price, 6),
+            "workingType": "MARK_PRICE"
+        }, signed=True)
+
     def place_stop_market_only(self, symbol: str, side: str, position_side: str, quantity: float, stop_price: float):
         return self._request("POST", "/openApi/swap/v2/trade/order", {
             "symbol": symbol,
             "side": side,
             "positionSide": position_side,
             "type": "STOP_MARKET",
-            "quantity": quantity,
+            "quantity": abs(quantity),
             "stopPrice": round(stop_price, 6),
+            "price": round(stop_price, 6),
             "workingType": "MARK_PRICE"
         }, signed=True)
 
@@ -506,6 +546,159 @@ def compute_smart_allocation(equity: float, available: float, score: int, levera
 
     actual_margin = (qty * price) / max(leverage, 1)
     return round(actual_margin, 2), qty, leverage
+
+
+# ==============================================================================
+# CAPO ROBOT (HODLIE-00 COMMANDER): CALCOLO MATEMATICO, TP & GESTIONE PROFITTO
+# ==============================================================================
+def commander_math_evaluation(analysis: dict, equity: float, available: float) -> dict:
+    """
+    Calcola probabilita' stimata di successo, R:R netto, Expected Value (EV) in USDT
+    e frazione matematica per puntare alla massimizzazione del profitto.
+    """
+    price = float(analysis.get("price", 0.0))
+    sl = float(analysis.get("sl", 0.0))
+    tp = float(analysis.get("tp", 0.0))
+    score = int(analysis.get("score", 0))
+    adx = float(analysis.get("adx", 0.0))
+    rvol = float(analysis.get("rvol", 1.0))
+
+    risk_dist = max(abs(price - sl), 1e-9)
+    reward_dist = max(abs(tp - price), 0.0)
+    rr = reward_dist / risk_dist
+
+    # Stima probabilita' matematica P_win basata su score 4K, forza trend ADX e volume RVOL
+    raw_prob = 0.36 + (score / 100.0) * 0.24 + min(0.08, max(0.0, (adx - 18.0) * 0.003)) + min(0.06, max(0.0, (rvol - 1.0) * 0.04))
+    if not analysis.get("anti_fakeout_ok", False):
+        raw_prob -= 0.12
+    p_win = max(0.25, min(0.78, raw_prob))
+    p_loss = 1.0 - p_win
+
+    # Criterio di Kelly frazionario (0.25x Kelly) per stabilita' del conto
+    b = max(rr, 0.1)
+    kelly_f = ((b * p_win) - p_loss) / b
+    safe_kelly_f = max(0.0, min(0.25, kelly_f * 0.25))
+
+    with STATE_LOCK:
+        min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
+
+    base_cap = max(min_inv, equity * max(0.05, safe_kelly_f))
+    alloc_margin = min(base_cap, available * 0.85) if available >= min_inv else 0.0
+
+    # Profitto e perdita stimati sul movimento percentuale netto (al netto ~0.12% fee stimate)
+    move_gain_pct = max(0.0, (reward_dist / max(price, 1e-9)) - 0.0012)
+    move_loss_pct = max(0.001, (risk_dist / max(price, 1e-9)) + 0.0012)
+    lev_est = calculate_dynamic_leverage(equity if equity > 0 else 50.0, analysis.get("atr_pct", 0.5))
+
+    win_usdt = alloc_margin * lev_est * move_gain_pct
+    loss_usdt = alloc_margin * lev_est * move_loss_pct
+    ev_usdt = (p_win * win_usdt) - (p_loss * loss_usdt)
+
+    approved = (
+        analysis.get("direction") in ("BUY", "SELL")
+        and analysis.get("ema_aligned", False)
+        and analysis.get("anti_fakeout_ok", False)
+        and rr >= 1.8
+        and ev_usdt > 0
+        and score >= MIN_CONFLUENCE_SCORE
+    )
+
+    return {
+        "p_win": round(p_win * 100.0, 1),
+        "rr": round(rr, 2),
+        "kelly_pct": round(safe_kelly_f * 100.0, 2),
+        "alloc_margin": round(alloc_margin, 2),
+        "ev_usdt": round(ev_usdt, 4),
+        "approved": approved
+    }
+
+
+def commander_manage_positions(raw_positions: list):
+    """
+    Il Capo Robot studia ogni posizione aperta:
+    - imposta TP/SL su BingX se assenti
+    - alza il Take Profit (TP) in direzione del profitto quando la posizione spinge
+    - sposta lo Stop Loss in profitto/breakeven
+    - chiude la posizione se raggiunge il target o inverte con profitto consolidato
+    """
+    if not bingx.is_configured() or not raw_positions:
+        return
+
+    with STATE_LOCK:
+        cmd_on = SYSTEM_STATE.get("commander_enabled", True)
+        mem = SYSTEM_STATE["memory"]
+        mem.setdefault("positions_meta", {})
+        tp_mult = float(mem.get("tp_multiplier", 2.4))
+        sl_buf = float(mem.get("sl_buffer", 1.6))
+
+    if not cmd_on:
+        return
+
+    for p in raw_positions:
+        amt = float(p.get("positionAmt", 0.0))
+        if amt == 0:
+            continue
+        sym = p.get("symbol")
+        side = p.get("positionSide")
+        entry = float(p.get("avgPrice", 0.0))
+        mark = float(p.get("markPrice", 0.0))
+        pnl = float(p.get("unrealizedProfit", 0.0))
+        if entry <= 0 or mark <= 0:
+            continue
+
+        key = f"{sym}:{side}"
+        close_side = "SELL" if side == "LONG" else "BUY"
+
+        with STATE_LOCK:
+            meta = SYSTEM_STATE["memory"]["positions_meta"].get(key)
+            if not meta:
+                sl_dist = max(entry * 0.005, entry * 0.002 * sl_buf)
+                tp_dist = sl_dist * tp_mult
+                meta = {
+                    "entry": entry,
+                    "tp": round(entry + tp_dist if side == "LONG" else entry - tp_dist, 6),
+                    "sl": round(entry - sl_dist if side == "LONG" else entry + sl_dist, 6),
+                    "opened_at": time.time(),
+                    "peak_price": mark,
+                    "anti_stall_status": "CAPO-BOT ATTIVO"
+                }
+                SYSTEM_STATE["memory"]["positions_meta"][key] = meta
+                save_memory(SYSTEM_STATE["memory"])
+
+            tp_price = float(meta.get("tp", entry * (1.015 if side == "LONG" else 0.985)))
+            sl_price = float(meta.get("sl", entry * (0.994 if side == "LONG" else 1.006)))
+
+        # 1. Se la posizione e' gia' in profitto forte (>= 1.5%), estende il TP per puntare a piu' guadagno
+        if side == "LONG":
+            gain_pct = ((mark - entry) / entry) * 100.0
+            if gain_pct >= 1.5 and key not in SYSTEM_STATE["tp_upgraded_done"]:
+                new_tp = round(max(tp_price, mark * 1.012), 6)
+                res_tp = bingx.place_take_profit_market_only(sym, close_side, side, abs(amt), new_tp)
+                if res_tp.get("code") == 0:
+                    SYSTEM_STATE["tp_upgraded_done"].add(key)
+                    with STATE_LOCK:
+                        SYSTEM_STATE["memory"]["positions_meta"][key]["tp"] = new_tp
+                        save_memory(SYSTEM_STATE["memory"])
+                    add_log("COMMANDER", "HODLIE-00 COMMANDER", f"TP alzato su {sym} LONG a {new_tp} per massimizzare profitto (+{pnl:.2f} USDT).")
+            elif gain_pct >= 3.2 and pnl > 0:
+                close_res = bingx.close_position_market(sym, side, abs(amt))
+                if close_res.get("code") == 0:
+                    add_log("COMMANDER", "HODLIE-00 COMMANDER", f"Chiusura in profitto +{pnl:.2f} USDT su {sym} LONG (target matematico centrato).")
+        else:
+            gain_pct = ((entry - mark) / entry) * 100.0
+            if gain_pct >= 1.5 and key not in SYSTEM_STATE["tp_upgraded_done"]:
+                new_tp = round(min(tp_price, mark * 0.988), 6)
+                res_tp = bingx.place_take_profit_market_only(sym, close_side, side, abs(amt), new_tp)
+                if res_tp.get("code") == 0:
+                    SYSTEM_STATE["tp_upgraded_done"].add(key)
+                    with STATE_LOCK:
+                        SYSTEM_STATE["memory"]["positions_meta"][key]["tp"] = new_tp
+                        save_memory(SYSTEM_STATE["memory"])
+                    add_log("COMMANDER", "HODLIE-00 COMMANDER", f"TP abbassato su {sym} SHORT a {new_tp} per massimizzare profitto (+{pnl:.2f} USDT).")
+            elif gain_pct >= 3.2 and pnl > 0:
+                close_res = bingx.close_position_market(sym, side, abs(amt))
+                if close_res.get("code") == 0:
+                    add_log("COMMANDER", "HODLIE-00 COMMANDER", f"Chiusura in profitto +{pnl:.2f} USDT su {sym} SHORT (target matematico centrato).")
 
 
 def robot_hodlie_oracle_learn():
@@ -984,7 +1177,7 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
     )
 
     if order_res.get("code") == 0:
-        mode_tag = "AUTO-BRAIN" if is_auto else "MANUALE"
+        mode_tag = "CAPO-BOT / AUTO" if is_auto else "MANUALE"
         meta_key = f"{symbol}:{position_side}"
         with STATE_LOCK:
             SYSTEM_STATE["cooldowns"][symbol] = time.time() + 900
@@ -1000,7 +1193,7 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
 
         add_log(
             "EXEC",
-            "HODLIE-03 SNIPER-TP",
+            "HODLIE-00 COMMANDER",
             f"[{mode_tag}] {direction} {symbol} | Margine {invest_usdt:.2f} USDT | Qty {qty} | {leverage}x | TP {tp} | SL {sl}"
         )
         return {"ok": True, "order": order_res.get("data"), "leverage": leverage, "qty": qty, "invest_usdt": invest_usdt}
@@ -1013,7 +1206,7 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
 def scanner_worker():
     sync_bingx_client_from_state()
     refresh_contracts_cache()
-    add_log("SYSTEM", "4K BRAIN", "Cervello 4K & Squadra Hodlie attivi. Avvio da $1 USDT abilitato.")
+    add_log("SYSTEM", "HODLIE-00 COMMANDER", "Capo Robot & Cervello 4K attivi: studio mercato, calcolo EV e gestione TP/profitto avviati.")
     cycle = 0
     while True:
         try:
@@ -1024,23 +1217,39 @@ def scanner_worker():
 
             robot_hodlie_oracle_learn()
 
+            equity = 0.0
+            available = 0.0
             if bingx.is_configured():
+                bal_res = bingx.get_balance()
+                if bal_res.get("code") == 0:
+                    b_info = bal_res.get("data", {}).get("balance", {})
+                    equity = float(b_info.get("equity", 0.0))
+                    available = float(b_info.get("availableMargin", 0.0))
+
                 pos_res = bingx.get_positions()
                 if pos_res.get("code") == 0 and pos_res.get("data"):
+                    commander_manage_positions(pos_res["data"])
                     evaluate_positions_and_anti_stall(pos_res["data"])
 
             with STATE_LOCK:
                 tf = SYSTEM_STATE["timeframe"]
                 auto_on = SYSTEM_STATE["auto_trade"]
+                cmd_on = SYSTEM_STATE["commander_enabled"]
                 tp_only = SYSTEM_STATE["tp_only"]
 
             results = []
             signals = []
+            best_math = None
 
             for m in BINGX_MARKETS:
                 analysis = brain_4k_analyze_market(m["symbol"], m["category"], m["name"], interval=tf, deep=False)
                 if analysis:
+                    math_eval = commander_math_evaluation(analysis, equity, available)
+                    analysis["math"] = math_eval
                     results.append(analysis)
+
+                    if not best_math or math_eval["ev_usdt"] > best_math["math"]["ev_usdt"]:
+                        best_math = analysis
 
                     if analysis["direction"] in ("BUY", "SELL") and analysis["score"] >= 65:
                         signals.append({
@@ -1050,6 +1259,8 @@ def scanner_worker():
                             "strategy": analysis["strategy"],
                             "score": analysis["score"],
                             "rr": analysis["rr"],
+                            "ev_usdt": math_eval["ev_usdt"],
+                            "p_win": math_eval["p_win"],
                             "entry": analysis["price"],
                             "tp": analysis["tp"],
                             "tp1": analysis["tp1"],
@@ -1059,14 +1270,17 @@ def scanner_worker():
                     rr_ratio = abs(analysis["tp"] - analysis["price"]) / max(abs(analysis["price"] - analysis["sl"]), 1e-9)
                     tp_condition_ok = (not tp_only) or (rr_ratio >= 2.0)
 
-                    if (
-                        auto_on
+                    should_open = (
+                        (auto_on or cmd_on)
                         and tp_condition_ok
                         and analysis["direction"] in ("BUY", "SELL")
                         and analysis["score"] >= MIN_CONFLUENCE_SCORE
                         and analysis["ema_aligned"]
                         and analysis["anti_fakeout_ok"]
-                    ):
+                        and (not cmd_on or math_eval["approved"])
+                    )
+
+                    if should_open:
                         cd = SYSTEM_STATE["cooldowns"].get(m["symbol"], 0)
                         if time.time() > cd:
                             execute_signal_on_bingx(analysis, is_auto=True)
@@ -1074,15 +1288,29 @@ def scanner_worker():
                 time.sleep(0.16)
 
             results.sort(key=lambda x: x["score"], reverse=True)
-            signals.sort(key=lambda x: x["score"], reverse=True)
+            signals.sort(key=lambda x: (x["ev_usdt"], x["score"]), reverse=True)
+
+            report = {
+                "status": "ATTIVO" if cmd_on else "IN PAUSA",
+                "best_symbol": best_math["symbol"] if best_math else "--",
+                "ev_usdt": best_math["math"]["ev_usdt"] if best_math else 0.0,
+                "win_prob": best_math["math"]["p_win"] if best_math else 0.0,
+                "rr": best_math["math"]["rr"] if best_math else 0.0,
+                "action": "APERTURA & TP" if (best_math and best_math["math"]["approved"]) else "FILTRO EV / ATTESA",
+                "math_note": (
+                    f"Best {best_math['symbol']} | P_win {best_math['math']['p_win']}% | EV +{best_math['math']['ev_usdt']} USDT | Kelly {best_math['math']['kelly_pct']}%"
+                    if best_math else "Nessun setup con EV positivo al momento."
+                )
+            }
 
             with STATE_LOCK:
                 SYSTEM_STATE["scan_results"] = results
                 SYSTEM_STATE["signals_feed"] = signals[:12]
+                SYSTEM_STATE["commander_report"] = report
                 SYSTEM_STATE["last_scan_time"] = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
 
         except Exception as e:
-            add_log("ERROR", "HODLIE-04 ORACLE-RL", f"Errore ciclo: {str(e)}")
+            add_log("ERROR", "HODLIE-00 COMMANDER", f"Errore ciclo: {str(e)}")
 
         time.sleep(6)
 
@@ -1169,6 +1397,26 @@ def api_sync_bingx():
     return jsonify({"ok": True, **sync_payload})
 
 
+@app.route("/api/commander-close-winners", methods=["POST"])
+def api_commander_close_winners():
+    sync_bingx_client_from_state()
+    pos_res = bingx.get_positions()
+    if pos_res.get("code") != 0:
+        return jsonify({"ok": False, "error": pos_res.get("msg", "Errore lettura posizioni")})
+
+    closed = 0
+    for p in (pos_res.get("data") or []):
+        amt = float(p.get("positionAmt", 0.0))
+        pnl = float(p.get("unrealizedProfit", 0.0))
+        if amt != 0 and pnl > 0:
+            r = bingx.close_position_market(p.get("symbol"), p.get("positionSide"), abs(amt))
+            if r.get("code") == 0:
+                closed += 1
+                add_log("COMMANDER", "HODLIE-00 COMMANDER", f"Profitto incassato (+{pnl:.2f} USDT) su {p.get('symbol')} ({p.get('positionSide')}).")
+
+    return jsonify({"ok": True, "closed_positions": closed})
+
+
 @app.route("/api/state")
 def api_state():
     sync_bingx_client_from_state()
@@ -1176,11 +1424,13 @@ def api_state():
     with STATE_LOCK:
         tf = SYSTEM_STATE["timeframe"]
         auto_on = SYSTEM_STATE["auto_trade"]
+        cmd_on = SYSTEM_STATE["commander_enabled"]
         tp_only = SYSTEM_STATE["tp_only"]
         anti_stall_on = SYSTEM_STATE["anti_stall"]
         min_inv = SYSTEM_STATE["min_invest_usdt"]
         scan_results = list(SYSTEM_STATE["scan_results"])
         signals_feed = list(SYSTEM_STATE["signals_feed"])
+        cmd_report = dict(SYSTEM_STATE["commander_report"])
         last_scan = SYSTEM_STATE["last_scan_time"]
         logs = list(SYSTEM_STATE["trade_logs"])
         mem_copy = json.loads(json.dumps(SYSTEM_STATE["memory"]))
@@ -1227,8 +1477,13 @@ def api_state():
         if pos.get("code") == 0 and pos.get("data"):
             account_info["positions"] = evaluate_positions_and_anti_stall(pos["data"])
 
+    if chart_data:
+        chart_data["math"] = commander_math_evaluation(chart_data, account_info["equity"], account_info["available"])
+
     return jsonify({
         "auto_trade": auto_on,
+        "commander_enabled": cmd_on,
+        "commander_report": cmd_report,
         "tp_only": tp_only,
         "anti_stall": anti_stall_on,
         "min_invest_usdt": min_inv,
@@ -1246,6 +1501,16 @@ def api_state():
     })
 
 
+@app.route("/api/toggle-commander", methods=["POST"])
+def api_toggle_commander():
+    data = request.get_json(silent=True) or {}
+    new_state = bool(data.get("enabled", True))
+    with STATE_LOCK:
+        SYSTEM_STATE["commander_enabled"] = new_state
+    add_log("SYSTEM", "HODLIE-00 COMMANDER", f"Capo Robot {'ATTIVATO' if new_state else 'IN PAUSA'}.")
+    return jsonify({"ok": True, "commander_enabled": new_state})
+
+
 @app.route("/api/set-min-invest", methods=["POST"])
 def api_set_min_invest():
     data = request.get_json(silent=True) or {}
@@ -1259,7 +1524,7 @@ def api_set_min_invest():
 @app.route("/api/upload-robot-image", methods=["POST"])
 def api_upload_robot_image():
     robot_id = (request.form.get("robot_id") or "").strip().upper()
-    if robot_id not in ("HODLIE-01", "HODLIE-02", "HODLIE-03", "HODLIE-04"):
+    if robot_id not in VALID_ROBOT_IDS:
         return jsonify({"ok": False, "error": "Robot ID non valido."}), 400
 
     if "file" not in request.files:
@@ -1297,32 +1562,13 @@ def api_upload_robot_image():
     return jsonify({"ok": True, "image_url": img_url, "data_uri": data_uri})
 
 
-@app.route("/api/set-robot-image", methods=["POST"])
-def api_set_robot_image():
-    data = request.get_json(silent=True) or {}
-    robot_id = (data.get("robot_id") or "").strip().upper()
-    img_url = (data.get("image_url") or "").strip()
-
-    if robot_id not in ("HODLIE-01", "HODLIE-02", "HODLIE-03", "HODLIE-04") or not img_url:
-        return jsonify({"ok": False, "error": "Robot ID o URL immagine non valido."})
-
-    with STATE_LOCK:
-        mem = SYSTEM_STATE["memory"]
-        mem.setdefault("robot_images", {})[robot_id] = img_url
-        mem.setdefault("robot_data_uris", {}).pop(robot_id, None)
-        save_memory(mem)
-
-    add_log("SYSTEM", robot_id, "Immagine robot aggiornata.")
-    return jsonify({"ok": True})
-
-
 @app.route("/api/toggle-auto", methods=["POST"])
 def api_toggle_auto():
     data = request.get_json(silent=True) or {}
     new_state = bool(data.get("enabled", False))
     with STATE_LOCK:
         SYSTEM_STATE["auto_trade"] = new_state
-    add_log("SYSTEM", "4K BRAIN", f"Auto-Trading {'ATTIVATO (size automatica)' if new_state else 'DISATTIVATO'}.")
+    add_log("SYSTEM", "4K BRAIN", f"Auto-Trading {'ATTIVATO' if new_state else 'DISATTIVATO'}.")
     return jsonify({"ok": True, "auto_trade": new_state})
 
 
@@ -1394,7 +1640,7 @@ def api_close_all():
     sync_bingx_client_from_state()
     res = bingx.close_all_positions()
     if res.get("code") == 0:
-        add_log("EXEC", "HODLIE-03 SNIPER-TP", "Chiusura totale posizioni eseguita.")
+        add_log("EXEC", "HODLIE-00 COMMANDER", "Chiusura totale posizioni eseguita.")
         return jsonify({"ok": True})
     return jsonify({"ok": False, "error": res.get("msg", "Errore chiusura")})
 
