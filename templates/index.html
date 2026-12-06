@@ -63,9 +63,24 @@
       50% { box-shadow: 0 0 14px 2px rgba(0, 230, 118, 0.35); }
     }
     .hooked-row {
-      background: rgba(0, 230, 118, 0.11) !important;
+      background: rgba(0, 230, 118, 0.12) !important;
       animation: pulseHook 2s infinite;
     }
+
+    .hook-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgba(0, 230, 118, 0.16), rgba(0, 240, 255, 0.12));
+      border: 1px solid var(--green);
+      box-shadow: 0 0 18px rgba(0, 230, 118, 0.16);
+      font-family: var(--font-mono);
+    }
+    .hook-banner.visible { display: flex; }
 
     .account-strip { display: flex; align-items: center; gap: 18px; font-family: var(--font-mono); }
     .stat-box span { display: block; font-size: 10px; color: var(--text-dim); }
@@ -172,7 +187,7 @@
     .cmd-box span { display: block; font-size: 9px; color: var(--text-dim); }
     .cmd-box strong { font-size: 13px; }
 
-    .table-responsive { width: 100%; overflow-x: auto; max-height: 290px; overflow-y: auto; }
+    .table-responsive { width: 100%; overflow-x: auto; max-height: 340px; overflow-y: auto; }
     table.data-table {
       width: 100%;
       border-collapse: collapse;
@@ -197,6 +212,14 @@
       vertical-align: middle;
     }
     table.data-table tr:hover td { background: rgba(19, 32, 59, 0.55); }
+    .sub-divider td {
+      background: #070d19 !important;
+      color: var(--cyan);
+      font-weight: 800;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
 
     .hodlie-img {
       width: 44px;
@@ -357,6 +380,7 @@
       </select>
       <label style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">MIN $:</label>
       <input id="minInvestInput" type="number" step="0.5" min="1" value="1.0" onchange="updateMinInvest()" />
+      <button id="soundAlertBtn" class="btn-off" onclick="toggleSoundAlert()" title="Avviso sonoro su aggancio segnale">SUONO: OFF</button>
       <button id="cmdBtn" class="btn-on" onclick="toggleCommander()">CAPO-BOT: ON</button>
       <button class="btn-sync" onclick="closeWinnersNow()">INCASSA VERDI</button>
       <button id="stallBtn" class="btn-on" onclick="toggleAntiStall()">ANTI-STALLO: ON</button>
@@ -367,6 +391,18 @@
   </div>
 
   <div class="section-wrap">
+
+    <div id="hookAlertBanner" class="hook-banner">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="badge badge-ok">SEGNALE AGGANCIATO</span>
+        <strong id="hookAlertTitle" style="color:#fff;font-size:12px;">--</strong>
+        <span id="hookAlertMeta" style="color:var(--cyan);font-size:11px;">--</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="hookAlertFocusBtn" class="btn-mini btn-sync" onclick="focusHookedSymbol()">VAI AL GRAFICO</button>
+        <button class="btn-mini" onclick="dismissHookBanner()">CHIUDI</button>
+      </div>
+    </div>
 
     <div class="category-bar">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -413,9 +449,11 @@
     <div class="panel" style="border: 1px solid rgba(0, 230, 118, 0.45); box-shadow: 0 0 18px rgba(0, 230, 118, 0.08);">
       <div class="panel-title" style="padding-bottom: 10px;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span style="font-size:12px;color:#00e676;">SEGNALI CERTI AD ALTO SCORE // MONITORAGGIO LIVE</span>
+          <span style="font-size:12px;color:#00e676;">TABELLA SEGNALI CERTI & MONITORATI // SCORE & AGGANCIO</span>
           <span id="sigCount" class="badge badge-ok">0 SEGNALI CERTI</span>
-          <span id="sigCatLabel" class="badge badge-cyan">CAT: ALL</span>
+          <span id="monCount" class="badge badge-cyan">0 MONITORATI</span>
+          <span id="hookedCount" class="badge badge-ok">0 AGGANCIATI</span>
+          <span id="sigCatLabel" class="badge badge-amber">CAT: ALL</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button id="certOnlyBtn" class="btn-on btn-mini" onclick="toggleCertaintyOnly()">SOLO CERTI: ON</button>
@@ -441,48 +479,17 @@
               <th>DIREZIONE</th>
               <th>CERTEZZA</th>
               <th>SCORE</th>
-              <th>STRATEGIA</th>
+              <th>STRATEGIA / STATO</th>
               <th>EV STIMATO</th>
               <th>ENTRY</th>
               <th>TAKE PROFIT</th>
               <th>STOP LOSS</th>
               <th>R:R</th>
-              <th>ESEGUI</th>
+              <th>AGGANCIO / ESEGUI</th>
             </tr>
           </thead>
           <tbody id="signalsTableBody">
-            <tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">In attesa di segnali certi con alto score e EV positivo...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="panel" style="border: 1px solid rgba(0, 240, 255, 0.35);">
-      <div class="panel-title">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span>SEGNALI MONITORATI IN TEMPO REALE // SCORE & AGGANCIO ROBOT</span>
-          <span id="monCount" class="badge badge-cyan">0 MONITORATI</span>
-          <span id="hookedCount" class="badge badge-ok">0 AGGANCIATI</span>
-        </div>
-        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Mostra direzione, score, filtri e stato aggancio</span>
-      </div>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>COPPIA</th>
-              <th>CATEGORIA</th>
-              <th>DIR</th>
-              <th>SCORE</th>
-              <th>CERTEZZA</th>
-              <th>EV (USDT)</th>
-              <th>ADX / RVOL</th>
-              <th>STATO AGGANCIO</th>
-              <th>AZIONI</th>
-            </tr>
-          </thead>
-          <tbody id="monitoredTableBody">
-            <tr><td colspan="9" style="color:var(--text-dim);padding:12px;text-align:center;">Scansione segnali in corso...</td></tr>
+            <tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">In attesa di segnali certi e monitorati...</td></tr>
           </tbody>
         </table>
       </div>
@@ -685,6 +692,11 @@
     let activeCategory = "ALL";
     let searchQuery = "";
     let sortMode = "score";
+    let soundAlertEnabled = false;
+    let lastHookSignature = "";
+    let lastSoundPlayedAt = 0;
+    let bannerDismissedSignature = "";
+    let currentHookedSymbol = null;
     let autoTradeState = false;
     let commanderState = true;
     let certaintyOnlyState = true;
@@ -692,9 +704,11 @@
     let tpOnlyState = true;
     let antiStallState = true;
     let latestScanner = [];
+    let latestCertainSignals = [];
     let openPositionSymbols = new Set();
     let userManuallyPickedSymbol = false;
     let pendingRobotIdForGallery = null;
+    let audioCtx = null;
 
     const DEFAULT_SYMBOLS_BY_CAT = {
       ALL: "BTC-USDT",
@@ -704,6 +718,91 @@
       COMMODITY: "XAU-USDT",
       FOREX: "EUR-USDT"
     };
+
+    function playHookBeep() {
+      if (!soundAlertEnabled) return;
+      const now = Date.now();
+      if (now - lastSoundPlayedAt < 5000) return;
+      lastSoundPlayedAt = now;
+
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const t0 = audioCtx.currentTime;
+        const notes = [880, 1174.66];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t0 + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, t0 + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.12, t0 + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + idx * 0.14 + 0.13);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0 + idx * 0.14);
+          osc.stop(t0 + idx * 0.14 + 0.14);
+        });
+      } catch (e) {
+        console.warn("Audio alert non disponibile:", e);
+      }
+    }
+
+    function toggleSoundAlert() {
+      soundAlertEnabled = !soundAlertEnabled;
+      const btn = document.getElementById("soundAlertBtn");
+      btn.textContent = `SUONO: ${soundAlertEnabled ? 'ON' : 'OFF'}`;
+      btn.className = soundAlertEnabled ? "btn-on" : "btn-off";
+      if (soundAlertEnabled) {
+        lastSoundPlayedAt = 0;
+        playHookBeep();
+      }
+    }
+
+    function dismissHookBanner() {
+      bannerDismissedSignature = lastHookSignature;
+      document.getElementById("hookAlertBanner").classList.remove("visible");
+    }
+
+    function focusHookedSymbol() {
+      if (currentHookedSymbol) {
+        selectSymbol(currentHookedSymbol, true);
+      }
+    }
+
+    function updateHookAlertBanner(hookedItems, minScore) {
+      const banner = document.getElementById("hookAlertBanner");
+      if (!hookedItems || hookedItems.length === 0) {
+        currentHookedSymbol = null;
+        lastHookSignature = "";
+        banner.classList.remove("visible");
+        return;
+      }
+
+      const top = hookedItems[0];
+      const hs = getHookState(top, minScore);
+      const m = top.math || {};
+      const sig = `${top.symbol}:${top.direction}:${hs.code}:${top.score}`;
+      currentHookedSymbol = top.symbol;
+
+      document.getElementById("hookAlertTitle").textContent =
+        `${top.symbol} [${top.category}] ${top.direction} — ${hs.label}`;
+      document.getElementById("hookAlertMeta").textContent =
+        `Score ${top.score}/100 | Certezza ${Number(m.certainty_pct || 0).toFixed(1)}% | EV +${Number(m.ev_usdt || 0).toFixed(3)} USDT | TP ${top.tp} / SL ${top.sl}`;
+
+      if (sig !== lastHookSignature) {
+        lastHookSignature = sig;
+        if (bannerDismissedSignature !== sig) {
+          banner.classList.add("visible");
+        }
+        playHookBeep();
+      } else if (bannerDismissedSignature !== sig) {
+        banner.classList.add("visible");
+      }
+    }
 
     function getHookState(item, minScore) {
       const m = item.math || {};
@@ -719,27 +818,27 @@
         cert >= 65;
 
       if (isOpen) {
-        return { hooked: true, code: "APERTA", label: "AGGANCIO ATTIVO (A MERCATO)", badgeCls: "badge-ok" };
+        return { hooked: true, code: "APERTA", label: "AGGANCIO ATTIVO", badgeCls: "badge-ok" };
       }
       if (qualifies && (autoTradeState || commanderState)) {
-        return { hooked: true, code: "PRONTO", label: "SEGNALE AGGANCIATO (AUTO)", badgeCls: "badge-ok" };
+        return { hooked: true, code: "PRONTO", label: "AGGANCIO AUTO", badgeCls: "badge-ok" };
       }
       if (qualifies) {
-        return { hooked: true, code: "QUALIFICATO", label: "AGGANCIO PRONTO (MANUALE)", badgeCls: "badge-cyan" };
+        return { hooked: true, code: "QUALIFICATO", label: "AGGANCIO PRONTO", badgeCls: "badge-cyan" };
       }
       if (item.direction !== "BUY" && item.direction !== "SELL") {
-        return { hooked: false, code: "NEUTRAL", label: "IN MONITORAGGIO (NEUTRAL)", badgeCls: "badge-amber" };
+        return { hooked: false, code: "NEUTRAL", label: "MONITOR (NEUTRAL)", badgeCls: "badge-amber" };
       }
       if (Number(item.score || 0) < minScore) {
-        return { hooked: false, code: "SCORE", label: `ATTESA SCORE >= ${minScore}`, badgeCls: "badge-amber" };
+        return { hooked: false, code: "SCORE", label: `SCORE < ${minScore}`, badgeCls: "badge-amber" };
       }
       if (!item.ema_aligned || !item.anti_fakeout_ok) {
-        return { hooked: false, code: "SHIELD", label: "FILTRO EMA / ANTI-FAKEOUT", badgeCls: "badge-amber" };
+        return { hooked: false, code: "SHIELD", label: "FILTRO SCUDO", badgeCls: "badge-amber" };
       }
       if (ev <= 0) {
-        return { hooked: false, code: "EV", label: "EV NON POSITIVO", badgeCls: "badge-err" };
+        return { hooked: false, code: "EV", label: "EV <= 0", badgeCls: "badge-err" };
       }
-      return { hooked: false, code: "SCAN", label: "MONITORAGGIO LIVE", badgeCls: "badge-cyan" };
+      return { hooked: false, code: "SCAN", label: "MONITORATO", badgeCls: "badge-cyan" };
     }
 
     function sortMarkets(list) {
@@ -772,8 +871,9 @@
 
     function handleSortChange(val) {
       sortMode = val || "score";
-      renderScanner();
-      renderMonitoredTable(latestScanner, Number(document.getElementById("minScoreInput").value || 80));
+      const minScore = Number(document.getElementById("minScoreInput").value || 80);
+      renderScanner(minScore);
+      renderSignalsTable(latestCertainSignals, latestScanner, minScore);
     }
 
     function handleSearchInput(val) {
@@ -782,8 +882,9 @@
       const sideInp = document.getElementById("scannerQuickSearch");
       if (topInp && topInp.value !== searchQuery) topInp.value = searchQuery;
       if (sideInp && sideInp.value !== searchQuery) sideInp.value = searchQuery;
-      renderScanner();
-      renderMonitoredTable(latestScanner, Number(document.getElementById("minScoreInput").value || 80));
+      const minScore = Number(document.getElementById("minScoreInput").value || 80);
+      renderScanner(minScore);
+      renderSignalsTable(latestCertainSignals, latestScanner, minScore);
     }
 
     function clearMarketSearch() {
@@ -831,12 +932,96 @@
       fetchState();
     }
 
-    function renderMonitoredTable(items, minScore) {
-      const tbody = document.getElementById("monitoredTableBody");
-      const filtered = getFilteredMarkets();
+    function renderSignalRowHtml(rowData, minScore, isCertainSection) {
+      const m = rowData.math || {};
+      const dir = rowData.direction || "NEUTRAL";
+      const isBuy = dir === "BUY";
+      const isSell = dir === "SELL";
+      const dirCls = isBuy ? "c-green" : (isSell ? "c-red" : "c-amber");
+      const cert = Number(rowData.certainty_pct ?? m.certainty_pct ?? 0);
+      const certColor = cert >= 85 ? "#00e676" : (cert >= 65 ? "#00f0ff" : "#94a3b8");
+      const scoreVal = Number(rowData.score || 0);
+      const evVal = Number(rowData.ev_usdt ?? m.ev_usdt ?? 0);
+      const entryVal = rowData.entry ?? rowData.price ?? "--";
+      const tpVal = rowData.tp ?? "--";
+      const slVal = rowData.sl ?? "--";
+      const rrVal = rowData.rr ?? m.rr ?? 0;
+      const stratVal = rowData.strategy || "SCAN";
 
-      // Mostra priorita' ai segnali direzionali (BUY/SELL) e agganciati, poi gli altri monitorati
-      const ordered = [...filtered].sort((a, b) => {
+      const hs = getHookState({
+        symbol: rowData.symbol,
+        direction: dir,
+        score: scoreVal,
+        ema_aligned: rowData.ema_aligned !== false,
+        anti_fakeout_ok: rowData.anti_fakeout_ok !== false,
+        math: { ev_usdt: evVal, certainty_pct: cert }
+      }, minScore);
+
+      const scoreBadgeStyle = (isCertainSection || scoreVal >= minScore)
+        ? "background:rgba(0,230,118,0.18);border:1px solid #00e676;color:#00e676;"
+        : "background:#1e293b;border:1px solid #334155;color:#cbd5e1;";
+
+      const statusChip = isCertainSection
+        ? `<span class="badge ${openPositionSymbols.has(rowData.symbol) ? 'badge-ok' : 'badge-cyan'}" style="margin-left:6px;padding:1px 5px;font-size:9px;">${hs.label}</span>`
+        : `<span class="badge ${hs.badgeCls}" style="margin-left:6px;padding:1px 5px;font-size:9px;">${hs.label}</span>`;
+
+      const actionBtn = (isBuy || isSell)
+        ? `<button class="btn-mini ${isBuy ? 'btn-buy' : 'btn-sell'}" style="padding:5px 10px;font-size:10px;" onclick="executeSignalRow('${rowData.symbol}', '${dir}')">${dir}</button>`
+        : `<button class="btn-mini" onclick="selectSymbol('${rowData.symbol}', true)">GRAFICO</button>`;
+
+      return `
+        <tr class="${hs.hooked ? 'hooked-row' : ''}" style="background: rgba(15, 23, 42, 0.72);">
+          <td style="cursor:pointer;" onclick="selectSymbol('${rowData.symbol}', true)">
+            <strong style="color:#fff;font-size:12px;">${rowData.symbol}</strong>
+            ${statusChip}
+          </td>
+          <td><span class="badge badge-cyan">${rowData.category}</span></td>
+          <td class="${dirCls}" style="font-weight:900;font-size:12px;">${dir}</td>
+          <td>
+            <div style="font-weight:800;color:${certColor};">${cert.toFixed(1)}%</div>
+            <div style="width:68px;height:5px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px;">
+              <div style="width:${Math.min(100, cert)}%;height:100%;background:${certColor};"></div>
+            </div>
+          </td>
+          <td>
+            <span style="${scoreBadgeStyle}padding:3px 7px;border-radius:5px;font-weight:900;">
+              ${scoreVal}/100
+            </span>
+          </td>
+          <td>${stratVal}</td>
+          <td class="${evVal >= 0 ? 'c-green' : 'c-red'}" style="font-weight:800;">${evVal >= 0 ? '+' : ''}${evVal.toFixed(3)}</td>
+          <td>${entryVal}</td>
+          <td class="c-green" style="font-weight:700;">${tpVal}</td>
+          <td class="c-red" style="font-weight:700;">${slVal}</td>
+          <td class="c-cyan" style="font-weight:700;">1:${rrVal}</td>
+          <td style="white-space:nowrap;">${actionBtn}</td>
+        </tr>
+      `;
+    }
+
+    function renderSignalsTable(certainSignals, scannerItems, minScore) {
+      const tbody = document.getElementById("signalsTableBody");
+      const q = (searchQuery || "").trim().toLowerCase();
+
+      const matchesFilter = (item) => {
+        const catOk = activeCategory === "ALL" || item.category === activeCategory;
+        if (!catOk) return false;
+        if (!q) return true;
+        return String(item.symbol || "").toLowerCase().includes(q)
+          || String(item.name || "").toLowerCase().includes(q)
+          || String(item.category || "").toLowerCase().includes(q)
+          || String(item.strategy || "").toLowerCase().includes(q);
+      };
+
+      const visibleCertain = (certainSignals || []).filter(matchesFilter);
+      const certainSymbols = new Set(visibleCertain.map(s => s.symbol));
+
+      const filteredMarkets = getFilteredMarkets();
+      const hookedItems = filteredMarkets.filter(x => getHookState(x, minScore).hooked);
+
+      // Segnali monitorati: includiamo prima quelli direzionali/agganciati non gia' nei certi, poi gli altri monitorati
+      const otherMonitored = filteredMarkets.filter(x => !certainSymbols.has(x.symbol));
+      otherMonitored.sort((a, b) => {
         const ha = getHookState(a, minScore).hooked ? 1 : 0;
         const hb = getHookState(b, minScore).hooked ? 1 : 0;
         if (ha !== hb) return hb - ha;
@@ -846,8 +1031,8 @@
         return Number(b.score || 0) - Number(a.score || 0);
       });
 
-      const hookedItems = ordered.filter(x => getHookState(x, minScore).hooked);
-      document.getElementById("monCount").textContent = `${ordered.length} MONITORATI`;
+      document.getElementById("sigCount").textContent = `${visibleCertain.length} CERTI`;
+      document.getElementById("monCount").textContent = `${filteredMarkets.length} MONITORATI`;
       document.getElementById("hookedCount").textContent = `${hookedItems.length} AGGANCIATI`;
 
       const hookBadge = document.getElementById("hookBadge");
@@ -859,39 +1044,25 @@
         hookBadge.textContent = "AGGANCIO: IN ATTESA";
       }
 
-      if (!ordered.length) {
-        tbody.innerHTML = `<tr><td colspan="9" style="color:var(--text-dim);padding:12px;text-align:center;">Nessun mercato monitorato corrispondente ai filtri.</td></tr>`;
+      updateHookAlertBanner(hookedItems, minScore);
+
+      if (!visibleCertain.length && !otherMonitored.length) {
+        tbody.innerHTML = `<tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">Nessun segnale certo o monitorato per <strong>${activeCategory}</strong>${q ? ` con filtro "<strong>${q}</strong>"` : ""}.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = ordered.slice(0, 25).map(item => {
-        const hs = getHookState(item, minScore);
-        const m = item.math || {};
-        const ev = Number(m.ev_usdt || 0);
-        const cert = Number(m.certainty_pct || 0);
-        const dirCls = item.direction === "BUY" ? "c-green" : (item.direction === "SELL" ? "c-red" : "c-amber");
-        const scoreCls = Number(item.score || 0) >= minScore ? "c-green" : "c-cyan";
-        return `
-          <tr class="${hs.hooked ? 'hooked-row' : ''}">
-            <td style="cursor:pointer;" onclick="selectSymbol('${item.symbol}', true)">
-              <strong style="color:#fff;">${item.symbol}</strong>
-            </td>
-            <td><span class="badge badge-cyan">${item.category}</span></td>
-            <td class="${dirCls}" style="font-weight:800;">${item.direction}</td>
-            <td class="${scoreCls}" style="font-weight:800;">${item.score}/100</td>
-            <td>${cert.toFixed(1)}%</td>
-            <td class="${ev >= 0 ? 'c-green' : 'c-red'}" style="font-weight:700;">${ev >= 0 ? '+' : ''}${ev.toFixed(3)}</td>
-            <td>ADX ${Number(item.adx || 0).toFixed(1)} | ${Number(item.rvol || 1).toFixed(2)}x</td>
-            <td><span class="badge ${hs.badgeCls}">${hs.label}</span></td>
-            <td style="white-space:nowrap;">
-              <button class="btn-mini" onclick="selectSymbol('${item.symbol}', true)">GRAFICO</button>
-              ${(item.direction === "BUY" || item.direction === "SELL")
-                ? `<button class="btn-mini ${item.direction === 'BUY' ? 'btn-buy' : 'btn-sell'}" onclick="executeSignalRow('${item.symbol}', '${item.direction}')">${item.direction}</button>`
-                : ""}
-            </td>
-          </tr>
-        `;
-      }).join("");
+      let html = "";
+      if (visibleCertain.length > 0) {
+        html += `<tr class="sub-divider"><td colspan="12">SEGNALI CERTI AGGANCIATI / ALTA CERTEZZA (${visibleCertain.length})</td></tr>`;
+        html += visibleCertain.map(s => renderSignalRowHtml(s, minScore, true)).join("");
+      }
+
+      if (otherMonitored.length > 0) {
+        html += `<tr class="sub-divider"><td colspan="12">SEGNALI MONITORATI IN TEMPO REALE (${otherMonitored.length})</td></tr>`;
+        html += otherMonitored.slice(0, 20).map(mItem => renderSignalRowHtml(mItem, minScore, false)).join("");
+      }
+
+      tbody.innerHTML = html;
     }
 
     async function saveAndSyncCredentials() {
@@ -1050,65 +1221,6 @@
           <td><button class="btn-mini" onclick="openGalleryForRobot('${r.id}')">Galleria</button></td>
         </tr>
       `).join("");
-    }
-
-    function renderSignalsTable(signals) {
-      const tbody = document.getElementById("signalsTableBody");
-      const q = (searchQuery || "").trim().toLowerCase();
-      const visibleSignals = signals.filter(s => {
-        const catOk = activeCategory === "ALL" || s.category === activeCategory;
-        if (!catOk) return false;
-        if (!q) return true;
-        return String(s.symbol || "").toLowerCase().includes(q)
-          || String(s.category || "").toLowerCase().includes(q)
-          || String(s.strategy || "").toLowerCase().includes(q);
-      });
-
-      const countEl = document.getElementById("sigCount");
-      countEl.textContent = `${visibleSignals.length} SEGNALI CERTI`;
-
-      if (!visibleSignals.length) {
-        tbody.innerHTML = `<tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">Nessun segnale certo per la categoria <strong>${activeCategory}</strong>${q ? ` con filtro "<strong>${q}</strong>"` : ""}.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = visibleSignals.map(s => {
-        const isBuy = s.direction === "BUY";
-        const dirCls = isBuy ? "c-green" : "c-red";
-        const cert = Number(s.certainty_pct || 0);
-        const certColor = cert >= 85 ? "#00e676" : "#00f0ff";
-        const isHooked = openPositionSymbols.has(s.symbol) || (autoTradeState || commanderState);
-        return `
-          <tr class="${isHooked ? 'hooked-row' : ''}" style="background: rgba(15, 23, 42, 0.72);">
-            <td style="cursor:pointer;" onclick="selectSymbol('${s.symbol}', true)">
-              <strong style="color:#fff;font-size:12px;">${s.symbol}</strong>
-              <span class="badge ${openPositionSymbols.has(s.symbol) ? 'badge-ok' : 'badge-cyan'}" style="margin-left:6px;padding:1px 5px;font-size:9px;">
-                ${openPositionSymbols.has(s.symbol) ? 'AGGANCIO ATTIVO' : (isHooked ? 'AGGANCIO AUTO' : 'CERTO')}
-              </span>
-            </td>
-            <td><span class="badge badge-cyan">${s.category}</span></td>
-            <td class="${dirCls}" style="font-weight:900;font-size:12px;">${s.direction}</td>
-            <td>
-              <div style="font-weight:800;color:${certColor};">${cert.toFixed(1)}%</div>
-              <div style="width:68px;height:5px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px;">
-                <div style="width:${Math.min(100, cert)}%;height:100%;background:${certColor};"></div>
-              </div>
-            </td>
-            <td>
-              <span style="background:rgba(0,230,118,0.18);border:1px solid #00e676;color:#00e676;padding:3px 7px;border-radius:5px;font-weight:900;">
-                ${s.score}/100
-              </span>
-            </td>
-            <td>${s.strategy}</td>
-            <td class="c-green" style="font-weight:800;">+${Number(s.ev_usdt || 0).toFixed(3)}</td>
-            <td>${s.entry}</td>
-            <td class="c-green" style="font-weight:700;">${s.tp}</td>
-            <td class="c-red" style="font-weight:700;">${s.sl}</td>
-            <td class="c-cyan" style="font-weight:700;">1:${s.rr}</td>
-            <td><button class="btn-mini btn-buy" style="padding:6px 11px;font-size:11px;" onclick="executeSignalRow('${s.symbol}', '${s.direction}')">APRI</button></td>
-          </tr>
-        `;
-      }).join("");
     }
 
     async function executeSignalRow(sym, direction) {
@@ -1373,9 +1485,9 @@
         stallBtn.textContent = `ANTI-STALLO: ${antiStallState ? 'ON' : 'OFF'}`;
         stallBtn.className = antiStallState ? "btn-on" : "btn-off";
 
+        latestCertainSignals = data.signals || [];
         latestScanner = data.scanner || [];
 
-        // Se un segnale viene agganciato e l'utente non ha bloccato manualmente un altro simbolo, aggancia il grafico
         if (!userManuallyPickedSymbol && (autoTradeState || commanderState)) {
           const hookedTop = latestScanner.find(x =>
             (activeCategory === "ALL" || x.category === activeCategory) && getHookState(x, activeMinScore).hooked
@@ -1385,8 +1497,7 @@
           }
         }
 
-        renderSignalsTable(data.signals || []);
-        renderMonitoredTable(latestScanner, activeMinScore);
+        renderSignalsTable(latestCertainSignals, latestScanner, activeMinScore);
         renderScanner(activeMinScore);
         renderPositionsWithTpGauge(posList);
 
