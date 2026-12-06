@@ -35,6 +35,7 @@ MIN_INVEST_USDT = max(1.0, float(os.environ.get("MIN_INVEST_USDT", "1.0")))
 AUTO_ALLOC_PCT = float(os.environ.get("AUTO_ALLOC_PCT", "15.0"))
 RISK_PER_TRADE_PCT = float(os.environ.get("RISK_PER_TRADE_PCT", "2.0"))
 MIN_CONFLUENCE_SCORE = int(os.environ.get("MIN_CONFLUENCE_SCORE", "80"))
+MIN_SCORE_FILTER = max(50, min(99, int(os.environ.get("MIN_SCORE_FILTER", str(MIN_CONFLUENCE_SCORE)))))
 MIN_CERTAINTY_PCT = float(os.environ.get("MIN_CERTAINTY_PCT", "78.0"))
 TP_ONLY_MODE = os.environ.get("TP_ONLY_MODE", "true").lower() == "true"
 
@@ -142,7 +143,7 @@ SYSTEM_STATE = {
     "auto_trade": AUTO_TRADE_ENABLED,
     "commander_enabled": COMMANDER_ENABLED,
     "certainty_only": True,
-    "min_score_filter": MIN_CONFLUENCE_SCORE,
+    "min_score_filter": MIN_SCORE_FILTER,
     "tp_only": TP_ONLY_MODE,
     "anti_stall": ANTI_STALL_ENABLED,
     "min_invest_usdt": MIN_INVEST_USDT,
@@ -568,7 +569,7 @@ def commander_math_evaluation(analysis: dict, equity: float, available: float) -
 
     with STATE_LOCK:
         min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
-        min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_CONFLUENCE_SCORE))
+        min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_SCORE_FILTER))
 
     base_cap = max(min_inv, equity * max(0.05, safe_kelly_f))
     alloc_margin = min(base_cap, available * 0.85) if available >= min_inv else 0.0
@@ -1227,7 +1228,7 @@ def scanner_worker():
                 auto_on = SYSTEM_STATE["auto_trade"]
                 cmd_on = SYSTEM_STATE["commander_enabled"]
                 cert_only = SYSTEM_STATE.get("certainty_only", True)
-                min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_CONFLUENCE_SCORE))
+                min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_SCORE_FILTER))
                 tp_only = SYSTEM_STATE["tp_only"]
 
             results = []
@@ -1428,12 +1429,16 @@ def api_set_signal_filter():
     with STATE_LOCK:
         if "certainty_only" in data:
             SYSTEM_STATE["certainty_only"] = bool(data["certainty_only"])
-        if "min_score" in data:
-            SYSTEM_STATE["min_score_filter"] = max(60, min(98, int(data["min_score"])))
+        raw_score = data.get("min_score", data.get("min_score_filter"))
+        if raw_score is not None and str(raw_score).strip() != "":
+            try:
+                SYSTEM_STATE["min_score_filter"] = max(50, min(99, int(float(raw_score))))
+            except (ValueError, TypeError):
+                pass
         c_only = SYSTEM_STATE["certainty_only"]
         m_score = SYSTEM_STATE["min_score_filter"]
-    add_log("SYSTEM", "HODLIE-00 COMMANDER", f"Filtro segnali aggiornato: Solo Certi={'ON' if c_only else 'OFF'} | Score min={m_score}.")
-    return jsonify({"ok": True, "certainty_only": c_only, "min_score": m_score})
+    add_log("SYSTEM", "HODLIE-00 COMMANDER", f"Soglia Score aggiornata a {m_score}/100 | Solo Certi={'ON' if c_only else 'OFF'}.")
+    return jsonify({"ok": True, "certainty_only": c_only, "min_score": m_score, "min_score_filter": m_score})
 
 
 @app.route("/api/state")
@@ -1445,7 +1450,7 @@ def api_state():
         auto_on = SYSTEM_STATE["auto_trade"]
         cmd_on = SYSTEM_STATE["commander_enabled"]
         cert_only = SYSTEM_STATE.get("certainty_only", True)
-        min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_CONFLUENCE_SCORE))
+        min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_SCORE_FILTER))
         tp_only = SYSTEM_STATE["tp_only"]
         anti_stall_on = SYSTEM_STATE["anti_stall"]
         min_inv = SYSTEM_STATE["min_invest_usdt"]
@@ -1512,6 +1517,7 @@ def api_state():
         "auto_alloc_pct": AUTO_ALLOC_PCT,
         "timeframe": tf,
         "min_score": min_score_thr,
+        "min_score_filter": min_score_thr,
         "last_scan": last_scan,
         "scanner": scan_results,
         "signals": signals_feed,
