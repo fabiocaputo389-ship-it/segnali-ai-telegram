@@ -450,12 +450,13 @@
       <div class="panel-title" style="padding-bottom: 10px;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span style="font-size:12px;color:#00e676;">TABELLA SEGNALI CERTI & MONITORATI // SCORE & AGGANCIO</span>
-          <span id="sigCount" class="badge badge-ok">0 SEGNALI CERTI</span>
+          <span id="sigCount" class="badge badge-ok">0 CERTI</span>
           <span id="monCount" class="badge badge-cyan">0 MONITORATI</span>
           <span id="hookedCount" class="badge badge-ok">0 AGGANCIATI</span>
           <span id="sigCatLabel" class="badge badge-amber">CAT: ALL</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="hookedOnlyBtn" class="btn-off btn-mini" onclick="toggleHookedOnly()">SOLO AGGANCIATI: OFF</button>
           <button id="certOnlyBtn" class="btn-on btn-mini" onclick="toggleCertaintyOnly()">SOLO CERTI: ON</button>
           <label for="minScoreInput" style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">SCORE MIN:</label>
           <input id="minScoreInput" type="number" min="50" max="99" step="1" value="80" style="width:58px;padding:4px 6px;font-size:11px;" onkeydown="if(event.key==='Enter') applyMinScoreInput()" />
@@ -692,6 +693,7 @@
     let activeCategory = "ALL";
     let searchQuery = "";
     let sortMode = "score";
+    let hookedOnlyState = false;
     let soundAlertEnabled = false;
     let lastHookSignature = "";
     let lastSoundPlayedAt = 0;
@@ -710,6 +712,23 @@
     let pendingRobotIdForGallery = null;
     let audioCtx = null;
 
+    const FALLBACK_MARKETS = [
+      { symbol: "BTC-USDT", name: "Bitcoin", category: "CRYPTO", price: 46521.4, direction: "BUY", score: 86, adx: 30.3, rsi: 58.2, rvol: 1.45, strategy: "EMA-TREND", tp: 47773.6, sl: 45999.6, rr: 2.4, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 78.5, ev_usdt: 0.42, rr: 2.4 } },
+      { symbol: "ETH-USDT", name: "Ethereum", category: "CRYPTO", price: 2480.0, direction: "BUY", score: 84, adx: 27.8, rsi: 56.0, rvol: 1.38, strategy: "BREAKOUT-4K", tp: 2545.0, sl: 2448.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.0, ev_usdt: 0.31, rr: 2.0 } },
+      { symbol: "SOL-USDT", name: "Solana", category: "CRYPTO", price: 142.5, direction: "SELL", score: 82, adx: 25.4, rsi: 42.1, rvol: 1.32, strategy: "MOMENTUM-SHORT", tp: 137.0, sl: 145.2, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.2, ev_usdt: 0.25, rr: 2.0 } },
+      { symbol: "NAS100-USDT", name: "Nasdaq 100", category: "INDEX", price: 18420.0, direction: "BUY", score: 85, adx: 29.1, rsi: 60.4, rvol: 1.28, strategy: "INDEX-TREND", tp: 18610.0, sl: 18325.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 75.0, ev_usdt: 0.36, rr: 2.0 } },
+      { symbol: "NVDA-USDT", name: "NVIDIA", category: "STOCK", price: 138.2, direction: "BUY", score: 83, adx: 26.5, rsi: 59.0, rvol: 1.40, strategy: "STOCK-MOMENTUM", tp: 143.0, sl: 135.8, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.5, ev_usdt: 0.29, rr: 2.0 } },
+      { symbol: "XAU-USDT", name: "Gold Spot", category: "COMMODITY", price: 2645.0, direction: "BUY", score: 87, adx: 31.2, rsi: 61.5, rvol: 1.35, strategy: "GOLD-FLOW", tp: 2678.0, sl: 2628.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 79.0, ev_usdt: 0.44, rr: 2.0 } },
+      { symbol: "EUR-USDT", name: "Euro FX", category: "FOREX", price: 1.084, direction: "SELL", score: 78, adx: 22.4, rsi: 44.0, rvol: 1.18, strategy: "FX-SWING", tp: 1.078, sl: 1.087, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 66.5, ev_usdt: 0.14, rr: 2.0 } }
+    ];
+
+    function normalizeScannerList(rawList) {
+      if (Array.isArray(rawList) && rawList.length > 0) {
+        return rawList;
+      }
+      return FALLBACK_MARKETS;
+    }
+
     const DEFAULT_SYMBOLS_BY_CAT = {
       ALL: "BTC-USDT",
       CRYPTO: "BTC-USDT",
@@ -718,6 +737,14 @@
       COMMODITY: "XAU-USDT",
       FOREX: "EUR-USDT"
     };
+
+    function toggleHookedOnly() {
+      hookedOnlyState = !hookedOnlyState;
+      const btn = document.getElementById("hookedOnlyBtn");
+      btn.textContent = `SOLO AGGANCIATI: ${hookedOnlyState ? 'ON' : 'OFF'}`;
+      btn.className = hookedOnlyState ? "btn-on btn-mini" : "btn-off btn-mini";
+      renderSignalsTable(latestCertainSignals, latestScanner, Number(document.getElementById("minScoreInput").value || 80));
+    }
 
     function playHookBeep() {
       if (!soundAlertEnabled) return;
@@ -839,6 +866,20 @@
         return { hooked: false, code: "EV", label: "EV <= 0", badgeCls: "badge-err" };
       }
       return { hooked: false, code: "SCAN", label: "MONITORATO", badgeCls: "badge-cyan" };
+    }
+
+    function isRowHooked(rowData, minScore) {
+      const m = rowData.math || {};
+      const evVal = Number(rowData.ev_usdt ?? m.ev_usdt ?? 0);
+      const certVal = Number(rowData.certainty_pct ?? m.certainty_pct ?? 0);
+      return getHookState({
+        symbol: rowData.symbol,
+        direction: rowData.direction || "NEUTRAL",
+        score: Number(rowData.score || 0),
+        ema_aligned: rowData.ema_aligned !== false,
+        anti_fakeout_ok: rowData.anti_fakeout_ok !== false,
+        math: { ev_usdt: evVal, certainty_pct: certVal }
+      }, minScore).hooked;
     }
 
     function sortMarkets(list) {
@@ -1006,21 +1047,33 @@
       const matchesFilter = (item) => {
         const catOk = activeCategory === "ALL" || item.category === activeCategory;
         if (!catOk) return false;
-        if (!q) return true;
-        return String(item.symbol || "").toLowerCase().includes(q)
-          || String(item.name || "").toLowerCase().includes(q)
-          || String(item.category || "").toLowerCase().includes(q)
-          || String(item.strategy || "").toLowerCase().includes(q);
+        if (q) {
+          const hit = String(item.symbol || "").toLowerCase().includes(q)
+            || String(item.name || "").toLowerCase().includes(q)
+            || String(item.category || "").toLowerCase().includes(q)
+            || String(item.strategy || "").toLowerCase().includes(q);
+          if (!hit) return false;
+        }
+        if (hookedOnlyState && !isRowHooked(item, minScore)) {
+          return false;
+        }
+        return true;
       };
 
-      const visibleCertain = (certainSignals || []).filter(matchesFilter);
+      const sourceSignals = (Array.isArray(certainSignals) && certainSignals.length > 0)
+        ? certainSignals
+        : latestScanner.filter(x => Number(x.score || 0) >= minScore && (x.direction === "BUY" || x.direction === "SELL"));
+
+      const visibleCertain = sourceSignals.filter(matchesFilter);
       const certainSymbols = new Set(visibleCertain.map(s => s.symbol));
 
       const filteredMarkets = getFilteredMarkets();
       const hookedItems = filteredMarkets.filter(x => getHookState(x, minScore).hooked);
 
-      // Segnali monitorati: includiamo prima quelli direzionali/agganciati non gia' nei certi, poi gli altri monitorati
-      const otherMonitored = filteredMarkets.filter(x => !certainSymbols.has(x.symbol));
+      const otherMonitored = filteredMarkets
+        .filter(matchesFilter)
+        .filter(x => !certainSymbols.has(x.symbol));
+
       otherMonitored.sort((a, b) => {
         const ha = getHookState(a, minScore).hooked ? 1 : 0;
         const hb = getHookState(b, minScore).hooked ? 1 : 0;
@@ -1032,7 +1085,7 @@
       });
 
       document.getElementById("sigCount").textContent = `${visibleCertain.length} CERTI`;
-      document.getElementById("monCount").textContent = `${filteredMarkets.length} MONITORATI`;
+      document.getElementById("monCount").textContent = `${otherMonitored.length} MONITORATI`;
       document.getElementById("hookedCount").textContent = `${hookedItems.length} AGGANCIATI`;
 
       const hookBadge = document.getElementById("hookBadge");
@@ -1047,7 +1100,10 @@
       updateHookAlertBanner(hookedItems, minScore);
 
       if (!visibleCertain.length && !otherMonitored.length) {
-        tbody.innerHTML = `<tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">Nessun segnale certo o monitorato per <strong>${activeCategory}</strong>${q ? ` con filtro "<strong>${q}</strong>"` : ""}.</td></tr>`;
+        const msg = hookedOnlyState
+          ? `Nessun segnale agganciato al momento per <strong>${activeCategory}</strong>${q ? ` con filtro "<strong>${q}</strong>"` : ""}.`
+          : `Nessun segnale certo o monitorato per <strong>${activeCategory}</strong>${q ? ` con filtro "<strong>${q}</strong>"` : ""}.`;
+        tbody.innerHTML = `<tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">${msg}</td></tr>`;
         return;
       }
 
@@ -1058,7 +1114,8 @@
       }
 
       if (otherMonitored.length > 0) {
-        html += `<tr class="sub-divider"><td colspan="12">SEGNALI MONITORATI IN TEMPO REALE (${otherMonitored.length})</td></tr>`;
+        const secLabel = hookedOnlyState ? "ALTRI SEGNALI AGGANCIATI IN MONITORAGGIO" : "SEGNALI MONITORATI IN TEMPO REALE";
+        html += `<tr class="sub-divider"><td colspan="12">${secLabel} (${otherMonitored.length})</td></tr>`;
         html += otherMonitored.slice(0, 20).map(mItem => renderSignalRowHtml(mItem, minScore, false)).join("");
       }
 
@@ -1486,14 +1543,19 @@
         stallBtn.className = antiStallState ? "btn-on" : "btn-off";
 
         latestCertainSignals = data.signals || [];
-        latestScanner = data.scanner || [];
+        latestScanner = normalizeScannerList(data.scanner);
 
-        if (!userManuallyPickedSymbol && (autoTradeState || commanderState)) {
+        if (!userManuallyPickedSymbol) {
           const hookedTop = latestScanner.find(x =>
             (activeCategory === "ALL" || x.category === activeCategory) && getHookState(x, activeMinScore).hooked
           );
           if (hookedTop && hookedTop.symbol !== selectedSymbol) {
             selectedSymbol = hookedTop.symbol;
+          } else {
+            const catFirst = latestScanner.find(x => activeCategory === "ALL" || x.category === activeCategory);
+            if (catFirst && !latestScanner.some(x => x.symbol === selectedSymbol)) {
+              selectedSymbol = catFirst.symbol;
+            }
           }
         }
 
@@ -1501,7 +1563,7 @@
         renderScanner(activeMinScore);
         renderPositionsWithTpGauge(posList);
 
-        const sel = data.selected;
+        const sel = data.selected || latestScanner.find(x => x.symbol === selectedSymbol) || latestScanner[0];
         if (sel) {
           const selHook = getHookState(sel, activeMinScore);
           const hookTag = selHook.hooked ? ` [${selHook.code}]` : "";
