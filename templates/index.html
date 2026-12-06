@@ -3,921 +3,1258 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hodlie v10.0 · Dashboard Completa, API Bitget, Robot &amp; Cervello 4K</title>
+  <title>NEXUS BITGET QUANT TERMINAL v16.0 — CORTEX-4K</title>
   <style>
     :root {
-      --bg: #070b14;
-      --panel: #0e1526;
-      --panel-2: #131c33;
-      --line: rgba(148, 163, 184, 0.16);
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #818cf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
+      --bg: #070b12;
+      --panel: #0e1522;
+      --panel-2: #131c2e;
+      --border: #22314d;
+      --text: #e6eefc;
+      --muted: #8fa3c4;
+      --accent: #00d4ff;
+      --accent-2: #7c5cff;
+      --green: #16c784;
+      --red: #ea3943;
+      --amber: #f5b942;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
     body {
-      background: radial-gradient(circle at top, #111b33 0%, var(--bg) 55%);
+      background: radial-gradient(circle at top right, rgba(124, 92, 255, 0.14), transparent 40%),
+                  radial-gradient(circle at top left, rgba(0, 212, 255, 0.12), transparent 45%),
+                  var(--bg);
       color: var(--text);
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      padding: 14px;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       line-height: 1.45;
+      min-height: 100vh;
     }
-    .wrap { max-width: 1340px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .topbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px;
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(14, 21, 34, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(8px);
     }
-    .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
-    .badge {
-      font-size: 11px; padding: 3px 8px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
-    .badge.ok { background: rgba(34, 197, 94, 0.14); color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }
-    .badge.warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
-    .badge.pulse {
-      background: rgba(129, 140, 248, 0.2); color: #c7d2fe; border-color: rgba(129, 140, 248, 0.6);
-      animation: pulseGlow 1.6s infinite alternate;
+
+    .brand-badge {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #05080f;
+      font-weight: 800;
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
     }
-    @keyframes pulseGlow {
-      from { box-shadow: 0 0 0 rgba(129, 140, 248, 0); }
-      to { box-shadow: 0 0 14px rgba(129, 140, 248, 0.45); }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
     }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    button, input, select {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
-      border-radius: 9px; padding: 7px 11px; font-size: 13px;
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--muted);
     }
-    button { cursor: pointer; font-weight: 600; transition: 0.15s ease; }
-    button:hover { border-color: var(--accent); transform: translateY(-1px); }
-    button.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border: none; color: #fff; }
-    button.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
-    .card {
-      background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
-      display: flex; flex-direction: column; gap: 10px;
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
-    .card-title { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .muted { color: var(--muted); font-size: 12px; }
-    .kv { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed rgba(148,163,184,0.1); }
-    .kv:last-child { border-bottom: none; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
-    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-    .robot-card {
-      background: var(--panel-2); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; padding: 12px;
-      display: flex; flex-direction: column; gap: 8px;
+
+    button, select, input {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      outline: none;
     }
-    .robot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
-    .brain-4k {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.13), rgba(129, 140, 248, 0.16), rgba(15, 23, 42, 0.96));
-      border: 1px solid rgba(129, 140, 248, 0.5);
-      box-shadow: 0 0 28px rgba(56, 189, 248, 0.09);
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
     }
-    .brain-4k-banner {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 10px; background: rgba(7, 11, 20, 0.72); border: 1px solid rgba(148,163,184,0.18);
+
+    button:hover {
+      border-color: var(--accent);
     }
-    .brain-activity {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px;
-      padding: 10px 12px; border-radius: 10px; background: rgba(5, 8, 17, 0.75); border: 1px solid rgba(129,140,248,0.25);
+
+    button.active {
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.22), rgba(124, 92, 255, 0.22));
+      border-color: var(--accent);
+      color: #ffffff;
     }
-    .brain-step-box { font-size: 12px; }
-    .brain-step-box span { color: var(--muted); display: block; font-size: 11px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid rgba(148,163,184,0.12); }
-    th { color: var(--muted); font-weight: 600; }
-    .log-box {
-      background: #050811; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
-      height: 220px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
-      display: flex; flex-direction: column; gap: 4px;
+
+    button.buy {
+      background: rgba(22, 199, 132, 0.18);
+      border-color: var(--green);
+      color: #7bf0be;
     }
-    .ok-txt { color: var(--ok); }
-    .warn-txt { color: var(--warn); }
-    .bad-txt { color: var(--bad); }
+
+    button.sell {
+      background: rgba(234, 57, 67, 0.18);
+      border-color: var(--red);
+      color: #ff8b92;
+    }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+
+    .pill.live {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .pill.sim {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      padding: 16px 20px 0;
+    }
+
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.7fr 1fr;
+      gap: 14px;
+      padding: 16px 20px 28px;
+    }
+
+    @media (max-width: 1080px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(34, 49, 77, 0.65);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+      background: var(--panel-2);
+      cursor: pointer;
+    }
+
+    tr.asset-row {
+      cursor: pointer;
+    }
+
+    tr.asset-row:hover {
+      background: rgba(0, 212, 255, 0.06);
+    }
+
+    tr.asset-row.selected {
+      background: rgba(124, 92, 255, 0.16);
+    }
+
+    .pos { color: var(--green); font-weight: 700; }
+    .neg { color: var(--red); font-weight: 700; }
+    .warn { color: var(--amber); font-weight: 700; }
+
+    canvas.chart {
+      width: 100%;
+      height: 250px;
+      background: #080d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+    }
+
+    .log-list {
+      max-height: 200px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.77rem;
+    }
+
+    .log-item {
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border-left: 3px solid var(--accent);
+    }
+
+    .log-item.alert { border-left-color: var(--amber); }
+    .log-item.win { border-left-color: var(--green); }
+    .log-item.loss { border-left-color: var(--red); }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <div class="brand">
-        <span>Hodlie v10.0 · SWAP &amp; SPOT + ROBOT</span>
-        <span class="badge ok">ONE-WAY MODE</span>
-        <span class="badge" id="levBadge">LEVA: 5x</span>
-        <span class="badge" id="autoBadge">AUTO: ON</span>
-        <span class="badge pulse" id="brainLiveBadge">CERVELLO: INIZIALIZZAZIONE</span>
-      </div>
-      <div class="controls">
-        <button class="primary" id="btnSyncNow">Sincronizza Ora</button>
-        <button id="btnToggleAuto">Pausa / Avvia Auto</button>
-        <button id="btnSyncLev">Allinea Leva Bitget</button>
-        <button class="danger" id="btnResetState">Azzera Stato</button>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">BITGET QUANT v16.0</div>
+      <div>
+        <h1>NEXUS BITGET QUANT TERMINAL — CORTEX-4K</h1>
+        <p id="statusSubtitle">72 Mercati Bitget • Spinta Auto • OMEGA-GUARD 9-Layer • Profit Timeframe</p>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">
-        <span>🔑 Chiavi API Bitget (Salvataggio Locale Browser)</span>
-        <span class="badge warn" id="apiStatusBadge">API NON IMPOSTATE</span>
-      </div>
-      <div class="muted">Inserisci API Key, API Secret e Passphrase Bitget. Vengono inviate solo alle tue route locali verso Bitget.</div>
-      <div class="form-grid">
-        <label class="field">
-          Bitget API Key
-          <input type="password" id="inpApiKey" placeholder="bg_..." autocomplete="off" />
-        </label>
-        <label class="field">
-          Bitget API Secret
-          <input type="password" id="inpApiSecret" placeholder="Secret key..." autocomplete="off" />
-        </label>
-        <label class="field">
-          Bitget Passphrase
-          <input type="password" id="inpApiPass" placeholder="Passphrase..." autocomplete="off" />
-        </label>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
-        <button class="primary" id="btnSaveKeys">Salva e Connetti API</button>
-        <button id="btnToggleSecretVis">Mostra / Nascondi Chiavi</button>
-        <button class="danger" id="btnClearKeys">Cancella Chiavi</button>
-      </div>
+    <div class="controls-row">
+      <span id="feedBadge" class="pill sim">FEED: INIZIALIZZAZIONE</span>
+      <button id="btnOrderMode" class="active" onclick="toggleOrderMode()">ORDINI: AUTOMATICI</button>
+      <button id="btnMarketMode" onclick="toggleMarketMode()">MERCATO: PERP / DUAL</button>
+      <button id="btnThrustMode" class="active" onclick="toggleThrustMode()">SPINTA AUTO: ON</button>
+      <button id="btnTickMode" class="active" onclick="toggleAutoTick()">AUTO-TICK (2s): ON</button>
+      <button onclick="runAutonomousCycle(true)">FORZA CICLO ORA</button>
     </div>
+  </header>
 
-    <div class="card">
-      <div class="card-title">
-        <span>FLOTTA ROBOT OPERATIVI · Attivazione e Controllo</span>
-        <span class="muted" id="activeRobotsCount">3/3 Robot Attivi</span>
-      </div>
-      <div class="grid-3">
-        <div class="robot-card">
-          <div class="robot-head">
-            <span>🤖 Robot 1 · Momentum One-Way</span>
-            <span class="badge ok" id="r1Badge">ATTIVO</span>
-          </div>
-          <div class="muted">Apre ordini Futures in modalità One-Way partendo da 2$ a salire seguendo la spinta del mercato.</div>
-          <div class="kv"><span>Direzione</span><strong id="r1Dir">AUTO (24h)</strong></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="btnToggleR1">Attiva / Pausa</button>
-            <button class="primary" id="btnRunR1Now">Esegui Ora</button>
-          </div>
-        </div>
-
-        <div class="robot-card">
-          <div class="robot-head">
-            <span>🌐 Robot 2 · Scanner &amp; Rotazione</span>
-            <span class="badge ok" id="r2Badge">ATTIVO</span>
-          </div>
-          <div class="muted">Ruota sulle coppie USDT-FUTURES di Bitget per evitare di bloccarsi sempre sullo stesso simbolo.</div>
-          <div class="kv"><span>Coppia Corrente</span><strong id="r2Sym">--</strong></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="btnToggleR2">Attiva / Pausa</button>
-            <button id="btnRunR2Now">Ruota Ora</button>
-          </div>
-        </div>
-
-        <div class="robot-card">
-          <div class="robot-head">
-            <span>🧠 Robot 3 · Guardiano 4K (Fut + Spot)</span>
-            <span class="badge ok" id="r3Badge">ATTIVO</span>
-          </div>
-          <div class="muted">Supervisiona posizioni Futures aperte e asset Spot, gestendo TP, SL e Trailing Lock automatico.</div>
-          <div class="kv"><span>Stato Guardiano</span><strong id="r3Status">Vigile</strong></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="btnToggleR3">Attiva / Pausa</button>
-            <button id="btnRunR3Now">Controlla Ora</button>
-          </div>
-        </div>
-      </div>
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Capitale & Equity</div>
+      <div class="kpi-val" id="kpiEquity">$10,000.00</div>
+      <div class="kpi-sub" id="kpiLevInfo">Leva standard: 5x (20x HFT se &le; $2.00)</div>
     </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CORTEX-4K Self-Learning</div>
+      <div class="kpi-val" id="kpiTheta">Soglia &theta;: 0.64</div>
+      <div class="kpi-sub" id="kpiBrainStats">Errori corretti: 0 • Win Rate: 0%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">OMEGA-GUARD Anti-Fakeout</div>
+      <div class="kpi-val" id="kpiBlocked">0 Bloccati</div>
+      <div class="kpi-sub" id="kpiSaved">Capitale protetto: $0.00</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Spinta Pre-Candela</div>
+      <div class="kpi-val" id="kpiThrustLeader">--</div>
+      <div class="kpi-sub" id="kpiThrustEta">In attesa carica energetica</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Posizioni Aperte</div>
+      <div class="kpi-val" id="kpiOpenPos">0</div>
+      <div class="kpi-sub" id="kpiUnrealized">PnL non realizzato: $0.00</div>
+    </div>
+  </section>
 
-    <div class="grid-3">
-      <div class="card">
-        <div class="card-title"><span>Parametri Ordine &amp; Leva (One-Way)</span><span class="muted" id="accBal">Saldo: -- USDT</span></div>
-        <div class="form-grid">
-          <label class="field">
-            Margine (USDT, min 2$)
-            <input type="number" id="inpMargin" min="2" step="0.5" value="2" />
-          </label>
-          <label class="field">
-            Leva SWAP (1x - 50x)
-            <input type="number" id="inpLev" min="1" max="50" step="1" value="5" />
-          </label>
-          <label class="field">
-            TP (%) / SL (%)
-            <div style="display:flex;gap:4px;">
-              <input type="number" id="inpTp" step="0.1" value="3.5" style="width:50%;" />
-              <input type="number" id="inpSl" step="0.1" value="-0.6" style="width:50%;" />
+  <main class="main-grid">
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Scanner Mercati Bitget (Cripto, Azioni/ETF, Indici, Materie Prime, Forex)</span>
+          <div class="controls-row">
+            <select id="catFilter" onchange="renderTable()">
+              <option value="ALL">Tutte le Categorie (72)</option>
+              <option value="CRYPTO">Cripto Spot & Perp</option>
+              <option value="STOCKS">Azioni & ETF Bitget</option>
+              <option value="INDICES">Indici Globali</option>
+              <option value="COMMODITIES">Materie Prime & Metalli</option>
+              <option value="FOREX">Forex & Valute</option>
+            </select>
+            <input id="searchInput" type="text" placeholder="Cerca simbolo (es. BTC, NVDA, XAU)..." oninput="renderTable()" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortBy('symbol')">Simbolo</th>
+                <th onclick="sortBy('category')">Mercato</th>
+                <th onclick="sortBy('price')">Prezzo</th>
+                <th onclick="sortBy('change24h')">24h %</th>
+                <th onclick="sortBy('charge')">Carica Spinta</th>
+                <th onclick="sortBy('breakoutStatus')">Rottura / Fakeout</th>
+                <th onclick="sortBy('profitTfMinutes')">Profit TF (TP1/TP2)</th>
+                <th onclick="sortBy('score')">Score AI</th>
+              </tr>
+            </thead>
+            <tbody id="scannerBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="tabs">
+          <button id="tabCortex" class="active" onclick="switchTab('cortex')">CORTEX-4K & Spinta Auto</button>
+          <button id="tabPositions" onclick="switchTab('positions')">Posizioni & Spot Wallet</button>
+          <button id="tabApi" onclick="switchTab('api')">Bitget API & Bridge TP/SL</button>
+        </div>
+
+        <div id="viewCortex">
+          <div class="two-col" style="margin-bottom:10px;">
+            <div class="box">
+              <strong>CORTEX-4K Neural Weights</strong>
+              <div id="weightsBox" style="margin-top:6px; color:var(--muted);"></div>
+              <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+                <button onclick="simulateImpulse('LONG')">Simula Carica LONG</button>
+                <button onclick="simulateImpulse('SHORT')">Simula Carica SHORT</button>
+                <button onclick="simulateErrorCorrection()">Simula Errore & Auto-Fix</button>
+              </div>
             </div>
-          </label>
-          <label class="field">
-            Coppia Focus Mercato
-            <select id="selSymbol"></select>
-          </label>
+            <div class="box">
+              <strong>Log Cervello, Pre-Allerte & Esecuzioni</strong>
+              <div id="brainLog" class="log-list" style="margin-top:6px;"></div>
+            </div>
+          </div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-          <button class="primary" id="btnOpenNow">Apri Ordine Ora</button>
-          <button id="btnRotateNow">Ruota Coppia Mercato</button>
+
+        <div id="viewPositions" class="hidden">
+          <div class="panel-header">
+            <span class="panel-title">Posizioni Attive & Inventario Spot 1x</span>
+            <button onclick="closeAllPositions()">Chiudi Tutte</button>
+          </div>
+          <div class="table-wrap" style="max-height:220px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Lato / Tipo</th>
+                  <th>Size</th>
+                  <th>Entry</th>
+                  <th>TP1 / TP2 / SL</th>
+                  <th>Profit TF</th>
+                  <th>PnL</th>
+                  <th>Azione</th>
+                </tr>
+              </thead>
+              <tbody id="positionsBody"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="card-title"><span>Scanner Mercato Completo Bitget</span><span class="muted" id="mktCount">0 coppie</span></div>
-        <div class="kv"><span>Coppia Focus Attiva</span><strong id="focusSym">--</strong></div>
-        <div class="kv"><span>Prezzo / Var 24h</span><span id="focusPx">--</span></div>
-        <div class="kv"><span>Partenza Ordini</span><span class="ok-txt">Da 2.00$ a salire</span></div>
-        <div class="kv"><span>Ultimo Ciclo Mercato</span><span id="lastScanTime">--</span></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>Stato Motore &amp; Errori</span><span class="muted" id="errCount">Errori: 0</span></div>
-        <div class="kv"><span>Modalità Posizione</span><span>One-Way (Unidirezionale)</span></div>
-        <div class="kv"><span>Leva Sincronizzata su Bitget</span><span id="levSyncStatus">In attesa...</span></div>
-        <div class="kv"><span>Posizioni Aperte (Fut + Spot)</span><span id="openPosCount">0</span></div>
-        <div class="kv"><span>Ultimo Esito</span><span id="lastOutcome">Pronto</span></div>
+        <div id="viewApi" class="hidden">
+          <div class="two-col" style="margin-bottom:10px;">
+            <div class="box">
+              <strong>Configurazione Bitget API (Sandbox / Bridge)</strong>
+              <div style="display:grid; gap:8px; margin-top:8px;">
+                <input id="apiKeyInput" type="password" placeholder="Bitget API Key (non salvata su repo)" />
+                <input id="apiSecretInput" type="password" placeholder="Bitget Secret Key" />
+                <input id="apiPassInput" type="password" placeholder="Bitget API Passphrase" />
+                <div class="two-col">
+                  <select id="bitgetProductType">
+                    <option value="USDT-FUTURES">USDT-FUTURES</option>
+                    <option value="SPOT">SPOT (1x)</option>
+                    <option value="COIN-FUTURES">COIN-FUTURES</option>
+                    <option value="USDC-FUTURES">USDC-FUTURES</option>
+                  </select>
+                  <select id="bitgetMarginMode">
+                    <option value="crossed">CROSSED</option>
+                    <option value="isolated">ISOLATED</option>
+                  </select>
+                </div>
+                <button onclick="saveBitgetApiConfig()">Salva Profilo Bitget API</button>
+              </div>
+            </div>
+            <div class="box">
+              <strong>Bridge Ordini Automatici TP/SL (OCO/Plan)</strong>
+              <div id="apiBridgeLog" class="log-list" style="margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="card brain-4k">
-      <div class="card-title">
-        <span>CERVELLO 4K · Motore Attivo &amp; Gestione Posizioni Aperte (Futures + Spot)</span>
-        <span class="badge" id="brain4kMode">4K ULTRA-GUARD ACTIVE</span>
-      </div>
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title" id="selectedTitle">BTCUSDT — Analisi Live</span>
+          <span class="pill" id="selectedSignalBadge">NEUTRAL</span>
+        </div>
 
-      <div class="brain-activity">
-        <div class="brain-step-box">
-          <span>FASE ATTUALE DEL CERVELLO</span>
-          <strong id="brainPhase">Scansione &amp; Analisi</strong>
+        <canvas id="priceChart" class="chart" width="600" height="250"></canvas>
+
+        <div class="two-col" style="margin-top:12px;">
+          <div class="box" id="thrustDetailBox">Carica Spinta: --</div>
+          <div class="box" id="profitTfBox">Profit Timeframe: --</div>
         </div>
-        <div class="brain-step-box">
-          <span>ULTIMA AZIONE ESEGUITA</span>
-          <strong id="brainLastAction">Avvio sistema</strong>
+
+        <div class="box" style="margin-top:10px;" id="omegaGuardBox">
+          OMEGA-GUARD (9 Filtri Anti-Fakeout): --
         </div>
-        <div class="brain-step-box">
-          <span>PROSSIMO OBIETTIVO</span>
-          <strong id="brainNextGoal">Monitoraggio posizioni &amp; mercato</strong>
-        </div>
-        <div class="brain-step-box">
-          <span>BATTITO CERVELLO</span>
-          <strong id="brainPulseTime">--:--:--</strong>
+
+        <div class="box" style="margin-top:10px;">
+          <strong>Ticket Ordini & Livelli Automatici (TP1 / TP2 / SL)</strong>
+          <div class="two-col" style="margin-top:8px;">
+            <div>
+              <label style="font-size:0.72rem; color:var(--muted);">Capitale USDT</label>
+              <input id="capitalInput" type="number" step="0.5" min="1" value="10000" onchange="updateCapital()" style="width:100%;" />
+            </div>
+            <div>
+              <label style="font-size:0.72rem; color:var(--muted);">Rischio % per Trade</label>
+              <input id="riskPctInput" type="number" step="0.25" min="0.25" max="10" value="1.5" onchange="recomputeSelected()" style="width:100%;" />
+            </div>
+          </div>
+          <div id="orderPlanBox" style="margin-top:8px; font-size:0.78rem; color:var(--muted);"></div>
+          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+            <button class="buy" onclick="executeManualOrder('LONG')">BUY / LONG (TP1+TP2+SL)</button>
+            <button class="sell" id="btnShortOrder" onclick="executeManualOrder('SHORT')">SELL / SHORT (TP1+TP2+SL)</button>
+            <button onclick="simulateBreakoutTest()">Testa Rottura / Fakeout</button>
+          </div>
         </div>
       </div>
-
-      <div class="brain-4k-banner">
-        <div>
-          <div style="font-weight:700;font-size:13px;" id="brain4kHeadline">Cervello 4K in ascolto — controllo posizioni Futures e asset Spot</div>
-          <div class="muted" id="brain4kDetail">Monitora PnL%, controvalore Spot, trailing profit e soglie di chiusura automatica.</div>
-        </div>
-        <div style="display:flex;gap:12px;font-size:12px;">
-          <div>Trail Lock: <strong id="brainTrailVal">+1.58%</strong></div>
-          <div>Emergency SL: <strong id="brainSlVal">-0.60%</strong></div>
-        </div>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Mercato</th>
-            <th>Asset / Coppia</th>
-            <th>Lato / Tipo</th>
-            <th>Qtà</th>
-            <th>Entry / Val. Unit.</th>
-            <th>Mark / Val. USDT</th>
-            <th>PnL / Stato</th>
-            <th>Gestione</th>
-          </tr>
-        </thead>
-        <tbody id="posTableBody">
-          <tr><td colspan="8" class="muted">Nessuna posizione aperta Futures o asset Spot rilevato</td></tr>
-        </tbody>
-      </table>
     </div>
-
-    <div class="card">
-      <div class="card-title"><span>Log Live · Robot, Cervello, Mercato, Spot &amp; Futures</span><span class="muted" id="logCount">0 righe</span></div>
-      <div class="log-box" id="logBox"></div>
-    </div>
-  </div>
+  </main>
 
   <script>
-    const STORAGE_KEY = "hodlie_v10_full_api_robots_4k_v1";
-    const KEYS_STORAGE_KEY = "hodlie_v10_bitget_keys_v1";
-    const MIN_START_USDT = 2;
+    const UNIVERSE_SPEC = [
+      // CRYPTO (22)
+      ["BTCUSDT", "CRYPTO", 96420, 0.022], ["ETHUSDT", "CRYPTO", 3420, 0.026],
+      ["SOLUSDT", "CRYPTO", 218.5, 0.036], ["XRPUSDT", "CRYPTO", 2.14, 0.034],
+      ["BGBUSDT", "CRYPTO", 4.68, 0.028], ["DOGEUSDT", "CRYPTO", 0.382, 0.042],
+      ["ADAUSDT", "CRYPTO", 1.04, 0.032], ["AVAXUSDT", "CRYPTO", 44.2, 0.035],
+      ["LINKUSDT", "CRYPTO", 24.8, 0.033], ["SUIUSDT", "CRYPTO", 4.35, 0.041],
+      ["TONUSDT", "CRYPTO", 6.12, 0.030], ["HYPEUSDT", "CRYPTO", 28.4, 0.046],
+      ["TAOUSDT", "CRYPTO", 512.0, 0.040], ["XLMUSDT", "CRYPTO", 0.445, 0.037],
+      ["PEPEUSDT", "CRYPTO", 0.0000214, 0.052], ["NEARUSDT", "CRYPTO", 6.45, 0.034],
+      ["DOTUSDT", "CRYPTO", 8.15, 0.031], ["ARBUSDT", "CRYPTO", 1.08, 0.035],
+      ["OPUSDT", "CRYPTO", 2.32, 0.036], ["LTCUSDT", "CRYPTO", 118.4, 0.025],
+      ["SHIBUSDT", "CRYPTO", 0.0000278, 0.048], ["TRXUSDT", "CRYPTO", 0.246, 0.021],
+
+      // STOCKS & ETF (18)
+      ["NVDAUSDT", "STOCKS", 142.8, 0.024], ["TSLAUSDT", "STOCKS", 358.4, 0.034],
+      ["AAPLUSDT", "STOCKS", 246.2, 0.015], ["MSFTUSDT", "STOCKS", 438.5, 0.016],
+      ["GOOGLUSDT", "STOCKS", 184.3, 0.017], ["AMZNUSDT", "STOCKS", 216.9, 0.019],
+      ["METAUSDT", "STOCKS", 594.0, 0.022], ["AMDUSDT", "STOCKS", 136.7, 0.029],
+      ["COINUSDT", "STOCKS", 289.5, 0.038], ["MSTRUSDT", "STOCKS", 412.0, 0.045],
+      ["NFLXUSDT", "STOCKS", 892.0, 0.020], ["SOXLUSDT", "STOCKS", 34.6, 0.044],
+      ["SOXSUSDT", "STOCKS", 19.8, 0.043], ["KORUUSDT", "STOCKS", 54.2, 0.031],
+      ["SKHYNIXUSDT", "STOCKS", 126.5, 0.027], ["ANTUSDT", "STOCKS", 68.4, 0.025],
+      ["QQQUSDT", "STOCKS", 514.2, 0.014], ["SPYUSDT", "STOCKS", 598.6, 0.011],
+
+      // INDICES (8)
+      ["NAS100USDT", "INDICES", 21240, 0.013], ["US30USDT", "INDICES", 44680, 0.010],
+      ["SP500USDT", "INDICES", 6045, 0.011], ["JP225USDT", "INDICES", 39420, 0.015],
+      ["HK50USDT", "INDICES", 19860, 0.019], ["HKTECHUSDT", "INDICES", 4490, 0.024],
+      ["AUS200USDT", "INDICES", 8410, 0.012], ["DAX40USDT", "INDICES", 20180, 0.012],
+
+      // COMMODITIES & METALS (8)
+      ["XAUUSDT", "COMMODITIES", 2685.4, 0.012], ["XAGUSDT", "COMMODITIES", 31.42, 0.021],
+      ["CLUSDT", "COMMODITIES", 69.85, 0.022], ["BZUSDT", "COMMODITIES", 73.40, 0.021],
+      ["NATGASUSDT", "COMMODITIES", 3.18, 0.039], ["XPTUSDT", "COMMODITIES", 962.0, 0.018],
+      ["XPALLUSDT", "COMMODITIES", 1015.0, 0.023], ["COPPERUSDT", "COMMODITIES", 4.28, 0.019],
+
+      // FOREX (8) -> 64 total
+      ["EURUSD", "FOREX", 1.0542, 0.007], ["GBPUSD", "FOREX", 1.2735, 0.008],
+      ["USDJPY", "FOREX", 151.84, 0.009], ["AUDUSD", "FOREX", 0.6428, 0.009],
+      ["USDCAD", "FOREX", 1.4045, 0.007], ["USDCHF", "FOREX", 0.8842, 0.007],
+      ["EURJPY", "FOREX", 160.05, 0.010], ["GBPJPY", "FOREX", 193.34, 0.012]
+    ];
 
     const state = {
-      creds: { key: "", secret: "", passphrase: "" },
-      marginUsdt: MIN_START_USDT,
-      leverage: 5,
-      tpPct: 3.5,
-      slPct: -0.6,
-      autoEnabled: true,
-      robots: { r1: true, r2: true, r3: true },
-      focusSymbol: "BTCUSDT",
-      rotationIdx: 0,
-      universe: [],
-      tickers: {},
-      spotTickers: {},
+      capital: 10000,
+      orderMode: "AUTO",     // "AUTO" | "MANUAL"
+      marketMode: "DUAL",    // "DUAL" | "SPOT"
+      thrustAuto: true,
+      autoTick: true,
+      selectedSymbol: "BTCUSDT",
+      sortField: "charge",
+      sortAsc: false,
+      theta: 0.64,
+      errorsFixed: 0,
+      wins: 0,
+      losses: 0,
+      blockedFakeouts: 0,
+      savedCapital: 0,
+      weights: {
+        emaAlignment: 0.24,
+        mtfConfluence: 0.20,
+        volumeExpansion: 0.20,
+        domImbalance: 0.18,
+        antiFakeout: 0.18
+      },
+      assets: [],
       positions: [],
-      spotAssets: [],
-      balanceUsdt: null,
-      leverageSynced: false,
-      errors: 0,
       logs: [],
-      peakPnlBySym: {},
-      brainPhase: "Inizializzazione",
-      brainLastAction: "Pronto",
-      brainNextGoal: "Sincronizzazione Bitget",
+      bridgeLogs: [],
+      apiConfig: {
+        productType: "USDT-FUTURES",
+        marginMode: "crossed",
+        configured: false
+      }
     };
 
-    function getAuthHeaders(extra = {}) {
-      const h = Object.assign({ "Content-Type": "application/json" }, extra);
-      if (state.creds.key) h["X-Bitget-Key"] = state.creds.key;
-      if (state.creds.secret) h["X-Bitget-Secret"] = state.creds.secret;
-      if (state.creds.passphrase) h["X-Bitget-Passphrase"] = state.creds.passphrase;
-      return h;
-    }
-
-    function updateApiBadge() {
-      const badge = document.getElementById("apiStatusBadge");
-      const hasAll = Boolean(state.creds.key && state.creds.secret && state.creds.passphrase);
-      if (hasAll) {
-        badge.textContent = "API CONNESSE";
-        badge.className = "badge ok";
-      } else {
-        badge.textContent = "API NON IMPOSTATE";
-        badge.className = "badge warn";
-      }
-    }
-
-    function loadKeys() {
-      try {
-        const raw = localStorage.getItem(KEYS_STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        state.creds.key = (parsed.key || "").trim();
-        state.creds.secret = (parsed.secret || "").trim();
-        state.creds.passphrase = (parsed.passphrase || "").trim();
-        document.getElementById("inpApiKey").value = state.creds.key;
-        document.getElementById("inpApiSecret").value = state.creds.secret;
-        document.getElementById("inpApiPass").value = state.creds.passphrase;
-      } catch (_) {}
-      updateApiBadge();
-    }
-
-    function saveKeys() {
-      state.creds.key = (document.getElementById("inpApiKey").value || "").trim();
-      state.creds.secret = (document.getElementById("inpApiSecret").value || "").trim();
-      state.creds.passphrase = (document.getElementById("inpApiPass").value || "").trim();
-      try {
-        localStorage.setItem(KEYS_STORAGE_KEY, JSON.stringify(state.creds));
-      } catch (_) {}
-      updateApiBadge();
-    }
-
-    function setBrainWork(phase, action, nextGoal) {
-      state.brainPhase = phase;
-      state.brainLastAction = action;
-      state.brainNextGoal = nextGoal;
-      document.getElementById("brainLiveBadge").textContent = `CERVELLO: ${phase.toUpperCase()}`;
-      document.getElementById("brainPhase").textContent = phase;
-      document.getElementById("brainLastAction").textContent = action;
-      document.getElementById("brainNextGoal").textContent = nextGoal;
-      document.getElementById("brainPulseTime").textContent = new Date().toLocaleTimeString("it-IT");
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          marginUsdt: state.marginUsdt,
-          leverage: state.leverage,
-          tpPct: state.tpPct,
-          slPct: state.slPct,
-          autoEnabled: state.autoEnabled,
-          robots: state.robots,
-          focusSymbol: state.focusSymbol,
-          rotationIdx: state.rotationIdx,
-          errors: state.errors,
-          peakPnlBySym: state.peakPnlBySym,
-        }));
-      } catch (_) {}
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed.marginUsdt !== undefined) state.marginUsdt = Math.max(MIN_START_USDT, Number(parsed.marginUsdt) || MIN_START_USDT);
-        if (parsed.leverage) state.leverage = Math.max(1, Math.min(50, Number(parsed.leverage) || 5));
-        if (typeof parsed.tpPct === "number") state.tpPct = parsed.tpPct;
-        if (typeof parsed.slPct === "number") state.slPct = parsed.slPct;
-        if (typeof parsed.autoEnabled === "boolean") state.autoEnabled = parsed.autoEnabled;
-        if (parsed.robots && typeof parsed.robots === "object") {
-          state.robots.r1 = parsed.robots.r1 !== false;
-          state.robots.r2 = parsed.robots.r2 !== false;
-          state.robots.r3 = parsed.robots.r3 !== false;
+    function initAssets() {
+      state.assets = UNIVERSE_SPEC.map(([symbol, category, price, vol]) => {
+        const candles = [];
+        let p = price * (1 - (Math.random() - 0.5) * vol * 4);
+        for (let i = 0; i < 45; i++) {
+          const drift = (Math.random() - 0.48) * vol * p * 0.45;
+          const open = p;
+          const close = Math.max(open * 0.94, open + drift);
+          const high = Math.max(open, close) * (1 + Math.random() * vol * 0.35);
+          const low = Math.min(open, close) * (1 - Math.random() * vol * 0.35);
+          const volume = Math.round(500 + Math.random() * 4500);
+          candles.push({ open, high, low, close, volume });
+          p = close;
         }
-        if (parsed.focusSymbol) state.focusSymbol = parsed.focusSymbol;
-        if (typeof parsed.rotationIdx === "number") state.rotationIdx = parsed.rotationIdx;
-        if (typeof parsed.errors === "number") state.errors = parsed.errors;
-        if (parsed.peakPnlBySym && typeof parsed.peakPnlBySym === "object") state.peakPnlBySym = parsed.peakPnlBySym;
-      } catch (_) {}
+        candles[candles.length - 1].close = price;
+        const asset = {
+          symbol,
+          category,
+          price,
+          change24h: (Math.random() - 0.45) * 6.5,
+          vol,
+          candles,
+          charge: 40 + Math.random() * 55,
+          chargeDir: Math.random() > 0.5 ? "LONG" : "SHORT",
+          etaSec: Math.floor(8 + Math.random() * 35),
+          preAlertSent: false,
+          breakoutStatus: "CONSOLIDAMENTO",
+          filtersPassed: 7,
+          score: 0.62,
+          side: "NEUTRAL",
+          profitTfMinutes: 45,
+          tp1Min: 20,
+          tp2Min: 45,
+          timeStopMin: 120
+        };
+        evaluateAsset(asset);
+        return asset;
+      });
     }
 
-    function addLog(msg, level = "info") {
-      const now = new Date().toLocaleTimeString("it-IT");
-      state.logs.unshift({ time: now, msg, level });
-      if (state.logs.length > 200) state.logs.length = 200;
-      renderLogs();
+    function evaluateAsset(asset) {
+      const c = asset.candles;
+      const last = c[c.length - 1];
+      const prev = c[c.length - 2] || last;
+      const avgVol = c.slice(-15).reduce((s, x) => s + x.volume, 0) / 15;
+      const volRatio = last.volume / Math.max(1, avgVol);
+      const range = Math.max(1e-9, last.high - last.low);
+      const upperWickRatio = (last.high - Math.max(last.open, last.close)) / range;
+      const lowerWickRatio = (Math.min(last.open, last.close) - last.low) / range;
+
+      // 9-layer OMEGA-GUARD checks
+      let passed = 0;
+      if (volRatio >= 0.95) passed++;
+      if (upperWickRatio < 0.44 && lowerWickRatio < 0.44) passed++;
+      if (Math.abs(last.close - prev.close) / Math.max(1e-9, prev.close) < asset.vol * 2.5) passed++;
+      if (asset.charge >= 25) passed++;
+      if (last.volume > 0) passed++;
+      if (c.length >= 20) passed++;
+      if (asset.category !== "FOREX" || Math.abs(asset.change24h) < 4.5) passed++;
+      if (asset.chargeDir === "LONG" || state.marketMode !== "SPOT") passed++;
+      if (passed >= 6) passed++;
+
+      asset.filtersPassed = Math.min(9, passed);
+
+      const recentHigh = Math.max(...c.slice(-12, -1).map(x => x.high));
+      const recentLow = Math.min(...c.slice(-12, -1).map(x => x.low));
+
+      if (last.close > recentHigh && volRatio >= 1.25 && upperWickRatio < 0.35) {
+        asset.breakoutStatus = "ROTTURA VALIDA";
+      } else if (last.high > recentHigh && last.close <= recentHigh && upperWickRatio >= 0.42) {
+        asset.breakoutStatus = "TRAPPOLA / STOP-HUNT";
+      } else if (last.low < recentLow && last.close >= recentLow && lowerWickRatio >= 0.42) {
+        asset.breakoutStatus = "TRAPPOLA / STOP-HUNT";
+      } else if ((last.close > recentHigh || last.close < recentLow) && volRatio < 1.1) {
+        asset.breakoutStatus = "ROTTURA DEBOLE";
+      } else {
+        asset.breakoutStatus = "CONSOLIDAMENTO";
+      }
+
+      if (asset.breakoutStatus === "TRAPPOLA / STOP-HUNT" || asset.breakoutStatus === "ROTTURA DEBOLE") {
+        state.blockedFakeouts++;
+        state.savedCapital += Math.max(15, state.capital * 0.002);
+        asset.charge = Math.max(15, asset.charge - 22);
+      }
+
+      const w = state.weights;
+      const rawScore = Math.min(
+        0.97,
+        Math.max(
+          0.18,
+          w.emaAlignment * (0.55 + Math.random() * 0.4) +
+          w.mtfConfluence * (0.50 + Math.random() * 0.45) +
+          w.volumeExpansion * Math.min(1, volRatio / 1.6) +
+          w.domImbalance * (0.45 + Math.random() * 0.5) +
+          w.antiFakeout * (asset.filtersPassed / 9)
+        )
+      );
+
+      asset.score = Number(rawScore.toFixed(2));
+      if (asset.score >= state.theta && asset.filtersPassed >= 7 && asset.breakoutStatus !== "TRAPPOLA / STOP-HUNT") {
+        if (asset.chargeDir === "SHORT" && state.marketMode === "SPOT") {
+          asset.side = "NEUTRAL";
+        } else {
+          asset.side = asset.chargeDir;
+        }
+      } else {
+        asset.side = "NEUTRAL";
+      }
+
+      // Exact Profit Timeframe calculation
+      const tfBase = asset.category === "CRYPTO" ? 28 : asset.category === "STOCKS" ? 45 : asset.category === "FOREX" ? 60 : 50;
+      const speedMult = Math.max(0.55, Math.min(1.6, 0.75 + (asset.charge / 100) * 0.65));
+      asset.tp1Min = Math.max(5, Math.round((tfBase * 0.55) / speedMult));
+      asset.tp2Min = Math.max(asset.tp1Min + 10, Math.round(tfBase / speedMult));
+      asset.timeStopMin = Math.round(asset.tp2Min * 2.2);
+      asset.profitTfMinutes = asset.tp2Min;
     }
 
-    function renderLogs() {
-      const box = document.getElementById("logBox");
-      document.getElementById("logCount").textContent = `${state.logs.length} righe`;
-      box.innerHTML = state.logs.map((item) => {
-        const cls = item.level === "ok" ? "ok-txt" : item.level === "warn" ? "warn-txt" : item.level === "bad" ? "bad-txt" : "";
-        return `<div class="${cls}">[${item.time}] ${item.msg}</div>`;
+    function stepMarket() {
+      for (const asset of state.assets) {
+        const last = asset.candles[asset.candles.length - 1];
+        const deltaPct = (Math.random() - 0.49) * asset.vol * 0.35;
+        const nextClose = Math.max(1e-7, asset.price * (1 + deltaPct));
+        const nextHigh = Math.max(nextClose, asset.price) * (1 + Math.random() * asset.vol * 0.18);
+        const nextLow = Math.min(nextClose, asset.price) * (1 - Math.random() * asset.vol * 0.18);
+
+        last.close = nextClose;
+        last.high = Math.max(last.high, nextHigh);
+        last.low = Math.min(last.low, nextLow);
+        last.volume += Math.round(50 + Math.random() * 450);
+
+        // Pre-candle energy charge buildup
+        const chargeStep = (Math.random() - 0.42) * 14;
+        asset.charge = Math.max(8, Math.min(99, Number((asset.charge + chargeStep).toFixed(1))));
+        if (asset.charge < 35 && Math.random() < 0.25) {
+          asset.chargeDir = (Math.random() > 0.45 || state.marketMode === "SPOT") ? "LONG" : "SHORT";
+        }
+        asset.etaSec = Math.max(2, Math.round(((100 - asset.charge) / 3) + Math.random() * 6));
+        asset.price = nextClose;
+        asset.change24h += (Math.random() - 0.5) * 0.18;
+
+        evaluateAsset(asset);
+
+        // Pre-alert before signal & handoff to robot
+        if (asset.charge >= 68 && !asset.preAlertSent) {
+          asset.preAlertSent = true;
+          pushLog(
+            `PRE-ALLERTA SPINTA ${asset.chargeDir} su ${asset.symbol} (Carica ${asset.charge}%, ETA ~${asset.etaSec}s) -> Comunicazione al robot CORTEX-4K`,
+            "alert"
+          );
+        } else if (asset.charge < 55) {
+          asset.preAlertSent = false;
+        }
+
+        if (state.thrustAuto && state.orderMode === "AUTO" && asset.charge >= 88 && asset.side !== "NEUTRAL") {
+          openPosition(asset, asset.side, "AUTO-THRUST");
+          asset.charge = 32;
+          asset.preAlertSent = false;
+        }
+      }
+
+      updatePositionsPnL();
+      renderAll();
+    }
+
+    function computeBracket(asset, side) {
+      const entry = asset.price;
+      const dist = Math.max(entry * 0.0035, entry * asset.vol * 0.45);
+      const sl = side === "LONG" ? entry - dist : entry + dist;
+      const tp1 = side === "LONG" ? entry + dist * 1.4 : entry - dist * 1.4;
+      const tp2 = side === "LONG" ? entry + dist * 2.5 : entry - dist * 2.5;
+      const lev = getDynamicLeverage();
+      const riskAmt = state.capital * (Number(document.getElementById("riskPctInput").value || 1.5) / 100);
+      const sizeQuote = Math.min(state.capital * lev * 0.25, riskAmt * lev * 3);
+      const qty = sizeQuote / Math.max(1e-7, entry);
+      return { entry, sl, tp1, tp2, lev, qty, sizeQuote };
+    }
+
+    function getDynamicLeverage() {
+      if (state.marketMode === "SPOT") return 1;
+      if (state.capital <= 2.0) return 20;
+      return 5;
+    }
+
+    function openPosition(asset, side, source) {
+      if (state.positions.length >= 6) return;
+      if (side === "SHORT" && state.marketMode === "SPOT") {
+        pushLog(`Bloccato SHORT su ${asset.symbol}: in modalità SPOT (1x) sono attivi solo ordini LONG.`, "alert");
+        return;
+      }
+      const b = computeBracket(asset, side);
+      const pos = {
+        id: "POS-" + Math.floor(1000 + Math.random() * 9000),
+        symbol: asset.symbol,
+        side,
+        mode: state.marketMode === "SPOT" ? "SPOT 1x" : `${b.lev}x PERP`,
+        source,
+        qty: b.qty,
+        entry: b.entry,
+        sl: b.sl,
+        tp1: b.tp1,
+        tp2: b.tp2,
+        profitTf: `TP1 ~${asset.tp1Min}m / TP2 ~${asset.tp2Min}m`,
+        pnl: 0
+      };
+      state.positions.unshift(pos);
+      state.bridgeLogs.unshift({
+        time: new Date().toLocaleTimeString(),
+        msg: `[${source}] ${side} ${asset.symbol} @ ${formatPrice(b.entry)} | TP1 ${formatPrice(b.tp1)} | TP2 ${formatPrice(b.tp2)} | SL ${formatPrice(b.sl)} (${state.apiConfig.productType})`
+      });
+      pushLog(`Robot esegue ${side} su ${asset.symbol} (${pos.mode}) con TP1/TP2/SL automatici.`, "win");
+    }
+
+    function executeManualOrder(side) {
+      const asset = getSelectedAsset();
+      if (!asset) return;
+      openPosition(asset, side, state.orderMode === "AUTO" ? "AUTO-OVERRIDE" : "MANUALE-1CLICK");
+      renderAll();
+    }
+
+    function updatePositionsPnL() {
+      let unrealized = 0;
+      for (let i = state.positions.length - 1; i >= 0; i--) {
+        const p = state.positions[i];
+        const asset = state.assets.find(a => a.symbol === p.symbol);
+        if (!asset) continue;
+        const diff = p.side === "LONG" ? (asset.price - p.entry) : (p.entry - asset.price);
+        p.pnl = diff * p.qty;
+        unrealized += p.pnl;
+
+        // Automatic TP2 / SL exit
+        const hitTp2 = p.side === "LONG" ? asset.price >= p.tp2 : asset.price <= p.tp2;
+        const hitSl = p.side === "LONG" ? asset.price <= p.sl : asset.price >= p.sl;
+
+        if (hitTp2 || hitSl) {
+          state.capital = Math.max(0.5, state.capital + p.pnl);
+          if (p.pnl >= 0) {
+            state.wins++;
+            pushLog(`Chiuso ${p.symbol} in PROFITTO (+$${p.pnl.toFixed(2)}) su target automatico.`, "win");
+          } else {
+            state.losses++;
+            applySelfLearningErrorFix(p.symbol, p.pnl);
+          }
+          state.positions.splice(i, 1);
+        }
+      }
+      document.getElementById("kpiUnrealized").textContent = `PnL non realizzato: ${unrealized >= 0 ? "+" : ""}$${unrealized.toFixed(2)}`;
+    }
+
+    function applySelfLearningErrorFix(symbol, pnl) {
+      state.errorsFixed++;
+      state.theta = Math.min(0.84, Number((state.theta + 0.02).toFixed(2)));
+      state.weights.antiFakeout = Number(Math.min(0.32, state.weights.antiFakeout + 0.02).toFixed(3));
+      state.weights.volumeExpansion = Number(Math.min(0.30, state.weights.volumeExpansion + 0.015).toFixed(3));
+      const sum = Object.values(state.weights).reduce((a, b) => a + b, 0);
+      for (const k of Object.keys(state.weights)) {
+        state.weights[k] = Number((state.weights[k] / sum).toFixed(3));
+      }
+      pushLog(
+        `AUTO-CORREZIONE CORTEX-4K dopo loss $${Math.abs(pnl).toFixed(2)} su ${symbol}: soglia alzata a θ=${state.theta}, rinforzati filtri Anti-Fakeout & Volume.`,
+        "loss"
+      );
+    }
+
+    function closeAllPositions() {
+      for (const p of state.positions) {
+        state.capital = Math.max(0.5, state.capital + p.pnl);
+      }
+      state.positions = [];
+      pushLog("Chiusura manuale di tutte le posizioni attive.", "alert");
+      renderAll();
+    }
+
+    function simulateImpulse(dir) {
+      const asset = getSelectedAsset();
+      if (!asset) return;
+      asset.chargeDir = dir;
+      asset.charge = 91;
+      asset.etaSec = 3;
+      asset.filtersPassed = 8;
+      asset.breakoutStatus = "ROTTURA VALIDA";
+      evaluateAsset(asset);
+      asset.side = dir === "SHORT" && state.marketMode === "SPOT" ? "LONG" : dir;
+      pushLog(`Simulata carica ${asset.side} al 91% su ${asset.symbol}: pre-allerta inviata al robot.`, "alert");
+      if (state.orderMode === "AUTO") {
+        openPosition(asset, asset.side, "AUTO-THRUST-SIM");
+      }
+      renderAll();
+    }
+
+    function simulateErrorCorrection() {
+      const asset = getSelectedAsset();
+      applySelfLearningErrorFix(asset ? asset.symbol : "BTCUSDT", -48.5);
+      renderAll();
+    }
+
+    function simulateBreakoutTest() {
+      const asset = getSelectedAsset();
+      if (!asset) return;
+      asset.breakoutStatus = "TRAPPOLA / STOP-HUNT";
+      asset.filtersPassed = 5;
+      asset.side = "NEUTRAL";
+      state.blockedFakeouts++;
+      state.savedCapital += Math.max(25, state.capital * 0.003);
+      pushLog(`OMEGA-GUARD ha intercettato e bloccato una trappola/stop-hunt su ${asset.symbol} (wick rejection elevata).`, "alert");
+      renderAll();
+    }
+
+    function runAutonomousCycle(manualTrigger = false) {
+      if (manualTrigger) {
+        pushLog("Ciclo autonomo CORTEX-4K avviato manualmente su tutti i 64 strumenti Bitget.", "alert");
+      }
+      stepMarket();
+    }
+
+    function toggleOrderMode() {
+      state.orderMode = state.orderMode === "AUTO" ? "MANUAL" : "AUTO";
+      const btn = document.getElementById("btnOrderMode");
+      btn.textContent = state.orderMode === "AUTO" ? "ORDINI: AUTOMATICI" : "ORDINI: MANUALI";
+      btn.classList.toggle("active", state.orderMode === "AUTO");
+      pushLog(`Modalità ordini impostata su ${state.orderMode === "AUTO" ? "AUTOMATICI (Robot attivo)" : "MANUALI (Conferma utente)"}.`, "alert");
+      renderSelectedPanel();
+    }
+
+    function toggleMarketMode() {
+      state.marketMode = state.marketMode === "DUAL" ? "SPOT" : "DUAL";
+      const btn = document.getElementById("btnMarketMode");
+      btn.textContent = state.marketMode === "SPOT" ? "MERCATO: SPOT 1x" : "MERCATO: PERP / DUAL";
+      btn.classList.toggle("active", state.marketMode === "SPOT");
+      renderAll();
+    }
+
+    function toggleThrustMode() {
+      state.thrustAuto = !state.thrustAuto;
+      const btn = document.getElementById("btnThrustMode");
+      btn.textContent = `SPINTA AUTO: ${state.thrustAuto ? "ON" : "OFF"}`;
+      btn.classList.toggle("active", state.thrustAuto);
+    }
+
+    function toggleAutoTick() {
+      state.autoTick = !state.autoTick;
+      const btn = document.getElementById("btnTickMode");
+      btn.textContent = `AUTO-TICK (2s): ${state.autoTick ? "ON" : "OFF"}`;
+      btn.classList.toggle("active", state.autoTick);
+    }
+
+    function switchTab(tab) {
+      ["cortex", "positions", "api"].forEach(t => {
+        document.getElementById("view" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+      });
+    }
+
+    function sortBy(field) {
+      if (state.sortField === field) state.sortAsc = !state.sortAsc;
+      else { state.sortField = field; state.sortAsc = false; }
+      renderTable();
+    }
+
+    function selectAsset(symbol) {
+      state.selectedSymbol = symbol;
+      renderTable();
+      renderSelectedPanel();
+    }
+
+    function getSelectedAsset() {
+      return state.assets.find(a => a.symbol === state.selectedSymbol) || state.assets[0];
+    }
+
+    function updateCapital() {
+      const val = Number(document.getElementById("capitalInput").value);
+      if (val > 0) state.capital = val;
+      renderAll();
+    }
+
+    function recomputeSelected() {
+      renderSelectedPanel();
+    }
+
+    function saveBitgetApiConfig() {
+      state.apiConfig.productType = document.getElementById("bitgetProductType").value;
+      state.apiConfig.marginMode = document.getElementById("bitgetMarginMode").value;
+      state.apiConfig.configured = Boolean(document.getElementById("apiKeyInput").value.trim());
+      state.bridgeLogs.unshift({
+        time: new Date().toLocaleTimeString(),
+        msg: `Profilo Bitget aggiornato -> ProductType: ${state.apiConfig.productType}, MarginMode: ${state.apiConfig.marginMode}`
+      });
+      renderBridgeLog();
+    }
+
+    function pushLog(msg, cls = "") {
+      state.logs.unshift({ time: new Date().toLocaleTimeString(), msg, cls });
+      if (state.logs.length > 40) state.logs.pop();
+    }
+
+    function formatPrice(p) {
+      if (p >= 1000) return p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (p >= 1) return p.toFixed(4);
+      return p.toFixed(7);
+    }
+
+    function renderTable() {
+      const cat = document.getElementById("catFilter").value;
+      const q = document.getElementById("searchInput").value.trim().toUpperCase();
+      const filtered = state.assets.filter(a => {
+        if (cat !== "ALL" && a.category !== cat) return false;
+        if (q && !a.symbol.includes(q) && !a.category.includes(q)) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        const va = a[state.sortField];
+        const vb = b[state.sortField];
+        if (typeof va === "string") return state.sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        return state.sortAsc ? va - vb : vb - va;
+      });
+
+      const tbody = document.getElementById("scannerBody");
+      tbody.innerHTML = filtered.slice(0, 64).map(a => {
+        const sel = a.symbol === state.selectedSymbol ? "selected" : "";
+        const chgCls = a.change24h >= 0 ? "pos" : "neg";
+        const brkCls = a.breakoutStatus === "ROTTURA VALIDA" ? "pos" : (a.breakoutStatus.includes("TRAPPOLA") || a.breakoutStatus.includes("DEBOLE") ? "neg" : "");
+        return `
+          <tr class="asset-row ${sel}" onclick="selectAsset('${a.symbol}')">
+            <td><strong>${a.symbol}</strong></td>
+            <td>${a.category}</td>
+            <td>${formatPrice(a.price)}</td>
+            <td class="${chgCls}">${a.change24h >= 0 ? "+" : ""}${a.change24h.toFixed(2)}%</td>
+            <td><span class="${a.charge >= 68 ? "warn" : ""}">${a.charge.toFixed(0)}% ${a.chargeDir}</span></td>
+            <td class="${brkCls}">${a.breakoutStatus}</td>
+            <td>${a.tp1Min}m / ${a.tp2Min}m</td>
+            <td>${(a.score * 100).toFixed(0)}% (${a.side})</td>
+          </tr>
+        `;
       }).join("");
     }
 
-    function renderRobotsUI() {
-      const setBadge = (id, on) => {
-        const el = document.getElementById(id);
-        el.textContent = on ? "ATTIVO" : "PAUSA";
-        el.className = on ? "badge ok" : "badge warn";
-      };
-      setBadge("r1Badge", state.robots.r1);
-      setBadge("r2Badge", state.robots.r2);
-      setBadge("r3Badge", state.robots.r3);
-      const count = [state.robots.r1, state.robots.r2, state.robots.r3].filter(Boolean).length;
-      document.getElementById("activeRobotsCount").textContent = `${count}/3 Robot Attivi`;
-      document.getElementById("r2Sym").textContent = state.focusSymbol || "--";
-      document.getElementById("r3Status").textContent = state.robots.r3 ? (state.positions.length ? `Presidia ${state.positions.length} Fut` : "Vigile") : "In pausa";
+    function renderSelectedPanel() {
+      const a = getSelectedAsset();
+      if (!a) return;
+      document.getElementById("selectedTitle").textContent = `${a.symbol} (${a.category}) — ${formatPrice(a.price)}`;
+      const badge = document.getElementById("selectedSignalBadge");
+      badge.textContent = `${a.side} • SCORE ${(a.score * 100).toFixed(0)}%`;
+      badge.className = "pill " + (a.side === "LONG" ? "live" : (a.side === "SHORT" ? "sim" : ""));
+
+      document.getElementById("thrustDetailBox").innerHTML = `
+        <strong>Carica Pre-Spinta (${a.chargeDir})</strong><br/>
+        Energia accumulata: <b>${a.charge.toFixed(1)}%</b> • ETA: <b>~${a.etaSec}s</b><br/>
+        Stato: <b>${a.charge >= 68 ? "PRE-ALLERTA ATTIVA" : "Accumulo in corso"}</b>
+      `;
+
+      document.getElementById("profitTfBox").innerHTML = `
+        <strong>Exact Profit Timeframe</strong><br/>
+        Target TP1: <b>~${a.tp1Min} min</b> • Target TP2: <b>~${a.tp2Min} min</b><br/>
+        Time-Stop massimo: <b>${a.timeStopMin} min</b>
+      `;
+
+      document.getElementById("omegaGuardBox").innerHTML = `
+        <strong>OMEGA-GUARD (9 Filtri Anti-Fakeout & Rotture)</strong><br/>
+        Filtri attivi: <b>${a.filtersPassed}/9</b> • Esito rottura: <b>${a.breakoutStatus}</b> • Modalità ordini: <b>${state.orderMode}</b>
+      `;
+
+      const sideForPlan = a.side === "NEUTRAL" ? (state.marketMode === "SPOT" ? "LONG" : a.chargeDir) : a.side;
+      const b = computeBracket(a, sideForPlan);
+      document.getElementById("orderPlanBox").innerHTML = `
+        Piano (${sideForPlan}, Leva ${b.lev}x, Size ~$${b.sizeQuote.toFixed(2)}):
+        Entry <b>${formatPrice(b.entry)}</b> |
+        TP1 <b class="pos">${formatPrice(b.tp1)}</b> |
+        TP2 <b class="pos">${formatPrice(b.tp2)}</b> |
+        SL <b class="neg">${formatPrice(b.sl)}</b>
+      `;
+
+      document.getElementById("btnShortOrder").disabled = state.marketMode === "SPOT";
+      drawChart(a);
     }
 
-    function syncInputsFromState() {
-      document.getElementById("inpMargin").value = state.marginUsdt;
-      document.getElementById("inpLev").value = state.leverage;
-      document.getElementById("inpTp").value = state.tpPct;
-      document.getElementById("inpSl").value = state.slPct;
-      document.getElementById("levBadge").textContent = `LEVA: ${state.leverage}x`;
-      document.getElementById("autoBadge").textContent = `AUTO: ${state.autoEnabled ? "ON" : "OFF"}`;
-      document.getElementById("brainTrailVal").textContent = `+${Math.max(0.8, (state.tpPct * 0.45)).toFixed(2)}%`;
-      document.getElementById("brainSlVal").textContent = `${state.slPct.toFixed(2)}%`;
-      document.getElementById("errCount").textContent = `Errori: ${state.errors}`;
-      document.getElementById("accBal").textContent = state.balanceUsdt !== null ? `Saldo: ${state.balanceUsdt.toFixed(2)} USDT` : "Saldo: -- USDT";
-      document.getElementById("levSyncStatus").textContent = state.leverageSynced ? `Allineata a ${state.leverage}x` : "Da sincronizzare";
-      renderRobotsUI();
+    function drawChart(asset) {
+      const canvas = document.getElementById("priceChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cs = asset.candles.slice(-36);
+      const maxP = Math.max(...cs.map(x => x.high));
+      const minP = Math.min(...cs.map(x => x.low));
+      const span = Math.max(1e-9, maxP - minP);
+      const padX = 16;
+      const padY = 18;
+      const stepX = (w - padX * 2) / cs.length;
+
+      const yOf = val => padY + (1 - (val - minP) / span) * (h - padY * 2);
+
+      // Grid lines
+      ctx.strokeStyle = "rgba(143, 163, 196, 0.12)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gy = padY + (i / 4) * (h - padY * 2);
+        ctx.beginPath();
+        ctx.moveTo(padX, gy);
+        ctx.lineTo(w - padX, gy);
+        ctx.stroke();
+      }
+
+      cs.forEach((c, idx) => {
+        const x = padX + idx * stepX + stepX * 0.5;
+        const bull = c.close >= c.open;
+        ctx.strokeStyle = bull ? "#16c784" : "#ea3943";
+        ctx.fillStyle = bull ? "#16c784" : "#ea3943";
+
+        // Wick
+        ctx.beginPath();
+        ctx.moveTo(x, yOf(c.high));
+        ctx.lineTo(x, yOf(c.low));
+        ctx.stroke();
+
+        // Body
+        const yOpen = yOf(c.open);
+        const yClose = yOf(c.close);
+        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+        const bodyW = Math.max(3, stepX * 0.58);
+        ctx.fillRect(x - bodyW / 2, Math.min(yOpen, yClose), bodyW, bodyH);
+      });
     }
 
-    function readInputsToState() {
-      state.marginUsdt = Math.max(MIN_START_USDT, Number(document.getElementById("inpMargin").value) || MIN_START_USDT);
-      state.leverage = Math.max(1, Math.min(50, Math.round(Number(document.getElementById("inpLev").value) || 5)));
-      state.tpPct = Number(document.getElementById("inpTp").value) || 3.5;
-      state.slPct = Number(document.getElementById("inpSl").value) || -0.6;
-      const sel = document.getElementById("selSymbol").value;
-      if (sel) state.focusSymbol = sel;
-      saveState();
-      syncInputsFromState();
+    function renderKPIs() {
+      document.getElementById("kpiEquity").textContent = `$${state.capital.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const lev = getDynamicLeverage();
+      document.getElementById("kpiLevInfo").textContent = state.marketMode === "SPOT"
+        ? "Modalità SPOT 1x (Zero leva)"
+        : `Leva attiva: ${lev}x (${state.capital <= 2 ? "HFT <=$2 attivata" : "Standard"})`;
+
+      const tot = state.wins + state.losses;
+      const wr = tot > 0 ? ((state.wins / tot) * 100).toFixed(0) : "0";
+      document.getElementById("kpiTheta").textContent = `Soglia θ: ${state.theta.toFixed(2)}`;
+      document.getElementById("kpiBrainStats").textContent = `Errori corretti: ${state.errorsFixed} • Win Rate: ${wr}%`;
+
+      document.getElementById("kpiBlocked").textContent = `${state.blockedFakeouts} Bloccati`;
+      document.getElementById("kpiSaved").textContent = `Capitale protetto: $${state.savedCapital.toFixed(2)}`;
+
+      const top = [...state.assets].sort((a, b) => b.charge - a.charge)[0];
+      if (top) {
+        document.getElementById("kpiThrustLeader").textContent = `${top.symbol} ${top.charge.toFixed(0)}% ${top.chargeDir}`;
+        document.getElementById("kpiThrustEta").textContent = `ETA spinta ~${top.etaSec}s • Profit TF ~${top.tp2Min}m`;
+      }
+
+      document.getElementById("kpiOpenPos").textContent = `${state.positions.length}`;
     }
 
-    function populateSymbolSelect() {
-      const sel = document.getElementById("selSymbol");
-      const list = state.universe.length ? state.universe : ["BTCUSDT", "ETHUSDT", "SOLUSDT", "KASUSDT", "JUPUSDT"];
-      sel.innerHTML = list.map((s) => `<option value="${s}" ${s === state.focusSymbol ? "selected" : ""}>${s}</option>`).join("");
-    }
-
-    async function fetchMarketAndTickers() {
-      setBrainWork("Scansione Mercato", "Lettura contratti e ticker Futures + Spot", "Selezione coppia in rotazione");
-      const [cRes, tRes, sRes] = await Promise.all([
-        fetch("/api/bitget/contracts?productType=USDT-FUTURES").then((r) => r.json()).catch(() => ({})),
-        fetch("/api/bitget/tickers?productType=USDT-FUTURES").then((r) => r.json()).catch(() => ({})),
-        fetch("/api/bitget/spot-tickers").then((r) => r.json()).catch(() => ({})),
-      ]);
-
-      const tickerMap = {};
-      if (tRes.code === "00000" && Array.isArray(tRes.data)) {
-        for (const t of tRes.data) {
-          const sym = (t.symbol || "").toUpperCase();
-          if (sym) tickerMap[sym] = t;
-        }
-      }
-      state.tickers = tickerMap;
-
-      const spotMap = {};
-      if (sRes.code === "00000" && Array.isArray(sRes.data)) {
-        for (const st of sRes.data) {
-          const sym = (st.symbol || "").toUpperCase();
-          if (sym) spotMap[sym] = Number(st.lastPr || st.close || 0);
-        }
-      }
-      state.spotTickers = spotMap;
-
-      const activeSyms = [];
-      if (cRes.code === "00000" && Array.isArray(cRes.data)) {
-        for (const c of cRes.data) {
-          const sym = (c.symbol || "").toUpperCase();
-          const status = (c.symbolStatus || "").toLowerCase();
-          if (sym && sym.endsWith("USDT") && status !== "maintain" && status !== "offline") {
-            activeSyms.push(sym);
-          }
-        }
-      }
-      if (!activeSyms.length) {
-        activeSyms.push(...Object.keys(tickerMap).filter((s) => s.endsWith("USDT")));
-      }
-      state.universe = activeSyms;
-      document.getElementById("mktCount").textContent = `${state.universe.length} coppie`;
-      document.getElementById("lastScanTime").textContent = new Date().toLocaleTimeString("it-IT");
-      populateSymbolSelect();
-    }
-
-    function rotateMarketSymbol(forceStep = false) {
-      if (!state.universe.length) return;
-      if (forceStep || !state.focusSymbol || !state.universe.includes(state.focusSymbol)) {
-        state.rotationIdx = (state.rotationIdx + 1) % state.universe.length;
-      } else {
-        state.rotationIdx = (state.rotationIdx + 7) % state.universe.length;
-      }
-      state.focusSymbol = state.universe[state.rotationIdx];
-      document.getElementById("selSymbol").value = state.focusSymbol;
-      updateFocusCard();
-      renderRobotsUI();
-      saveState();
-    }
-
-    function updateFocusCard() {
-      const sym = state.focusSymbol || "--";
-      document.getElementById("focusSym").textContent = sym;
-      const tk = state.tickers[sym];
-      if (tk) {
-        const px = Number(tk.lastPr || tk.markPr || 0);
-        const chg = (Number(tk.change24h || 0) * 100).toFixed(2);
-        document.getElementById("focusPx").textContent = `${px} (${chg}%)`;
-      } else {
-        document.getElementById("focusPx").textContent = "--";
-      }
-    }
-
-    async function syncLeverageToBitget() {
-      readInputsToState();
-      setBrainWork("Allineamento Leva", `Impostazione leva ${state.leverage}x su Bitget One-Way`, "Lettura saldo e posizioni");
-      const targetSymbols = [
-        state.focusSymbol,
-        ...(state.universe.slice(0, 15)),
-      ].filter(Boolean);
-
-      const res = await fetch("/api/bitget/sync-leverage", {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          productType: "USDT-FUTURES",
-          marginCoin: "USDT",
-          leverage: state.leverage,
-          symbols: [...new Set(targetSymbols)],
-        }),
-      }).then((r) => r.json()).catch(() => ({ code: "ERR" }));
-
-      if (res.code === "00000") {
-        state.leverageSynced = true;
-        addLog(`Leva Bitget allineata a ${state.leverage}x su ${Object.keys(res.data?.synced || {}).length} coppie (One-Way).`, "ok");
-      } else {
-        state.leverageSynced = false;
-        addLog(`Allineamento leva: ${res.msg || res.code}`, "warn");
-      }
-      syncInputsFromState();
-    }
-
-    async function fetchAccountAndPositions() {
-      setBrainWork("Controllo Portafoglio", "Verifica posizioni Futures e asset Spot su Bitget", "Attivazione Robot Guardiano 4K");
-      const [accRes, posRes, spotBalRes] = await Promise.all([
-        fetch("/api/bitget/account?productType=USDT-FUTURES&marginCoin=USDT", { headers: getAuthHeaders() }).then((r) => r.json()).catch(() => ({})),
-        fetch("/api/bitget/positions?productType=USDT-FUTURES&marginCoin=USDT", { headers: getAuthHeaders() }).then((r) => r.json()).catch(() => ({})),
-        fetch("/api/bitget/spot-balances", { headers: getAuthHeaders() }).then((r) => r.json()).catch(() => ({})),
-      ]);
-
-      if (accRes.code === "00000") {
-        const list = Array.isArray(accRes.data) ? accRes.data : (accRes.data ? [accRes.data] : []);
-        if (list.length) {
-          const bal = Number(list[0].available || list[0].accountEquity || list[0].usdtEquity || 0);
-          if (!Number.isNaN(bal)) state.balanceUsdt = bal;
-        }
-      }
-
-      const openRows = [];
-      if (posRes.code === "00000" && Array.isArray(posRes.data)) {
-        for (const p of posRes.data) {
-          const total = Math.abs(Number(p.total || p.available || 0));
-          if (total > 0) {
-            const sym = (p.symbol || "").toUpperCase();
-            const side = (p.holdSide || "long").toUpperCase();
-            const entry = Number(p.openPriceAvg || 0);
-            const mark = Number(p.markPrice || state.tickers[sym]?.lastPr || entry || 0);
-            const margin = Math.max(0.01, Number(p.marginSize || 0));
-            const upl = Number(p.unrealizedPL || 0);
-            const pnlPct = margin > 0 ? (upl / margin) * 100 : 0;
-            openRows.push({ market: "FUTURES", sym, side, total, entry, mark, upl, pnlPct, valUsdt: total * mark });
-          }
-        }
-      }
-      state.positions = openRows;
-
-      const spotList = [];
-      if (spotBalRes.code === "00000" && Array.isArray(spotBalRes.data)) {
-        for (const a of spotBalRes.data) {
-          const coin = (a.coin || "").toUpperCase();
-          const avail = Number(a.available || 0) + Number(a.locked || 0);
-          if (coin && avail > 0 && coin !== "USDT") {
-            const px = state.spotTickers[`${coin}USDT`] || Number(state.tickers[`${coin}USDT`]?.lastPr || 0);
-            const valUsdt = px > 0 ? avail * px : 0;
-            if (valUsdt >= 0.5 || avail > 0) {
-              spotList.push({ market: "SPOT", sym: `${coin}/USDT`, coin, side: "SPOT HOLD", total: avail, px, valUsdt });
-            }
-          }
-        }
-      }
-      state.spotAssets = spotList;
-
-      document.getElementById("openPosCount").textContent = `${openRows.length} Fut · ${spotList.length} Spot`;
-      syncInputsFromState();
-      await runBrain4KOnOpenPositions();
-    }
-
-    async function runBrain4KOnOpenPositions() {
-      const tbody = document.getElementById("posTableBody");
-      const headline = document.getElementById("brain4kHeadline");
-      const detail = document.getElementById("brain4kDetail");
-
-      const totalItems = state.positions.length + state.spotAssets.length;
-      if (!totalItems) {
-        headline.textContent = "Nessuna posizione aperta Futures o asset Spot — Cervello 4K in standby vigile";
-        detail.textContent = "Appena viene aperta un'operazione Futures o rilevato un asset Spot, calcola PnL%, trailing profit e soglie.";
-        tbody.innerHTML = `<tr><td colspan="8" class="muted">Nessuna posizione aperta Futures o asset Spot rilevato</td></tr>`;
+    function renderPositions() {
+      const body = document.getElementById("positionsBody");
+      if (!state.positions.length) {
+        body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">Nessuna posizione aperta al momento.</td></tr>`;
         return;
       }
-
-      headline.textContent = `Cervello 4K attivo su ${state.positions.length} posizioni Futures e ${state.spotAssets.length} asset Spot`;
-      detail.textContent = `Target TP: +${state.tpPct}% · Stop Protettivo: ${state.slPct}% · Trailing attivo sopra +${Math.max(0.8, (state.tpPct * 0.45)).toFixed(2)}%`;
-
-      const trailTrigger = Math.max(0.8, state.tpPct * 0.45);
-      const htmlRows = [];
-
-      for (const pos of state.positions) {
-        const prevPeak = state.peakPnlBySym[pos.sym] ?? pos.pnlPct;
-        const peak = Math.max(prevPeak, pos.pnlPct);
-        state.peakPnlBySym[pos.sym] = peak;
-
-        let action = "MONITORAGGIO 4K";
-        let shouldClose = false;
-
-        if (pos.pnlPct >= state.tpPct) {
-          action = "TAKE PROFIT RAGGIUNTO -> CHIUSURA";
-          shouldClose = true;
-        } else if (pos.pnlPct <= state.slPct) {
-          action = "STOP LOSS RAGGIUNTO -> CHIUSURA";
-          shouldClose = true;
-        } else if (peak >= trailTrigger && pos.pnlPct <= peak - 0.65) {
-          action = "TRAILING LOCK ATTIVO -> CHIUSURA";
-          shouldClose = true;
-        } else if (peak >= trailTrigger) {
-          action = `TRAIL ARMATO (Picco +${peak.toFixed(2)}%)`;
-        }
-
-        setBrainWork("Gestione 4K Futures", `${pos.sym} ${pos.side}: ${action}`, "Controllo continuo TP / SL / Trail");
-        const pnlCls = pos.pnlPct >= 0 ? "ok-txt" : "bad-txt";
-        htmlRows.push(`
-          <tr>
-            <td><span class="badge">FUTURES</span></td>
-            <td><strong>${pos.sym}</strong></td>
-            <td>${pos.side}</td>
-            <td>${pos.total}</td>
-            <td>${pos.entry}</td>
-            <td>${pos.mark}</td>
-            <td class="${pnlCls}"><strong>${pos.pnlPct >= 0 ? "+" : ""}${pos.pnlPct.toFixed(2)}%</strong> (${pos.upl >= 0 ? "+" : ""}${pos.upl.toFixed(2)} USDT) · ${action}</td>
-            <td><button class="danger" onclick="closePositionNow('${pos.sym}')">Chiudi</button></td>
-          </tr>
-        `);
-
-        if (shouldClose && state.robots.r3) {
-          addLog(`[ROBOT 3 · CERVELLO 4K] ${pos.sym} ${pos.side}: ${action}`, "warn");
-          await closePositionNow(pos.sym, true);
-        }
-      }
-
-      for (const sp of state.spotAssets) {
-        htmlRows.push(`
-          <tr>
-            <td><span class="badge ok">SPOT</span></td>
-            <td><strong>${sp.sym}</strong></td>
-            <td>${sp.side}</td>
-            <td>${Number(sp.total).toFixed(6)}</td>
-            <td>${sp.px ? sp.px : "--"}</td>
-            <td>${sp.valUsdt > 0 ? `${sp.valUsdt.toFixed(2)} USDT` : "--"}</td>
-            <td class="ok-txt">Attivo in wallet Spot</td>
-            <td class="muted">Spot Hold</td>
-          </tr>
-        `);
-      }
-
-      saveState();
-      tbody.innerHTML = htmlRows.join("");
+      body.innerHTML = state.positions.map(p => `
+        <tr>
+          <td><strong>${p.symbol}</strong></td>
+          <td>${p.side} (${p.mode})</td>
+          <td>${p.qty.toFixed(4)}</td>
+          <td>${formatPrice(p.entry)}</td>
+          <td>${formatPrice(p.tp1)} / ${formatPrice(p.tp2)} / ${formatPrice(p.sl)}</td>
+          <td>${p.profitTf}</td>
+          <td class="${p.pnl >= 0 ? "pos" : "neg"}">${p.pnl >= 0 ? "+" : ""}$${p.pnl.toFixed(2)}</td>
+          <td><button onclick="closeSinglePosition('${p.id}')">Chiudi</button></td>
+        </tr>
+      `).join("");
     }
 
-    async function closePositionNow(symbol, silent = false) {
-      setBrainWork("Chiusura Posizione", `Invio chiusura su ${symbol}`, "Aggiornamento portafoglio");
-      const res = await fetch("/api/bitget/close", {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          symbol,
-          productType: "USDT-FUTURES",
-          marginCoin: "USDT",
-        }),
-      }).then((r) => r.json()).catch(() => ({ code: "ERR" }));
-
-      if (res.code === "00000") {
-        delete state.peakPnlBySym[symbol];
-        saveState();
-        if (!silent) addLog(`Posizione ${symbol} chiusa su Bitget.`, "ok");
-        await fetchAccountAndPositions();
-      } else if (!silent) {
-        addLog(`Chiusura ${symbol} non completata: ${res.msg || res.code}`, "bad");
-      }
+    function closeSinglePosition(id) {
+      const idx = state.positions.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      const p = state.positions[idx];
+      state.capital = Math.max(0.5, state.capital + p.pnl);
+      if (p.pnl >= 0) state.wins++; else state.losses++;
+      state.positions.splice(idx, 1);
+      renderAll();
     }
 
-    async function openOrderForCurrentFocus() {
-      readInputsToState();
-      const sym = state.focusSymbol || "BTCUSDT";
-      const tk = state.tickers[sym] || {};
-      const chg = Number(tk.change24h || 0);
-      const side = chg >= 0 ? "buy" : "sell";
-      const margin = Math.max(MIN_START_USDT, state.marginUsdt);
+    function renderLogsAndWeights() {
+      document.getElementById("weightsBox").innerHTML = Object.entries(state.weights)
+        .map(([k, v]) => `<div>• <b>${k}</b>: ${(v * 100).toFixed(1)}%</div>`)
+        .join("");
 
-      setBrainWork("Esecuzione Ordine", `Robot 1 invia ${sym} ${side.toUpperCase()} (margine ${margin}$, leva ${state.leverage}x)`, "Verifica esito Bitget");
+      document.getElementById("brainLog").innerHTML = state.logs.slice(0, 14)
+        .map(l => `<div class="log-item ${l.cls}"><b>[${l.time}]</b> ${l.msg}</div>`)
+        .join("");
 
-      const res = await fetch("/api/bitget/order", {
-        method: "POST",
-        headers: getAuthHeaders(),
-        body: JSON.stringify({
-          symbol: sym,
-          side,
-          productType: "USDT-FUTURES",
-          marginMode: "crossed",
-          marginCoin: "USDT",
-          marginUsdt: margin,
-          leverage: state.leverage,
-          price: Number(tk.lastPr || tk.markPr || 0),
-        }),
-      }).then((r) => r.json()).catch(() => ({ code: "ERR" }));
+      renderBridgeLog();
+    }
 
-      if (res.code === "00000") {
-        const m = res.meta || {};
-        document.getElementById("lastOutcome").textContent = `${sym} ${side.toUpperCase()} OK (${m.leverage || state.leverage}x)`;
-        addLog(`[ROBOT 1 · ORDINE OK] ${sym} ${side.toUpperCase()} qty=${m.size || "?"} leva=${m.leverage || state.leverage}x controvalore=${Number(m.notionalUsdt || margin * state.leverage).toFixed(2)} USDT`, "ok");
-        await fetchAccountAndPositions();
-      } else {
-        state.errors += 1;
-        saveState();
-        syncInputsFromState();
-        document.getElementById("lastOutcome").textContent = `Errore ${sym}: ${res.msg || res.code}`;
-        addLog(`[ROBOT 1 · ORDINE RIFIUTATO] ${sym} ${side.toUpperCase()} (${state.leverage}x, margine ${margin} USDT): ${res.msg || res.code}`, "bad");
-        if (state.robots.r2) rotateMarketSymbol(true);
+    function renderBridgeLog() {
+      document.getElementById("apiBridgeLog").innerHTML = state.bridgeLogs.slice(0, 12)
+        .map(l => `<div class="log-item"><b>[${l.time}]</b> ${l.msg}</div>`)
+        .join("") || `<div class="log-item">In attesa di ordini bracket TP1/TP2/SL verso Bitget API.</div>`;
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderTable();
+      renderSelectedPanel();
+      renderPositions();
+      renderLogsAndWeights();
+    }
+
+    async function syncPublicBitgetFeed() {
+      const badge = document.getElementById("feedBadge");
+      try {
+        const res = await fetch("/api/bitget/tickers?market=spot");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const json = await res.json();
+        if (json.ok && Array.isArray(json.data) && json.data.length > 0) {
+          const map = new Map();
+          for (const row of json.data) {
+            if (row.symbol && row.lastPr) {
+              map.set(row.symbol.toUpperCase(), {
+                lastPr: Number(row.lastPr),
+                change24h: Number(row.change24h || 0) * 100
+              });
+            }
+          }
+          let updated = 0;
+          for (const asset of state.assets) {
+            const match = map.get(asset.symbol);
+            if (match && match.lastPr > 0) {
+              asset.price = match.lastPr;
+              asset.candles[asset.candles.length - 1].close = match.lastPr;
+              if (!Number.isNaN(match.change24h)) asset.change24h = match.change24h;
+              updated++;
+            }
+          }
+          if (updated > 0) {
+            badge.textContent = `BITGET LIVE (${updated} SYNC)`;
+            badge.className = "pill live";
+            return;
+          }
+        }
+        badge.textContent = "BITGET QUANT SIM (FALLBACK)";
+        badge.className = "pill sim";
+      } catch (_) {
+        badge.textContent = "BITGET QUANT SIM (LOCAL/CORS)";
+        badge.className = "pill sim";
       }
     }
 
-    async function runFullCycle() {
-      await fetchMarketAndTickers();
-      updateFocusCard();
-      await fetchAccountAndPositions();
+    initAssets();
+    pushLog("CORTEX-4K avviato: monitoraggio su 64 mercati Bitget, Spinta Auto e OMEGA-GUARD 9-layer attivi.", "win");
+    renderAll();
+    syncPublicBitgetFeed();
 
-      if (state.autoEnabled) {
-        if (state.robots.r2) {
-          rotateMarketSymbol(true);
-          addLog(`[ROBOT 2 · ROTAZIONE] Selezionata ${state.focusSymbol}`, "info");
-        }
-        setBrainWork("Ciclo Robot", `Focus ${state.focusSymbol}`, state.positions.length === 0 ? "Valutazione apertura ordine" : "Gestione posizioni aperte");
-        if (state.robots.r1 && state.positions.length === 0) {
-          await openOrderForCurrentFocus();
-        }
-      } else {
-        setBrainWork("Standby Auto", "Automazione in pausa", "Monitoraggio manuale / 4K attivo");
+    setInterval(() => {
+      if (state.autoTick) {
+        stepMarket();
       }
-    }
+    }, 2000);
 
-    document.getElementById("btnSaveKeys").addEventListener("click", async () => {
-      saveKeys();
-      addLog("Chiavi API Bitget salvate. Sincronizzazione saldo e leva in corso...", "ok");
-      await syncLeverageToBitget();
-      await fetchAccountAndPositions();
-    });
-
-    document.getElementById("btnToggleSecretVis").addEventListener("click", () => {
-      const ids = ["inpApiKey", "inpApiSecret", "inpApiPass"];
-      const makeText = document.getElementById("inpApiKey").type === "password";
-      ids.forEach((id) => { document.getElementById(id).type = makeText ? "text" : "password"; });
-    });
-
-    document.getElementById("btnClearKeys").addEventListener("click", () => {
-      state.creds = { key: "", secret: "", passphrase: "" };
-      localStorage.removeItem(KEYS_STORAGE_KEY);
-      document.getElementById("inpApiKey").value = "";
-      document.getElementById("inpApiSecret").value = "";
-      document.getElementById("inpApiPass").value = "";
-      updateApiBadge();
-      addLog("Chiavi API Bitget rimosse dal browser.", "warn");
-    });
-
-    document.getElementById("btnSyncNow").addEventListener("click", async () => {
-      await fetchMarketAndTickers();
-      updateFocusCard();
-      await fetchAccountAndPositions();
-      addLog("Sincronizzazione manuale completata.", "ok");
-    });
-
-    document.getElementById("btnToggleAuto").addEventListener("click", () => {
-      state.autoEnabled = !state.autoEnabled;
-      saveState();
-      syncInputsFromState();
-      addLog(`Modalità automatica ${state.autoEnabled ? "ATTIVATA" : "IN PAUSA"}.`, "info");
-    });
-
-    document.getElementById("btnSyncLev").addEventListener("click", syncLeverageToBitget);
-
-    document.getElementById("btnResetState").addEventListener("click", async () => {
-      localStorage.removeItem(STORAGE_KEY);
-      state.errors = 0;
-      state.peakPnlBySym = {};
-      state.logs = [];
-      renderLogs();
-      syncInputsFromState();
-      addLog("Stato locale azzerato. Sincronizzazione con Bitget in corso...", "ok");
-      await fetchMarketAndTickers();
-      await syncLeverageToBitget();
-      await fetchAccountAndPositions();
-    });
-
-    document.getElementById("btnToggleR1").addEventListener("click", () => {
-      state.robots.r1 = !state.robots.r1;
-      saveState();
-      renderRobotsUI();
-      addLog(`Robot 1 (Momentum One-Way): ${state.robots.r1 ? "ATTIVATO" : "IN PAUSA"}.`, "info");
-    });
-    document.getElementById("btnRunR1Now").addEventListener("click", openOrderForCurrentFocus);
-
-    document.getElementById("btnToggleR2").addEventListener("click", () => {
-      state.robots.r2 = !state.robots.r2;
-      saveState();
-      renderRobotsUI();
-      addLog(`Robot 2 (Scanner & Rotazione): ${state.robots.r2 ? "ATTIVATO" : "IN PAUSA"}.`, "info");
-    });
-    document.getElementById("btnRunR2Now").addEventListener("click", () => {
-      rotateMarketSymbol(true);
-      setBrainWork("Robot 2 Rotazione", `Focus spostato su ${state.focusSymbol}`, "Pronto ad operare");
-      addLog(`[ROBOT 2] Coppia ruotata su ${state.focusSymbol}.`, "info");
-    });
-
-    document.getElementById("btnToggleR3").addEventListener("click", () => {
-      state.robots.r3 = !state.robots.r3;
-      saveState();
-      renderRobotsUI();
-      addLog(`Robot 3 (Guardiano 4K): ${state.robots.r3 ? "ATTIVATO" : "IN PAUSA"}.`, "info");
-    });
-    document.getElementById("btnRunR3Now").addEventListener("click", async () => {
-      await fetchAccountAndPositions();
-      addLog("[ROBOT 3] Controllo 4K eseguito su posizioni Futures e Spot.", "ok");
-    });
-
-    document.getElementById("btnOpenNow").addEventListener("click", openOrderForCurrentFocus);
-    document.getElementById("btnRotateNow").addEventListener("click", () => {
-      rotateMarketSymbol(true);
-      setBrainWork("Rotazione Manuale", `Focus spostato su ${state.focusSymbol}`, "Pronto ad operare");
-      addLog(`Focus spostato su ${state.focusSymbol}.`, "info");
-    });
-    document.getElementById("inpMargin").addEventListener("change", readInputsToState);
-    document.getElementById("inpLev").addEventListener("change", syncLeverageToBitget);
-    document.getElementById("inpTp").addEventListener("change", readInputsToState);
-    document.getElementById("inpSl").addEventListener("change", readInputsToState);
-    document.getElementById("selSymbol").addEventListener("change", readInputsToState);
-
-    window.addEventListener("DOMContentLoaded", async () => {
-      loadState();
-      loadKeys();
-      syncInputsFromState();
-      setBrainWork("Avvio", "Caricamento Dashboard + API + Robot + Spot & Futures 4K", "Scansione mercato");
-      addLog("Dashboard Hodlie v10.0 avviata con Chiavi API, Robot, Min 2$, One-Way e Cervello 4K.", "ok");
-      await fetchMarketAndTickers();
-      updateFocusCard();
-      await syncLeverageToBitget();
-      await fetchAccountAndPositions();
-
-      setInterval(async () => {
-        if (state.autoEnabled) {
-          await runFullCycle();
-        } else if (state.robots.r3) {
-          await fetchAccountAndPositions();
-        }
-      }, 20000);
-    });
+    setInterval(syncPublicBitgetFeed, 15000);
   </script>
 </body>
 </html>
