@@ -106,6 +106,20 @@
       padding-bottom: 8px;
     }
 
+    .commander-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background: #070d19;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: var(--font-mono);
+    }
+    @media (max-width: 900px) { .commander-strip { grid-template-columns: 1fr 1fr; } }
+    .cmd-box span { display: block; font-size: 9px; color: var(--text-dim); }
+    .cmd-box strong { font-size: 13px; }
+
     .table-responsive { width: 100%; overflow-x: auto; }
     table.data-table {
       width: 100%;
@@ -285,6 +299,8 @@
       </select>
       <label style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">MIN $:</label>
       <input id="minInvestInput" type="number" step="0.5" min="1" value="1.0" onchange="updateMinInvest()" />
+      <button id="cmdBtn" class="btn-on" onclick="toggleCommander()">CAPO-BOT: ON</button>
+      <button class="btn-sync" onclick="closeWinnersNow()">INCASSA VERDI</button>
       <button id="stallBtn" class="btn-on" onclick="toggleAntiStall()">ANTI-STALLO: ON</button>
       <button id="tpOnlyBtn" class="btn-on" onclick="toggleTpOnly()">TP-ONLY: ON</button>
       <button id="autoBtn" class="btn-off" onclick="toggleAutoTrade()">AUTO-BRAIN: OFF</button>
@@ -293,6 +309,19 @@
   </div>
 
   <div class="section-wrap">
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>CAPO ROBOT // HODLIE-00 COMMANDER (STUDIO, CALCOLO EV & GESTIONE TP)</span>
+        <span id="cmdMathNote" style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);">--</span>
+      </div>
+      <div class="commander-strip">
+        <div class="cmd-box"><span>STATO CAPO</span><strong id="cmdStatus" class="c-green">ATTIVO</strong></div>
+        <div class="cmd-box"><span>SETUP TOP EV</span><strong id="cmdBestSym" class="c-cyan">--</strong></div>
+        <div class="cmd-box"><span>VALORE ATTESO (EV)</span><strong id="cmdEv" class="c-green">0.00 USDT</strong></div>
+        <div class="cmd-box"><span>PROBABILITA' / R:R</span><strong id="cmdProbRr" class="c-amber">0% | 1:0</strong></div>
+      </div>
+    </div>
 
     <div class="panel">
       <div class="panel-title">
@@ -339,7 +368,7 @@
 
     <div class="panel">
       <div class="panel-title">
-        <span>TABELLA LAVORO ROBOT // SQUADRA HODLIE</span>
+        <span>TABELLA LAVORO ROBOT // CAPO & SQUADRA HODLIE</span>
         <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Tocca "Galleria" per foto dal telefono</span>
       </div>
       <div class="table-responsive">
@@ -361,7 +390,7 @@
 
     <div class="panel">
       <div class="panel-title">
-        <span>TABELLA SEGNALI LIVE // 4K BRAIN</span>
+        <span>TABELLA SEGNALI LIVE // 4K BRAIN & EV</span>
         <span id="sigCount">0 SEGNALI</span>
       </div>
       <div class="table-responsive">
@@ -372,6 +401,7 @@
               <th>DIREZIONE</th>
               <th>STRATEGIA</th>
               <th>SCORE</th>
+              <th>EV STIMATO</th>
               <th>ENTRY</th>
               <th>TAKE PROFIT</th>
               <th>STOP LOSS</th>
@@ -380,7 +410,7 @@
             </tr>
           </thead>
           <tbody id="signalsTableBody">
-            <tr><td colspan="9" style="color:var(--text-dim);">In attesa di setup ad alto punteggio...</td></tr>
+            <tr><td colspan="10" style="color:var(--text-dim);">In attesa di setup ad alto punteggio...</td></tr>
           </tbody>
         </table>
       </div>
@@ -490,7 +520,7 @@
         Nessun errore registrato: precisione nominale attiva.
       </div>
 
-      <div class="panel-title"><span>LOG OPERATIVO 4K BRAIN</span></div>
+      <div class="panel-title"><span>LOG OPERATIVO CAPO & 4K BRAIN</span></div>
       <div id="logBox" class="log-box"></div>
     </div>
   </div>
@@ -499,6 +529,7 @@
     let selectedSymbol = "BTC-USDT";
     let activeFilter = "ALL";
     let autoTradeState = false;
+    let commanderState = true;
     let tpOnlyState = true;
     let antiStallState = true;
     let latestScanner = [];
@@ -529,6 +560,14 @@
       if (!out.ok) {
         alert("Sync BingX: " + (out.error || "Errore"));
       }
+      await fetchState();
+    }
+
+    async function closeWinnersNow() {
+      if (!confirm("Chiudere subito tutte le posizioni in profitto e incassare i guadagni?")) return;
+      const res = await fetch("/api/commander-close-winners", { method: "POST" });
+      const out = await res.json();
+      if (!out.ok) alert("Errore: " + (out.error || "Riprova"));
       await fetchState();
     }
 
@@ -565,9 +604,13 @@
       }
     }
 
-    function renderRobotsTable(sel, mem, imgs) {
+    function renderRobotsTable(sel, mem, imgs, cmdRep) {
       const tbody = document.getElementById("robotsTableBody");
       const activeSym = sel ? sel.symbol : selectedSymbol;
+
+      const cmdWork = cmdRep && cmdRep.math_note
+        ? `${cmdRep.math_note} | Azione: ${cmdRep.action || "STUDIO"}`
+        : "Calcolo EV, Kelly e gestione TP in corso";
       const fakeoutTxt = sel
         ? (sel.anti_fakeout_ok ? `Scudo OK su ${activeSym} (no wick trap)` : `Filtro wick attivo su ${activeSym}`)
         : "Scansione rotture false attiva";
@@ -580,6 +623,12 @@
       const oracleTxt = `Apprendimento da W:${mem.wins || 0} / L:${mem.losses || 0} | TPx ${mem.tp_multiplier || 2.4}`;
 
       const rows = [
+        {
+          id: "HODLIE-00",
+          role: "CAPO ROBOT // Matematica & Profitto",
+          work: cmdWork,
+          metric: cmdRep ? `EV +${cmdRep.ev_usdt} USDT` : "ATTIVO"
+        },
         {
           id: "HODLIE-01",
           role: "SENTINEL // Anti-Rottura",
@@ -622,17 +671,19 @@
       const tbody = document.getElementById("signalsTableBody");
       document.getElementById("sigCount").textContent = `${signals.length} SEGNALI`;
       if (!signals.length) {
-        tbody.innerHTML = `<tr><td colspan="9" style="color:var(--text-dim);">In attesa di setup ad alto punteggio...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="color:var(--text-dim);">In attesa di setup ad alto punteggio...</td></tr>`;
         return;
       }
       tbody.innerHTML = signals.map(s => {
         const cls = s.direction === "BUY" ? "c-green" : "c-red";
+        const evCls = Number(s.ev_usdt || 0) >= 0 ? "c-green" : "c-amber";
         return `
           <tr>
             <td style="cursor:pointer;" onclick="selectSymbol('${s.symbol}')"><strong class="c-cyan">${s.symbol}</strong></td>
             <td class="${cls}" style="font-weight:800;">${s.direction}</td>
             <td>${s.strategy}</td>
             <td><span class="c-green" style="font-weight:800;">${s.score} PT</span></td>
+            <td class="${evCls}">+${Number(s.ev_usdt || 0).toFixed(3)}</td>
             <td>${s.entry}</td>
             <td class="c-green">${s.tp}</td>
             <td class="c-red">${s.sl}</td>
@@ -849,9 +900,21 @@
         pnlEl.className = data.account.unrealized_pnl >= 0 ? "c-green" : "c-red";
         document.getElementById("lblMinInv").textContent = `${Number(data.min_invest_usdt || 1).toFixed(2)}$`;
 
+        commanderState = Boolean(data.commander_enabled);
+        const cmdBtn = document.getElementById("cmdBtn");
+        cmdBtn.textContent = `CAPO-BOT: ${commanderState ? 'ON' : 'OFF'}`;
+        cmdBtn.className = commanderState ? "btn-on" : "btn-off";
+
+        const cmdRep = data.commander_report || {};
+        document.getElementById("cmdStatus").textContent = cmdRep.status || "ATTIVO";
+        document.getElementById("cmdBestSym").textContent = cmdRep.best_symbol || "--";
+        document.getElementById("cmdEv").textContent = `+${Number(cmdRep.ev_usdt || 0).toFixed(3)} USDT`;
+        document.getElementById("cmdProbRr").textContent = `${cmdRep.win_prob || 0}% | 1:${cmdRep.rr || 0}`;
+        document.getElementById("cmdMathNote").textContent = cmdRep.math_note || "";
+
         const mem = data.memory || {};
         const imgs = mem.robot_images || {};
-        renderRobotsTable(data.selected, mem, imgs);
+        renderRobotsTable(data.selected, mem, imgs, cmdRep);
 
         const lessons = mem.recent_lessons || [];
         document.getElementById("lessonsBox").innerHTML = lessons.length
@@ -915,12 +978,21 @@
 
         const logBox = document.getElementById("logBox");
         logBox.innerHTML = (data.logs || []).map(l => {
-          const cls = (l.level === "EXEC" || l.level === "TP-GUARD" || l.level === "ANTI-STALL") ? "c-green" : (l.level === "ERROR" ? "c-red" : (l.level === "LEARN" ? "c-amber" : "c-cyan"));
+          const cls = (l.level === "EXEC" || l.level === "TP-GUARD" || l.level === "ANTI-STALL" || l.level === "COMMANDER") ? "c-green" : (l.level === "ERROR" ? "c-red" : (l.level === "LEARN" ? "c-amber" : "c-cyan"));
           return `<div class="log-line"><span style="color:#64748b;">[${l.time}]</span> <strong class="${cls}">[${l.robot}]</strong> ${l.message}</div>`;
         }).join("");
       } catch (e) {
         console.error(e);
       }
+    }
+
+    async function toggleCommander() {
+      await fetch("/api/toggle-commander", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: !commanderState })
+      });
+      fetchState();
     }
 
     async function toggleAutoTrade() {
