@@ -1,482 +1,639 @@
-"""HODLIE PRO 4K — Bitget Classic Futures & Spot Command Center."""
-import logging
+import base64
+import hashlib
+import hmac
+import json
 import os
-import secrets
 import threading
 import time
-from functools import wraps
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any, Dict, List, Optional, Tuple
 
-from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, jsonify, render_template, request
 
-from anti_stall import monitor_loop
-from bitget import BitgetClassic
-from bot import AutoEngine
-from engine import classify_asset, scan_symbol
-from store import Store
-from ws_client import ClassicPrivateWS
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-load_dotenv()
-logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
-log = logging.getLogger("hodlie.app")
-
-app = Flask(__name__)
-app.secret_key = os.getenv("FLASK_SECRET") or secrets.token_hex(32)
-app.config.update(
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE", "true").lower() == "true",
-    SESSION_COOKIE_SAMESITE="Lax",
-    PERMANENT_SESSION_LIFETIME=12 * 60 * 60,
+app = Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR, "templates"),
+    static_folder=os.path.join(BASE_DIR, "static"),
 )
 
-client = BitgetClassic()
-store = Store(os.getenv("DB_PATH", "./hodlie.db"))
-engine = AutoEngine(client, store)
-ws = None
-_started = False
-_start_lock = threading.Lock()
-PRODUCTS = ("USDT-FUTURES", "USDC-FUTURES", "COIN-FUTURES", "SPOT")
+BITGET_BASE_URL = os.environ.get("BITGET_BASE_URL", "https://api.bitget.com").rstrip("/")
+DEFAULT_HOST = os.environ.get("HOST", "0.0.0.0")
+DEFAULT_PORT = int(os.environ.get("PORT", "5000"))
+MARKET_CACHE_TTL_SEC = float(os.environ.get("MARKET_CACHE_TTL_SEC", "2.0"))
+DEFAULT_PRODUCT_TYPE = os.environ.get("BITGET_PRODUCT_TYPE", "USDT-FUTURES").strip().upper()
+DEFAULT_MARGIN_COIN = os.environ.get("BITGET_MARGIN_COIN", "USDT").strip().upper()
+
+_CACHE_LOCK = threading.Lock()
+_TICKER_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_KLINES_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+
+GRANULARITY_MAP: Dict[str, str] = {
+    "1m": "1m",
+    "5m": "5m",
+    "15m": "15m",
+    "30m": "30m",
+    "1h": "1H",
+    "4h": "4H",
+    "1d": "1D",
+}
 
 
-def env_bool(name, default="false"):
-    return os.getenv(name, default).strip().lower() in ("1", "true", "yes", "on")
+def normalize_symbol(raw_symbol: str) -> str:
+    sym = (raw_symbol or "BTCUSDT").strip().upper().replace("-", "").replace("_", "").replace("/", "")
+    if not sym.endswith("USDT") and len(sym) >= 2:
+        sym = f"{sym}USDT"
+    return sym
 
 
-def live_ok():
-    return (
-        os.getenv("TRADING_MODE", "live").lower() == "live"
-        and env_bool("ENABLE_LIVE_TRADING", "true")
-        and client.configured()
+def map_granularity(raw_interval: str) -> str:
+    iv = (raw_interval or "1h").strip()
+    return GRANULARITY_MAP.get(iv.lower(), iv)
+
+
+def format_qty_for_price(qty: float) -> str:
+    if qty <= 0:
+        return "0.001"
+    if qty >= 100:
+        decimals = 2
+    elif qty >= 1:
+        decimals = 4
+    elif qty >= 0.01:
+        decimals = 5
+    else:
+        decimals = 6
+    formatted = f"{qty:.{decimals}f}".rstrip("0").rstrip(".")
+    return formatted if formatted else "0.0001"
+
+
+def format_price_for_value(price: float) -> str:
+    if price >= 1000:
+        return f"{price:.2f}"
+    if price >= 10:
+        return f"{price:.4f}"
+    if price >= 0.1:
+        return f"{price:.5f}"
+    return f"{price:.6f}"
+
+
+def get_credentials() -> Tuple[str, str, str]:
+    api_key = (
+        request.headers.get("X-BX-APIKEY")
+        or request.headers.get("ACCESS-KEY")
+        or request.args.get("apiKey")
+        or os.environ.get("BITGET_API_KEY")
+        or ""
+    ).strip()
+    api_secret = (
+        request.headers.get("X-BX-APISECRET")
+        or request.args.get("apiSecret")
+        or os.environ.get("BITGET_API_SECRET")
+        or ""
+    ).strip()
+    passphrase = (
+        request.headers.get("X-BX-PASSPHRASE")
+        or request.headers.get("ACCESS-PASSPHRASE")
+        or request.args.get("passphrase")
+        or os.environ.get("BITGET_PASSPHRASE")
+        or ""
+    ).strip()
+    return api_key, api_secret, passphrase
+
+
+def sign_bitget(timestamp_ms: str, method: str, request_path: str, query_string: str, body_str: str, secret: str) -> str:
+    clean_secret = (secret or "").strip()
+    q_part = f"?{query_string}" if query_string else ""
+    b_part = body_str or ""
+    pre_hash = f"{timestamp_ms}{method.upper()}{request_path}{q_part}{b_part}"
+    digest = hmac.new(
+        clean_secret.encode("utf-8"),
+        pre_hash.encode("utf-8"),
+        hashlib.sha256,
+    ).digest()
+    return base64.b64encode(digest).decode("utf-8")
+
+
+def http_get_json(
+    url: str,
+    headers: Optional[Dict[str, str]] = None,
+    timeout: int = 10,
+) -> Tuple[int, Dict[str, Any]]:
+    req_headers = {"User-Agent": "HodlieBitgetDashboard/10.0"}
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(url, headers=req_headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = getattr(resp, "status", 200)
+            body = resp.read().decode("utf-8", errors="replace")
+            return status, json.loads(body) if body else {}
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", errors="replace") if e.fp else ""
+        try:
+            parsed = json.loads(body) if body else {}
+        except Exception:
+            parsed = {"msg": body or str(e)}
+        return e.code, {
+            "code": parsed.get("code", -1),
+            "msg": parsed.get("msg") or str(e),
+            "data": parsed.get("data"),
+        }
+    except Exception as e:
+        return 502, {"code": -1, "msg": str(e), "error": str(e)}
+
+
+def bitget_signed_request(
+    method: str,
+    request_path: str,
+    query_params: Optional[Dict[str, Any]],
+    body_params: Optional[Dict[str, Any]],
+    api_key: str,
+    api_secret: str,
+    passphrase: str,
+    timeout: int = 12,
+) -> Tuple[int, Dict[str, Any]]:
+    clean_key = (api_key or "").strip()
+    clean_secret = (api_secret or "").strip()
+    clean_pass = (passphrase or "").strip()
+    m = method.upper()
+    ts_ms = str(int(time.time() * 1000))
+
+    clean_q: Dict[str, str] = {}
+    for k, v in (query_params or {}).items():
+        if v is not None and str(v) != "":
+            clean_q[str(k)] = str(v)
+    query_string = urllib.parse.urlencode(sorted(clean_q.items()))
+
+    body_str = ""
+    if m == "POST":
+        clean_b: Dict[str, Any] = {}
+        for k, v in (body_params or {}).items():
+            if v is not None and str(v) != "":
+                clean_b[str(k)] = v
+        body_str = json.dumps(clean_b, separators=(",", ":")) if clean_b else "{}"
+
+    sign_b64 = sign_bitget(ts_ms, m, request_path, query_string, body_str, clean_secret)
+    url = f"{BITGET_BASE_URL}{request_path}" + (f"?{query_string}" if query_string else "")
+
+    headers = {
+        "ACCESS-KEY": clean_key,
+        "ACCESS-SIGN": sign_b64,
+        "ACCESS-TIMESTAMP": ts_ms,
+        "ACCESS-PASSPHRASE": clean_pass,
+        "Content-Type": "application/json",
+        "locale": "en-US",
+        "User-Agent": "HodlieBitgetDashboard/10.0",
+    }
+    data_bytes = body_str.encode("utf-8") if m == "POST" else None
+    req = urllib.request.Request(url, data=data_bytes, headers=headers, method=m)
+
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = getattr(resp, "status", 200)
+            body = resp.read().decode("utf-8", errors="replace")
+            return status, json.loads(body) if body else {}
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", errors="replace") if e.fp else ""
+        try:
+            parsed = json.loads(body) if body else {}
+        except Exception:
+            parsed = {"msg": body or str(e)}
+        return e.code, {
+            "code": parsed.get("code", -1),
+            "msg": parsed.get("msg") or parsed.get("message") or str(e),
+            "data": parsed.get("data"),
+        }
+    except Exception as e:
+        return 502, {"code": -1, "msg": str(e), "error": str(e)}
+
+
+def fetch_ticker_data(symbol: str, market: str, force: bool = False) -> Dict[str, Any]:
+    sym = normalize_symbol(symbol)
+    mkt = (market or "SPOT").strip().upper()
+    cache_key = f"{mkt}:{sym}"
+    now = time.time()
+
+    if not force and MARKET_CACHE_TTL_SEC > 0:
+        with _CACHE_LOCK:
+            cached = _TICKER_CACHE.get(cache_key)
+            if cached and (now - cached[0]) <= MARKET_CACHE_TTL_SEC:
+                return dict(cached[1])
+
+    q_sym = urllib.parse.quote(sym)
+    if mkt == "SWAP":
+        urls = [
+            f"{BITGET_BASE_URL}/api/v2/mix/market/ticker?symbol={q_sym}&productType={DEFAULT_PRODUCT_TYPE}",
+            f"{BITGET_BASE_URL}/api/v2/spot/market/tickers?symbol={q_sym}",
+        ]
+    else:
+        urls = [
+            f"{BITGET_BASE_URL}/api/v2/spot/market/tickers?symbol={q_sym}",
+            f"{BITGET_BASE_URL}/api/v2/mix/market/ticker?symbol={q_sym}&productType={DEFAULT_PRODUCT_TYPE}",
+        ]
+
+    last_err = "Simbolo non trovato su Bitget"
+    for url in urls:
+        _, payload = http_get_json(url)
+        if str(payload.get("code", "")) == "00000" or str(payload.get("code", "")) == "0":
+            raw_data = payload.get("data")
+            entry: Dict[str, Any] = {}
+            if isinstance(raw_data, list) and raw_data:
+                entry = raw_data[0] if isinstance(raw_data[0], dict) else {}
+            elif isinstance(raw_data, dict):
+                entry = raw_data
+
+            price_val = entry.get("lastPr") or entry.get("lastPrice") or entry.get("close") or 0
+            chg_raw = entry.get("change24h") or entry.get("priceChangePercent") or "0"
+            chg_clean = str(chg_raw).replace("%", "").strip()
+            try:
+                price_num = float(price_val)
+            except Exception:
+                price_num = 0.0
+            try:
+                chg_num = float(chg_clean)
+                if -1.0 <= chg_num <= 1.0 and "%" not in str(chg_raw):
+                    chg_num = chg_num * 100.0
+            except Exception:
+                chg_num = 0.0
+
+            if price_num > 0:
+                ts_now = time.time()
+                res = {
+                    "code": 0,
+                    "symbol": sym,
+                    "market": mkt,
+                    "price": price_num,
+                    "priceChangePercent": round(chg_num, 4),
+                    "ts": int(ts_now * 1000),
+                }
+                with _CACHE_LOCK:
+                    _TICKER_CACHE[cache_key] = (ts_now, res)
+                return dict(res)
+        elif payload.get("msg"):
+            last_err = str(payload.get("msg"))
+
+    return {"code": -1, "msg": last_err, "error": last_err, "symbol": sym, "market": mkt}
+
+
+def fetch_klines_data(
+    symbol: str,
+    interval: str,
+    market: str,
+    limit: int = 36,
+    force: bool = False,
+) -> Dict[str, Any]:
+    sym = normalize_symbol(symbol)
+    mkt = (market or "SPOT").strip().upper()
+    gran = map_granularity(interval or "1h")
+    lim = max(5, min(200, int(limit or 36)))
+    cache_key = f"{mkt}:{sym}:{gran}:{lim}"
+    now = time.time()
+
+    if not force and MARKET_CACHE_TTL_SEC > 0:
+        with _CACHE_LOCK:
+            cached = _KLINES_CACHE.get(cache_key)
+            if cached and (now - cached[0]) <= MARKET_CACHE_TTL_SEC:
+                return dict(cached[1])
+
+    q_sym = urllib.parse.quote(sym)
+    q_gran = urllib.parse.quote(gran)
+    if mkt == "SWAP":
+        urls = [
+            f"{BITGET_BASE_URL}/api/v2/mix/market/candles?symbol={q_sym}&productType={DEFAULT_PRODUCT_TYPE}&granularity={q_gran}&limit={lim}",
+            f"{BITGET_BASE_URL}/api/v2/spot/market/candles?symbol={q_sym}&granularity={q_gran}&limit={lim}",
+        ]
+    else:
+        urls = [
+            f"{BITGET_BASE_URL}/api/v2/spot/market/candles?symbol={q_sym}&granularity={q_gran}&limit={lim}",
+            f"{BITGET_BASE_URL}/api/v2/mix/market/candles?symbol={q_sym}&productType={DEFAULT_PRODUCT_TYPE}&granularity={q_gran}&limit={lim}",
+        ]
+
+    last_err = "Klines non disponibili su Bitget"
+    for url in urls:
+        _, payload = http_get_json(url)
+        if (str(payload.get("code", "")) == "00000" or str(payload.get("code", "")) == "0") and isinstance(payload.get("data"), list):
+            normalized: List[Dict[str, float]] = []
+            for item in payload["data"]:
+                if isinstance(item, dict):
+                    o = float(item.get("open") or item.get("openPrice") or 0)
+                    c = float(item.get("close") or item.get("closePrice") or 0)
+                elif isinstance(item, (list, tuple)) and len(item) >= 5:
+                    o = float(item[1] or 0)
+                    c = float(item[4] or 0)
+                else:
+                    continue
+                if c > 0:
+                    normalized.append({"open": o, "close": c})
+            if normalized:
+                latest_tick = fetch_ticker_data(sym, mkt, force=force)
+                live_px = float(latest_tick.get("price") or 0)
+                if live_px > 0:
+                    normalized[-1]["close"] = live_px
+                ts_now = time.time()
+                res = {
+                    "code": 0,
+                    "symbol": sym,
+                    "market": mkt,
+                    "interval": interval,
+                    "ts": int(ts_now * 1000),
+                    "data": normalized,
+                }
+                with _CACHE_LOCK:
+                    _KLINES_CACHE[cache_key] = (ts_now, res)
+                return dict(res)
+        elif payload.get("msg"):
+            last_err = str(payload.get("msg"))
+
+    return {"code": -1, "msg": last_err, "error": last_err, "data": []}
+
+
+@app.after_request
+def set_no_cache_headers(resp):
+    if request.path.startswith("/api/"):
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        resp.headers["Pragma"] = "no-cache"
+    return resp
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/api/health")
+def health():
+    return jsonify({
+        "status": "ok",
+        "exchange": "bitget",
+        "version": "10.0",
+        "base_url": BITGET_BASE_URL,
+        "ts": int(time.time() * 1000),
+    })
+
+
+@app.route("/api/bitget/ticker")
+@app.route("/api/bingx/ticker")
+def api_ticker():
+    symbol = request.args.get("symbol", "BTCUSDT")
+    market = request.args.get("market", "SPOT")
+    force = str(request.args.get("force", "")).strip().lower() in ("1", "true", "yes")
+    res = fetch_ticker_data(symbol, market, force=force)
+    code_http = 200 if str(res.get("code")) == "0" else 400
+    return jsonify(res), code_http
+
+
+@app.route("/api/bitget/klines")
+@app.route("/api/bingx/klines")
+def api_klines():
+    symbol = request.args.get("symbol", "BTCUSDT")
+    interval = request.args.get("interval", "1h")
+    market = request.args.get("market", "SPOT")
+    limit = request.args.get("limit", "36")
+    force = str(request.args.get("force", "")).strip().lower() in ("1", "true", "yes")
+    res = fetch_klines_data(symbol, interval, market, int(limit or 36), force=force)
+    code_http = 200 if str(res.get("code")) == "0" else 400
+    return jsonify(res), code_http
+
+
+@app.route("/api/bitget/account")
+@app.route("/api/bingx/account")
+def api_account():
+    api_key, api_secret, passphrase = get_credentials()
+    if not api_key or not api_secret:
+        return jsonify({"code": -1, "msg": "API Key o Secret Key Bitget mancante"}), 400
+
+    status, payload = bitget_signed_request(
+        "GET",
+        "/api/v2/mix/account/accounts",
+        {"productType": DEFAULT_PRODUCT_TYPE},
+        None,
+        api_key,
+        api_secret,
+        passphrase,
+    )
+    if status == 200 and str(payload.get("code", "")) == "00000":
+        raw_list = payload.get("data") if isinstance(payload.get("data"), list) else []
+        mapped = []
+        for item in raw_list:
+            if not isinstance(item, dict):
+                continue
+            coin = str(item.get("marginCoin") or "USDT").upper()
+            eq = float(item.get("accountEquity") or item.get("usdtEquity") or item.get("available") or 0)
+            avail = float(item.get("available") or item.get("crossedMaxAvailable") or eq)
+            used = float(item.get("locked") or item.get("isolatedMargin") or 0)
+            upnl = float(item.get("unrealizedPL") or 0)
+            mapped.append({
+                "asset": coin,
+                "balance": eq,
+                "availableMargin": avail,
+                "usedMargin": used,
+                "unrealizedProfit": upnl,
+            })
+        return jsonify({"code": 0, "msg": "success", "data": mapped}), 200
+
+    return jsonify({"code": -1, "msg": payload.get("msg") or "Errore account Bitget", "data": payload.get("data")}), (200 if status == 200 else status)
+
+
+@app.route("/api/bitget/positions")
+@app.route("/api/bingx/positions")
+def api_positions():
+    api_key, api_secret, passphrase = get_credentials()
+    if not api_key or not api_secret:
+        return jsonify({"code": -1, "msg": "API Key o Secret Key Bitget mancante"}), 400
+
+    status, payload = bitget_signed_request(
+        "GET",
+        "/api/v2/mix/position/all-position",
+        {"productType": DEFAULT_PRODUCT_TYPE, "marginCoin": DEFAULT_MARGIN_COIN},
+        None,
+        api_key,
+        api_secret,
+        passphrase,
+    )
+    if status == 200 and str(payload.get("code", "")) == "00000":
+        raw_list = payload.get("data") if isinstance(payload.get("data"), list) else []
+        mapped = []
+        for p in raw_list:
+            if not isinstance(p, dict):
+                continue
+            total = float(p.get("total") or p.get("available") or 0)
+            if total <= 0:
+                continue
+            hold_side = str(p.get("holdSide") or "long").upper()
+            mapped.append({
+                "symbol": str(p.get("symbol") or "").upper(),
+                "positionSide": "SHORT" if hold_side == "SHORT" else "LONG",
+                "positionAmt": total if hold_side != "SHORT" else -total,
+                "avgPrice": float(p.get("openPriceAvg") or 0),
+                "unrealizedProfit": float(p.get("unrealizedPL") or 0),
+            })
+        return jsonify({"code": 0, "msg": "success", "data": mapped}), 200
+
+    return jsonify({"code": -1, "msg": payload.get("msg") or "Errore posizioni Bitget", "data": payload.get("data")}), (200 if status == 200 else status)
+
+
+@app.route("/api/bitget/spot/balance")
+@app.route("/api/bingx/spot/balance")
+def api_spot_balance():
+    api_key, api_secret, passphrase = get_credentials()
+    if not api_key or not api_secret:
+        return jsonify({"code": -1, "msg": "API Key o Secret Key Bitget mancante"}), 400
+
+    status, payload = bitget_signed_request(
+        "GET",
+        "/api/v2/spot/account/assets",
+        {},
+        None,
+        api_key,
+        api_secret,
+        passphrase,
+    )
+    if status == 200 and str(payload.get("code", "")) == "00000":
+        raw_list = payload.get("data") if isinstance(payload.get("data"), list) else []
+        balances = []
+        for item in raw_list:
+            if not isinstance(item, dict):
+                continue
+            balances.append({
+                "asset": str(item.get("coin") or "").upper(),
+                "free": float(item.get("available") or 0),
+                "locked": float(item.get("locked") or 0),
+            })
+        return jsonify({"code": 0, "msg": "success", "data": {"balances": balances}}), 200
+
+    return jsonify({"code": -1, "msg": payload.get("msg") or "Errore saldo SPOT Bitget", "data": payload.get("data")}), (200 if status == 200 else status)
+
+
+@app.route("/api/bitget/order", methods=["POST"])
+@app.route("/api/bingx/order", methods=["POST"])
+def api_order():
+    api_key, api_secret, passphrase = get_credentials()
+    if not api_key or not api_secret:
+        return jsonify({"code": -1, "msg": "API Key o Secret Key Bitget mancante"}), 400
+
+    body = request.get_json(silent=True) or {}
+    market = str(body.get("market") or "SPOT").strip().upper()
+    symbol = normalize_symbol(str(body.get("symbol") or "BTCUSDT"))
+    position_side = str(body.get("positionSide") or "LONG").strip().upper()
+    raw_side = str(body.get("side") or "").strip().upper()
+    side = (raw_side if raw_side in ("BUY", "SELL") else ("SELL" if position_side == "SHORT" else "BUY")).lower()
+
+    margin_usdt = float(body.get("marginUsdt") or 10.0)
+    leverage = max(1, min(125, int(body.get("leverage") or 1)))
+    tp_pct = body.get("tpPct")
+    sl_pct = body.get("slPct")
+
+    if margin_usdt <= 0:
+        return jsonify({"code": -1, "msg": "Importo USDT non valido"}), 400
+
+    if market == "SPOT":
+        spot_body: Dict[str, Any] = {
+            "symbol": symbol,
+            "side": side,
+            "orderType": "market",
+            "force": "gtc",
+        }
+        if side == "buy":
+            spot_body["size"] = f"{margin_usdt:.2f}"
+        else:
+            ticker = fetch_ticker_data(symbol, "SPOT", force=True)
+            px = float(ticker.get("price") or 0)
+            if px <= 0:
+                return jsonify({"code": -1, "msg": f"Prezzo SPOT non disponibile per {symbol}"}), 400
+            spot_body["size"] = format_qty_for_price(margin_usdt / px)
+
+        status, payload = bitget_signed_request("POST", "/api/v2/spot/trade/place-order", None, spot_body, api_key, api_secret, passphrase)
+        if status == 200 and str(payload.get("code", "")) == "00000":
+            return jsonify({"code": 0, "msg": "success", "data": payload.get("data")}), 200
+        return jsonify({"code": -1, "msg": payload.get("msg") or "Ordine SPOT rifiutato", "data": payload.get("data")}), (200 if status == 200 else status)
+
+    bitget_signed_request(
+        "POST",
+        "/api/v2/mix/account/set-leverage",
+        None,
+        {
+            "symbol": symbol,
+            "productType": DEFAULT_PRODUCT_TYPE,
+            "marginCoin": DEFAULT_MARGIN_COIN,
+            "leverage": str(leverage),
+            "holdSide": "short" if position_side == "SHORT" else "long",
+        },
+        api_key,
+        api_secret,
+        passphrase,
     )
 
+    ticker = fetch_ticker_data(symbol, "SWAP", force=True)
+    px = float(ticker.get("price") or 0)
+    if px <= 0:
+        return jsonify({"code": -1, "msg": f"Prezzo SWAP non disponibile per {symbol}"}), 400
 
-def auto_live_ok():
-    return live_ok() and env_bool("AUTO_TRADE_ENABLED", "true")
+    notional_usdt = margin_usdt * leverage
+    qty_str = format_qty_for_price(notional_usdt / px)
 
-
-def login_required(fn):
-    @wraps(fn)
-    def wrapped(*args, **kwargs):
-        if not session.get("authenticated"):
-            return jsonify({"ok": False, "error": "Autenticazione richiesta"}), 401
-        return fn(*args, **kwargs)
-    return wrapped
-
-
-def as_float(value, default=0.0):
-    try:
-        return float(value or 0)
-    except (TypeError, ValueError):
-        return default
-
-
-def configured_products():
-    raw = os.getenv("SCAN_PRODUCTS", "USDT-FUTURES,USDC-FUTURES,COIN-FUTURES,SPOT")
-    return [p.strip() for p in raw.split(",") if p.strip() in PRODUCTS]
-
-
-def normalize_position(p, product):
-    row = dict(p)
-    row["productType"] = product
-    row["assetClass"] = classify_asset(p.get("symbol", ""))
-    row["posSide"] = p.get("holdSide") or p.get("posSide") or "—"
-    row["avgPrice"] = p.get("openPriceAvg") or p.get("averageOpenPrice") or p.get("avgPrice")
-    row["unrealisedPnl"] = p.get("unrealizedPL", p.get("unrealisedPnl", 0))
-    row["markPrice"] = p.get("markPrice") or p.get("marketPrice")
-    row["marginSize"] = p.get("marginSize") or p.get("margin", 0)
-    margin = as_float(row["marginSize"])
-    row["profitRate"] = as_float(row["unrealisedPnl"]) / margin * 100 if margin > 0 else 0
-    return row
-
-
-def get_positions(products=None):
-    out = []
-    for product in products or configured_products():
-        if product == "SPOT":
-            continue
-        for p in client.positions(product) or []:
-            if as_float(p.get("total")) > 0:
-                out.append(normalize_position(p, product))
-    return out
-
-
-def flags():
-    mode = os.getenv("TRADING_MODE", "live").lower()
-    return {
-        "mode": mode,
-        "live_enabled": live_ok(),
-        "auto_enabled": auto_live_ok(),
-        "api_configured": client.configured(),
-        "account_type": "BITGET CLASSIC MULTI-MARKET",
-        "position_mode": "Hedge Mode richiesto",
-        "ws_connected": bool(ws and ws.connected),
-        "auto_scan": env_bool("AUTO_SCAN_ENABLED", "true"),
-        "anti_stall": env_bool("ANTI_STALL_ENABLED", "true"),
-        "auto_products": os.getenv("AUTO_PRODUCTS", "USDT-FUTURES,USDC-FUTURES,COIN-FUTURES"),
-        "min_score": as_float(os.getenv("AUTO_MIN_SCORE", "88")),
-        "max_positions": int(os.getenv("MAX_OPEN_POSITIONS", "5")),
+    mix_body: Dict[str, Any] = {
+        "symbol": symbol,
+        "productType": DEFAULT_PRODUCT_TYPE,
+        "marginMode": "crossed",
+        "marginCoin": DEFAULT_MARGIN_COIN,
+        "side": side,
+        "orderType": "market",
+        "size": qty_str,
+        "force": "gtc",
     }
 
-
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        password = os.getenv("APP_PASSWORD", "")
-        supplied = request.form.get("password", "")
-        if password and secrets.compare_digest(supplied, password):
-            session.clear()
-            session["authenticated"] = True
-            session.permanent = True
-            return redirect(url_for("home"))
-        return render_template("login.html", error="Password non valida o APP_PASSWORD non configurata")
-    return render_template("login.html", error=None)
-
-
-@app.get("/logout")
-def logout():
-    session.clear()
-    return redirect(url_for("login"))
-
-
-@app.get("/")
-def home():
-    if not session.get("authenticated"):
-        return redirect(url_for("login"))
-    return render_template("index.html", config=flags())
-
-
-@app.get("/health")
-def health():
-    return jsonify({"ok": True, "service": "hodlie-pro-4k-classic", "time": int(time.time())})
-
-
-@app.get("/api/status")
-@login_required
-def status():
-    data = flags()
-    data.update({
-        "connection": "configured" if client.configured() else "missing_credentials",
-        "recent_signals": store.recent_signals(25),
-        "trades": store.recent_trades(25),
-        "bot": {
-            "last_cycle": engine.last_cycle,
-            "last_error": engine.last_error,
-            "scanned_signals": engine.scanned,
-            "best_score": max([as_float(s.get("score")) for s in engine.last_signals] or [0]),
-        },
-    })
-    return jsonify(data)
-
-
-@app.get("/api/chart")
-@login_required
-def chart():
-    product = request.args.get("productType", "USDT-FUTURES")
-    symbol = str(request.args.get("symbol", "BTCUSDT")).upper().strip()
-    tf_map = {"1H": "1H", "1D": "15m", "1W": "1H", "1M": "4H", "1Y": "1D"}
-    range_key = request.args.get("range", "1D")
-    interval = tf_map.get(range_key, "5m")
-    if product not in PRODUCTS:
-        return jsonify({"ok": False, "error": "Prodotto non valido"}), 400
     try:
-        raw = client.candles(product, symbol, interval, 120) or []
-        rows = sorted(raw, key=lambda x: int(x[0]))
-        points = []
-        for r in rows[-80:]:
-            points.append({
-                "ts": int(r[0]),
-                "label": time.strftime("%H:%M" if range_key in ("1H", "1D") else "%d/%m", time.localtime(int(r[0]) / 1000)),
-                "open": as_float(r[1]),
-                "high": as_float(r[2]),
-                "low": as_float(r[3]),
-                "close": as_float(r[4]),
-                "volume": as_float(r[5]),
-            })
-        closes = [p["close"] for p in points]
-        highs = [p["high"] for p in points] or [0]
-        lows = [p["low"] for p in points] or [0]
-        vols = [p["volume"] for p in points]
-        last = closes[-1] if closes else 0
-        first = closes[0] if closes else 0
-        chg_pct = ((last - first) / first * 100) if first else 0
-        return jsonify({
-            "ok": True,
-            "symbol": symbol,
-            "productType": product,
-            "assetClass": classify_asset(symbol),
-            "points": points,
-            "last": last,
-            "high": max(highs),
-            "low": min(lows),
-            "volume": round(sum(vols), 2),
-            "changePct": round(chg_pct, 2),
-        })
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
+        tp_f = float(tp_pct) if tp_pct is not None else None
+        sl_f = float(sl_pct) if sl_pct is not None else None
+    except Exception:
+        tp_f, sl_f = None, None
+
+    is_short = position_side == "SHORT" or side == "sell"
+    if tp_f and tp_f > 0:
+        tp_price = px * (1.0 - tp_f / 100.0) if is_short else px * (1.0 + tp_f / 100.0)
+        mix_body["presetStopSurplusPrice"] = format_price_for_value(tp_price)
+    if sl_f and sl_f > 0:
+        sl_price = px * (1.0 + sl_f / 100.0) if is_short else px * (1.0 - sl_f / 100.0)
+        mix_body["presetStopLossPrice"] = format_price_for_value(sl_price)
+
+    status, payload = bitget_signed_request("POST", "/api/v2/mix/order/place-order", None, mix_body, api_key, api_secret, passphrase)
+    if status == 200 and str(payload.get("code", "")) == "00000":
+        return jsonify({"code": 0, "msg": "success", "data": payload.get("data")}), 200
+    return jsonify({"code": -1, "msg": payload.get("msg") or "Ordine SWAP rifiutato", "data": payload.get("data")}), (200 if status == 200 else status)
 
 
-@app.get("/api/dashboard")
-@login_required
-def dashboard_data():
-    try:
-        positions = get_positions()
-        pnl = sum(as_float(p.get("unrealisedPnl")) for p in positions)
-        equity = 0.0
-        available = 0.0
-        holdings = []
-        if client.configured():
-            for p in ("USDT-FUTURES", "USDC-FUTURES", "COIN-FUTURES"):
-                try:
-                    rows = client.account(p) or []
-                    for a in rows:
-                        eq = as_float(a.get("accountEquity", a.get("equity", a.get("usdtEquity", 0))))
-                        av = as_float(a.get("available"))
-                        equity += eq
-                        available += av
-                        if eq > 0 or av > 0:
-                            holdings.append({
-                                "asset": f"{a.get('marginCoin','')} ({p})",
-                                "amount": round(eq or av, 4),
-                                "value": round(eq or av, 2),
-                                "changePct": 0.0,
-                            })
-                except Exception:
-                    pass
-        best = max([as_float(s.get("score")) for s in engine.last_signals] or [0])
-        return jsonify({
-            "ok": True, "positions": positions, "open_count": len(positions),
-            "unrealised_pnl": round(pnl, 4), "equity": round(equity, 2),
-            "available": round(available, 2), "best_score": best,
-            "holdings": holdings[:8],
-            "signals": engine.last_signals[:25], "ws_connected": bool(ws and ws.connected),
-            "server_time": int(time.time()),
-        })
-    except Exception as exc:
-        log.exception("Dashboard data error")
-        return jsonify({"ok": False, "error": str(exc)}), 502
+@app.route("/api/bitget/close", methods=["POST"])
+@app.route("/api/bingx/close", methods=["POST"])
+def api_close():
+    api_key, api_secret, passphrase = get_credentials()
+    if not api_key or not api_secret:
+        return jsonify({"code": -1, "msg": "API Key o Secret Key Bitget mancante"}), 400
 
+    body = request.get_json(silent=True) or {}
+    symbol = normalize_symbol(str(body.get("symbol") or ""))
+    position_side = str(body.get("positionSide") or "LONG").strip().upper()
+    quantity = body.get("quantity")
 
-@app.get("/api/account")
-@login_required
-def account():
-    try:
-        product = request.args.get("productType", "USDT-FUTURES")
-        if product not in PRODUCTS:
-            raise ValueError("Prodotto non valido")
-        return jsonify({"ok": True, "data": client.account(product)})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
+    if not symbol:
+        return jsonify({"code": -1, "msg": "Simbolo mancante per la chiusura"}), 400
 
+    close_body: Dict[str, Any] = {
+        "symbol": symbol,
+        "productType": DEFAULT_PRODUCT_TYPE,
+        "marginCoin": DEFAULT_MARGIN_COIN,
+        "holdSide": "short" if position_side == "SHORT" else "long",
+    }
+    if quantity:
+        close_body["size"] = str(quantity).strip()
 
-@app.get("/api/scan")
-@login_required
-def scan():
-    product = request.args.get("category", "ALL")
-    asset_class = request.args.get("assetClass", "ALL").upper()
-    search = request.args.get("q", "").strip().upper()
-    interval = request.args.get("interval", "5m")
-    products_to_scan = configured_products() if product == "ALL" else ([product] if product in PRODUCTS else [])
-    if not products_to_scan:
-        return jsonify({"ok": False, "error": "Prodotto non valido"}), 400
-    try:
-        limit = max(1, min(300, int(os.getenv("MANUAL_SCAN_LIMIT", "150"))))
-        out = []
-        scanned_total = 0
-        for prod in products_to_scan:
-            specs = client.contracts(prod)
-            valid = [x for x in specs if x.get("symbol") and x.get("symbolStatus", "normal") == "normal"]
-            if search:
-                valid = [x for x in valid if search in str(x.get("symbol", "")).upper()]
-            if asset_class != "ALL":
-                valid = [x for x in valid if classify_asset(x.get("symbol", "")) == asset_class]
-            sub = valid[:limit]
-            scanned_total += len(sub)
-            for inst in sub:
-                try:
-                    signal = scan_symbol(inst["symbol"], client.candles(prod, inst["symbol"], interval, 220), interval)
-                    if signal:
-                        signal["productType"] = prod
-                        store.save_signal(signal)
-                        out.append(signal)
-                except Exception:
-                    log.debug("Manual scan failed for %s", inst.get("symbol"), exc_info=True)
-        out.sort(key=lambda x: x.get("score", 0), reverse=True)
-        return jsonify({"ok": True, "scanned": scanned_total, "signals": out[:80]})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
+    status, payload = bitget_signed_request("POST", "/api/v2/mix/order/close-positions", None, close_body, api_key, api_secret, passphrase)
+    if status == 200 and str(payload.get("code", "")) == "00000":
+        return jsonify({"code": 0, "msg": "success", "data": payload.get("data")}), 200
+    return jsonify({"code": -1, "msg": payload.get("msg") or "Chiusura posizione Bitget rifiutata", "data": payload.get("data")}), (200 if status == 200 else status)
 
-
-@app.get("/api/positions")
-@login_required
-def positions():
-    try:
-        return jsonify({"ok": True, "positions": get_positions()})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
-
-
-@app.get("/api/performance")
-@login_required
-def performance():
-    try:
-        history = []
-        for product in configured_products():
-            if product == "SPOT":
-                continue
-            history.extend(client.history(product, 100) or [])
-        history.sort(key=lambda x: int(x.get("utime", 0) or 0), reverse=True)
-        wins = losses = 0
-        net_by_coin = {}
-        for row in history:
-            net = as_float(row.get("netProfit"))
-            wins += net > 0
-            losses += net < 0
-            coin = str(row.get("marginCoin", "USDT")).upper()
-            net_by_coin[coin] = net_by_coin.get(coin, 0.0) + net
-            row["posSide"] = row.get("holdSide", "—")
-            row["openPriceAvg"] = row.get("openAvgPrice")
-            row["closePriceAvg"] = row.get("closeAvgPrice")
-            row["updatedTime"] = row.get("utime")
-        closed = wins + losses
-        return jsonify({
-            "ok": True, "history": history[:100], "wins": wins, "losses": losses,
-            "closed": len(history), "net_by_coin": net_by_coin,
-            "net_profit": round(net_by_coin.get("USDT", 0.0), 4),
-            "win_rate": round(100 * wins / closed, 2) if closed else 0,
-        })
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
-
-
-@app.post("/api/trade")
-@login_required
-def trade():
-    if not live_ok():
-        return jsonify({"ok": False, "error": "Trading reale non abilitato: controlla TRADING_MODE, ENABLE_LIVE_TRADING e credenziali API."}), 403
-    try:
-        body = request.get_json(force=True)
-        symbol = str(body["symbol"]).upper().strip()
-        side = str(body["side"]).lower()
-        qty = as_float(body["qty"])
-        tp = as_float(body.get("takeProfit"))
-        sl = as_float(body.get("stopLoss"))
-        product = body.get("productType", "USDT-FUTURES")
-        hold = body.get("posSide") or ("long" if side == "buy" else "short")
-        margin_mode = body.get("marginMode", "isolated")
-        if product not in PRODUCTS or side not in ("buy", "sell"):
-            raise ValueError("Prodotto o lato non validi")
-        if qty <= 0:
-            raise ValueError("Quantità deve essere maggiore di zero")
-        if product != "SPOT":
-            if hold not in ("long", "short") or hold != ("long" if side == "buy" else "short"):
-                raise ValueError("Hedge: buy apre LONG; sell apre SHORT")
-            if tp <= 0 or sl <= 0:
-                raise ValueError("TP e SL devono essere maggiori di zero")
-            if (hold == "long" and not sl < tp) or (hold == "short" and not tp < sl):
-                raise ValueError("TP/SL non coerenti con la direzione")
-            if margin_mode not in ("isolated", "cross"):
-                raise ValueError("Margin mode non valido")
-            if client.position_mode(product) != "hedge_mode":
-                raise ValueError(f"Hedge Mode non attivo per {product}; ordine bloccato")
-        spec = client.contract_spec(product, symbol)
-        if not spec or spec.get("symbolStatus", "normal") not in ("normal", "online"):
-            raise ValueError("Contratto/coppia non disponibile")
-        supported = spec.get("supportMarginCoins") or []
-        default_coin = "USDT" if product in ("USDT-FUTURES", "SPOT") else ("USDC" if product == "USDC-FUTURES" else (supported[0] if supported else spec.get("baseCoin", "BTC")))
-        margin_coin = body.get("marginCoin") or default_coin
-        leverage = body.get("leverage")
-        if product != "SPOT" and leverage not in (None, ""):
-            leverage = as_float(leverage)
-            if not 1 <= leverage <= 125:
-                raise ValueError("Leva fuori intervallo")
-            client.set_leverage(symbol, product, margin_coin, leverage, hold)
-        result = client.place_market(symbol, product, margin_coin, side, "open", qty, tp, sl, margin_mode)
-        store.save_trade({"ts": int(time.time()), "symbol": symbol, "assetClass": classify_asset(symbol), "productType": product, "side": side, "holdSide": hold if product != "SPOT" else "spot", "marginCoin": margin_coin, "qty": qty, "tp": tp, "sl": sl, "order": result, "status": "submitted"})
-        return jsonify({"ok": True, "data": result, "warning": "Ordine inviato su Bitget."})
-    except (KeyError, ValueError) as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 400
-    except Exception as exc:
-        log.exception("Trade request failed")
-        return jsonify({"ok": False, "error": str(exc)}), 502
-
-
-@app.post("/api/close-position")
-@login_required
-def close_position():
-    if not live_ok():
-        return jsonify({"ok": False, "error": "Trading reale non abilitato"}), 403
-    try:
-        body = request.get_json(force=True)
-        symbol = str(body["symbol"]).upper()
-        product = body.get("productType", "USDT-FUTURES")
-        hold_side = body["holdSide"]
-        if product not in PRODUCTS or product == "SPOT" or hold_side not in ("long", "short"):
-            raise ValueError("Parametri chiusura non validi")
-        result = client.close_position(symbol, product, hold_side)
-        return jsonify({"ok": True, "data": result})
-    except (KeyError, ValueError) as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 400
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
-
-
-@app.post("/api/hedge-mode")
-@login_required
-def hedge_mode():
-    try:
-        body = request.get_json(silent=True) or {}
-        product = body.get("productType", "USDT-FUTURES")
-        if product not in PRODUCTS:
-            raise ValueError("ProductType non valido")
-        result = client.set_position_mode(product, "hedge_mode")
-        return jsonify({"ok": True, "data": result, "note": "Richiesta inviata: controlla la modalità effettiva sul conto."})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
-
-
-@app.post("/api/connection-test")
-@login_required
-def connection_test():
-    try:
-        product = request.args.get("productType", "USDT-FUTURES")
-        if product not in PRODUCTS:
-            raise ValueError("ProductType non valido")
-        account_rows = client.account(product)
-        return jsonify({"ok": True, "account": account_rows, "position_mode": client.position_mode(product), "productType": product})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
-
-
-@app.post("/api/bot/run-once")
-@login_required
-def run_once():
-    try:
-        return jsonify({"ok": True, **engine.cycle()})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 502
-
-
-@app.post("/api/bot/stop")
-@login_required
-def stop_bot():
-    engine.stop()
-    return jsonify({"ok": True, "message": "Arresto richiesto."})
-
-
-def start_background():
-    global _started, ws
-    with _start_lock:
-        if _started or not env_bool("BACKGROUND_ENABLED", "true"):
-            return
-        engine.start()
-        threading.Thread(target=monitor_loop, args=(client, store), daemon=True, name="hodlie-anti-stall").start()
-        if client.configured():
-            ws = ClassicPrivateWS(client.key, client.secret, client.passphrase, store.save_ws_event)
-            ws.start()
-        _started = True
-
-
-start_background()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "10000")), debug=False)
+    app.run(host=DEFAULT_HOST, port=DEFAULT_PORT, debug=False)
