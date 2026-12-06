@@ -25,9 +25,9 @@ app = Flask(__name__)
 # ==============================================================================
 # VARIABILI D'AMBIENTE DA RENDER
 # ==============================================================================
-BINGX_API_KEY = os.environ.get("BINGX_API_KEY", "").strip()
-BINGX_SECRET_KEY = os.environ.get("BINGX_SECRET_KEY", "").strip()
-BINGX_BASE_URL = os.environ.get("BINGX_BASE_URL", "https://open-api.bingx.com").strip().rstrip("/")
+ENV_BINGX_API_KEY = os.environ.get("BINGX_API_KEY", "").strip()
+ENV_BINGX_SECRET_KEY = os.environ.get("BINGX_SECRET_KEY", "").strip()
+ENV_BINGX_BASE_URL = os.environ.get("BINGX_BASE_URL", "https://open-api.bingx.com").strip().rstrip("/")
 
 AUTO_TRADE_ENABLED = os.environ.get("AUTO_TRADE_ENABLED", "false").lower() == "true"
 MIN_INVEST_USDT = max(1.0, float(os.environ.get("MIN_INVEST_USDT", "1.0")))
@@ -96,7 +96,12 @@ def load_memory() -> dict:
         "recent_lessons": [],
         "robot_images": dict(DEFAULT_ROBOT_IMAGES),
         "robot_data_uris": {},
-        "positions_meta": {}
+        "positions_meta": {},
+        "bingx_credentials": {
+            "api_key": "",
+            "secret_key": "",
+            "base_url": ENV_BINGX_BASE_URL or "https://open-api.bingx.com"
+        }
     }
     if not os.path.exists(MEMORY_FILE):
         return default_mem
@@ -108,6 +113,12 @@ def load_memory() -> dict:
                 default_mem["robot_images"] = dict(DEFAULT_ROBOT_IMAGES)
             if not isinstance(default_mem.get("robot_data_uris"), dict):
                 default_mem["robot_data_uris"] = {}
+            if not isinstance(default_mem.get("bingx_credentials"), dict):
+                default_mem["bingx_credentials"] = {
+                    "api_key": "",
+                    "secret_key": "",
+                    "base_url": ENV_BINGX_BASE_URL or "https://open-api.bingx.com"
+                }
             return default_mem
     except Exception:
         return default_mem
@@ -131,6 +142,7 @@ SYSTEM_STATE = {
     "signals_feed": [],
     "contracts_cache": {},
     "last_scan_time": None,
+    "last_bingx_sync": {},
     "trade_logs": [],
     "cooldowns": {},
     "breakeven_done": set(),
@@ -182,7 +194,7 @@ class BingXClient:
         params = params.copy() if params else {}
         if signed:
             if not self.is_configured():
-                return {"code": -1, "msg": "Chiavi API BingX non impostate su Render"}
+                return {"code": -1, "msg": "Chiavi API BingX non impostate"}
             params["timestamp"] = int(time.time() * 1000)
             params["recvWindow"] = 5000
             signed_query = self._sign(params)
@@ -314,7 +326,30 @@ class BingXClient:
         return self._request("POST", "/openApi/swap/v2/trade/closeAllPositions", params, signed=True)
 
 
-bingx = BingXClient(BINGX_API_KEY, BINGX_SECRET_KEY, BINGX_BASE_URL)
+bingx = BingXClient(ENV_BINGX_API_KEY, ENV_BINGX_SECRET_KEY, ENV_BINGX_BASE_URL or "https://open-api.bingx.com")
+
+
+def get_active_bingx_credentials():
+    with STATE_LOCK:
+        creds = SYSTEM_STATE.get("memory", {}).get("bingx_credentials", {})
+        saved_key = (creds.get("api_key") or "").strip()
+        saved_sec = (creds.get("secret_key") or "").strip()
+        saved_url = (creds.get("base_url") or "").strip().rstrip("/")
+
+    api_key = saved_key or ENV_BINGX_API_KEY
+    secret_key = saved_sec or ENV_BINGX_SECRET_KEY
+    base_url = saved_url or ENV_BINGX_BASE_URL or "https://open-api.bingx.com"
+    source = "TABELLA" if (saved_key and saved_sec) else ("ENV RENDER" if (ENV_BINGX_API_KEY and ENV_BINGX_SECRET_KEY) else "NON IMPOSTATE")
+    return api_key, secret_key, base_url, source
+
+
+def sync_bingx_client_from_state():
+    api_key, secret_key, base_url, source = get_active_bingx_credentials()
+    bingx.api_key = api_key
+    bingx.secret_key = secret_key
+    bingx.base_url = base_url
+    bingx.session.headers.update({"X-BX-APIKEY": api_key})
+    return source
 
 
 def refresh_contracts_cache():
@@ -881,6 +916,7 @@ def brain_4k_analyze_market(symbol: str, category: str, name: str, interval: str
 
 
 def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_invest_usdt: float = None):
+    sync_bingx_client_from_state()
     symbol = signal_data["symbol"]
     direction = signal_data["direction"]
     price = signal_data["price"]
@@ -891,7 +927,7 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
         return {"ok": False, "error": "Direzione NEUTRAL: esecuzione bloccata."}
 
     if not bingx.is_configured():
-        return {"ok": False, "error": "Chiavi API BingX non impostate su Render."}
+        return {"ok": False, "error": "Chiavi API BingX non impostate."}
 
     bal_res = bingx.get_balance()
     if bal_res.get("code") != 0:
@@ -975,12 +1011,14 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
 
 
 def scanner_worker():
+    sync_bingx_client_from_state()
     refresh_contracts_cache()
     add_log("SYSTEM", "4K BRAIN", "Cervello 4K & Squadra Hodlie attivi. Avvio da $1 USDT abilitato.")
     cycle = 0
     while True:
         try:
             cycle += 1
+            sync_bingx_client_from_state()
             if cycle % 25 == 1:
                 refresh_contracts_cache()
 
@@ -1057,8 +1095,83 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/api/bingx-credentials", methods=["POST"])
+def api_save_bingx_credentials():
+    data = request.get_json(silent=True) or {}
+    api_key = (data.get("api_key") or "").strip()
+    secret_key = (data.get("secret_key") or "").strip()
+    base_url = (data.get("base_url") or "https://open-api.bingx.com").strip().rstrip("/")
+
+    if base_url not in ("https://open-api.bingx.com", "https://open-api-vst.bingx.com"):
+        base_url = "https://open-api.bingx.com"
+
+    with STATE_LOCK:
+        mem = SYSTEM_STATE["memory"]
+        current = mem.get("bingx_credentials", {})
+        mem["bingx_credentials"] = {
+            "api_key": api_key if api_key else current.get("api_key", ""),
+            "secret_key": secret_key if secret_key else current.get("secret_key", ""),
+            "base_url": base_url
+        }
+        save_memory(mem)
+
+    source = sync_bingx_client_from_state()
+    add_log("SYSTEM", "BINGX-SYNC", f"Credenziali aggiornate ({source}) su {base_url}.")
+    return api_sync_bingx()
+
+
+@app.route("/api/bingx-sync", methods=["POST"])
+def api_sync_bingx():
+    source = sync_bingx_client_from_state()
+    refresh_contracts_cache()
+
+    if not bingx.is_configured():
+        return jsonify({
+            "ok": False,
+            "connected": False,
+            "source": source,
+            "error": "Inserisci API Key e Secret Key nella tabella."
+        })
+
+    bal = bingx.get_balance()
+    pos = bingx.get_positions()
+
+    if bal.get("code") != 0:
+        err_msg = bal.get("msg", "Errore autenticazione BingX")
+        add_log("ERROR", "BINGX-SYNC", f"Sincronizzazione fallita: {err_msg}")
+        return jsonify({
+            "ok": False,
+            "connected": False,
+            "source": source,
+            "error": err_msg
+        })
+
+    b_data = bal.get("data", {}).get("balance", {})
+    positions = evaluate_positions_and_anti_stall(pos.get("data") or []) if pos.get("code") == 0 else []
+
+    sync_payload = {
+        "connected": True,
+        "source": source,
+        "env": "DEMO VST" if "vst" in bingx.base_url.lower() else "LIVE USDT-M",
+        "base_url": bingx.base_url,
+        "equity": float(b_data.get("equity", 0.0)),
+        "available": float(b_data.get("availableMargin", 0.0)),
+        "unrealized_pnl": float(b_data.get("unrealizedProfit", 0.0)),
+        "positions_count": len(positions),
+        "positions": positions,
+        "last_sync": datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
+    }
+
+    with STATE_LOCK:
+        SYSTEM_STATE["last_bingx_sync"] = sync_payload
+
+    add_log("EXEC", "BINGX-SYNC", f"Account sincronizzato: Equity {sync_payload['equity']:.2f} USDT | Posizioni {len(positions)}.")
+    return jsonify({"ok": True, **sync_payload})
+
+
 @app.route("/api/state")
 def api_state():
+    sync_bingx_client_from_state()
     selected_symbol = request.args.get("symbol", "BTC-USDT")
     with STATE_LOCK:
         tf = SYSTEM_STATE["timeframe"]
@@ -1078,11 +1191,21 @@ def api_state():
                 r_imgs[rid] = uri
         mem_copy["robot_images"] = r_imgs
 
+        active_k = bingx.api_key
+        active_s = bingx.secret_key
+        masked_key = f"••••{active_k[-4:]}" if len(active_k) >= 4 else ("IMPOSTATA" if active_k else "VUOTA")
+        credentials_meta = {
+            "masked_api_key": masked_key,
+            "has_secret": bool(active_s),
+            "base_url": bingx.base_url,
+            "last_sync": SYSTEM_STATE.get("last_bingx_sync", {})
+        }
+
     chart_data = brain_4k_analyze_market(selected_symbol, "ACTIVE", selected_symbol, interval=tf, deep=True)
 
     account_info = {
         "connected": bingx.is_configured(),
-        "env": "DEMO VST" if "vst" in BINGX_BASE_URL.lower() else "LIVE USDT-M",
+        "env": "DEMO VST" if "vst" in bingx.base_url.lower() else "LIVE USDT-M",
         "equity": 0.0,
         "available": 0.0,
         "unrealized_pnl": 0.0,
@@ -1117,6 +1240,7 @@ def api_state():
         "signals": signals_feed,
         "selected": chart_data,
         "account": account_info,
+        "credentials_meta": credentials_meta,
         "memory": mem_copy,
         "logs": logs
     })
@@ -1267,6 +1391,7 @@ def api_manual_order():
 
 @app.route("/api/close-all", methods=["POST"])
 def api_close_all():
+    sync_bingx_client_from_state()
     res = bingx.close_all_positions()
     if res.get("code") == 0:
         add_log("EXEC", "HODLIE-03 SNIPER-TP", "Chiusura totale posizioni eseguita.")
