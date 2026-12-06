@@ -713,20 +713,75 @@
     let audioCtx = null;
 
     const FALLBACK_MARKETS = [
+      // CRYPTO
       { symbol: "BTC-USDT", name: "Bitcoin", category: "CRYPTO", price: 46521.4, direction: "BUY", score: 86, adx: 30.3, rsi: 58.2, rvol: 1.45, strategy: "EMA-TREND", tp: 47773.6, sl: 45999.6, rr: 2.4, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 78.5, ev_usdt: 0.42, rr: 2.4 } },
       { symbol: "ETH-USDT", name: "Ethereum", category: "CRYPTO", price: 2480.0, direction: "BUY", score: 84, adx: 27.8, rsi: 56.0, rvol: 1.38, strategy: "BREAKOUT-4K", tp: 2545.0, sl: 2448.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.0, ev_usdt: 0.31, rr: 2.0 } },
       { symbol: "SOL-USDT", name: "Solana", category: "CRYPTO", price: 142.5, direction: "SELL", score: 82, adx: 25.4, rsi: 42.1, rvol: 1.32, strategy: "MOMENTUM-SHORT", tp: 137.0, sl: 145.2, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.2, ev_usdt: 0.25, rr: 2.0 } },
+      { symbol: "BNB-USDT", name: "BNB Chain", category: "CRYPTO", price: 590.0, direction: "BUY", score: 81, adx: 24.6, rsi: 55.4, rvol: 1.29, strategy: "EMA-TREND", tp: 604.0, sl: 583.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.0, ev_usdt: 0.22, rr: 2.0 } },
+      { symbol: "XRP-USDT", name: "Ripple", category: "CRYPTO", price: 0.64, direction: "BUY", score: 79, adx: 22.8, rsi: 54.0, rvol: 1.25, strategy: "VOL-BREAK", tp: 0.67, sl: 0.625, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.0, ev_usdt: 0.18, rr: 2.0 } },
+      { symbol: "ADA-USDT", name: "Cardano", category: "CRYPTO", price: 0.58, direction: "NEUTRAL", score: 72, adx: 19.2, rsi: 50.1, rvol: 1.05, strategy: "RANGE-SCAN", tp: 0.60, sl: 0.57, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 61.0, ev_usdt: 0.05, rr: 2.0 } },
+      { symbol: "DOGE-USDT", name: "Dogecoin", category: "CRYPTO", price: 0.165, direction: "BUY", score: 83, adx: 26.9, rsi: 59.2, rvol: 1.52, strategy: "RVOL-SPIKE", tp: 0.174, sl: 0.1605, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.0, ev_usdt: 0.27, rr: 2.0 } },
+      { symbol: "AVAX-USDT", name: "Avalanche", category: "CRYPTO", price: 36.8, direction: "SELL", score: 77, adx: 21.5, rsi: 44.5, rvol: 1.21, strategy: "PULLBACK-4K", tp: 35.4, sl: 37.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 66.0, ev_usdt: 0.12, rr: 2.0 } },
+      { symbol: "LINK-USDT", name: "Chainlink", category: "CRYPTO", price: 17.4, direction: "BUY", score: 80, adx: 23.9, rsi: 55.8, rvol: 1.27, strategy: "EMA-TREND", tp: 18.1, sl: 17.05, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.0, ev_usdt: 0.20, rr: 2.0 } },
+      { symbol: "DOT-USDT", name: "Polkadot", category: "CRYPTO", price: 7.25, direction: "NEUTRAL", score: 70, adx: 18.0, rsi: 49.5, rvol: 0.98, strategy: "DEFENSIVE-SCAN", tp: 7.45, sl: 7.15, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 59.0, ev_usdt: 0.02, rr: 2.0 } },
+      { symbol: "SUI-USDT", name: "Sui Network", category: "CRYPTO", price: 1.92, direction: "BUY", score: 85, adx: 28.7, rsi: 60.1, rvol: 1.48, strategy: "BREAKOUT-4K", tp: 2.02, sl: 1.87, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 76.0, ev_usdt: 0.35, rr: 2.0 } },
+      { symbol: "TRX-USDT", name: "TRON", category: "CRYPTO", price: 0.128, direction: "BUY", score: 76, adx: 21.0, rsi: 53.2, rvol: 1.15, strategy: "TREND-FLOW", tp: 0.132, sl: 0.126, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 65.5, ev_usdt: 0.11, rr: 2.0 } },
+
+      // INDEX
       { symbol: "NAS100-USDT", name: "Nasdaq 100", category: "INDEX", price: 18420.0, direction: "BUY", score: 85, adx: 29.1, rsi: 60.4, rvol: 1.28, strategy: "INDEX-TREND", tp: 18610.0, sl: 18325.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 75.0, ev_usdt: 0.36, rr: 2.0 } },
-      { symbol: "NVDA-USDT", name: "NVIDIA", category: "STOCK", price: 138.2, direction: "BUY", score: 83, adx: 26.5, rsi: 59.0, rvol: 1.40, strategy: "STOCK-MOMENTUM", tp: 143.0, sl: 135.8, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.5, ev_usdt: 0.29, rr: 2.0 } },
-      { symbol: "XAU-USDT", name: "Gold Spot", category: "COMMODITY", price: 2645.0, direction: "BUY", score: 87, adx: 31.2, rsi: 61.5, rvol: 1.35, strategy: "GOLD-FLOW", tp: 2678.0, sl: 2628.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 79.0, ev_usdt: 0.44, rr: 2.0 } },
-      { symbol: "EUR-USDT", name: "Euro FX", category: "FOREX", price: 1.084, direction: "SELL", score: 78, adx: 22.4, rsi: 44.0, rvol: 1.18, strategy: "FX-SWING", tp: 1.078, sl: 1.087, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 66.5, ev_usdt: 0.14, rr: 2.0 } }
+      { symbol: "US30-USDT", name: "Dow Jones 30", category: "INDEX", price: 39850.0, direction: "BUY", score: 81, adx: 24.5, rsi: 56.7, rvol: 1.22, strategy: "INDEX-TREND", tp: 40150.0, sl: 39700.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.5, ev_usdt: 0.24, rr: 2.0 } },
+      { symbol: "SPX500-USDT", name: "S&P 500", category: "INDEX", price: 5240.0, direction: "BUY", score: 84, adx: 27.3, rsi: 58.9, rvol: 1.30, strategy: "MACRO-TREND", tp: 5295.0, sl: 5212.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.0, ev_usdt: 0.32, rr: 2.0 } },
+      { symbol: "GER40-USDT", name: "DAX 40", category: "INDEX", price: 18120.0, direction: "SELL", score: 78, adx: 22.0, rsi: 44.8, rvol: 1.19, strategy: "EU-SESSION", tp: 18020.0, sl: 18170.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.0, ev_usdt: 0.15, rr: 2.0 } },
+      { symbol: "UK100-USDT", name: "FTSE 100", category: "INDEX", price: 8150.0, direction: "NEUTRAL", score: 71, adx: 18.6, rsi: 50.4, rvol: 1.02, strategy: "RANGE-SCAN", tp: 8190.0, sl: 8130.0, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 60.0, ev_usdt: 0.03, rr: 2.0 } },
+      { symbol: "JP225-USDT", name: "Nikkei 225", category: "INDEX", price: 38900.0, direction: "BUY", score: 79, adx: 23.1, rsi: 55.1, rvol: 1.24, strategy: "ASIA-FLOW", tp: 39220.0, sl: 38740.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.5, ev_usdt: 0.19, rr: 2.0 } },
+
+      // STOCK
+      { symbol: "NVDA-USDT", name: "NVIDIA Corp", category: "STOCK", price: 138.2, direction: "BUY", score: 87, adx: 31.0, rsi: 62.1, rvol: 1.48, strategy: "STOCK-MOMENTUM", tp: 143.0, sl: 135.8, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 77.5, ev_usdt: 0.41, rr: 2.0 } },
+      { symbol: "AAPL-USDT", name: "Apple Inc", category: "STOCK", price: 189.4, direction: "BUY", score: 80, adx: 23.8, rsi: 55.6, rvol: 1.21, strategy: "EMA-TREND", tp: 193.0, sl: 187.6, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.5, ev_usdt: 0.21, rr: 2.0 } },
+      { symbol: "TSLA-USDT", name: "Tesla Inc", category: "STOCK", price: 215.6, direction: "SELL", score: 82, adx: 26.2, rsi: 41.8, rvol: 1.36, strategy: "VOL-SHORT", tp: 207.5, sl: 219.65, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.5, ev_usdt: 0.26, rr: 2.0 } },
+      { symbol: "MSFT-USDT", name: "Microsoft Corp", category: "STOCK", price: 424.0, direction: "BUY", score: 81, adx: 24.4, rsi: 56.2, rvol: 1.20, strategy: "TREND-FLOW", tp: 431.0, sl: 420.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.0, ev_usdt: 0.23, rr: 2.0 } },
+      { symbol: "AMZN-USDT", name: "Amazon.com", category: "STOCK", price: 185.0, direction: "BUY", score: 78, adx: 22.1, rsi: 54.3, rvol: 1.18, strategy: "BREAKOUT-4K", tp: 189.0, sl: 183.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.0, ev_usdt: 0.16, rr: 2.0 } },
+      { symbol: "META-USDT", name: "Meta Platforms", category: "STOCK", price: 498.0, direction: "BUY", score: 83, adx: 26.7, rsi: 58.4, rvol: 1.33, strategy: "STOCK-MOMENTUM", tp: 508.0, sl: 493.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 73.0, ev_usdt: 0.30, rr: 2.0 } },
+      { symbol: "GOOGL-USDT", name: "Alphabet Inc", category: "STOCK", price: 172.5, direction: "NEUTRAL", score: 73, adx: 19.5, rsi: 50.8, rvol: 1.06, strategy: "RANGE-SCAN", tp: 175.0, sl: 171.25, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 62.0, ev_usdt: 0.06, rr: 2.0 } },
+      { symbol: "AMD-USDT", name: "AMD", category: "STOCK", price: 164.0, direction: "BUY", score: 79, adx: 23.4, rsi: 55.0, rvol: 1.26, strategy: "VOL-BREAK", tp: 168.5, sl: 161.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.0, ev_usdt: 0.18, rr: 2.0 } },
+
+      // COMMODITY
+      { symbol: "XAU-USDT", name: "Gold Spot (Oro)", category: "COMMODITY", price: 2645.0, direction: "BUY", score: 88, adx: 31.8, rsi: 61.5, rvol: 1.37, strategy: "GOLD-FLOW", tp: 2678.0, sl: 2628.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 79.0, ev_usdt: 0.45, rr: 2.0 } },
+      { symbol: "XAG-USDT", name: "Silver Spot (Argento)", category: "COMMODITY", price: 31.4, direction: "BUY", score: 82, adx: 25.9, rsi: 57.6, rvol: 1.31, strategy: "METAL-TREND", tp: 32.3, sl: 30.95, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.5, ev_usdt: 0.27, rr: 2.0 } },
+      { symbol: "WTI-USDT", name: "Crude Oil WTI", category: "COMMODITY", price: 78.6, direction: "SELL", score: 80, adx: 24.1, rsi: 43.2, rvol: 1.25, strategy: "OIL-FLOW", tp: 76.8, sl: 79.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.0, ev_usdt: 0.20, rr: 2.0 } },
+      { symbol: "BRENT-USDT", name: "Brent Crude", category: "COMMODITY", price: 82.9, direction: "SELL", score: 78, adx: 22.3, rsi: 44.9, rvol: 1.20, strategy: "OIL-FLOW", tp: 81.2, sl: 83.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.0, ev_usdt: 0.15, rr: 2.0 } },
+      { symbol: "NATGAS-USDT", name: "Natural Gas", category: "COMMODITY", price: 2.68, direction: "NEUTRAL", score: 72, adx: 19.0, rsi: 49.8, rvol: 1.09, strategy: "VOL-SCAN", tp: 2.78, sl: 2.63, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 61.0, ev_usdt: 0.04, rr: 2.0 } },
+      { symbol: "COPPER-USDT", name: "Copper (Rame)", category: "COMMODITY", price: 4.52, direction: "BUY", score: 81, adx: 24.8, rsi: 56.3, rvol: 1.23, strategy: "METAL-TREND", tp: 4.66, sl: 4.45, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.2, ev_usdt: 0.22, rr: 2.0 } },
+
+      // FOREX
+      { symbol: "EUR-USDT", name: "EUR / USD", category: "FOREX", price: 1.084, direction: "SELL", score: 81, adx: 24.5, rsi: 43.8, rvol: 1.22, strategy: "FX-SWING", tp: 1.078, sl: 1.087, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.0, ev_usdt: 0.22, rr: 2.0 } },
+      { symbol: "GBP-USDT", name: "GBP / USD", category: "FOREX", price: 1.272, direction: "BUY", score: 80, adx: 23.7, rsi: 55.9, rvol: 1.20, strategy: "FX-LONDON", tp: 1.279, sl: 1.2685, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.0, ev_usdt: 0.20, rr: 2.0 } },
+      { symbol: "USDJPY-USDT", name: "USD / JPY", category: "FOREX", price: 155.4, direction: "BUY", score: 83, adx: 26.4, rsi: 58.1, rvol: 1.28, strategy: "FX-TREND", tp: 156.5, sl: 154.85, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.5, ev_usdt: 0.28, rr: 2.0 } },
+      { symbol: "AUDUSD-USDT", name: "AUD / USD", category: "FOREX", price: 0.662, direction: "NEUTRAL", score: 74, adx: 19.8, rsi: 50.2, rvol: 1.04, strategy: "FX-RANGE", tp: 0.666, sl: 0.660, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 63.0, ev_usdt: 0.07, rr: 2.0 } },
+      { symbol: "USDCAD-USDT", name: "USD / CAD", category: "FOREX", price: 1.364, direction: "BUY", score: 77, adx: 21.6, rsi: 54.4, rvol: 1.15, strategy: "FX-SWING", tp: 1.370, sl: 1.361, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 66.5, ev_usdt: 0.14, rr: 2.0 } },
+      { symbol: "USDCHF-USDT", name: "USD / CHF", category: "FOREX", price: 0.905, direction: "SELL", score: 76, adx: 21.1, rsi: 45.2, rvol: 1.14, strategy: "FX-SWING", tp: 0.900, sl: 0.9075, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 65.5, ev_usdt: 0.12, rr: 2.0 } }
     ];
 
     function normalizeScannerList(rawList) {
-      if (Array.isArray(rawList) && rawList.length > 0) {
-        return rawList;
-      }
-      return FALLBACK_MARKETS;
+      const liveItems = Array.isArray(rawList) ? rawList.filter(x => x && x.symbol) : [];
+      const bySymbol = new Map();
+
+      FALLBACK_MARKETS.forEach(item => {
+        bySymbol.set(item.symbol, { ...item });
+      });
+
+      liveItems.forEach(item => {
+        const prev = bySymbol.get(item.symbol) || {};
+        bySymbol.set(item.symbol, {
+          ...prev,
+          ...item,
+          category: item.category || prev.category || "CRYPTO",
+          name: item.name || prev.name || item.symbol,
+          math: { ...(prev.math || {}), ...(item.math || {}) }
+        });
+      });
+
+      return Array.from(bySymbol.values());
     }
 
     const DEFAULT_SYMBOLS_BY_CAT = {
@@ -1116,7 +1171,7 @@
       if (otherMonitored.length > 0) {
         const secLabel = hookedOnlyState ? "ALTRI SEGNALI AGGANCIATI IN MONITORAGGIO" : "SEGNALI MONITORATI IN TEMPO REALE";
         html += `<tr class="sub-divider"><td colspan="12">${secLabel} (${otherMonitored.length})</td></tr>`;
-        html += otherMonitored.slice(0, 20).map(mItem => renderSignalRowHtml(mItem, minScore, false)).join("");
+        html += otherMonitored.slice(0, 30).map(mItem => renderSignalRowHtml(mItem, minScore, false)).join("");
       }
 
       tbody.innerHTML = html;
@@ -1543,7 +1598,7 @@
         stallBtn.className = antiStallState ? "btn-on" : "btn-off";
 
         latestCertainSignals = data.signals || [];
-        latestScanner = normalizeScannerList(data.scanner);
+        latestScanner = normalizeScannerList(data.scanner || data.markets || data.symbols);
 
         if (!userManuallyPickedSymbol) {
           const hookedTop = latestScanner.find(x =>
