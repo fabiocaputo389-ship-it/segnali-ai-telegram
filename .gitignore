@@ -1,12 +1,7 @@
-__pycache__/
-*.py[cod]
-*$py.class
+
 .env
-.env.*
-!.env.example
-api_keys.json
-secrets.json
-*.log
+.venv/
+__pycache__/
+*.pyc
+*.db
 .DS_Store
-.vscode/
-.idea/
