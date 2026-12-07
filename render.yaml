@@ -1,40 +1,24 @@
+
 services:
   - type: web
-    name: nexus-bingx-terminal
-    env: python
+    name: hodlie-ai-pro-bingx
+    runtime: python
     plan: starter
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT app:app
+    startCommand: gunicorn app:app --workers 1 --threads 8 --timeout 120
+    healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: APP_SECRET
+        generateValue: true
       - key: BINGX_API_KEY
         sync: false
       - key: BINGX_SECRET_KEY
         sync: false
-      - key: BINGX_BASE_URL
-        value: https://open-api.bingx.com
-      - key: AUTO_TRADE_ENABLED
+      - key: LIVE_TRADING_ENABLED
         value: "false"
-      - key: MIN_INVEST_USDT
-        value: "1.0"
-      - key: AUTO_ALLOC_PCT
-        value: "15.0"
-      - key: RISK_PER_TRADE_PCT
-        value: "2.0"
-      - key: MIN_CONFLUENCE_SCORE
-        value: "80"
-      - key: TP_ONLY_MODE
-        value: "true"
-      - key: ANTI_STALL_ENABLED
-        value: "true"
-      - key: ANTI_STALL_PULLBACK_PCT
-        value: "35.0"
-      - key: ANTI_STALL_MAX_SECONDS
-        value: "1800"
-      - key: ROBOT_IMG_HODLIE_01
-        value: ""
-      - key: ROBOT_IMG_HODLIE_02
-        value: ""
-      - key: ROBOT_IMG_HODLIE_03
-        value: ""
-      - key: ROBOT_IMG_HODLIE_04
-        value: ""
+      - key: MAX_ORDER_NOTIONAL_USDT
+        value: "25"
+      - key: DATABASE_PATH
+        value: /tmp/hodlie.db
