@@ -157,8 +157,9 @@ SYSTEM_STATE: Dict[str, Any] = {
     "logs": [],
 }
 
-# Tracciamento runtime per singola posizione aperta
+# Tracciamento runtime per singola posizione aperta e chiusure
 POSITION_TRACKER: Dict[str, Dict[str, Any]] = {}
+PREVIOUS_POSITIONS: Dict[str, Dict[str, Any]] = {}
 LAST_AUTO_ORDER_TS: Dict[str, float] = {}
 
 
@@ -406,7 +407,7 @@ class BingXSwapClient:
             })
         return out
 
-    def get_income_history(self, limit: int = 30) -> List[Dict[str, Any]]:
+    def get_income_history(self, limit: int = 50) -> List[Dict[str, Any]]:
         try:
             res = self._request("GET", "/openApi/swap/v2/user/income", {"limit": limit}, signed=True)
             rows = res.get("data") or []
@@ -560,7 +561,6 @@ def evaluate_anti_false_breakout(
         or (direction == "NEUTRAL")
     )
 
-    # Anti-wick / anti-fakeout: evita rotture con lunga ombra contraria o corpo troppo debole
     wick_ok = True
     if direction == "BUY":
         wick_ok = (body_ratio >= 0.28) and (upper_wick <= body_last * 1.45)
@@ -569,7 +569,6 @@ def evaluate_anti_false_breakout(
     else:
         wick_ok = body_ratio >= 0.22
 
-    # Conferma direzionale della rottura: almeno 1 delle 2 candele precedenti non nega la direzione
     if direction == "BUY":
         breakout_follow_ok = (prev_k["c"] >= prev2_k["c"] * 0.996) and (adx >= 17.5) and (spread_pct <= 0.14)
     elif direction == "SELL":
@@ -780,7 +779,6 @@ def enrich_positions(raw_positions: List[Dict[str, Any]], scanner_map: Dict[str,
             if pnl > 0.03:
                 tr["last_progress_ts"] = now_t
 
-        # Attivazione logica Break-Even quando TP50 è stato eseguito o il progresso supera il 50%
         if tr["partial_tp_done"] or tp_prog >= int(PARTIAL_TP_RATIO * 100):
             tr["be_active"] = True
 
@@ -831,7 +829,7 @@ def enrich_positions(raw_positions: List[Dict[str, Any]], scanner_map: Dict[str,
 
 
 # ==============================================================================
-# LOOP BACKGROUND: SYNC BINGX, ADATTAMENTO GIORNALIERO & GESTIONE POSIZIONE 1/1
+# LOOP BACKGROUND: SYNC BINGX, RILEVAMENTO CHIUSURE, ROI & GESTIONE POSIZIONE 1/1
 # ==============================================================================
 def run_engine_cycle() -> None:
     client = get_client()
@@ -871,25 +869,46 @@ def run_engine_cycle() -> None:
                 if SYSTEM_STATE["credentials"].get("source") == "NONE":
                     SYSTEM_STATE["credentials"]["source"] = "SYNC"
 
-            inc_rows = client.get_income_history(limit=15)
+            # Rilevamento immediato scomparsa posizione aperta -> chiusa su BingX
+            cur_pos_map = {f"{p['symbol']}_{p['side']}": p for p in raw_pos}
+            for prev_key, prev_p in list(PREVIOUS_POSITIONS.items()):
+                if prev_key not in cur_pos_map:
+                    add_log(
+                        "EXEC",
+                        "BINGX-SYNC",
+                        f"Posizione chiusa rilevata su BingX: {prev_p['symbol']} {prev_p['side']} (ultimo PnL {float(prev_p.get('pnl') or 0.0):+.2f} USDT)",
+                    )
+            PREVIOUS_POSITIONS.clear()
+            PREVIOUS_POSITIONS.update(cur_pos_map)
+
+            # Storico PnL realizzato con limite ampio e soglia sensibile
+            inc_rows = client.get_income_history(limit=50)
             for inc in inc_rows:
-                inc_type = str(inc.get("incomeType") or "")
+                inc_type = str(inc.get("incomeType") or "").upper()
                 amt_val = float(inc.get("income") or 0.0)
-                trade_id = f"{inc.get('tranId') or inc.get('time') or ''}_{inc_type}"
-                if inc_type == "REALIZED_PNL" and abs(amt_val) > 0.02 and trade_id:
+                sym_inc = str(inc.get("symbol") or "SWAP")
+                trade_id = f"{inc.get('tranId') or inc.get('time') or ''}_{inc_type}_{round(amt_val, 6)}"
+                if inc_type == "REALIZED_PNL" and abs(amt_val) >= 0.005 and trade_id:
                     existing_ids = {t.get("id") for t in MEMORY_DATA.get("closed_trades", [])}
                     if trade_id not in existing_ids:
-                        MEMORY_DATA.setdefault("closed_trades", []).append({"id": trade_id, "pnl": amt_val, "ts": now_str()})
-                        MEMORY_DATA["closed_trades"] = MEMORY_DATA["closed_trades"][-100:]
-                        if amt_val < -0.05:
+                        MEMORY_DATA.setdefault("closed_trades", []).append({
+                            "id": trade_id,
+                            "symbol": sym_inc,
+                            "pnl": amt_val,
+                            "ts": now_str(),
+                        })
+                        MEMORY_DATA["closed_trades"] = MEMORY_DATA["closed_trades"][-150:]
+                        lessons = list(MEMORY_DATA.get("recent_lessons", []))
+                        if amt_val < -0.005:
                             MEMORY_DATA["lessons_learned"] = int(MEMORY_DATA.get("lessons_learned", 0)) + 1
                             MEMORY_DATA["tp_multiplier"] = round(min(3.2, float(MEMORY_DATA.get("tp_multiplier", 2.3)) + 0.1), 2)
-                            lessons = list(MEMORY_DATA.get("recent_lessons", []))
-                            lessons.insert(0, f"Loss {amt_val:.2f} USDT su {inc.get('symbol') or 'SWAP'}: TPx {MEMORY_DATA['tp_multiplier']}")
-                            MEMORY_DATA["recent_lessons"] = lessons[:15]
-                            add_log("LEARN", "HODLIE-04 ORACLE-RL", f"Lezione da perdita {amt_val:.2f} USDT -> TPx {MEMORY_DATA['tp_multiplier']}")
-                        elif amt_val > 0.05:
+                            lessons.insert(0, f"Loss {amt_val:+.3f} USDT su {sym_inc}: TPx {MEMORY_DATA['tp_multiplier']}")
+                            add_log("LEARN", "HODLIE-04 ORACLE-RL", f"Chiusura in perdita {amt_val:+.3f} USDT su {sym_inc} -> TPx {MEMORY_DATA['tp_multiplier']}")
+                        elif amt_val > 0.005:
                             MEMORY_DATA["tp_multiplier"] = round(min(3.2, float(MEMORY_DATA.get("tp_multiplier", 2.3)) + 0.03), 2)
+                            lessons.insert(0, f"Win {amt_val:+.3f} USDT su {sym_inc}: TPx {MEMORY_DATA['tp_multiplier']}")
+                            add_log("TP-GUARD", "HODLIE-04 ORACLE-RL", f"Chiusura in profitto {amt_val:+.3f} USDT su {sym_inc}")
+                        MEMORY_DATA["recent_lessons"] = lessons[:20]
                         save_memory(MEMORY_DATA)
         except Exception as exc:
             acc_state["error"] = str(exc)[:60]
@@ -919,9 +938,6 @@ def run_engine_cycle() -> None:
     enriched_positions = enrich_positions(acc_state["positions"], scanner_map, anti_stall_on)
     acc_state["positions"] = enriched_positions
 
-    # Gestione posizione attiva (max 1):
-    # 1) TP Parziale al 50% + spostamento Stop a Break-Even
-    # 2) TP Anti-Stallo (ritracciamento dal picco o stallo prolungato sotto il target)
     if acc_state["connected"] and enriched_positions:
         for p in enriched_positions:
             key = f"{p['symbol']}_{p['side']}"
@@ -997,7 +1013,6 @@ def run_engine_cycle() -> None:
         "math_note": f"{adapt['regime']} | Max 1 Pos | TP50%+BE | Anti-Stallo | Leva {profile['leverage']}x",
     }
 
-    # Auto-esecuzione rigorosa: MASSIMO 1 POSIZIONE APERTA SIMULTANEA e solo su segnali protetti da fakeout
     if acc_state["connected"] and (auto_on or commander_on) and certain_signals:
         if len(enriched_positions) < MAX_OPEN_POSITIONS:
             top_sig = certain_signals[0]
