@@ -30,6 +30,13 @@ ENV_SECRET_KEY = os.getenv("BINGX_SECRET_KEY", "").strip()
 
 MAX_OPEN_POSITIONS = 1
 
+# Parametri Anti-Falsi Segnali, TP Parziale 50% -> Break-Even e TP Anti-Stallo
+PARTIAL_TP_RATIO = 0.50          # 50% del percorso verso il TP
+BE_BUFFER_PCT = 0.0008           # Buffer Break-Even (0.08%) per coprire fee/slippage
+ANTI_STALL_PULLBACK_PCT = 35.0   # Chiusura anticipata se ritraccia >= 35% dal picco di profitto
+ANTI_STALL_MIN_PEAK_USDT = 0.06  # Picco minimo in USDT per attivare protezione ritraccio
+ANTI_STALL_MAX_AGE_SEC = 180.0   # Secondi di stallo prolungato sotto il target con PnL > 0
+
 MARKET_CATALOG: List[Dict[str, Any]] = [
     {"symbol": "BTCUSDT", "swapSymbol": "BTC-USDT", "name": "Bitcoin", "venue": "USDT-M PERP", "executableSwap": True, "category": "CRYPTO", "base_price": 46536.8, "vol": 0.008},
     {"symbol": "ETHUSDT", "swapSymbol": "ETH-USDT", "name": "Ethereum", "venue": "USDT-M PERP", "executableSwap": True, "category": "CRYPTO", "base_price": 1433.77, "vol": 0.011},
@@ -150,7 +157,8 @@ SYSTEM_STATE: Dict[str, Any] = {
     "logs": [],
 }
 
-POSITION_PEAKS: Dict[str, Dict[str, float]] = {}
+# Tracciamento runtime per singola posizione aperta
+POSITION_TRACKER: Dict[str, Dict[str, Any]] = {}
 LAST_AUTO_ORDER_TS: Dict[str, float] = {}
 
 
@@ -191,7 +199,7 @@ def compute_daily_adaptation(scanner_items: List[Dict[str, Any]], equity: float)
         tp_scale = 1.12 if recent_net >= 0 else 1.05
         sl_scale = 0.92
 
-    summary = f"Giorno {day} | Regime {regime} | TPx{tp_scale:.2f} SLx{sl_scale:.2f} | MaxPos 1"
+    summary = f"Giorno {day} | {regime} | TP50%+BE | Anti-Stallo | MaxPos 1"
     prev_day = (MEMORY_DATA.get("daily_adaptation") or {}).get("date")
     prev_regime = (MEMORY_DATA.get("daily_adaptation") or {}).get("regime")
 
@@ -295,7 +303,7 @@ class BingXSwapClient:
             query_string = f"{query_string}&signature={sig}" if query_string else f"signature={sig}"
 
         url = f"{self.base_url}{path}"
-        headers = {"User-Agent": "Mozilla/5.0 NexusOmega/4.0"}
+        headers = {"User-Agent": "Mozilla/5.0 NexusOmega/4.5"}
         if signed:
             headers["X-BX-APIKEY"] = self.api_key
 
@@ -454,6 +462,7 @@ class BingXSwapClient:
         is_long = side.upper() in ("LONG", "BUY")
         close_side = "SELL" if is_long else "BUY"
         pos_side = "LONG" if is_long else "SHORT"
+        qty_clean = f"{max(0.0001, float(quantity)):.6f}".rstrip("0").rstrip(".")
         return self._request(
             "POST",
             "/openApi/swap/v2/trade/order",
@@ -462,7 +471,7 @@ class BingXSwapClient:
                 "side": close_side,
                 "positionSide": pos_side,
                 "type": "MARKET",
-                "quantity": f"{quantity:.6f}".rstrip("0").rstrip("."),
+                "quantity": qty_clean,
             },
             signed=True,
         )
@@ -475,7 +484,7 @@ def get_client() -> BingXSwapClient:
 
 
 # ==============================================================================
-# MOTORE ANALITICO 4K BRAIN & CAPO ROBOT
+# MOTORE ANALITICO 4K BRAIN & PROTEZIONE ANTI-FALSI SEGNALI / ROTTURE
 # ==============================================================================
 def calc_ema(values: List[float], period: int) -> float:
     if not values:
@@ -522,6 +531,74 @@ def generate_synthetic_klines(base_price: float, vol: float, seed_key: str, coun
     return klines
 
 
+def evaluate_anti_false_breakout(
+    direction: str,
+    price: float,
+    ema9: float,
+    ema21: float,
+    ema50: float,
+    adx: float,
+    rvol: float,
+    spread_pct: float,
+    klines: List[Dict[str, float]],
+) -> Dict[str, Any]:
+    """Valuta protezione contro falsi segnali e rotture spurie (fakeout / wick trap)."""
+    last_k = klines[-1]
+    prev_k = klines[-2] if len(klines) >= 2 else last_k
+    prev2_k = klines[-3] if len(klines) >= 3 else prev_k
+
+    body_last = abs(last_k["c"] - last_k["o"])
+    range_last = max(1e-9, last_k["h"] - last_k["l"])
+    body_ratio = body_last / range_last
+
+    upper_wick = max(0.0, last_k["h"] - max(last_k["o"], last_k["c"]))
+    lower_wick = max(0.0, min(last_k["o"], last_k["c"]) - last_k["l"])
+
+    ema_aligned = (
+        (direction == "BUY" and ema9 >= ema21 and price >= ema21 * 0.997)
+        or (direction == "SELL" and ema9 <= ema21 and price <= ema21 * 1.003)
+        or (direction == "NEUTRAL")
+    )
+
+    # Anti-wick / anti-fakeout: evita rotture con lunga ombra contraria o corpo troppo debole
+    wick_ok = True
+    if direction == "BUY":
+        wick_ok = (body_ratio >= 0.28) and (upper_wick <= body_last * 1.45)
+    elif direction == "SELL":
+        wick_ok = (body_ratio >= 0.28) and (lower_wick <= body_last * 1.45)
+    else:
+        wick_ok = body_ratio >= 0.22
+
+    # Conferma direzionale della rottura: almeno 1 delle 2 candele precedenti non nega la direzione
+    if direction == "BUY":
+        breakout_follow_ok = (prev_k["c"] >= prev2_k["c"] * 0.996) and (adx >= 17.5) and (spread_pct <= 0.14)
+    elif direction == "SELL":
+        breakout_follow_ok = (prev_k["c"] <= prev2_k["c"] * 1.004) and (adx >= 17.5) and (spread_pct <= 0.14)
+    else:
+        breakout_follow_ok = spread_pct <= 0.15
+
+    anti_fakeout_ok = bool(ema_aligned and wick_ok and breakout_follow_ok and (rvol >= 0.75))
+
+    reasons: List[str] = []
+    if not ema_aligned:
+        reasons.append("EMA non allineate")
+    if not wick_ok:
+        reasons.append("Wick/fakeout rilevato")
+    if not breakout_follow_ok:
+        reasons.append("Rottura senza conferma")
+    if rvol < 0.75:
+        reasons.append("Volume debole")
+    if spread_pct > 0.14:
+        reasons.append("Spread elevato")
+
+    return {
+        "ema_aligned": ema_aligned,
+        "anti_fakeout_ok": anti_fakeout_ok,
+        "breakout_confirmed": breakout_follow_ok,
+        "shield_reason": "OK" if anti_fakeout_ok else (" / ".join(reasons[:2])),
+    }
+
+
 def analyze_market(
     item: Dict[str, Any],
     timeframe: str,
@@ -549,6 +626,7 @@ def analyze_market(
 
     pct_move = abs((closes[-1] - closes[-6]) / max(1e-8, closes[-6])) * 100.0
     adx = round(max(14.0, min(55.0, 18.0 + pct_move * 14.0 + (rvol - 1.0) * 6.0)), 1)
+    spread_pct = round(max(0.01, min(0.18, 0.03 / max(0.5, rvol))), 3)
 
     bull_score = 50
     if price > ema21:
@@ -576,16 +654,19 @@ def analyze_market(
 
     if bull_score >= bear_score + 8 and bull_score >= 58:
         direction = "BUY"
-        score = min(98, bull_score)
+        raw_score = min(98, bull_score)
         strategy = "EMA-TREND-ROI" if ema9 > ema21 else "MOMENTUM-ROI"
     elif bear_score >= bull_score + 8 and bear_score >= 58:
         direction = "SELL"
-        score = min(98, bear_score)
+        raw_score = min(98, bear_score)
         strategy = "PULLBACK-SHORT" if ema9 < ema21 else "VOL-SHORT"
     else:
         direction = "NEUTRAL"
-        score = max(50, min(74, max(bull_score, bear_score) - 6))
+        raw_score = max(50, min(74, max(bull_score, bear_score) - 6))
         strategy = "RANGE-SCAN"
+
+    shield = evaluate_anti_false_breakout(direction, price, ema9, ema21, ema50, adx, rvol, spread_pct, klines)
+    score = raw_score if shield["anti_fakeout_ok"] else max(50, raw_score - 12)
 
     tp_mult = float(MEMORY_DATA.get("tp_multiplier", 2.3))
     sl_dist = price * profile["sl_pct"]
@@ -595,21 +676,20 @@ def analyze_market(
     if direction == "SELL":
         tp = round(price - tp_dist, 6)
         sl = round(price + sl_dist, 6)
+        tp50 = round(price - tp_dist * PARTIAL_TP_RATIO, 6)
+        be_sl = round(price * (1.0 - BE_BUFFER_PCT), 6)
     else:
         tp = round(price + tp_dist, 6)
         sl = round(price - sl_dist, 6)
+        tp50 = round(price + tp_dist * PARTIAL_TP_RATIO, 6)
+        be_sl = round(price * (1.0 + BE_BUFFER_PCT), 6)
 
-    ema_aligned = (direction == "BUY" and ema9 >= ema21) or (direction == "SELL" and ema9 <= ema21) or (direction == "NEUTRAL")
-    last_k = klines[-1]
-    body = abs(last_k["c"] - last_k["o"])
-    range_h_l = max(1e-9, last_k["h"] - last_k["l"])
-    anti_fakeout_ok = (body / range_h_l) >= 0.25
-
-    certainty_pct = round(max(35.0, min(92.0, score * 0.88 + (5.0 if ema_aligned else -6.0))), 1)
+    certainty_pct = round(max(35.0, min(92.0, score * 0.88 + (5.0 if shield["anti_fakeout_ok"] else -10.0))), 1)
     prob_win = certainty_pct / 100.0
     ev_usdt = round(profile["margin_usdt"] * (prob_win * profile["tp_pct"] - (1.0 - prob_win) * profile["sl_pct"]) * profile["leverage"] * 0.30, 3)
+    if not shield["anti_fakeout_ok"]:
+        ev_usdt = round(min(ev_usdt, -0.01), 3)
 
-    spread_pct = round(max(0.01, min(0.18, 0.03 / max(0.5, rvol))), 3)
     funding_rate = round(0.01 * math.sin(time.time() / 3600.0 + len(item["symbol"])), 4)
 
     return {
@@ -631,14 +711,17 @@ def analyze_market(
         "spread_pct": spread_pct,
         "funding_rate": funding_rate,
         "tp": tp,
+        "tp50": tp50,
+        "be_sl": be_sl,
         "sl": sl,
         "rr": rr,
         "ema9": round(ema9, 6),
         "ema21": round(ema21, 6),
         "ema50": round(ema50, 6),
         "ema200": round(ema200, 6),
-        "ema_aligned": ema_aligned,
-        "anti_fakeout_ok": anti_fakeout_ok,
+        "ema_aligned": shield["ema_aligned"],
+        "anti_fakeout_ok": shield["anti_fakeout_ok"],
+        "shield_reason": shield["shield_reason"],
         "klines": klines[-55:],
         "math": {
             "certainty_pct": certainty_pct,
@@ -651,38 +734,73 @@ def analyze_market(
 def enrich_positions(raw_positions: List[Dict[str, Any]], scanner_map: Dict[str, Dict[str, Any]], anti_stall: bool) -> List[Dict[str, Any]]:
     enriched: List[Dict[str, Any]] = []
     now_t = time.time()
+    active_keys = set()
+
     for p in raw_positions[:MAX_OPEN_POSITIONS]:
         sym = p["symbol"]
+        side = p.get("side") or "LONG"
+        key = f"{sym}_{side}"
+        active_keys.add(key)
+
         entry = float(p.get("entryPrice") or 0.0)
         mark = float(p.get("markPrice") or entry)
         pnl = float(p.get("pnl") or 0.0)
         lev = int(p.get("leverage") or 10)
         amt = float(p.get("amt") or 0.0)
-        side = p.get("side") or "LONG"
 
         scan_ref = scanner_map.get(sym) or next((v for v in scanner_map.values() if v.get("swapSymbol") == sym), None)
         if side == "LONG":
             tp_price = scan_ref["tp"] if (scan_ref and scan_ref.get("direction") == "BUY") else round(entry * 1.035, 6)
-            sl_price = scan_ref["sl"] if (scan_ref and scan_ref.get("direction") == "BUY") else round(entry * 0.985, 6)
+            sl_base = scan_ref["sl"] if (scan_ref and scan_ref.get("direction") == "BUY") else round(entry * 0.985, 6)
             total_span = max(1e-9, tp_price - entry)
             tp_prog = int(max(0, min(100, ((mark - entry) / total_span) * 100)))
+            be_price = round(entry * (1.0 + BE_BUFFER_PCT), 6)
         else:
             tp_price = scan_ref["tp"] if (scan_ref and scan_ref.get("direction") == "SELL") else round(entry * 0.965, 6)
-            sl_price = scan_ref["sl"] if (scan_ref and scan_ref.get("direction") == "SELL") else round(entry * 1.015, 6)
+            sl_base = scan_ref["sl"] if (scan_ref and scan_ref.get("direction") == "SELL") else round(entry * 1.015, 6)
             total_span = max(1e-9, entry - tp_price)
             tp_prog = int(max(0, min(100, ((entry - mark) / total_span) * 100)))
+            be_price = round(entry * (1.0 - BE_BUFFER_PCT), 6)
 
-        peak_info = POSITION_PEAKS.setdefault(sym, {"peak_pnl": pnl, "peak_ts": now_t})
-        if pnl >= peak_info["peak_pnl"]:
-            peak_info["peak_pnl"] = pnl
-            peak_info["peak_ts"] = now_t
+        tr = POSITION_TRACKER.setdefault(key, {
+            "opened_ts": now_t,
+            "last_progress_ts": now_t,
+            "max_tp_prog": tp_prog,
+            "peak_pnl": pnl,
+            "partial_tp_done": False,
+            "be_active": False,
+        })
+
+        if tp_prog > tr["max_tp_prog"]:
+            tr["max_tp_prog"] = tp_prog
+            tr["last_progress_ts"] = now_t
+
+        if pnl > tr["peak_pnl"]:
+            tr["peak_pnl"] = pnl
+            if pnl > 0.03:
+                tr["last_progress_ts"] = now_t
+
+        # Attivazione logica Break-Even quando TP50 è stato eseguito o il progresso supera il 50%
+        if tr["partial_tp_done"] or tp_prog >= int(PARTIAL_TP_RATIO * 100):
+            tr["be_active"] = True
+
+        active_sl = max(sl_base, be_price) if (side == "LONG" and tr["be_active"]) else (
+            min(sl_base, be_price) if (side == "SHORT" and tr["be_active"]) else sl_base
+        )
 
         pullback_pct = 0.0
-        if peak_info["peak_pnl"] > 0.05 and pnl < peak_info["peak_pnl"]:
-            pullback_pct = round(((peak_info["peak_pnl"] - pnl) / max(0.01, peak_info["peak_pnl"])) * 100.0, 1)
+        if tr["peak_pnl"] >= ANTI_STALL_MIN_PEAK_USDT and pnl < tr["peak_pnl"]:
+            pullback_pct = round(((tr["peak_pnl"] - pnl) / max(0.01, tr["peak_pnl"])) * 100.0, 1)
+
+        stall_sec = int(max(0.0, now_t - float(tr.get("last_progress_ts") or now_t)))
+        age_sec = int(max(0.0, now_t - float(tr.get("opened_ts") or now_t)))
 
         margin_est = max(0.1, (entry * amt) / max(1, lev))
         pnl_pct = round((pnl / margin_est) * 100.0, 2)
+
+        stall_flag = "STALLO-TARGET" if (anti_stall and pnl > 0.02 and tp_prog < 95 and stall_sec >= ANTI_STALL_MAX_AGE_SEC) else (
+            "RITRACCIO" if (anti_stall and pullback_pct >= ANTI_STALL_PULLBACK_PCT) else ("BE-ATTIVO" if tr["be_active"] else "OK")
+        )
 
         enriched.append({
             "symbol": sym,
@@ -692,18 +810,28 @@ def enrich_positions(raw_positions: List[Dict[str, Any]], scanner_map: Dict[str,
             "entryPrice": round(entry, 6),
             "markPrice": round(mark, 6),
             "tpPrice": round(tp_price, 6),
-            "slPrice": round(sl_price, 6),
+            "slPrice": round(active_sl, 6),
+            "bePrice": round(be_price, 6),
+            "partialTpDone": bool(tr["partial_tp_done"]),
+            "beActive": bool(tr["be_active"]),
             "pnl": round(pnl, 2),
             "pnlPct": pnl_pct,
             "tpProgress": tp_prog,
+            "peakPnl": round(float(tr["peak_pnl"]), 2),
             "pullbackPct": pullback_pct,
-            "antiStallStatus": "ATTIVO" if anti_stall else "OFF",
+            "stallSec": stall_sec,
+            "ageSec": age_sec,
+            "antiStallStatus": stall_flag if anti_stall else "OFF",
         })
+
+    for stale_key in [k for k in POSITION_TRACKER if k not in active_keys]:
+        del POSITION_TRACKER[stale_key]
+
     return enriched
 
 
 # ==============================================================================
-# LOOP BACKGROUND: SYNC BINGX, ADATTAMENTO GIORNALIERO & AUTO-EXECUTION
+# LOOP BACKGROUND: SYNC BINGX, ADATTAMENTO GIORNALIERO & GESTIONE POSIZIONE 1/1
 # ==============================================================================
 def run_engine_cycle() -> None:
     client = get_client()
@@ -767,7 +895,6 @@ def run_engine_cycle() -> None:
             acc_state["error"] = str(exc)[:60]
             add_log("ERROR", "BINGX-SYNC", f"Errore sync: {exc}")
 
-    # Prima scansione per valutare il regime giornaliero
     prelim_profile = get_capital_profile(acc_state["equity"])
     scanner_items: List[Dict[str, Any]] = []
     for idx, m in enumerate(MARKET_CATALOG):
@@ -779,29 +906,72 @@ def run_engine_cycle() -> None:
     profile = get_capital_profile(acc_state["equity"], adapt)
     effective_min_score = max(50, min(95, base_min_score + int(adapt.get("score_boost") or 0)))
 
-    # Ricalcolo TP/SL e EV con profilo giornaliero ROI
     scanner_items = []
     for idx, m in enumerate(MARKET_CATALOG):
         live_k = client.get_klines(m["swapSymbol"], tf, limit=65) if idx < 5 else None
         live_t = client.get_ticker(m["swapSymbol"]) if idx < 5 else None
         scanner_items.append(analyze_market(m, tf, profile, live_k, live_t))
 
-    scanner_items.sort(key=lambda x: (x["score"], x["math"]["ev_usdt"]), reverse=True)
+    scanner_items.sort(key=lambda x: (1 if x["anti_fakeout_ok"] else 0, x["score"], x["math"]["ev_usdt"]), reverse=True)
     scanner_map = {s["symbol"]: s for s in scanner_items}
     scanner_map.update({s["swapSymbol"]: s for s in scanner_items})
 
     enriched_positions = enrich_positions(acc_state["positions"], scanner_map, anti_stall_on)
     acc_state["positions"] = enriched_positions
 
-    # Gestione anti-stallo per singola posizione aperta
-    if acc_state["connected"] and anti_stall_on and not tp_only_on:
+    # Gestione posizione attiva (max 1):
+    # 1) TP Parziale al 50% + spostamento Stop a Break-Even
+    # 2) TP Anti-Stallo (ritracciamento dal picco o stallo prolungato sotto il target)
+    if acc_state["connected"] and enriched_positions:
         for p in enriched_positions:
-            if p["pnl"] > 0.08 and p["pullbackPct"] >= 40.0:
-                try:
-                    client.close_position(p["symbol"], p["side"], p["amt"])
-                    add_log("ANTI-STALL", "HODLIE-03 SNIPER-TP", f"Incassato ROI +{p['pnl']:.2f} USDT su {p['symbol']} (ritraccio {p['pullbackPct']}%)")
-                except Exception as exc:
-                    add_log("ERROR", "HODLIE-03 SNIPER-TP", f"Errore chiusura anti-stallo {p['symbol']}: {exc}")
+            key = f"{p['symbol']}_{p['side']}"
+            tr = POSITION_TRACKER.setdefault(key, {
+                "opened_ts": time.time(),
+                "last_progress_ts": time.time(),
+                "max_tp_prog": p["tpProgress"],
+                "peak_pnl": p["pnl"],
+                "partial_tp_done": False,
+                "be_active": False,
+            })
+
+            # Step A: TP Parziale al 50% + Break-Even
+            if (not tr["partial_tp_done"]) and (p["tpProgress"] >= int(PARTIAL_TP_RATIO * 100)) and (p["pnl"] > 0.02):
+                half_qty = round(float(p["amt"]) * PARTIAL_TP_RATIO, 4)
+                if half_qty > 0 and float(p["amt"]) > half_qty:
+                    try:
+                        client.close_position(p["symbol"], p["side"], half_qty)
+                        tr["partial_tp_done"] = True
+                        tr["be_active"] = True
+                        p["partialTpDone"] = True
+                        p["beActive"] = True
+                        p["slPrice"] = p["bePrice"]
+                        add_log(
+                            "TP-GUARD",
+                            "HODLIE-03 SNIPER-TP",
+                            f"TP 50% eseguito su {p['symbol']} (qty {half_qty}) | Stop spostato a Break-Even ({p['bePrice']})",
+                        )
+                    except Exception as exc:
+                        add_log("ERROR", "HODLIE-03 SNIPER-TP", f"Errore TP 50% {p['symbol']}: {exc}")
+
+            # Step B: TP Anti-Stallo (ritracciamento dal picco o stallo prolungato sotto il target)
+            if anti_stall_on and not tp_only_on:
+                pullback_hit = (p["peakPnl"] >= ANTI_STALL_MIN_PEAK_USDT) and (p["pullbackPct"] >= ANTI_STALL_PULLBACK_PCT)
+                stall_hit = (p["pnl"] > 0.02) and (p["tpProgress"] < 95) and (p["stallSec"] >= ANTI_STALL_MAX_AGE_SEC)
+                if pullback_hit or stall_hit:
+                    reason_txt = (
+                        f"ritraccio {p['pullbackPct']}% dal picco +{p['peakPnl']:.2f}"
+                        if pullback_hit
+                        else f"stallo {p['stallSec']}s sotto il target (TP {p['tpProgress']}%)"
+                    )
+                    try:
+                        client.close_position(p["symbol"], p["side"], float(p["amt"]))
+                        add_log(
+                            "ANTI-STALL",
+                            "HODLIE-03 SNIPER-TP",
+                            f"TP Anti-Stallo chiuso {p['symbol']} ({reason_txt}) | PnL {p['pnl']:+.2f} USDT",
+                        )
+                    except Exception as exc:
+                        add_log("ERROR", "HODLIE-03 SNIPER-TP", f"Errore TP Anti-Stallo {p['symbol']}: {exc}")
 
     certain_signals = [
         {
@@ -810,7 +980,11 @@ def run_engine_cycle() -> None:
             "ev_usdt": s["math"]["ev_usdt"],
         }
         for s in scanner_items
-        if s["direction"] in ("BUY", "SELL") and s["score"] >= effective_min_score and s["math"]["ev_usdt"] > 0
+        if s["direction"] in ("BUY", "SELL")
+        and s["anti_fakeout_ok"]
+        and s["ema_aligned"]
+        and s["score"] >= effective_min_score
+        and s["math"]["ev_usdt"] > 0
     ]
 
     best_setup = certain_signals[0] if certain_signals else scanner_items[0]
@@ -820,10 +994,10 @@ def run_engine_cycle() -> None:
         "ev_usdt": max(0.0, float(best_setup["math"]["ev_usdt"])),
         "certainty_pct": best_setup["math"]["certainty_pct"],
         "rr": best_setup["rr"],
-        "math_note": f"{adapt['regime']} | Max 1 Pos | Leva {profile['leverage']}x | Margine ~{profile['margin_usdt']} USDT | R:R 1:{profile['rr']}",
+        "math_note": f"{adapt['regime']} | Max 1 Pos | TP50%+BE | Anti-Stallo | Leva {profile['leverage']}x",
     }
 
-    # Auto-esecuzione rigorosa: MASSIMO 1 POSIZIONE APERTA SIMULTANEA
+    # Auto-esecuzione rigorosa: MASSIMO 1 POSIZIONE APERTA SIMULTANEA e solo su segnali protetti da fakeout
     if acc_state["connected"] and (auto_on or commander_on) and certain_signals:
         if len(enriched_positions) < MAX_OPEN_POSITIONS:
             top_sig = certain_signals[0]
@@ -840,7 +1014,7 @@ def run_engine_cycle() -> None:
                         add_log(
                             "EXEC",
                             "HODLIE-00 COMMANDER",
-                            f"[1-POS ROI / {adapt['regime']}] {top_sig['direction']} {swap_sym} qty={qty} leva={profile['leverage']}x TP={top_sig['tp']} SL={top_sig['sl']}",
+                            f"[1-POS ROI / ANTI-FAKEOUT] {top_sig['direction']} {swap_sym} qty={qty} TP50={top_sig['tp50']} TP={top_sig['tp']} SL={top_sig['sl']}",
                         )
                     except Exception as exc:
                         LAST_AUTO_ORDER_TS[swap_sym] = time.time()
@@ -856,9 +1030,9 @@ def run_engine_cycle() -> None:
         },
         {
             "id": "HODLIE-01",
-            "role": "SENTINEL // Anti-Rottura",
-            "task": f"Controllo wick & fakeout su {best_setup['symbol']}",
-            "status": "PROTETTO" if best_setup["anti_fakeout_ok"] else "ALLERTA",
+            "role": "SENTINEL // Anti-Falsi Segnali & Rotture",
+            "task": f"Scudo {best_setup['symbol']}: {best_setup['shield_reason']}",
+            "status": "PROTETTO" if best_setup["anti_fakeout_ok"] else "BLOCCO FAKEOUT",
             "metric": f"Score {best_setup['score']}/100",
         },
         {
@@ -870,8 +1044,8 @@ def run_engine_cycle() -> None:
         },
         {
             "id": "HODLIE-03",
-            "role": "SNIPER-TP // Profitto & Anti-Stallo",
-            "task": f"Max Pos: 1 | Anti-Stallo {'ON' if anti_stall_on else 'OFF'}",
+            "role": "SNIPER-TP // TP50% + Break-Even + Anti-Stallo",
+            "task": f"TP 50%->BE | Picco -{int(ANTI_STALL_PULLBACK_PCT)}% / Stallo {int(ANTI_STALL_MAX_AGE_SEC)}s",
             "status": "ANTI-STALL ON" if anti_stall_on else "STANDBY",
             "metric": f"TPx {MEMORY_DATA.get('tp_multiplier', 2.3)}",
         },
@@ -893,7 +1067,7 @@ def run_engine_cycle() -> None:
 
 
 def background_worker() -> None:
-    add_log("INFO", "NEXUS-CORE", "Avviato motore 4K Brain & BingX Swap v2 (Max 1 posizione + adattamento giornaliero ROI)")
+    add_log("INFO", "NEXUS-CORE", "Avviato motore 4K Brain (Max 1 pos, ROI giornaliero, Anti-Fakeout, TP50%+BE, Anti-Stallo)")
     while True:
         try:
             run_engine_cycle()
