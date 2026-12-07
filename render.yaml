@@ -1,24 +1,17 @@
-
 services:
   - type: web
-    name: hodlie-ai-pro-bingx
-    runtime: python
-    plan: starter
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --workers 1 --threads 8 --timeout 120
-    healthCheckPath: /health
+    name: bingx-quant-desk-4k
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.9
-      - key: APP_SECRET
-        generateValue: true
+      - key: NODE_ENV
+        value: production
       - key: BINGX_API_KEY
         sync: false
       - key: BINGX_SECRET_KEY
         sync: false
-      - key: LIVE_TRADING_ENABLED
-        value: "false"
-      - key: MAX_ORDER_NOTIONAL_USDT
-        value: "25"
-      - key: DATABASE_PATH
-        value: /tmp/hodlie.db
+      - key: BINGX_USE_VST_DEMO
+        value: "true"
