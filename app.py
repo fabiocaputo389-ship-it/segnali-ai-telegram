@@ -36,7 +36,7 @@ AUTO_ALLOC_PCT = float(os.environ.get("AUTO_ALLOC_PCT", "15.0"))
 RISK_PER_TRADE_PCT = float(os.environ.get("RISK_PER_TRADE_PCT", "2.0"))
 MIN_CONFLUENCE_SCORE = int(os.environ.get("MIN_CONFLUENCE_SCORE", "80"))
 MIN_SCORE_FILTER = max(50, min(99, int(os.environ.get("MIN_SCORE_FILTER", str(MIN_CONFLUENCE_SCORE)))))
-MIN_CERTAINTY_PCT = float(os.environ.get("MIN_CERTAINTY_PCT", "78.0"))
+MIN_CERTAINTY_PCT = float(os.environ.get("MIN_CERTAINTY_PCT", "65.0"))
 TP_ONLY_MODE = os.environ.get("TP_ONLY_MODE", "true").lower() == "true"
 
 ANTI_STALL_ENABLED = os.environ.get("ANTI_STALL_ENABLED", "true").lower() == "true"
@@ -184,6 +184,24 @@ def add_log(level: str, robot: str, message: str):
     logger.info(f"[{level}][{robot}] {message}")
 
 
+def _fmt_num(val: float, prec: int) -> str:
+    p = max(0, min(8, int(prec)))
+    if p == 0:
+        return str(int(round(val)))
+    s = f"{float(val):.{p}f}".rstrip("0").rstrip(".")
+    return s if s else "0"
+
+
+def format_order_numbers(symbol: str, quantity: float, tp_price: float, sl_price: float):
+    with STATE_LOCK:
+        c_info = SYSTEM_STATE.get("contracts_cache", {}).get(symbol, {})
+    q_prec = int(c_info.get("quantityPrecision", 3))
+    p_prec = int(c_info.get("pricePrecision", 4))
+    step = 10 ** (-q_prec) if q_prec > 0 else 1.0
+    q_rounded = max(step, round(float(quantity), q_prec))
+    return _fmt_num(q_rounded, q_prec), _fmt_num(tp_price, p_prec), _fmt_num(sl_price, p_prec)
+
+
 # ==============================================================================
 # CLIENT BINGX SWAP V2
 # ==============================================================================
@@ -294,17 +312,19 @@ class BingXClient:
         stop_loss: float,
         take_profit: float
     ):
+        q_str, tp_str, sl_str = format_order_numbers(symbol, quantity, take_profit, stop_loss)
+
         tp_obj = json.dumps({
             "type": "TAKE_PROFIT_MARKET",
-            "stopPrice": round(take_profit, 6),
-            "price": round(take_profit, 6),
+            "stopPrice": float(tp_str),
+            "price": float(tp_str),
             "workingType": "MARK_PRICE"
         }, separators=(",", ":"))
 
         sl_obj = json.dumps({
             "type": "STOP_MARKET",
-            "stopPrice": round(stop_loss, 6),
-            "price": round(stop_loss, 6),
+            "stopPrice": float(sl_str),
+            "price": float(sl_str),
             "workingType": "MARK_PRICE"
         }, separators=(",", ":"))
 
@@ -313,44 +333,50 @@ class BingXClient:
             "side": side,
             "positionSide": position_side,
             "type": "MARKET",
-            "quantity": quantity,
+            "quantity": q_str,
             "takeProfit": tp_obj,
             "stopLoss": sl_obj
         }
-        return self._request("POST", "/openApi/swap/v2/trade/order", params, signed=True)
+        res = self._request("POST", "/openApi/swap/v2/trade/order", params, signed=True)
+        if res.get("code") != 0:
+            logger.warning(f"BingX order rejected | params={params} | resp={res}")
+        return res
 
     def place_take_profit_market_only(self, symbol: str, side: str, position_side: str, quantity: float, tp_price: float):
+        q_str, tp_str, _ = format_order_numbers(symbol, quantity, tp_price, tp_price)
         return self._request("POST", "/openApi/swap/v2/trade/order", {
             "symbol": symbol,
             "side": side,
             "positionSide": position_side,
             "type": "TAKE_PROFIT_MARKET",
-            "quantity": abs(quantity),
-            "stopPrice": round(tp_price, 6),
-            "price": round(tp_price, 6),
+            "quantity": q_str,
+            "stopPrice": float(tp_str),
+            "price": float(tp_str),
             "workingType": "MARK_PRICE"
         }, signed=True)
 
     def place_stop_market_only(self, symbol: str, side: str, position_side: str, quantity: float, stop_price: float):
+        q_str, _, sl_str = format_order_numbers(symbol, quantity, stop_price, stop_price)
         return self._request("POST", "/openApi/swap/v2/trade/order", {
             "symbol": symbol,
             "side": side,
             "positionSide": position_side,
             "type": "STOP_MARKET",
-            "quantity": abs(quantity),
-            "stopPrice": round(stop_price, 6),
-            "price": round(stop_price, 6),
+            "quantity": q_str,
+            "stopPrice": float(sl_str),
+            "price": float(sl_str),
             "workingType": "MARK_PRICE"
         }, signed=True)
 
     def close_position_market(self, symbol: str, position_side: str, quantity: float):
+        q_str, _, _ = format_order_numbers(symbol, abs(quantity), 0.0, 0.0)
         close_side = "SELL" if position_side == "LONG" else "BUY"
         return self._request("POST", "/openApi/swap/v2/trade/order", {
             "symbol": symbol,
             "side": close_side,
             "positionSide": position_side,
             "type": "MARKET",
-            "quantity": abs(quantity)
+            "quantity": q_str
         }, signed=True)
 
     def close_all_positions(self, symbol: str = None):
@@ -1230,12 +1256,17 @@ def scanner_worker():
                 cert_only = SYSTEM_STATE.get("certainty_only", True)
                 min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_SCORE_FILTER))
                 tp_only = SYSTEM_STATE["tp_only"]
+                cached_syms = set(SYSTEM_STATE.get("contracts_cache", {}).keys())
+
+            markets_to_scan = [m for m in BINGX_MARKETS if not cached_syms or m["symbol"] in cached_syms]
+            if not markets_to_scan:
+                markets_to_scan = BINGX_MARKETS
 
             results = []
             signals = []
             best_math = None
 
-            for m in BINGX_MARKETS:
+            for m in markets_to_scan:
                 analysis = brain_4k_analyze_market(m["symbol"], m["category"], m["name"], interval=tf, deep=False)
                 if analysis:
                     math_eval = commander_math_evaluation(analysis, equity, available)
@@ -1275,7 +1306,7 @@ def scanner_worker():
                     tp_condition_ok = (not tp_only) or (rr_ratio >= 2.0)
 
                     should_open = (
-                        (auto_on or cmd_on)
+                        auto_on
                         and tp_condition_ok
                         and analysis["direction"] in ("BUY", "SELL")
                         and analysis["score"] >= min_score_thr
