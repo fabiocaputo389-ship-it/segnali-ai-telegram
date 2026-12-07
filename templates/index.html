@@ -1,1538 +1,347 @@
+
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEXUS OMEGA // 4K BRAIN & BINGX TERMINAL</title>
-  <style>
-    :root {
-      --bg-void: #04070d;
-      --bg-panel: #0a101d;
-      --bg-card: #0f172a;
-      --border: #1e293b;
-      --cyan: #00f0ff;
-      --green: #00e676;
-      --red: #ff3b5c;
-      --amber: #ffb300;
-      --text-main: #f8fafc;
-      --text-dim: #94a3b8;
-      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg-void);
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      overflow-x: hidden;
-      touch-action: manipulation;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 20px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      gap: 12px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 15px;
-      letter-spacing: 1px;
-      color: var(--cyan);
-    }
-    .badge {
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .badge-ok { background: rgba(0, 230, 118, 0.15); color: var(--green); border: 1px solid var(--green); }
-    .badge-err { background: rgba(255, 59, 92, 0.15); color: var(--red); border: 1px solid var(--red); }
-    .badge-cyan { background: rgba(0, 240, 255, 0.12); color: var(--cyan); border: 1px solid var(--cyan); }
-    .badge-amber { background: rgba(255, 179, 0, 0.14); color: var(--amber); border: 1px solid var(--amber); }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    @keyframes pulseHook {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.45); }
-      50% { box-shadow: 0 0 14px 2px rgba(0, 230, 118, 0.35); }
-    }
-    .hooked-row {
-      background: rgba(0, 230, 118, 0.12) !important;
-      animation: pulseHook 2s infinite;
-    }
+<title>HODLIE AI PRO</title>
 
-    .hook-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      background: linear-gradient(90deg, rgba(0, 230, 118, 0.16), rgba(0, 240, 255, 0.12));
-      border: 1px solid var(--green);
-      box-shadow: 0 0 18px rgba(0, 230, 118, 0.16);
-      font-family: var(--font-mono);
-    }
-    .hook-banner.visible { display: flex; }
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    .account-strip { display: flex; align-items: center; gap: 18px; font-family: var(--font-mono); }
-    .stat-box span { display: block; font-size: 10px; color: var(--text-dim); }
-    .stat-box strong { font-size: 14px; }
+<link rel="stylesheet" href="/static/css/dashboard.css">
 
-    .controls-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    select, button, input {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      padding: 7px 10px;
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    input[type="number"] { width: 78px; cursor: text; }
-    input[type="text"], input[type="password"], input[type="search"] { cursor: text; }
-    input[type="text"], input[type="password"] { width: 100%; }
-    button:hover { border-color: var(--cyan); }
-    .btn-on { background: rgba(0, 230, 118, 0.18); border-color: var(--green); color: var(--green); font-weight: 700; }
-    .btn-off { color: var(--text-dim); }
-    .btn-buy { background: var(--green); color: #000; font-weight: 800; border: none; padding: 10px 15px; }
-    .btn-sell { background: var(--red); color: #fff; font-weight: 800; border: none; padding: 10px 15px; }
-    .btn-panic { background: rgba(255, 59, 92, 0.18); border-color: var(--red); color: var(--red); font-weight: 700; }
-    .btn-sync { background: rgba(0, 240, 255, 0.16); border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
-    .btn-mini { padding: 4px 8px; font-size: 10px; }
-
-    .section-wrap { padding: 12px 14px 0 14px; display: flex; flex-direction: column; gap: 12px; }
-    .panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .panel-title {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--cyan);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .category-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      background: #070d19;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-    .cat-btn { padding: 6px 11px; font-size: 11px; font-weight: 700; }
-    .cat-btn.active { background: var(--cyan); color: #000; border-color: var(--cyan); }
-
-    .search-box-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex: 1;
-      min-width: 220px;
-      max-width: 340px;
-    }
-    .search-input {
-      width: 100%;
-      padding: 6px 10px;
-      font-size: 11px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text-main);
-      font-family: var(--font-mono);
-    }
-    .search-input:focus {
-      outline: none;
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.14);
-    }
-
-    .commander-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      background: #070d19;
-      border: 1px solid rgba(0, 240, 255, 0.25);
-      border-radius: 6px;
-      padding: 10px;
-      font-family: var(--font-mono);
-    }
-    @media (max-width: 900px) { .commander-strip { grid-template-columns: 1fr 1fr; } }
-    .cmd-box span { display: block; font-size: 9px; color: var(--text-dim); }
-    .cmd-box strong { font-size: 13px; }
-
-    .table-responsive { width: 100%; overflow-x: auto; max-height: 340px; overflow-y: auto; }
-    table.data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-family: var(--font-mono);
-      font-size: 11px;
-    }
-    table.data-table th {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      text-align: left;
-      color: var(--text-dim);
-      font-size: 10px;
-      text-transform: uppercase;
-      padding: 8px;
-      border-bottom: 1px solid var(--border);
-      background: #070d19;
-    }
-    table.data-table td {
-      padding: 8px;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.65);
-      vertical-align: middle;
-    }
-    table.data-table tr:hover td { background: rgba(19, 32, 59, 0.55); }
-    .sub-divider td {
-      background: #070d19 !important;
-      color: var(--cyan);
-      font-weight: 800;
-      font-size: 10px;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-    }
-
-    .hodlie-img {
-      width: 44px;
-      height: 44px;
-      border-radius: 7px;
-      object-fit: cover;
-      border: 1px solid rgba(0, 240, 255, 0.45);
-      vertical-align: middle;
-    }
-
-    .grid-main {
-      display: grid;
-      grid-template-columns: 340px 1fr 350px;
-      gap: 14px;
-      padding: 14px;
-    }
-    @media (max-width: 1320px) { .grid-main { grid-template-columns: 1fr; } }
-
-    .brain-banner {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      background: #070d19;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-      font-family: var(--font-mono);
-    }
-    .brain-cell span { display: block; font-size: 9px; color: var(--text-dim); }
-    .brain-cell strong { font-size: 12px; color: var(--cyan); }
-
-    .gauges-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    .gauge-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-      text-align: center;
-    }
-    .gauge-card svg { width: 100%; max-width: 115px; height: 62px; }
-    .gauge-label { font-size: 10px; color: var(--text-dim); margin-top: 2px; text-transform: uppercase; }
-    .gauge-val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
-
-    #chartCanvas {
-      width: 100%;
-      height: 290px;
-      background: #060b14;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-    }
-
-    .filter-tabs { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
-    .tab-btn { padding: 4px 8px; font-size: 10px; }
-    .tab-btn.active { background: var(--cyan); color: #000; font-weight: 700; border-color: var(--cyan); }
-    .scanner-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-
-    .scan-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .scan-item:hover, .scan-item.active { border-color: var(--cyan); background: #13203b; }
-    .scan-item.hooked { border-color: var(--green); box-shadow: inset 3px 0 0 var(--green); }
-    .score-pill { padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-weight: 800; font-size: 10px; }
-
-    .pos-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      display: grid;
-      grid-template-columns: 1fr 125px;
-      gap: 12px;
-      align-items: center;
-    }
-    .tp-bar-wrap {
-      width: 100%;
-      height: 9px;
-      background: #1e293b;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 6px;
-    }
-    .tp-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #00f0ff, #00e676);
-      transition: width 0.3s ease;
-    }
-    .tp-gauge-box {
-      text-align: center;
-      background: #070d19;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px;
-      font-family: var(--font-mono);
-    }
-
-    .shield-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .shield-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      padding: 8px;
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-    }
-    .log-box {
-      max-height: 210px;
-      overflow-y: auto;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      background: #050811;
-      padding: 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-    }
-    .log-line { margin-bottom: 5px; line-height: 1.35; }
-    .c-green { color: var(--green); }
-    .c-red { color: var(--red); }
-    .c-cyan { color: var(--cyan); }
-    .c-amber { color: var(--amber); }
-  </style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
 
-  <input id="galleryInput" type="file" accept="image/*" style="display:none;" onchange="handleGalleryFileSelected(event)" />
+<div class="app">
 
-  <div class="topbar">
+<header class="header">
+
     <div class="brand">
-      <span>NEXUS OMEGA // 4K BRAIN & BINGX</span>
-      <span id="connBadge" class="badge badge-err">NON SINCRONIZZATO</span>
-      <span id="envBadge" class="badge badge-cyan">--</span>
-      <span id="catBadge" class="badge badge-amber">CAT: ALL</span>
-      <span id="hookBadge" class="badge badge-cyan">AGGANCIO: IN ATTESA</span>
-    </div>
-
-    <div class="account-strip">
-      <div class="stat-box"><span>EQUITY</span><strong id="accEquity">0.00 USDT</strong></div>
-      <div class="stat-box"><span>MARGINE</span><strong id="accAvail">0.00 USDT</strong></div>
-      <div class="stat-box"><span>GUADAGNO LIVE</span><strong id="accPnl">0.00 USDT</strong></div>
-      <div class="stat-box"><span>BASE MIN</span><strong id="lblMinInv" class="c-cyan">1.00$</strong></div>
-    </div>
-
-    <div class="controls-strip">
-      <select id="tfSelect" onchange="changeTimeframe()">
-        <option value="1m">1M</option>
-        <option value="5m">5M</option>
-        <option value="15m" selected>15M</option>
-        <option value="1h">1H</option>
-        <option value="4h">4H</option>
-        <option value="1d">1D</option>
-      </select>
-      <label style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">MIN $:</label>
-      <input id="minInvestInput" type="number" step="0.5" min="1" value="1.0" onchange="updateMinInvest()" />
-      <button id="soundAlertBtn" class="btn-off" onclick="toggleSoundAlert()" title="Avviso sonoro su aggancio segnale">SUONO: OFF</button>
-      <button id="cmdBtn" class="btn-on" onclick="toggleCommander()">CAPO-BOT: ON</button>
-      <button class="btn-sync" onclick="closeWinnersNow()">INCASSA VERDI</button>
-      <button id="stallBtn" class="btn-on" onclick="toggleAntiStall()">ANTI-STALLO: ON</button>
-      <button id="tpOnlyBtn" class="btn-off" onclick="toggleTpOnly()">TP-ONLY: OFF</button>
-      <button id="autoBtn" class="btn-on" onclick="toggleAutoTrade()">AUTO-BRAIN: ON</button>
-      <button class="btn-panic" onclick="closeAllPositions()">CHIUDI TUTTO</button>
-    </div>
-  </div>
-
-  <div class="section-wrap">
-
-    <div id="hookAlertBanner" class="hook-banner">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span class="badge badge-ok">SEGNALE AGGANCIATO</span>
-        <strong id="hookAlertTitle" style="color:#fff;font-size:12px;">--</strong>
-        <span id="hookAlertMeta" style="color:var(--cyan);font-size:11px;">--</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <button id="hookAlertFocusBtn" class="btn-mini btn-sync" onclick="focusHookedSymbol()">VAI AL GRAFICO</button>
-        <button class="btn-mini" onclick="dismissHookBanner()">CHIUDI</button>
-      </div>
-    </div>
-
-    <div class="category-bar">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--cyan);">CATEGORIA MONITORATA:</span>
-        <div class="cat-pills" id="topCatPills">
-          <button class="cat-btn active" data-cat="ALL" onclick="selectCategory('ALL')">TUTTI I MERCATI</button>
-          <button class="cat-btn" data-cat="CRYPTO" onclick="selectCategory('CRYPTO')">CRIPTO PERP</button>
-          <button class="cat-btn" data-cat="COMMODITY" onclick="selectCategory('COMMODITY')">MATERIE PRIME</button>
-          <button class="cat-btn" data-cat="INDEX" onclick="selectCategory('INDEX')">INDICI TRADFI</button>
-          <button class="cat-btn" data-cat="STOCK" onclick="selectCategory('STOCK')">AZIONI & ETF</button>
+        <div class="logo">H</div>
+        <div>
+            <h2>HODLIE <span>AI PRO</span></h2>
+            <small>BINGX TRADING COMMAND CENTER</small>
         </div>
-      </div>
-
-      <div class="search-box-wrap">
-        <input
-          id="marketSearchInput"
-          type="search"
-          class="search-input"
-          placeholder="Cerca (es. BTCUSDT, GOLD(XAU), NASDAQ100, NVDA)..."
-          autocomplete="off"
-          oninput="handleSearchInput(this.value)"
-          onkeydown="if(event.key==='Enter') selectFirstFilteredMarket()"
-        />
-        <button class="btn-mini" onclick="clearMarketSearch()" title="Pulisci ricerca">✕</button>
-      </div>
-
-      <span id="catMonitorInfo" style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">Monitoraggio: ALL</span>
     </div>
+
+    <div class="connection">
+        <span class="pulse"></span>
+        <span id="connection">CONNECTING</span>
+    </div>
+
+    <div id="clock">--:--:--</div>
+
+</header>
+
+
+<section class="hero">
+
+    <div>
+        <small class="eyebrow">QUANTITATIVE MARKET INTELLIGENCE</small>
+        <h1>Trading <span>Command Center</span></h1>
+        <p>Artificial Intelligence · Market Scanner · Risk Management</p>
+    </div>
+
+    <div class="mode-panel">
+
+        <small>EXECUTION MODE</small>
+
+        <div class="mode-buttons">
+            <button id="manualBtn" class="active"
+                onclick="setMode('MANUAL')">
+                MANUAL
+            </button>
+
+            <button id="autoBtn"
+                onclick="setMode('AUTO')">
+                AUTO
+            </button>
+        </div>
+
+        <small id="modeInfo">
+            Manual review · nessun ordine live
+        </small>
+
+    </div>
+
+</section>
+
+
+<section class="metrics">
+
+    <div class="metric">
+        <small>LIVE P&L</small>
+        <h2 id="pnl">--</h2>
+        <span>Conto exchange non collegato</span>
+    </div>
+
+    <div class="metric">
+        <small>AI SCORE</small>
+        <h2 id="score">-- / 100</h2>
+        <div class="progress">
+            <div id="scoreBar"></div>
+        </div>
+        <span id="signal">Waiting for analysis</span>
+    </div>
+
+    <div class="metric">
+        <small>MARKET UNIVERSE</small>
+        <h2 id="marketCount">--</h2>
+        <span>Spot + USDT Perpetual</span>
+    </div>
+
+    <div class="metric">
+        <small>ENGINE STATUS</small>
+        <h2 class="green" id="engine">READY</h2>
+        <span>Market intelligence</span>
+    </div>
+
+</section>
+
+
+<section class="grid-main">
 
     <div class="panel">
-      <div class="panel-title">
-        <span>CAPO ROBOT // HODLIE-00 COMMANDER (PARAMETRI AUTO SU CAPITALE, EV & GESTIONE TP)</span>
-        <span id="cmdMathNote" style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);">--</span>
-      </div>
-      <div class="commander-strip">
-        <div class="cmd-box"><span>STATO CAPO</span><strong id="cmdStatus" class="c-green">ATTIVO</strong></div>
-        <div class="cmd-box"><span>SETUP TOP EV</span><strong id="cmdBestSym" class="c-cyan">--</strong></div>
-        <div class="cmd-box"><span>VALORE ATTESO (EV)</span><strong id="cmdEv" class="c-green">0.00 USDT</strong></div>
-        <div class="cmd-box"><span>CERTEZZA / R:R</span><strong id="cmdProbRr" class="c-amber">0% | 1:0</strong></div>
-      </div>
-    </div>
 
-    <div class="panel" style="border: 1px solid rgba(0, 230, 118, 0.45); box-shadow: 0 0 18px rgba(0, 230, 118, 0.08);">
-      <div class="panel-title" style="padding-bottom: 10px;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span style="font-size:12px;color:#00e676;">TABELLA SEGNALI CERTI & MONITORATI // SCORE & AGGANCIO</span>
-          <span id="sigCount" class="badge badge-ok">0 CERTI</span>
-          <span id="monCount" class="badge badge-cyan">0 MONITORATI</span>
-          <span id="hookedCount" class="badge badge-ok">0 AGGANCIATI</span>
-          <span id="sigCatLabel" class="badge badge-amber">CAT: ALL</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button id="hookedOnlyBtn" class="btn-off btn-mini" onclick="toggleHookedOnly()">SOLO AGGANCIATI: OFF</button>
-          <button id="certOnlyBtn" class="btn-off btn-mini" onclick="toggleCertaintyOnly()">SOLO CERTI: OFF</button>
-          <label for="minScoreInput" style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">SCORE MIN:</label>
-          <input id="minScoreInput" type="number" min="50" max="99" step="1" value="55" style="width:58px;padding:4px 6px;font-size:11px;" onkeydown="if(event.key==='Enter') applyMinScoreInput()" />
-          <select id="minScorePreset" style="padding:4px 7px;font-size:10px;" onchange="applyMinScorePreset()">
-            <option value="">Preset...</option>
-            <option value="55">55+</option>
-            <option value="65">65+</option>
-            <option value="75">75+</option>
-            <option value="85">85+</option>
-          </select>
-          <button class="btn-sync btn-mini" onclick="applyMinScoreInput()">SALVA SCORE</button>
-        </div>
-      </div>
-      <div class="table-responsive">
-        <table class="data-table" style="font-size:12px;">
-          <thead>
-            <tr>
-              <th>CONTRATTO BINGX</th>
-              <th>CATEGORIA</th>
-              <th>DIREZIONE</th>
-              <th>CERTEZZA</th>
-              <th>SCORE</th>
-              <th>STRATEGIA / STATO</th>
-              <th>EV STIMATO</th>
-              <th>ENTRY</th>
-              <th>TAKE PROFIT</th>
-              <th>STOP LOSS</th>
-              <th>R:R</th>
-              <th>AGGANCIO / ESEGUI</th>
-            </tr>
-          </thead>
-          <tbody id="signalsTableBody">
-            <tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">In attesa di segnali certi e monitorati...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+        <div class="panel-heading">
+            <div>
+                <small>LIVE MARKET ANALYSIS</small>
+                <h3 id="chartTitle">BTC-USDT</h3>
+            </div>
 
-    <div class="panel">
-      <div class="panel-title">
-        <span>TABELLA CHIAVI API & SINCRONIZZAZIONE ACCOUNT BINGX</span>
-        <span id="syncStatusText" style="font-family:var(--font-mono);font-size:10px;color:var(--amber);">In attesa di sincronizzazione</span>
-      </div>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>AMBIENTE</th>
-              <th>API KEY</th>
-              <th>SECRET KEY</th>
-              <th>STATO CHIAVI</th>
-              <th>SINCRONIZZAZIONE ACCOUNT</th>
-              <th>AZIONI</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <select id="apiEnvSelect">
-                  <option value="https://open-api.bingx.com">LIVE USDT-M</option>
-                  <option value="https://open-api-vst.bingx.com">DEMO VST</option>
+            <div class="selectors">
+
+                <select id="market">
+                    <option value="USDT_PERPETUAL">
+                        USDT Perpetual
+                    </option>
+
+                    <option value="SPOT">
+                        Spot
+                    </option>
                 </select>
-              </td>
-              <td>
-                <input id="apiKeyInput" type="text" placeholder="Inserisci BingX API Key..." autocomplete="off" />
-              </td>
-              <td>
-                <input id="apiSecretInput" type="password" placeholder="Inserisci BingX Secret Key..." autocomplete="off" />
-              </td>
-              <td id="keyMetaCell">--</td>
-              <td id="syncSummaryCell">Equity: 0.00 | Pos: 0</td>
-              <td style="white-space:nowrap;">
-                <button class="btn-buy btn-mini" onclick="saveAndSyncCredentials()">SALVA & SYNC</button>
-                <button class="btn-sync btn-mini" onclick="syncBingxNow()">SYNC ORA</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
 
-    <div class="panel">
-      <div class="panel-title">
-        <span>COME STANNO LAVORANDO I ROBOT // CAPO & SQUADRA HODLIE</span>
-        <span id="robotsCatTag" class="badge badge-cyan">MONITOR: ALL</span>
-      </div>
-      <div class="table-responsive">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>FOTO</th>
-              <th>ROBOT</th>
-              <th>RUOLO</th>
-              <th>COSA STA FACENDO ORA</th>
-              <th>STATO</th>
-              <th>METRICA</th>
-              <th>GALLERIA</th>
-            </tr>
-          </thead>
-          <tbody id="robotsTableBody"></tbody>
-        </table>
-      </div>
-    </div>
+                <select id="interval">
+                    <option>1m</option>
+                    <option>5m</option>
+                    <option selected>15m</option>
+                    <option>30m</option>
+                    <option>1h</option>
+                    <option>4h</option>
+                    <option>1d</option>
+                </select>
 
-  </div>
+                <button onclick="analyze()">ANALYZE</button>
 
-  <div class="grid-main">
-    <div class="panel">
-      <div class="panel-title">
-        <span>SCANNER PERP FUTURES BINGX</span>
-        <span id="marketCount">0</span>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <input
-          id="scannerQuickSearch"
-          type="search"
-          class="search-input"
-          placeholder="Filtra per nome BingX..."
-          autocomplete="off"
-          oninput="handleSearchInput(this.value)"
-          onkeydown="if(event.key==='Enter') selectFirstFilteredMarket()"
-        />
-        <select id="sortSelect" onchange="handleSortChange(this.value)" title="Ordina mercati" style="padding:6px 7px;font-size:10px;">
-          <option value="score" selected>Score</option>
-          <option value="ev">EV $</option>
-          <option value="certainty">Certezza</option>
-          <option value="symbol">A-Z</option>
-        </select>
-      </div>
-      <div class="filter-tabs" id="scannerFilterTabs">
-        <button class="tab-btn active" data-cat="ALL" onclick="selectCategory('ALL')">TUTTI</button>
-        <button class="tab-btn" data-cat="CRYPTO" onclick="selectCategory('CRYPTO')">CRIPTO</button>
-        <button class="tab-btn" data-cat="COMMODITY" onclick="selectCategory('COMMODITY')">MATERIE</button>
-        <button class="tab-btn" data-cat="INDEX" onclick="selectCategory('INDEX')">INDICI</button>
-        <button class="tab-btn" data-cat="STOCK" onclick="selectCategory('STOCK')">AZIONI</button>
-      </div>
-      <div id="scannerList" class="scanner-list"></div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">
-        <span id="activeTitle">BTCUSDT // 4K BRAIN</span>
-        <span id="activePrice" style="font-family:var(--font-mono);font-size:15px;color:#fff;">--</span>
-      </div>
-
-      <div class="brain-banner">
-        <div class="brain-cell"><span>TIMEFRAME ESATTO</span><strong id="bExactTf">--</strong></div>
-        <div class="brain-cell"><span>STRATEGIA OTTIMA</span><strong id="bStrategy">--</strong></div>
-        <div class="brain-cell"><span>SPREAD LIVE</span><strong id="bSpread">--</strong></div>
-        <div class="brain-cell"><span>FUNDING RATE</span><strong id="bFunding">--</strong></div>
-      </div>
-
-      <div class="gauges-row">
-        <div class="gauge-card">
-          <svg viewBox="0 0 120 70">
-            <path d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
-            <path id="gScoreArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
-          </svg>
-          <div class="gauge-val" id="gScoreVal">0/100</div>
-          <div class="gauge-label">4K BRAIN SCORE</div>
-        </div>
-        <div class="gauge-card">
-          <svg viewBox="0 0 120 70">
-            <path d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
-            <path id="gAdxArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#00e676" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
-          </svg>
-          <div class="gauge-val" id="gAdxVal">0.0</div>
-          <div class="gauge-label">TREND ADX</div>
-        </div>
-        <div class="gauge-card">
-          <svg viewBox="0 0 120 70">
-            <path d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
-            <path id="gRsiArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#ffb300" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
-          </svg>
-          <div class="gauge-val" id="gRsiVal">50.0</div>
-          <div class="gauge-label">RSI (14)</div>
-        </div>
-        <div class="gauge-card">
-          <svg viewBox="0 0 120 70">
-            <path d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
-            <path id="gRvolArc" d="M15,60 A45,45 0 0,1 105,60" fill="none" stroke="#00f0ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="141" stroke-dashoffset="141"/>
-          </svg>
-          <div class="gauge-val" id="gRvolVal">1.00x</div>
-          <div class="gauge-label">RVOL</div>
-        </div>
-      </div>
-
-      <canvas id="chartCanvas"></canvas>
-
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:var(--bg-card);padding:12px;border-radius:6px;border:1px solid var(--border);gap:10px;">
-        <div style="font-family:var(--font-mono);font-size:12px;">
-          <div>TAKE PROFIT AUTO: <strong id="lblTp" class="c-green">--</strong> <span id="lblRr" style="color:var(--cyan);font-size:11px;"></span></div>
-          <div>STOP LOSS AUTO: <strong id="lblSl" class="c-red">--</strong> <span id="lblAutoSize" style="color:var(--amber);font-size:11px;"></span></div>
-        </div>
-        <div style="display:flex;gap:10px;">
-          <button class="btn-buy" onclick="sendManualOrder('BUY')">LONG (AUTO CAPITALE)</button>
-          <button class="btn-sell" onclick="sendManualOrder('SELL')">SHORT (AUTO CAPITALE)</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="panel-title"><span>POSIZIONI APERTE // TACHIMETRO TP & GUADAGNO</span></div>
-        <div id="positionsContainer">
-          <div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">Nessuna posizione aperta su BingX</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title"><span>PARAMETRI EMA & SCUDI</span></div>
-      <div class="shield-grid">
-        <div class="shield-item">EMA 9: <strong id="vEma9" class="c-cyan">--</strong></div>
-        <div class="shield-item">EMA 21: <strong id="vEma21" class="c-cyan">--</strong></div>
-        <div class="shield-item">EMA 50: <strong id="vEma50" class="c-amber">--</strong></div>
-        <div class="shield-item">EMA 200: <strong id="vEma200" class="c-amber">--</strong></div>
-        <div class="shield-item">ALLINEAMENTO: <strong id="vAlign">--</strong></div>
-        <div class="shield-item">ANTI-FAKEOUT: <strong id="vFakeout">--</strong></div>
-      </div>
-
-      <div class="panel-title"><span>MEMORIA APPRENDIMENTO ERRORI</span></div>
-      <div id="lessonsBox" style="font-family:var(--font-mono);font-size:11px;color:#ffb300;background:var(--bg-card);padding:8px;border-radius:6px;border:1px solid var(--border);max-height:110px;overflow-y:auto;">
-        Nessun errore registrato: calibrazione automatica su capitale attiva.
-      </div>
-
-      <div class="panel-title"><span>LOG OPERATIVO CAPO & 4K BRAIN</span></div>
-      <div id="logBox" class="log-box"></div>
-    </div>
-  </div>
-
-  <script>
-    let selectedSymbol = "BTCUSDT";
-    let activeCategory = "ALL";
-    let searchQuery = "";
-    let sortMode = "score";
-    let hookedOnlyState = false;
-    let soundAlertEnabled = false;
-    let lastHookSignature = "";
-    let lastSoundPlayedAt = 0;
-    let bannerDismissedSignature = "";
-    let currentHookedSymbol = null;
-    let autoTradeState = true;
-    let commanderState = true;
-    let certaintyOnlyState = false;
-    let isEditingScoreInput = false;
-    let tpOnlyState = false;
-    let antiStallState = true;
-    let latestScanner = [];
-    let latestCertainSignals = [];
-    let openPositionSymbols = new Set();
-    let userManuallyPickedSymbol = false;
-    let pendingRobotIdForGallery = null;
-    let audioCtx = null;
-
-    const FALLBACK_MARKETS = [
-      { symbol: "BTCUSDT", swapSymbol: "BTC-USDT", name: "Bitcoin", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 46536.8, direction: "BUY", score: 86, adx: 30.3, rsi: 58.2, rvol: 1.45, strategy: "EMA-TREND-4K", tp: 47773.6, sl: 45999.6, rr: 2.4, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 78.5, ev_usdt: 0.42, rr: 2.4 } },
-      { symbol: "ETHUSDT", swapSymbol: "ETH-USDT", name: "Ethereum", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 1433.77, direction: "BUY", score: 84, adx: 27.8, rsi: 56.0, rvol: 1.38, strategy: "MOMENTUM-4K", tp: 1478.0, sl: 1412.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.0, ev_usdt: 0.31, rr: 2.0 } },
-      { symbol: "SOLUSDT", swapSymbol: "SOL-USDT", name: "Solana", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 61.33, direction: "BUY", score: 83, adx: 26.4, rsi: 57.8, rvol: 1.36, strategy: "MOMENTUM-4K", tp: 63.6, sl: 60.2, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.5, ev_usdt: 0.29, rr: 2.0 } },
-      { symbol: "GOLD(XAU)", swapSymbol: "XAU-USDT", name: "Gold", venue: "COMMODITY PERP", executableSwap: true, category: "COMMODITY", price: 3822.97, direction: "BUY", score: 88, adx: 31.8, rsi: 61.5, rvol: 1.37, strategy: "EMA-TREND-4K", tp: 3870.0, sl: 3799.45, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 79.0, ev_usdt: 0.45, rr: 2.0 } },
-      { symbol: "NASDAQ100", swapSymbol: "NAS100-USDT", name: "Nasdaq 100", venue: "TRADFI INDEX", executableSwap: true, category: "INDEX", price: 27030.5, direction: "BUY", score: 85, adx: 29.1, rsi: 60.4, rvol: 1.28, strategy: "EMA-TREND-4K", tp: 27280.0, sl: 26905.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 75.0, ev_usdt: 0.36, rr: 2.0 } },
-      { symbol: "NVDA", swapSymbol: "NVDA-USDT", name: "NVIDIA", venue: "TRADFI STOCK", executableSwap: true, category: "STOCK", price: 140.11, direction: "BUY", score: 87, adx: 31.0, rsi: 62.1, rvol: 1.48, strategy: "MOMENTUM-4K", tp: 145.0, sl: 137.66, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 77.5, ev_usdt: 0.41, rr: 2.0 } }
-    ];
-
-    function normalizeScannerList(rawList) {
-      const liveItems = Array.isArray(rawList) ? rawList.filter(x => x && x.symbol) : [];
-      const bySymbol = new Map();
-      FALLBACK_MARKETS.forEach(item => bySymbol.set(item.symbol, { ...item }));
-      liveItems.forEach(item => {
-        const prev = bySymbol.get(item.symbol) || {};
-        bySymbol.set(item.symbol, {
-          ...prev,
-          ...item,
-          category: item.category || prev.category || "CRYPTO",
-          name: item.name || prev.name || item.symbol,
-          swapSymbol: item.swapSymbol || prev.swapSymbol || item.symbol,
-          venue: item.venue || prev.venue || "USDT-M PERP",
-          executableSwap: true,
-          math: { ...(prev.math || {}), ...(item.math || {}) }
-        });
-      });
-      return Array.from(bySymbol.values());
-    }
-
-    function toggleHookedOnly() {
-      hookedOnlyState = !hookedOnlyState;
-      const btn = document.getElementById("hookedOnlyBtn");
-      btn.textContent = `SOLO AGGANCIATI: ${hookedOnlyState ? 'ON' : 'OFF'}`;
-      btn.className = hookedOnlyState ? "btn-on btn-mini" : "btn-off btn-mini";
-      renderSignalsTable(latestCertainSignals, latestScanner, Number(document.getElementById("minScoreInput").value || 55));
-    }
-
-    function playHookBeep() {
-      if (!soundAlertEnabled) return;
-      const now = Date.now();
-      if (now - lastSoundPlayedAt < 5000) return;
-      lastSoundPlayedAt = now;
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const t0 = audioCtx.currentTime;
-        [880, 1174.66].forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, t0 + idx * 0.14);
-          gain.gain.setValueAtTime(0.001, t0 + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.12, t0 + idx * 0.14 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + idx * 0.14 + 0.13);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t0 + idx * 0.14);
-          osc.stop(t0 + idx * 0.14 + 0.14);
-        });
-      } catch (e) {}
-    }
-
-    function toggleSoundAlert() {
-      soundAlertEnabled = !soundAlertEnabled;
-      const btn = document.getElementById("soundAlertBtn");
-      btn.textContent = `SUONO: ${soundAlertEnabled ? 'ON' : 'OFF'}`;
-      btn.className = soundAlertEnabled ? "btn-on" : "btn-off";
-      if (soundAlertEnabled) {
-        lastSoundPlayedAt = 0;
-        playHookBeep();
-      }
-    }
-
-    function dismissHookBanner() {
-      bannerDismissedSignature = lastHookSignature;
-      document.getElementById("hookAlertBanner").classList.remove("visible");
-    }
-
-    function focusHookedSymbol() {
-      if (currentHookedSymbol) selectSymbol(currentHookedSymbol, true);
-    }
-
-    function updateHookAlertBanner(hookedItems, minScore) {
-      const banner = document.getElementById("hookAlertBanner");
-      if (!hookedItems || hookedItems.length === 0) {
-        currentHookedSymbol = null;
-        lastHookSignature = "";
-        banner.classList.remove("visible");
-        return;
-      }
-      const top = hookedItems[0];
-      const hs = getHookState(top, minScore);
-      const m = top.math || {};
-      const sig = `${top.symbol}:${top.direction}:${hs.code}:${top.score}`;
-      currentHookedSymbol = top.symbol;
-      document.getElementById("hookAlertTitle").textContent = `${top.symbol} [${top.venue || top.category}] ${top.direction} — ${hs.label}`;
-      document.getElementById("hookAlertMeta").textContent = `Score ${top.score}/100 | Certezza ${Number(m.certainty_pct || 0).toFixed(1)}% | EV +${Number(m.ev_usdt || 0).toFixed(3)} USDT | TP ${top.tp} / SL ${top.sl}`;
-      if (sig !== lastHookSignature) {
-        lastHookSignature = sig;
-        if (bannerDismissedSignature !== sig) banner.classList.add("visible");
-        playHookBeep();
-      } else if (bannerDismissedSignature !== sig) {
-        banner.classList.add("visible");
-      }
-    }
-
-    function getHookState(item, minScore) {
-      const m = item.math || {};
-      const ev = Number(m.ev_usdt || 0);
-      const cert = Number(m.certainty_pct || 0);
-      const isOpen = openPositionSymbols.has(item.symbol) || openPositionSymbols.has(item.swapSymbol);
-      const qualifies =
-        (item.direction === "BUY" || item.direction === "SELL") &&
-        Number(item.score || 0) >= minScore &&
-        Boolean(item.ema_aligned) &&
-        Boolean(item.anti_fakeout_ok) &&
-        ev > 0 &&
-        cert >= 45;
-
-      if (isOpen) return { hooked: true, code: "APERTA", label: "AGGANCIO ATTIVO", badgeCls: "badge-ok" };
-      if (qualifies && (autoTradeState || commanderState)) return { hooked: true, code: "PRONTO", label: "AGGANCIO AUTO", badgeCls: "badge-ok" };
-      if (qualifies) return { hooked: true, code: "QUALIFICATO", label: "AGGANCIO PRONTO", badgeCls: "badge-cyan" };
-      if (item.direction !== "BUY" && item.direction !== "SELL") return { hooked: false, code: "NEUTRAL", label: "MONITOR (NEUTRAL)", badgeCls: "badge-amber" };
-      if (Number(item.score || 0) < minScore) return { hooked: false, code: "SCORE", label: `SCORE < ${minScore}`, badgeCls: "badge-amber" };
-      if (!item.ema_aligned || !item.anti_fakeout_ok) return { hooked: false, code: "SHIELD", label: "FILTRO SCUDO", badgeCls: "badge-amber" };
-      if (ev <= 0) return { hooked: false, code: "EV", label: "EV <= 0", badgeCls: "badge-err" };
-      return { hooked: false, code: "SCAN", label: "MONITORATO", badgeCls: "badge-cyan" };
-    }
-
-    function isRowHooked(rowData, minScore) {
-      const m = rowData.math || {};
-      return getHookState({
-        symbol: rowData.symbol,
-        swapSymbol: rowData.swapSymbol,
-        category: rowData.category,
-        venue: rowData.venue,
-        direction: rowData.direction || "NEUTRAL",
-        score: Number(rowData.score || 0),
-        ema_aligned: rowData.ema_aligned !== false,
-        anti_fakeout_ok: rowData.anti_fakeout_ok !== false,
-        math: {
-          ev_usdt: Number(rowData.ev_usdt ?? m.ev_usdt ?? 0),
-          certainty_pct: Number(rowData.certainty_pct ?? m.certainty_pct ?? 0)
-        }
-      }, minScore).hooked;
-    }
-
-    function sortMarkets(list) {
-      const copy = [...list];
-      if (sortMode === "ev") copy.sort((a, b) => Number((b.math && b.math.ev_usdt) || 0) - Number((a.math && a.math.ev_usdt) || 0));
-      else if (sortMode === "certainty") copy.sort((a, b) => Number((b.math && b.math.certainty_pct) || 0) - Number((a.math && a.math.certainty_pct) || 0));
-      else if (sortMode === "symbol") copy.sort((a, b) => String(a.symbol || "").localeCompare(String(b.symbol || "")));
-      else copy.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
-      return copy;
-    }
-
-    function getFilteredMarkets() {
-      const q = (searchQuery || "").trim().toLowerCase();
-      return sortMarkets(latestScanner.filter(item => {
-        if (activeCategory !== "ALL" && item.category !== activeCategory) return false;
-        if (!q) return true;
-        return [item.symbol, item.swapSymbol, item.name, item.venue, item.category]
-          .some(v => String(v || "").toLowerCase().includes(q));
-      }));
-    }
-
-    function handleSortChange(val) {
-      sortMode = val || "score";
-      const minScore = Number(document.getElementById("minScoreInput").value || 55);
-      renderScanner(minScore);
-      renderSignalsTable(latestCertainSignals, latestScanner, minScore);
-    }
-
-    function handleSearchInput(val) {
-      searchQuery = val || "";
-      const topInp = document.getElementById("marketSearchInput");
-      const sideInp = document.getElementById("scannerQuickSearch");
-      if (topInp && topInp.value !== searchQuery) topInp.value = searchQuery;
-      if (sideInp && sideInp.value !== searchQuery) sideInp.value = searchQuery;
-      const minScore = Number(document.getElementById("minScoreInput").value || 55);
-      renderScanner(minScore);
-      renderSignalsTable(latestCertainSignals, latestScanner, minScore);
-    }
-
-    function clearMarketSearch() {
-      handleSearchInput("");
-    }
-
-    function selectFirstFilteredMarket() {
-      const filtered = getFilteredMarkets();
-      if (filtered.length > 0) selectSymbol(filtered[0].symbol, true);
-    }
-
-    function syncCategoryButtonsUI(cat) {
-      document.querySelectorAll("#topCatPills .cat-btn").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
-      document.querySelectorAll("#scannerFilterTabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
-      document.getElementById("catBadge").textContent = `CAT: ${cat}`;
-      document.getElementById("sigCatLabel").textContent = `CAT: ${cat}`;
-      document.getElementById("robotsCatTag").textContent = `MONITOR: ${cat}`;
-      const qSuffix = searchQuery.trim() ? ` | Filtro: "${searchQuery.trim()}"` : "";
-      document.getElementById("catMonitorInfo").textContent = `Monitoraggio: ${cat}${qSuffix}`;
-    }
-
-    async function selectCategory(cat) {
-      activeCategory = cat || "ALL";
-      userManuallyPickedSymbol = false;
-      syncCategoryButtonsUI(activeCategory);
-      await fetch("/api/set-category", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category: activeCategory })
-      });
-      fetchState();
-    }
-
-    function renderSignalRowHtml(rowData, minScore, isCertainSection) {
-      const m = rowData.math || {};
-      const dir = rowData.direction || "NEUTRAL";
-      const isBuy = dir === "BUY";
-      const isSell = dir === "SELL";
-      const dirCls = isBuy ? "c-green" : (isSell ? "c-red" : "c-amber");
-      const cert = Number(rowData.certainty_pct ?? m.certainty_pct ?? 0);
-      const certColor = cert >= 75 ? "#00e676" : (cert >= 50 ? "#00f0ff" : "#94a3b8");
-      const scoreVal = Number(rowData.score || 0);
-      const evVal = Number(rowData.ev_usdt ?? m.ev_usdt ?? 0);
-      const entryVal = rowData.entry ?? rowData.price ?? "--";
-      const tpVal = rowData.tp ?? "--";
-      const slVal = rowData.sl ?? "--";
-      const rrVal = rowData.rr ?? m.rr ?? 0;
-      const stratVal = rowData.strategy || "SCAN";
-
-      const hs = getHookState({
-        symbol: rowData.symbol,
-        swapSymbol: rowData.swapSymbol,
-        category: rowData.category,
-        venue: rowData.venue,
-        direction: dir,
-        score: scoreVal,
-        ema_aligned: rowData.ema_aligned !== false,
-        anti_fakeout_ok: rowData.anti_fakeout_ok !== false,
-        math: { ev_usdt: evVal, certainty_pct: cert }
-      }, minScore);
-
-      const scoreBadgeStyle = (isCertainSection || scoreVal >= minScore)
-        ? "background:rgba(0,230,118,0.18);border:1px solid #00e676;color:#00e676;"
-        : "background:#1e293b;border:1px solid #334155;color:#cbd5e1;";
-
-      const actionBtn = (isBuy || isSell)
-        ? `<button class="btn-mini ${isBuy ? 'btn-buy' : 'btn-sell'}" style="padding:5px 10px;font-size:10px;" onclick="executeSignalRow('${rowData.symbol}', '${dir}')">${dir}</button>`
-        : `<button class="btn-mini" onclick="selectSymbol('${rowData.symbol}', true)">GRAFICO</button>`;
-
-      return `
-        <tr class="${hs.hooked ? 'hooked-row' : ''}" style="background: rgba(15, 23, 42, 0.72);">
-          <td style="cursor:pointer;" onclick="selectSymbol('${rowData.symbol}', true)">
-            <strong style="color:#fff;font-size:12px;">${rowData.symbol}</strong>
-            <span class="badge badge-cyan" style="margin-left:5px;padding:1px 5px;font-size:9px;">${rowData.venue || "USDT-M PERP"}</span>
-            <span class="badge ${hs.badgeCls}" style="margin-left:5px;padding:1px 5px;font-size:9px;">${hs.label}</span>
-          </td>
-          <td><span class="badge badge-cyan">${rowData.category}</span></td>
-          <td class="${dirCls}" style="font-weight:900;font-size:12px;">${dir}</td>
-          <td>
-            <div style="font-weight:800;color:${certColor};">${cert.toFixed(1)}%</div>
-            <div style="width:68px;height:5px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px;">
-              <div style="width:${Math.min(100, cert)}%;height:100%;background:${certColor};"></div>
             </div>
-          </td>
-          <td><span style="${scoreBadgeStyle}padding:3px 7px;border-radius:5px;font-weight:900;">${scoreVal}/100</span></td>
-          <td>${stratVal}</td>
-          <td class="${evVal >= 0 ? 'c-green' : 'c-red'}" style="font-weight:800;">${evVal >= 0 ? '+' : ''}${evVal.toFixed(3)}</td>
-          <td>${entryVal}</td>
-          <td class="c-green" style="font-weight:700;">${tpVal}</td>
-          <td class="c-red" style="font-weight:700;">${slVal}</td>
-          <td class="c-cyan" style="font-weight:700;">1:${rrVal}</td>
-          <td style="white-space:nowrap;">${actionBtn}</td>
-        </tr>
-      `;
-    }
+        </div>
 
-    function renderSignalsTable(certainSignals, scannerItems, minScore) {
-      const tbody = document.getElementById("signalsTableBody");
-      const q = (searchQuery || "").trim().toLowerCase();
+        <div class="price">
+            <h2 id="price">--</h2>
+            <span id="rsi">RSI: --</span>
+            <span id="trend">WAIT</span>
+        </div>
 
-      const matchesFilter = (item) => {
-        if (activeCategory !== "ALL" && item.category !== activeCategory) return false;
-        if (q && ![item.symbol, item.swapSymbol, item.name, item.venue, item.category, item.strategy].some(v => String(v || "").toLowerCase().includes(q))) return false;
-        if (hookedOnlyState && !isRowHooked(item, minScore)) return false;
-        return true;
-      };
+        <canvas id="chart"></canvas>
 
-      const sourceSignals = (Array.isArray(certainSignals) && certainSignals.length > 0)
-        ? certainSignals
-        : latestScanner.filter(x => Number(x.score || 0) >= minScore && (x.direction === "BUY" || x.direction === "SELL"));
+    </div>
 
-      const visibleCertain = sourceSignals.filter(matchesFilter);
-      const certainSymbols = new Set(visibleCertain.map(s => s.symbol));
-      const hookedItems = getFilteredMarkets().filter(x => getHookState(x, minScore).hooked);
 
-      const otherMonitored = getFilteredMarkets()
-        .filter(matchesFilter)
-        .filter(x => !certainSymbols.has(x.symbol))
-        .sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+    <div class="panel scanner">
 
-      document.getElementById("sigCount").textContent = `${visibleCertain.length} CERTI`;
-      document.getElementById("monCount").textContent = `${otherMonitored.length} MONITORATI`;
-      document.getElementById("hookedCount").textContent = `${hookedItems.length} AGGANCIATI`;
+        <small>AI OPPORTUNITY RADAR</small>
+        <h3>Signal Scanner</h3>
 
-      const hookBadge = document.getElementById("hookBadge");
-      if (hookedItems.length > 0) {
-        hookBadge.className = "badge badge-ok";
-        hookBadge.textContent = `AGGANCIO: ${hookedItems[0].symbol} (${hookedItems.length})`;
-      } else {
-        hookBadge.className = "badge badge-cyan";
-        hookBadge.textContent = "AGGANCIO: IN ATTESA";
-      }
+        <div class="search">
+            <input id="symbol" value="BTC-USDT">
+            <button onclick="analyze()">SCAN</button>
+        </div>
 
-      updateHookAlertBanner(hookedItems, minScore);
+        <div class="signal-box">
 
-      if (!visibleCertain.length && !otherMonitored.length) {
-        tbody.innerHTML = `<tr><td colspan="12" style="color:var(--text-dim);padding:14px;text-align:center;">Nessun segnale per <strong>${activeCategory}</strong>.</td></tr>`;
-        return;
-      }
-
-      let html = "";
-      if (visibleCertain.length > 0) {
-        html += `<tr class="sub-divider"><td colspan="12">SEGNALI CERTI AGGANCIATI (${visibleCertain.length})</td></tr>`;
-        html += visibleCertain.map(s => renderSignalRowHtml(s, minScore, true)).join("");
-      }
-      if (otherMonitored.length > 0) {
-        html += `<tr class="sub-divider"><td colspan="12">SEGNALI MONITORATI IN TEMPO REALE (${otherMonitored.length})</td></tr>`;
-        html += otherMonitored.slice(0, 40).map(mItem => renderSignalRowHtml(mItem, minScore, false)).join("");
-      }
-      tbody.innerHTML = html;
-    }
-
-    async function saveAndSyncCredentials() {
-      const apiKey = document.getElementById("apiKeyInput").value.trim();
-      const secretKey = document.getElementById("apiSecretInput").value.trim();
-      const baseUrl = document.getElementById("apiEnvSelect").value;
-      const res = await fetch("/api/bingx-credentials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ api_key: apiKey, secret_key: secretKey, base_url: baseUrl })
-      });
-      const out = await res.json();
-      if (!out.ok) alert("Sincronizzazione BingX: " + (out.error || "Errore"));
-      else document.getElementById("apiSecretInput").value = "";
-      await fetchState();
-    }
-
-    async function syncBingxNow() {
-      const res = await fetch("/api/bingx-sync", { method: "POST" });
-      const out = await res.json();
-      if (!out.ok) alert("Sync BingX: " + (out.error || "Errore"));
-      await fetchState();
-    }
-
-    async function closeWinnersNow() {
-      const res = await fetch("/api/commander-close-winners", { method: "POST" });
-      const out = await res.json();
-      if (!out.ok) alert("Errore: " + (out.error || "Riprova"));
-      await fetchState();
-    }
-
-    async function toggleCertaintyOnly() {
-      await fetch("/api/set-signal-filter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ certainty_only: !certaintyOnlyState })
-      });
-      fetchState();
-    }
-
-    async function setScoreThreshold(val) {
-      const clamped = Math.max(50, Math.min(99, parseInt(val, 10) || 55));
-      document.getElementById("minScoreInput").value = String(clamped);
-      await fetch("/api/set-signal-filter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ min_score: clamped })
-      });
-      fetchState();
-    }
-
-    async function applyMinScoreInput() {
-      await setScoreThreshold(document.getElementById("minScoreInput").value);
-    }
-
-    async function applyMinScorePreset() {
-      const sel = document.getElementById("minScorePreset");
-      if (!sel.value) return;
-      await setScoreThreshold(sel.value);
-      sel.value = "";
-    }
-
-    function openGalleryForRobot(robotId) {
-      pendingRobotIdForGallery = robotId;
-      const input = document.getElementById("galleryInput");
-      input.value = "";
-      input.click();
-    }
-
-    async function handleGalleryFileSelected(event) {
-      const file = event.target.files && event.target.files[0];
-      const robotId = pendingRobotIdForGallery;
-      if (!file || !robotId) return;
-      const formData = new FormData();
-      formData.append("robot_id", robotId);
-      formData.append("file", file);
-      try {
-        const res = await fetch("/api/upload-robot-image", { method: "POST", body: formData });
-        const out = await res.json();
-        if (!out.ok) alert("Errore caricamento foto: " + (out.error || "Riprova"));
-        await fetchState();
-      } finally {
-        pendingRobotIdForGallery = null;
-      }
-    }
-
-    function renderRobotsTable(robotsWork, sel, mem, imgs, cmdRep) {
-      const tbody = document.getElementById("robotsTableBody");
-      const rows = Array.isArray(robotsWork) ? robotsWork : [];
-      tbody.innerHTML = rows.map(r => `
-        <tr>
-          <td><img class="hodlie-img" src="${imgs[r.id] || ""}" alt="${r.id}" /></td>
-          <td><strong class="c-cyan">${r.id}</strong></td>
-          <td>${r.role}</td>
-          <td>${r.task}</td>
-          <td><span class="badge badge-ok">${r.status}</span></td>
-          <td><span class="c-green" style="font-weight:700;">${r.metric}</span></td>
-          <td><button class="btn-mini" onclick="openGalleryForRobot('${r.id}')">Galleria</button></td>
-        </tr>
-      `).join("");
-    }
-
-    async function executeSignalRow(sym, direction) {
-      const targetItem = latestScanner.find(x => x.symbol === sym);
-      const apiSym = (targetItem && targetItem.swapSymbol) ? targetItem.swapSymbol : sym;
-      const minInv = parseFloat(document.getElementById("minInvestInput").value || "1.0");
-      const res = await fetch("/api/manual-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: apiSym, direction, invest_usdt: minInv })
-      });
-      const out = await res.json();
-      if (!out.ok) alert("Errore BingX: " + out.error);
-      await fetchState();
-    }
-
-    function setGauge(arcId, valId, pct, text, color) {
-      const clamped = Math.max(0, Math.min(1, pct));
-      document.getElementById(arcId).style.strokeDashoffset = 141 - (141 * clamped);
-      if (color) document.getElementById(arcId).style.stroke = color;
-      document.getElementById(valId).textContent = text;
-    }
-
-    function renderScanner(minScore = 55) {
-      const list = document.getElementById("scannerList");
-      const filtered = getFilteredMarkets();
-      document.getElementById("marketCount").textContent = `${filtered.length}`;
-      if (!filtered.length) {
-        list.innerHTML = `<div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;padding:8px;">Nessun mercato trovato.</div>`;
-        return;
-      }
-      list.innerHTML = filtered.map(item => {
-        const hs = getHookState(item, minScore);
-        const dirColor = item.direction === "BUY" ? "c-green" : (item.direction === "SELL" ? "c-red" : "c-amber");
-        const scoreBg = item.score >= minScore ? "background:rgba(0,230,118,0.2);color:#00e676;" : "background:#1e293b;color:#94a3b8;";
-        return `
-          <div class="scan-item ${item.symbol === selectedSymbol ? 'active' : ''} ${hs.hooked ? 'hooked' : ''}" onclick="selectSymbol('${item.symbol}', true)">
             <div>
-              <strong>${item.symbol}</strong> <span style="font-size:10px;color:var(--text-dim);">[${item.venue || item.category}] · ${item.name}</span>
-              ${hs.hooked ? `<span class="badge badge-ok" style="margin-left:5px;padding:1px 5px;font-size:9px;">AGGANCIO</span>` : ""}
-              <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-top:2px;">
-                ${item.price} | ADX ${item.adx} | RVOL ${item.rvol}x
-              </div>
+                <small>DETECTED SIGNAL</small>
+                <h2 id="signalSide">WAIT</h2>
             </div>
-            <div style="text-align:right;">
-              <div class="${dirColor}" style="font-weight:800;font-family:var(--font-mono);">${item.direction}</div>
-              <span class="score-pill" style="${scoreBg}">SCORE ${item.score}</span>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
 
-    function renderPositionsWithTpGauge(positions) {
-      const container = document.getElementById("positionsContainer");
-      if (!positions || positions.length === 0) {
-        container.innerHTML = `<div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">Nessuna posizione aperta su BingX</div>`;
-        return;
-      }
-      container.innerHTML = positions.map(p => {
-        const pnlCls = p.pnl >= 0 ? "c-green" : "c-red";
-        const pct = Math.max(0, Math.min(100, p.tpProgress || 0));
-        const dashOffset = 113 - (113 * (pct / 100));
-        return `
-          <div class="pos-card">
+            <div class="circle" id="scoreCircle">
+                --
+            </div>
+
+        </div>
+
+        <div class="indicators" id="indicators">
+
             <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);">
-                <div>
-                  <strong>${p.symbol}</strong>
-                  <span class="${p.side === 'LONG' ? 'c-green' : 'c-red'}" style="font-weight:800;">${p.side} ${p.leverage}x</span>
-                  <span style="font-size:10px;color:var(--text-dim);">Size: ${p.amt}</span>
-                </div>
-                <div class="${pnlCls}" style="font-weight:800;font-size:13px;">
-                  ${p.pnl >= 0 ? '+' : ''}${p.pnl.toFixed(2)} USDT (${p.pnlPct >= 0 ? '+' : ''}${p.pnlPct}%)
-                </div>
-              </div>
-              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--text-dim);margin-top:4px;">
-                <span>Entry: ${p.entryPrice}</span>
-                <span>Mark: ${p.markPrice}</span>
-                <span class="c-green">TP: ${p.tpPrice}</span>
-                <span class="c-red">SL: ${p.slPrice}</span>
-              </div>
-              <div class="tp-bar-wrap"><div class="tp-bar-fill" style="width:${pct}%;"></div></div>
-              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:var(--text-dim);margin-top:4px;">
-                <span>Avanzamento TP: <strong class="c-cyan">${pct}%</strong></span>
-                <span>Ritraccio picco: ${p.pullbackPct}% | ${p.antiStallStatus}</span>
-              </div>
+                <small>EMA 9</small>
+                <b>--</b>
             </div>
-            <div class="tp-gauge-box">
-              <svg width="90" height="50" viewBox="0 0 100 55">
-                <path d="M10,48 A40,40 0 0,1 90,48" fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
-                <path d="M10,48 A40,40 0 0,1 90,48" fill="none" stroke="#00e676" stroke-width="8" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="${dashOffset}"/>
-              </svg>
-              <div style="font-size:12px;font-weight:800;color:#00e676;">${pct}% TP</div>
-              <div style="font-size:9px;color:var(--text-dim);">TACHIMETRO TP</div>
+
+            <div>
+                <small>EMA 21</small>
+                <b>--</b>
             </div>
-          </div>
-        `;
-      }).join("");
-    }
 
-    function selectSymbol(sym, manual = false) {
-      selectedSymbol = sym;
-      if (manual) userManuallyPickedSymbol = true;
-      renderScanner(Number(document.getElementById("minScoreInput").value || 55));
-      fetchState();
-    }
+            <div>
+                <small>EMA 50</small>
+                <b>--</b>
+            </div>
 
-    async function updateMinInvest() {
-      const val = parseFloat(document.getElementById("minInvestInput").value || "1.0");
-      await fetch("/api/set-min-invest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ min_invest_usdt: val })
-      });
-      fetchState();
-    }
+            <div>
+                <small>EMA 200</small>
+                <b>--</b>
+            </div>
 
-    function drawChart(data) {
-      if (!data || !data.klines || data.klines.length === 0) return;
-      const canvas = document.getElementById("chartCanvas");
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
-      const w = rect.width, h = rect.height;
-      ctx.clearRect(0, 0, w, h);
+        </div>
 
-      const klines = data.klines;
-      let minP = Math.min(...klines.map(k => k.l), data.sl || Infinity);
-      let maxP = Math.max(...klines.map(k => k.h), data.tp || -Infinity);
-      const pad = (maxP - minP) * 0.08;
-      minP -= pad; maxP += pad;
+        <p class="note">
+            Score quantitativo sperimentale.
+            Non rappresenta una probabilità di profitto.
+        </p>
 
-      const priceToY = p => h - ((p - minP) / (maxP - minP)) * h;
-      const stepX = (w - 70) / klines.length;
+    </div>
 
-      ctx.strokeStyle = "#111c30";
-      ctx.lineWidth = 1;
-      for (let i = 1; i < 5; i++) {
-        const y = (h / 5) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 65, y); ctx.stroke();
-      }
+</section>
 
-      klines.forEach((k, idx) => {
-        const x = idx * stepX + stepX * 0.5;
-        const isUp = k.c >= k.o;
-        ctx.strokeStyle = isUp ? "#00e676" : "#ff3b5c";
-        ctx.fillStyle = isUp ? "#00e676" : "#ff3b5c";
-        ctx.beginPath(); ctx.moveTo(x, priceToY(k.h)); ctx.lineTo(x, priceToY(k.l)); ctx.stroke();
-        const yO = priceToY(k.o), yC = priceToY(k.c);
-        ctx.fillRect(x - stepX * 0.3, Math.min(yO, yC), stepX * 0.6, Math.max(2, Math.abs(yC - yO)));
-      });
 
-      function drawLevel(price, color, label) {
-        if (!price) return;
-        const y = priceToY(price);
-        ctx.strokeStyle = color;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w - 65, y); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = color;
-        ctx.font = "bold 10px monospace";
-        ctx.fillText(`${label} ${price}`, w - 62, y + 3);
-      }
+<section class="grid-bottom">
 
-      drawLevel(data.tp, "#00e676", "TP");
-      drawLevel(data.price, "#00f0ff", "NOW");
-      drawLevel(data.sl, "#ff3b5c", "SL");
-    }
+    <div class="panel">
 
-    async function fetchState() {
-      try {
-        const currentItem = latestScanner.find(x => x.symbol === selectedSymbol);
-        const querySym = (currentItem && currentItem.swapSymbol) ? currentItem.swapSymbol : selectedSymbol;
-        const res = await fetch(`/api/state?symbol=${encodeURIComponent(querySym)}`);
-        const data = await res.json();
+        <div class="panel-heading">
+            <div>
+                <small>EXCHANGE MARKET DATA</small>
+                <h3>Market Watch</h3>
+            </div>
 
-        activeCategory = data.active_category || activeCategory || "ALL";
-        syncCategoryButtonsUI(activeCategory);
+            <input id="filter"
+                placeholder="Search symbol..."
+                oninput="filterMarkets()">
+        </div>
 
-        const posList = data.account.positions || [];
-        openPositionSymbols = new Set(posList.map(p => p.symbol));
+        <div class="table-container">
 
-        const connBadge = document.getElementById("connBadge");
-        if (data.account.connected && !data.account.error) {
-          connBadge.className = "badge badge-ok";
-          connBadge.textContent = "BINGX SINCRONIZZATO";
-        } else {
-          connBadge.className = "badge badge-err";
-          connBadge.textContent = data.account.error || "CHIAVI MANCANTI";
-        }
-        document.getElementById("envBadge").textContent = data.account.env;
+            <table>
 
-        const cMeta = data.credentials_meta || {};
-        if (cMeta.base_url) document.getElementById("apiEnvSelect").value = cMeta.base_url;
-        document.getElementById("keyMetaCell").innerHTML = `Key: <strong class="c-cyan">${cMeta.masked_api_key || "VUOTA"}</strong> | Secret: <strong class="${cMeta.has_secret ? 'c-green' : 'c-red'}">${cMeta.has_secret ? 'OK' : 'NO'}</strong>`;
-        const lastSync = cMeta.last_sync || {};
-        document.getElementById("syncSummaryCell").textContent = `Equity: ${data.account.equity.toFixed(2)} USDT | Pos: ${posList.length}`;
-        document.getElementById("syncStatusText").textContent = lastSync.last_sync ? `Ultimo sync: ${lastSync.last_sync} (${lastSync.source || ""})` : "Auto-sync attivo";
+                <thead>
+                    <tr>
+                        <th>SYMBOL</th>
+                        <th>MARKET</th>
+                        <th>PRICE</th>
+                        <th>24H %</th>
+                        <th>VOLUME</th>
+                    </tr>
+                </thead>
 
-        document.getElementById("accEquity").textContent = `${data.account.equity.toFixed(2)} USDT`;
-        document.getElementById("accAvail").textContent = `${data.account.available.toFixed(2)} USDT`;
-        const pnlEl = document.getElementById("accPnl");
-        pnlEl.textContent = `${data.account.unrealized_pnl >= 0 ? '+' : ''}${data.account.unrealized_pnl.toFixed(2)} USDT`;
-        pnlEl.className = data.account.unrealized_pnl >= 0 ? "c-green" : "c-red";
-        document.getElementById("lblMinInv").textContent = `${Number(data.min_invest_usdt || 1).toFixed(2)}$`;
+                <tbody id="marketRows">
+                    <tr>
+                        <td colspan="5">Loading BingX markets...</td>
+                    </tr>
+                </tbody>
 
-        commanderState = Boolean(data.commander_enabled);
-        const cmdBtn = document.getElementById("cmdBtn");
-        cmdBtn.textContent = `CAPO-BOT: ${commanderState ? 'ON' : 'OFF'}`;
-        cmdBtn.className = commanderState ? "btn-on" : "btn-off";
+            </table>
 
-        certaintyOnlyState = Boolean(data.certainty_only);
-        const certBtn = document.getElementById("certOnlyBtn");
-        certBtn.textContent = `SOLO CERTI: ${certaintyOnlyState ? 'ON' : 'OFF'}`;
-        certBtn.className = certaintyOnlyState ? "btn-on btn-mini" : "btn-off btn-mini";
+        </div>
 
-        const activeMinScore = Number(data.min_score_filter ?? data.min_score ?? 55);
-        const scoreInpEl = document.getElementById("minScoreInput");
-        if (!isEditingScoreInput && document.activeElement !== scoreInpEl) scoreInpEl.value = String(activeMinScore);
+    </div>
 
-        const cmdRep = data.commander_report || {};
-        document.getElementById("cmdStatus").textContent = cmdRep.status || "ATTIVO";
-        document.getElementById("cmdBestSym").textContent = cmdRep.best_symbol || "--";
-        document.getElementById("cmdEv").textContent = `+${Number(cmdRep.ev_usdt || 0).toFixed(3)} USDT`;
-        document.getElementById("cmdProbRr").textContent = `${cmdRep.certainty_pct || 0}% | 1:${cmdRep.rr || 0}`;
-        document.getElementById("cmdMathNote").textContent = cmdRep.math_note || "";
 
-        const mem = data.memory || {};
-        renderRobotsTable(data.robots_work || [], data.selected, mem, mem.robot_images || {}, cmdRep);
+    <div class="panel">
 
-        const lessons = mem.recent_lessons || [];
-        document.getElementById("lessonsBox").innerHTML = lessons.length
-          ? lessons.map(x => `<div style="margin-bottom:4px;">• ${x}</div>`).join("")
-          : "Nessun errore registrato: calibrazione automatica su capitale attiva.";
+        <small>ORDER WORKSPACE</small>
+        <h3>Professional Order Ticket</h3>
 
-        autoTradeState = data.auto_trade;
-        const autoBtn = document.getElementById("autoBtn");
-        autoBtn.textContent = `AUTO-BRAIN: ${autoTradeState ? 'ON' : 'OFF'}`;
-        autoBtn.className = autoTradeState ? "btn-on" : "btn-off";
+        <div class="form-grid">
 
-        tpOnlyState = data.tp_only;
-        const tpBtn = document.getElementById("tpOnlyBtn");
-        tpBtn.textContent = `TP-ONLY: ${tpOnlyState ? 'ON' : 'OFF'}`;
-        tpBtn.className = tpOnlyState ? "btn-on" : "btn-off";
+            <label>
+                Symbol
+                <input id="oSymbol" value="BTC-USDT">
+            </label>
 
-        antiStallState = data.anti_stall;
-        const stallBtn = document.getElementById("stallBtn");
-        stallBtn.textContent = `ANTI-STALLO: ${antiStallState ? 'ON' : 'OFF'}`;
-        stallBtn.className = antiStallState ? "btn-on" : "btn-off";
+            <label>
+                Market
+                <select id="oMarket">
+                    <option>USDT_PERPETUAL</option>
+                    <option>SPOT</option>
+                </select>
+            </label>
 
-        latestCertainSignals = data.signals || [];
-        latestScanner = normalizeScannerList(data.scanner);
+            <label>
+                Side
+                <select id="oSide">
+                    <option>BUY</option>
+                    <option>SELL</option>
+                </select>
+            </label>
 
-        if (!userManuallyPickedSymbol) {
-          const hookedAnyTop = latestScanner.find(x => (activeCategory === "ALL" || x.category === activeCategory) && getHookState(x, activeMinScore).hooked);
-          if (hookedAnyTop && hookedAnyTop.symbol !== selectedSymbol) selectedSymbol = hookedAnyTop.symbol;
-        }
+            <label>
+                Quantity
+                <input id="oQty" type="number" step="any">
+            </label>
 
-        renderSignalsTable(latestCertainSignals, latestScanner, activeMinScore);
-        renderScanner(activeMinScore);
-        renderPositionsWithTpGauge(posList);
+            <label>
+                Reference Price
+                <input id="oPrice" type="number" step="any">
+            </label>
 
-        const sel = data.selected || latestScanner.find(x => x.symbol === selectedSymbol) || latestScanner[0];
-        if (sel) {
-          const displaySym = currentItem ? currentItem.symbol : sel.symbol;
-          const selHook = getHookState(currentItem || sel, activeMinScore);
-          const hookTag = selHook.hooked ? ` [${selHook.code}]` : "";
-          document.getElementById("activeTitle").textContent = `${displaySym} // ${sel.direction}${hookTag}`;
-          document.getElementById("activePrice").textContent = `${sel.price} USDT`;
-          document.getElementById("bExactTf").textContent = sel.exact_tf || data.timeframe.toUpperCase();
-          document.getElementById("bStrategy").textContent = sel.strategy || "SCAN";
-          document.getElementById("bSpread").textContent = sel.spread_pct !== undefined ? `${sel.spread_pct}%` : "LIVE";
-          document.getElementById("bFunding").textContent = sel.funding_rate !== undefined ? `${sel.funding_rate}%` : "0.00%";
+            <label>
+                Stop Loss
+                <input id="oSL" type="number" step="any">
+            </label>
 
-          document.getElementById("lblTp").textContent = sel.tp;
-          document.getElementById("lblRr").textContent = `(R:R 1:${sel.rr})`;
-          document.getElementById("lblSl").textContent = sel.sl;
-          document.getElementById("lblAutoSize").textContent = `| Leva & Size Auto su Capitale (${data.account.equity.toFixed(2)} USDT)`;
+            <label>
+                Take Profit
+                <input id="oTP" type="number" step="any">
+            </label>
 
-          setGauge("gScoreArc", "gScoreVal", sel.score / 100, `${sel.score}/100`, sel.score >= activeMinScore ? "#00e676" : "#00f0ff");
-          setGauge("gAdxArc", "gAdxVal", sel.adx / 60, sel.adx.toFixed(1), sel.adx >= 20 ? "#00e676" : "#ffb300");
-          setGauge("gRsiArc", "gRsiVal", sel.rsi / 100, sel.rsi.toFixed(1), "#ffb300");
-          setGauge("gRvolArc", "gRvolVal", sel.rvol / 3, `${sel.rvol.toFixed(2)}x`, sel.rvol >= 1.25 ? "#00e676" : "#00f0ff");
+        </div>
 
-          document.getElementById("vEma9").textContent = sel.ema9;
-          document.getElementById("vEma21").textContent = sel.ema21;
-          document.getElementById("vEma50").textContent = sel.ema50;
-          document.getElementById("vEma200").textContent = sel.ema200;
+        <button class="full" onclick="createTicket()">
+            CREATE REVIEW TICKET
+        </button>
 
-          const alignEl = document.getElementById("vAlign");
-          alignEl.textContent = sel.ema_aligned ? "ALLINEATO" : "NO";
-          alignEl.className = sel.ema_aligned ? "c-green" : "c-red";
+        <div id="ticketResult" class="result">
+            Nessun ordine inviato.
+        </div>
 
-          const fakeEl = document.getElementById("vFakeout");
-          fakeEl.textContent = sel.anti_fakeout_ok ? "PROTETTO OK" : "RISCHIO WICK";
-          fakeEl.className = sel.anti_fakeout_ok ? "c-green" : "c-amber";
+    </div>
 
-          drawChart(sel);
-        }
+</section>
 
-        const logBox = document.getElementById("logBox");
-        logBox.innerHTML = (data.logs || []).map(l => {
-          const cls = (l.level === "EXEC" || l.level === "TP-GUARD" || l.level === "ANTI-STALL" || l.level === "COMMANDER") ? "c-green" : (l.level === "ERROR" ? "c-red" : (l.level === "LEARN" ? "c-amber" : "c-cyan"));
-          return `<div class="log-line"><span style="color:#64748b;">[${l.time}]</span> <strong class="${cls}">[${l.robot}]</strong> ${l.message}</div>`;
-        }).join("");
-      } catch (e) {
-        console.error(e);
-      }
-    }
 
-    const scoreInpInit = document.getElementById("minScoreInput");
-    scoreInpInit.addEventListener("focus", () => { isEditingScoreInput = true; });
-    scoreInpInit.addEventListener("blur", () => { isEditingScoreInput = false; applyMinScoreInput(); });
+<section class="panel events">
 
-    async function toggleCommander() {
-      await fetch("/api/toggle-commander", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: !commanderState })
-      });
-      fetchState();
-    }
+    <div class="panel-heading">
+        <div>
+            <small>SYSTEM MONITOR</small>
+            <h3>Audit Trail</h3>
+        </div>
 
-    async function toggleAutoTrade() {
-      await fetch("/api/toggle-auto", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: !autoTradeState })
-      });
-      fetchState();
-    }
+        <button onclick="loadEvents()">REFRESH</button>
+    </div>
 
-    async function toggleTpOnly() {
-      await fetch("/api/toggle-tp-only", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tp_only: !tpOnlyState })
-      });
-      fetchState();
-    }
+    <div id="events">
+        System ready.
+    </div>
 
-    async function toggleAntiStall() {
-      await fetch("/api/toggle-anti-stall", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ anti_stall: !antiStallState })
-      });
-      fetchState();
-    }
+</section>
 
-    async function changeTimeframe() {
-      const tf = document.getElementById("tfSelect").value;
-      await fetch("/api/set-timeframe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ timeframe: tf })
-      });
-      fetchState();
-    }
 
-    async function sendManualOrder(direction) {
-      const targetItem = latestScanner.find(x => x.symbol === selectedSymbol);
-      const apiSym = (targetItem && targetItem.swapSymbol) ? targetItem.swapSymbol : selectedSymbol;
-      const minInv = parseFloat(document.getElementById("minInvestInput").value || "1.0");
-      const res = await fetch("/api/manual-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: apiSym, direction, invest_usdt: minInv })
-      });
-      const out = await res.json();
-      if (!out.ok) alert("Errore BingX: " + out.error);
-      fetchState();
-    }
+<footer>
+    HODLIE AI PRO · BINGX · QUANTITATIVE TRADING TERMINAL
+    <br>
+    Trading reale disabilitato in questa versione.
+    Il trading comporta rischio di perdita del capitale.
+</footer>
 
-    async function closeAllPositions() {
-      if (!confirm("Chiudere subito tutte le posizioni su BingX?")) return;
-      const res = await fetch("/api/close-all", { method: "POST" });
-      const out = await res.json();
-      if (!out.ok) alert("Errore: " + out.error);
-      fetchState();
-    }
+</div>
 
-    setInterval(fetchState, 3000);
-    fetchState();
-  </script>
+<script src="/static/js/dashboard.js"></script>
+
 </body>
 </html>
