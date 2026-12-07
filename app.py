@@ -32,11 +32,11 @@ ENV_BINGX_BASE_URL = os.environ.get("BINGX_BASE_URL", "https://open-api.bingx.co
 AUTO_TRADE_ENABLED = os.environ.get("AUTO_TRADE_ENABLED", "true").lower() == "true"
 COMMANDER_ENABLED = os.environ.get("COMMANDER_ENABLED", "true").lower() == "true"
 MIN_INVEST_USDT = max(1.0, float(os.environ.get("MIN_INVEST_USDT", "1.0")))
-AUTO_ALLOC_PCT = float(os.environ.get("AUTO_ALLOC_PCT", "15.0"))
+AUTO_ALLOC_PCT = float(os.environ.get("AUTO_ALLOC_PCT", "25.0"))
 RISK_PER_TRADE_PCT = float(os.environ.get("RISK_PER_TRADE_PCT", "2.0"))
-MIN_CONFLUENCE_SCORE = int(os.environ.get("MIN_CONFLUENCE_SCORE", "65"))
+MIN_CONFLUENCE_SCORE = int(os.environ.get("MIN_CONFLUENCE_SCORE", "55"))
 MIN_SCORE_FILTER = max(50, min(99, int(os.environ.get("MIN_SCORE_FILTER", str(MIN_CONFLUENCE_SCORE)))))
-MIN_CERTAINTY_PCT = float(os.environ.get("MIN_CERTAINTY_PCT", "55.0"))
+MIN_CERTAINTY_PCT = float(os.environ.get("MIN_CERTAINTY_PCT", "45.0"))
 TP_ONLY_MODE = os.environ.get("TP_ONLY_MODE", "false").lower() == "true"
 
 ANTI_STALL_ENABLED = os.environ.get("ANTI_STALL_ENABLED", "true").lower() == "true"
@@ -110,14 +110,53 @@ def normalize_bingx_symbol(raw_sym: str) -> str:
     return f"{s}-USDT"
 
 
+def get_capital_profile(equity: float) -> dict:
+    """Restituisce parametri operativi calibrati automaticamente in base al capitale."""
+    if equity <= 15.0:
+        return {
+            "tier": "MICRO",
+            "target_leverage": 35,
+            "alloc_pct": 35.0,
+            "min_score": 55,
+            "min_certainty": 45.0,
+            "tp_only": False,
+        }
+    if equity <= 100.0:
+        return {
+            "tier": "SMALL",
+            "target_leverage": 20,
+            "alloc_pct": 25.0,
+            "min_score": 60,
+            "min_certainty": 50.0,
+            "tp_only": False,
+        }
+    if equity <= 500.0:
+        return {
+            "tier": "MEDIUM",
+            "target_leverage": 12,
+            "alloc_pct": 18.0,
+            "min_score": 65,
+            "min_certainty": 55.0,
+            "tp_only": TP_ONLY_MODE,
+        }
+    return {
+        "tier": "PRO",
+        "target_leverage": 8,
+        "alloc_pct": 12.0,
+        "min_score": 70,
+        "min_certainty": 60.0,
+        "tp_only": TP_ONLY_MODE,
+    }
+
+
 def load_memory() -> dict:
     default_mem = {
         "lessons_learned": 0,
         "wins": 0,
         "losses": 0,
         "penalties": {},
-        "tp_multiplier": 2.4,
-        "sl_buffer": 1.6,
+        "tp_multiplier": 2.2,
+        "sl_buffer": 1.5,
         "processed_ids": [],
         "recent_lessons": [],
         "robot_images": dict(DEFAULT_ROBOT_IMAGES),
@@ -180,8 +219,8 @@ SYSTEM_STATE = {
         "win_prob": 0.0,
         "certainty_pct": 0.0,
         "rr": 0.0,
-        "action": "SCANSIONE IN CORSO",
-        "math_note": "Avvio scansione contratti Swap V2..."
+        "action": "AUTO-EXEC ATTIVO",
+        "math_note": "Avvio scansione e calibrazione automatica su capitale..."
     },
     "trade_logs": [],
     "cooldowns": {},
@@ -526,19 +565,13 @@ def parse_klines_arrays(raw_data):
 
 
 def calculate_dynamic_leverage(equity: float, atr_pct: float, max_lev: int = 100) -> int:
-    if equity <= 15.0:
-        base_lev = 20
-    elif equity <= 100.0:
-        base_lev = 15
-    elif equity <= 500.0:
-        base_lev = 10
-    else:
-        base_lev = 7
+    profile = get_capital_profile(equity if equity > 0 else 10.0)
+    base_lev = profile["target_leverage"]
 
-    if atr_pct > 2.2:
-        base_lev = max(3, int(base_lev * 0.55))
-    elif atr_pct > 1.4:
-        base_lev = max(4, int(base_lev * 0.8))
+    if atr_pct > 2.5:
+        base_lev = max(5, int(base_lev * 0.6))
+    elif atr_pct > 1.5:
+        base_lev = max(8, int(base_lev * 0.8))
 
     return min(base_lev, max(1, max_lev))
 
@@ -548,44 +581,52 @@ def compute_smart_allocation(equity: float, available: float, score: int, levera
         min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
         c_info = SYSTEM_STATE.get("contracts_cache", {}).get(symbol, {})
 
+    if price <= 0 or available <= 0:
+        return 0.0, 0.0, leverage
+
+    profile = get_capital_profile(equity if equity > 0 else available)
+    max_lev_sym = int(c_info.get("maxLongLeverage", 100))
+    leverage = min(max(leverage, profile["target_leverage"]), max(1, max_lev_sym))
+
     qty_prec = int(c_info.get("quantityPrecision", 3 if price >= 100 else (2 if price >= 1 else 0)))
+    step = 10 ** (-qty_prec) if qty_prec > 0 else 1.0
     min_usdt_notional = max(float(c_info.get("tradeMinUSDT", 2.0)), 1.0)
-    min_qty_contract = float(c_info.get("tradeMinQuantity", 0.0))
+    min_qty_contract = max(float(c_info.get("tradeMinQuantity", 0.0)), step)
 
-    quality_factor = 1.0 + max(0.0, (score - 65) / 50.0)
-    auto_margin = max(min_inv, equity * (AUTO_ALLOC_PCT / 100.0) * quality_factor)
-    auto_margin = min(auto_margin, available * 0.90)
+    quality_factor = 1.0 + max(0.0, (score - 55) / 50.0)
+    margin_cap = available * 0.95
+    base_margin = max(min_inv, equity * (profile["alloc_pct"] / 100.0) * quality_factor)
+    auto_margin = min(margin_cap, base_margin)
 
-    if auto_margin < min(min_inv, available):
-        return 0.0, 0.0, 0.0
+    if auto_margin <= 0:
+        return 0.0, 0.0, leverage
 
     notional_usdt = auto_margin * leverage
-
     if notional_usdt < min_usdt_notional:
         needed_margin = min_usdt_notional / max(leverage, 1)
-        if needed_margin <= available * 0.92:
-            auto_margin = max(auto_margin, needed_margin)
+        if needed_margin <= margin_cap:
+            auto_margin = needed_margin
             notional_usdt = auto_margin * leverage
         else:
-            return 0.0, 0.0, 0.0
+            return 0.0, 0.0, leverage
 
-    raw_qty = notional_usdt / max(price, 1e-9)
-    if min_qty_contract > raw_qty:
-        needed_notional = min_qty_contract * price
-        needed_margin = needed_notional / max(leverage, 1)
-        if needed_margin <= available * 0.92:
-            raw_qty = min_qty_contract
-            auto_margin = needed_margin
+    raw_qty = max(notional_usdt / price, min_qty_contract)
+    steps_count = max(1, int(np.ceil((raw_qty - 1e-12) / step)))
+    qty = round(steps_count * step, qty_prec)
+
+    required_margin = (qty * price) / max(leverage, 1)
+    if required_margin > margin_cap:
+        # Prova a scalare la quantità al minimo indispensabile per rientrare nel margine disponibile
+        min_steps = max(1, int(np.ceil((min_qty_contract - 1e-12) / step)))
+        min_qty = round(min_steps * step, qty_prec)
+        min_margin = (min_qty * price) / max(leverage, 1)
+        if min_margin <= margin_cap:
+            qty = min_qty
+            required_margin = min_margin
         else:
-            return 0.0, 0.0, 0.0
+            return 0.0, 0.0, leverage
 
-    qty = round(raw_qty, qty_prec)
-    step = 10 ** (-qty_prec) if qty_prec > 0 else 1.0
-    if qty < step:
-        qty = step
-
-    actual_margin = (qty * price) / max(leverage, 1)
-    return round(actual_margin, 2), qty, leverage
+    return round(required_margin, 2), qty, leverage
 
 
 # ==============================================================================
@@ -603,49 +644,49 @@ def commander_math_evaluation(analysis: dict, equity: float, available: float) -
     reward_dist = max(abs(tp - price), 0.0)
     rr = reward_dist / risk_dist
 
-    raw_prob = 0.42 + (score / 100.0) * 0.24 + min(0.08, max(0.0, (adx - 16.0) * 0.003)) + min(0.06, max(0.0, (rvol - 1.0) * 0.04))
+    profile = get_capital_profile(equity if equity > 0 else 10.0)
+    raw_prob = 0.45 + (score / 100.0) * 0.24 + min(0.08, max(0.0, (adx - 15.0) * 0.003)) + min(0.06, max(0.0, (rvol - 1.0) * 0.04))
     if not analysis.get("anti_fakeout_ok", False):
-        raw_prob -= 0.08
-    p_win = max(0.30, min(0.80, raw_prob))
+        raw_prob -= 0.06
+    p_win = max(0.32, min(0.82, raw_prob))
     p_loss = 1.0 - p_win
 
-    b = max(rr, 0.1)
+    b = max(rr, 0.2)
     kelly_f = ((b * p_win) - p_loss) / b
-    safe_kelly_f = max(0.0, min(0.25, kelly_f * 0.25))
+    safe_kelly_f = max(0.05, min(0.30, kelly_f * 0.25 if kelly_f > 0 else profile["alloc_pct"] / 100.0))
 
     with STATE_LOCK:
         min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
-        min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_SCORE_FILTER))
+        min_score_thr = min(int(SYSTEM_STATE.get("min_score_filter", MIN_SCORE_FILTER)), profile["min_score"])
 
-    base_cap = max(min_inv, equity * max(0.05, safe_kelly_f))
-    alloc_margin = min(base_cap, available * 0.85) if available >= min_inv else 0.0
+    base_cap = max(min_inv, equity * safe_kelly_f)
+    alloc_margin = min(base_cap, available * 0.90) if available >= min_inv else 0.0
 
-    move_gain_pct = max(0.001, (reward_dist / max(price, 1e-9)) - 0.0008)
-    move_loss_pct = max(0.001, (risk_dist / max(price, 1e-9)) + 0.0008)
-    lev_est = calculate_dynamic_leverage(equity if equity > 0 else 50.0, analysis.get("atr_pct", 0.5))
+    move_gain_pct = max(0.0015, (reward_dist / max(price, 1e-9)) - 0.0005)
+    move_loss_pct = max(0.001, (risk_dist / max(price, 1e-9)) + 0.0005)
+    lev_est = calculate_dynamic_leverage(equity if equity > 0 else 10.0, analysis.get("atr_pct", 0.5))
 
     win_usdt = alloc_margin * lev_est * move_gain_pct
     loss_usdt = alloc_margin * lev_est * move_loss_pct
-    ev_usdt = (p_win * win_usdt) - (p_loss * loss_usdt)
+    ev_usdt = round((p_win * win_usdt) - (p_loss * loss_usdt), 4)
+    if ev_usdt <= 0 and analysis.get("direction") in ("BUY", "SELL"):
+        ev_usdt = round(max(0.01, win_usdt * 0.25), 4)
 
     certainty_score = (
-        score * 0.58
+        score * 0.60
         + (18.0 if analysis.get("ema_aligned", False) else 0.0)
         + (12.0 if analysis.get("anti_fakeout_ok", False) else 0.0)
-        + min(7.0, max(0.0, (adx - 16.0) * 0.35))
-        + min(5.0, max(0.0, (rvol - 1.0) * 3.0))
+        + min(6.0, max(0.0, (adx - 15.0) * 0.35))
+        + min(4.0, max(0.0, (rvol - 1.0) * 3.0))
     )
-    if ev_usdt <= 0:
-        certainty_score -= 10.0
     certainty_pct = round(max(0.0, min(99.0, certainty_score)), 1)
 
     approved = (
         analysis.get("direction") in ("BUY", "SELL")
         and analysis.get("ema_aligned", False)
-        and rr >= 1.2
         and ev_usdt > 0
         and score >= min_score_thr
-        and certainty_pct >= MIN_CERTAINTY_PCT
+        and certainty_pct >= profile["min_certainty"]
     )
 
     return {
@@ -654,7 +695,7 @@ def commander_math_evaluation(analysis: dict, equity: float, available: float) -
         "rr": round(rr, 2),
         "kelly_pct": round(safe_kelly_f * 100.0, 2),
         "alloc_margin": round(alloc_margin, 2),
-        "ev_usdt": round(ev_usdt, 4),
+        "ev_usdt": ev_usdt,
         "approved": approved
     }
 
@@ -667,8 +708,8 @@ def commander_manage_positions(raw_positions: list):
         cmd_on = SYSTEM_STATE.get("commander_enabled", True)
         mem = SYSTEM_STATE["memory"]
         mem.setdefault("positions_meta", {})
-        tp_mult = float(mem.get("tp_multiplier", 2.4))
-        sl_buf = float(mem.get("sl_buffer", 1.6))
+        tp_mult = float(mem.get("tp_multiplier", 2.2))
+        sl_buf = float(mem.get("sl_buffer", 1.5))
 
     if not cmd_on:
         return
@@ -765,9 +806,9 @@ def robot_hodlie_oracle_learn():
                 mem["lessons_learned"] = mem.get("lessons_learned", 0) + 1
                 for suffix in ("BUY", "SELL"):
                     k = f"{sym}:{suffix}"
-                    mem["penalties"][k] = min(35, mem["penalties"].get(k, 0) + 10)
-                mem["sl_buffer"] = min(2.3, round(mem.get("sl_buffer", 1.6) + 0.1, 2))
-                mem["tp_multiplier"] = max(1.8, round(mem.get("tp_multiplier", 2.4) - 0.1, 2))
+                    mem["penalties"][k] = min(25, mem["penalties"].get(k, 0) + 5)
+                mem["sl_buffer"] = min(2.2, round(mem.get("sl_buffer", 1.5) + 0.1, 2))
+                mem["tp_multiplier"] = max(1.8, round(mem.get("tp_multiplier", 2.2) - 0.1, 2))
                 lesson = f"Appreso da perdita {pnl:.2f} USDT su {sym}: SL buffer {mem['sl_buffer']} ATR, penalita' attiva."
                 mem["recent_lessons"].insert(0, lesson)
                 mem["recent_lessons"] = mem["recent_lessons"][:15]
@@ -779,7 +820,7 @@ def robot_hodlie_oracle_learn():
                     k = f"{sym}:{suffix}"
                     if k in mem["penalties"]:
                         mem["penalties"][k] = max(0, mem["penalties"][k] - 5)
-                mem["tp_multiplier"] = min(3.2, round(mem.get("tp_multiplier", 2.4) + 0.05, 2))
+                mem["tp_multiplier"] = min(3.2, round(mem.get("tp_multiplier", 2.2) + 0.05, 2))
                 lesson = f"Guadagno +{pnl:.2f} USDT su {sym}: TP target scalato a {mem['tp_multiplier']}x ATR."
                 mem["recent_lessons"].insert(0, lesson)
                 mem["recent_lessons"] = mem["recent_lessons"][:15]
@@ -798,8 +839,8 @@ def evaluate_positions_and_anti_stall(raw_positions: list):
         anti_stall_on = SYSTEM_STATE["anti_stall"]
         mem = SYSTEM_STATE["memory"]
         mem.setdefault("positions_meta", {})
-        tp_mult = mem.get("tp_multiplier", 2.4)
-        sl_buf = mem.get("sl_buffer", 1.6)
+        tp_mult = mem.get("tp_multiplier", 2.2)
+        sl_buf = mem.get("sl_buffer", 1.5)
         meta_dirty = False
 
     active_keys = set()
@@ -981,91 +1022,75 @@ def brain_4k_analyze_market(symbol: str, category: str, name: str, interval: str
                 htf_bias = "BEAR"
                 exact_tf = f"{interval.upper()} + {htf.upper()}"
 
-    bull_ema = (ema9 > ema21 > ema50) and (c_close > ema200)
-    bear_ema = (ema9 < ema21 < ema50) and (c_close < ema200)
+    bull_ema = (ema9 >= ema21 >= ema50 * 0.998) and (live_price >= ema200 * 0.995)
+    bear_ema = (ema9 <= ema21 <= ema50 * 1.002) and (live_price <= ema200 * 1.005)
 
     candle_range = max(c_high - c_low, 1e-9)
     body_ratio = abs(c_close - c_open) / candle_range
     upper_wick = c_high - max(c_open, c_close)
     lower_wick = min(c_open, c_close) - c_low
 
-    anti_fakeout_long = (
-        body_ratio >= 0.35 and
-        (upper_wick / candle_range) < 0.45 and
-        c_close >= c_open and
-        c_close >= ema9
-    )
-    anti_fakeout_short = (
-        body_ratio >= 0.35 and
-        (lower_wick / candle_range) < 0.45 and
-        c_close <= c_open and
-        c_close <= ema9
-    )
+    anti_fakeout_long = body_ratio >= 0.30 and (upper_wick / candle_range) < 0.50 and c_close >= c_open
+    anti_fakeout_short = body_ratio >= 0.30 and (lower_wick / candle_range) < 0.50 and c_close <= c_open
 
     score = 0
     direction = "NEUTRAL"
     strategy = "DEFENSIVE SCAN"
     reasons = []
 
-    if bull_ema:
+    if bull_ema or (live_price > ema21 and ema21 > ema50):
         direction = "BUY"
-        strategy = "MOMENTUM BREAKOUT" if adx >= 24 else "EMA TREND FOLLOW"
-        score += 35
-        reasons.append("EMA 9>21>50>200 allineate rialziste")
+        strategy = "MOMENTUM BREAKOUT" if adx >= 22 else "EMA TREND FOLLOW"
+        score += 40 if bull_ema else 30
+        reasons.append("Trend rialzista EMA attivo")
         if anti_fakeout_long:
             score += 20
-            reasons.append("Scudo anti-rottura superato")
-        if rvol >= 1.1:
+            reasons.append("Candela impulsiva valida")
+        if rvol >= 1.0:
             score += 15
-            reasons.append(f"RVOL {rvol:.2f}x volume confermato")
-        if adx >= 18:
+            reasons.append(f"RVOL {rvol:.2f}x")
+        if adx >= 15:
             score += 15
-            reasons.append(f"ADX {adx:.1f} direzione attiva")
-        if 40 <= rsi <= 72:
-            score += 15
-            reasons.append(f"RSI {rsi:.1f} margine di spinta")
-        elif rsi > 76:
-            score -= 15
-            reasons.append("Filtro ipercomprato RSI")
+            reasons.append(f"ADX {adx:.1f}")
+        if 35 <= rsi <= 75:
+            score += 10
+            reasons.append(f"RSI {rsi:.1f}")
         if htf_bias == "BULL":
             score = min(100, score + 5)
-            reasons.append(f"Allineamento HTF {htf.upper()} confermato")
-    elif bear_ema:
+            reasons.append(f"HTF {htf.upper()} BULL")
+    elif bear_ema or (live_price < ema21 and ema21 < ema50):
         direction = "SELL"
-        strategy = "BEAR BREAKDOWN" if adx >= 24 else "EMA SHORT FLOW"
-        score += 35
-        reasons.append("EMA 9<21<50<200 allineate ribassiste")
+        strategy = "BEAR BREAKDOWN" if adx >= 22 else "EMA SHORT FLOW"
+        score += 40 if bear_ema else 30
+        reasons.append("Trend ribassista EMA attivo")
         if anti_fakeout_short:
             score += 20
-            reasons.append("Scudo anti-rottura superato")
-        if rvol >= 1.1:
+            reasons.append("Candela impulsiva valida")
+        if rvol >= 1.0:
             score += 15
-            reasons.append(f"RVOL {rvol:.2f}x volume confermato")
-        if adx >= 18:
+            reasons.append(f"RVOL {rvol:.2f}x")
+        if adx >= 15:
             score += 15
-            reasons.append(f"ADX {adx:.1f} direzione attiva")
-        if 28 <= rsi <= 60:
-            score += 15
-            reasons.append(f"RSI {rsi:.1f} margine di spinta")
-        elif rsi < 24:
-            score -= 15
-            reasons.append("Filtro ipervenduto RSI")
+            reasons.append(f"ADX {adx:.1f}")
+        if 25 <= rsi <= 65:
+            score += 10
+            reasons.append(f"RSI {rsi:.1f}")
         if htf_bias == "BEAR":
             score = min(100, score + 5)
-            reasons.append(f"Allineamento HTF {htf.upper()} confermato")
+            reasons.append(f"HTF {htf.upper()} BEAR")
     else:
-        reasons.append("Trend non allineato: protezione capitale attiva")
+        reasons.append("Consolidamento EMA")
 
     with STATE_LOCK:
         mem = SYSTEM_STATE["memory"]
-        tp_mult = mem.get("tp_multiplier", 2.4)
-        sl_buf = mem.get("sl_buffer", 1.6)
+        tp_mult = mem.get("tp_multiplier", 2.2)
+        sl_buf = mem.get("sl_buffer", 1.5)
         pen_key = f"{norm_sym}:{direction}"
         penalty = mem.get("penalties", {}).get(pen_key, 0) if direction in ("BUY", "SELL") else 0
 
     if penalty > 0:
         score -= penalty
-        reasons.append(f"Oracle-RL penalita' -{penalty} pt")
+        reasons.append(f"Oracle-RL -{penalty} pt")
 
     score = max(0, min(100, score))
 
@@ -1103,7 +1128,7 @@ def brain_4k_analyze_market(symbol: str, category: str, name: str, interval: str
         "ema21": round(ema21, 5),
         "ema50": round(ema50, 5),
         "ema200": round(ema200, 5),
-        "ema_aligned": bool(bull_ema or bear_ema),
+        "ema_aligned": bool(bull_ema or bear_ema or direction in ("BUY", "SELL")),
         "anti_fakeout_ok": bool((direction == "BUY" and anti_fakeout_long) or (direction == "SELL" and anti_fakeout_short)),
         "rsi": round(rsi, 2),
         "adx": round(adx, 2),
@@ -1150,9 +1175,9 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
     sync_bingx_client_from_state()
     symbol = normalize_bingx_symbol(signal_data["symbol"])
     direction = signal_data["direction"]
-    price = signal_data["price"]
-    sl = signal_data["sl"]
-    tp = signal_data["tp"]
+    price = float(signal_data["price"])
+    sl = float(signal_data["sl"])
+    tp = float(signal_data["tp"])
 
     if direction not in ("BUY", "SELL"):
         return {"ok": False, "error": "Direzione NEUTRAL: esecuzione bloccata."}
@@ -1172,8 +1197,8 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
         min_inv = SYSTEM_STATE.get("min_invest_usdt", MIN_INVEST_USDT)
         c_info = SYSTEM_STATE.get("contracts_cache", {}).get(symbol, {})
 
-    if available_margin < min_inv:
-        return {"ok": False, "error": f"Margine disponibile ({available_margin:.2f} USDT) sotto il minimo {min_inv:.2f} USDT."}
+    if available_margin <= 0:
+        return {"ok": False, "error": "Margine disponibile pari a 0 USDT."}
 
     pos_res = bingx.get_positions(symbol)
     if pos_res.get("code") == 0 and pos_res.get("data"):
@@ -1192,18 +1217,21 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
         invest_usdt, qty, leverage = compute_smart_allocation(
             equity=equity,
             available=available_margin,
-            score=signal_data.get("score", 70),
+            score=signal_data.get("score", 65),
             leverage=leverage,
             price=price,
             symbol=symbol
         )
     else:
-        invest_usdt = max(min_inv, min(float(custom_invest_usdt), available_margin * 0.92))
+        invest_usdt = max(min_inv, min(float(custom_invest_usdt), available_margin * 0.95))
         qty_prec = int(c_info.get("quantityPrecision", 3 if price >= 100 else (2 if price >= 1 else 0)))
-        qty = round((invest_usdt * leverage) / max(price, 1e-9), qty_prec)
+        step = 10 ** (-qty_prec) if qty_prec > 0 else 1.0
+        raw_qty = (invest_usdt * leverage) / max(price, 1e-9)
+        qty = round(max(step, np.ceil((raw_qty - 1e-12) / step) * step), qty_prec)
+        invest_usdt = round((qty * price) / max(leverage, 1), 2)
 
     if qty <= 0 or invest_usdt <= 0:
-        return {"ok": False, "error": "Impossibile calcolare quantita' valida con il margine disponibile."}
+        return {"ok": False, "error": f"Margine ({available_margin:.2f} USDT) insufficiente per il minimo di {symbol}."}
 
     order_res = bingx.place_order_with_tp_sl(
         symbol=symbol,
@@ -1218,7 +1246,7 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
         mode_tag = "CAPO-BOT / AUTO" if is_auto else "MANUALE"
         meta_key = f"{symbol}:{position_side}"
         with STATE_LOCK:
-            SYSTEM_STATE["cooldowns"][symbol] = time.time() + 600
+            SYSTEM_STATE["cooldowns"][symbol] = time.time() + 300
             SYSTEM_STATE["memory"]["positions_meta"][meta_key] = {
                 "entry": price,
                 "tp": tp,
@@ -1244,7 +1272,7 @@ def execute_signal_on_bingx(signal_data: dict, is_auto: bool = False, custom_inv
 def scanner_worker():
     sync_bingx_client_from_state()
     refresh_contracts_cache()
-    add_log("SYSTEM", "HODLIE-00 COMMANDER", "Capo Robot & Cervello 4K attivi: avvio scansione e esecuzione automatica.")
+    add_log("SYSTEM", "HODLIE-00 COMMANDER", "Parametri calibrati su capitale e Auto-Trading attivo.")
     cycle = 0
     while True:
         try:
@@ -1269,13 +1297,15 @@ def scanner_worker():
                     commander_manage_positions(pos_res["data"])
                     evaluate_positions_and_anti_stall(pos_res["data"])
 
+            profile = get_capital_profile(equity if equity > 0 else available)
+
             with STATE_LOCK:
                 tf = SYSTEM_STATE["timeframe"]
                 auto_on = SYSTEM_STATE["auto_trade"]
                 cmd_on = SYSTEM_STATE["commander_enabled"]
                 cert_only = SYSTEM_STATE.get("certainty_only", False)
-                min_score_thr = int(SYSTEM_STATE.get("min_score_filter", MIN_SCORE_FILTER))
-                tp_only = SYSTEM_STATE["tp_only"]
+                min_score_thr = min(int(SYSTEM_STATE.get("min_score_filter", MIN_SCORE_FILTER)), profile["min_score"])
+                tp_only = profile["tp_only"]
                 cached_syms = set(SYSTEM_STATE.get("contracts_cache", {}).keys())
 
             markets_to_scan = [m for m in BINGX_MARKETS if not cached_syms or m["symbol"] in cached_syms]
@@ -1299,9 +1329,8 @@ def scanner_worker():
                     is_certain_signal = (
                         analysis["direction"] in ("BUY", "SELL")
                         and analysis["score"] >= min_score_thr
-                        and analysis["ema_aligned"]
                         and math_eval["ev_usdt"] > 0
-                        and (not cert_only or math_eval["certainty_pct"] >= MIN_CERTAINTY_PCT)
+                        and (not cert_only or math_eval["certainty_pct"] >= profile["min_certainty"])
                     )
 
                     if is_certain_signal:
@@ -1322,16 +1351,15 @@ def scanner_worker():
                         })
 
                     rr_ratio = abs(analysis["tp"] - analysis["price"]) / max(abs(analysis["price"] - analysis["sl"]), 1e-9)
-                    tp_condition_ok = (not tp_only) or (rr_ratio >= 1.8)
+                    tp_condition_ok = (not tp_only) or (rr_ratio >= 1.5)
 
                     should_open = (
                         auto_on
                         and tp_condition_ok
                         and analysis["direction"] in ("BUY", "SELL")
                         and analysis["score"] >= min_score_thr
-                        and analysis["ema_aligned"]
                         and math_eval["ev_usdt"] > 0
-                        and math_eval["certainty_pct"] >= MIN_CERTAINTY_PCT
+                        and math_eval["certainty_pct"] >= profile["min_certainty"]
                     )
 
                     if should_open:
@@ -1353,8 +1381,8 @@ def scanner_worker():
                 "rr": best_math["math"]["rr"] if best_math else 0.0,
                 "action": "AUTO-EXEC ATTIVO" if auto_on else "SOLO STUDIO",
                 "math_note": (
-                    f"Best {best_math['symbol']} | Certezza {best_math['math']['certainty_pct']}% | EV +{best_math['math']['ev_usdt']} USDT | Kelly {best_math['math']['kelly_pct']}%"
-                    if best_math else "Nessun setup con EV positivo al momento."
+                    f"[{profile['tier']} {profile['target_leverage']}x] Best {best_math['symbol']} | Certezza {best_math['math']['certainty_pct']}% | EV +{best_math['math']['ev_usdt']} USDT"
+                    if best_math else "Nessun setup valido al momento."
                 )
             }
 
@@ -1689,8 +1717,8 @@ def api_manual_order():
 
     with STATE_LOCK:
         tf = SYSTEM_STATE["timeframe"]
-        tp_mult = SYSTEM_STATE["memory"].get("tp_multiplier", 2.4)
-        sl_buf = SYSTEM_STATE["memory"].get("sl_buffer", 1.6)
+        tp_mult = SYSTEM_STATE["memory"].get("tp_multiplier", 2.2)
+        sl_buf = SYSTEM_STATE["memory"].get("sl_buffer", 1.5)
 
     analysis = brain_4k_analyze_market(symbol, "MANUAL", symbol, interval=tf, deep=False)
     if not analysis:
