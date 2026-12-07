@@ -1,0 +1,67 @@
+
+import os
+
+
+def validate_order(
+    quantity,
+    reference_price,
+    stop_loss=None,
+    take_profit=None,
+    side="BUY"
+):
+    quantity = float(quantity)
+    reference_price = float(reference_price)
+
+    if quantity <= 0 or reference_price <= 0:
+        raise ValueError(
+            "Quantità e prezzo devono essere positivi"
+        )
+
+    notional = quantity * reference_price
+
+    maximum = float(
+        os.getenv("MAX_ORDER_NOTIONAL_USDT", "25")
+    )
+
+    if notional > maximum:
+        raise ValueError(
+            f"Valore massimo consentito: {maximum} USDT"
+        )
+
+    if stop_loss is not None:
+        stop_loss = float(stop_loss)
+
+        if stop_loss <= 0:
+            raise ValueError("Stop loss non valido")
+
+        if side == "BUY" and stop_loss >= reference_price:
+            raise ValueError(
+                "Per BUY lo stop loss deve essere sotto il prezzo"
+            )
+
+        if side == "SELL" and stop_loss <= reference_price:
+            raise ValueError(
+                "Per SELL lo stop loss deve essere sopra il prezzo"
+            )
+
+    if take_profit is not None:
+        take_profit = float(take_profit)
+
+        if take_profit <= 0:
+            raise ValueError("Take profit non valido")
+
+        if side == "BUY" and take_profit <= reference_price:
+            raise ValueError(
+                "Per BUY il take profit deve essere sopra il prezzo"
+            )
+
+        if side == "SELL" and take_profit >= reference_price:
+            raise ValueError(
+                "Per SELL il take profit deve essere sotto il prezzo"
+            )
+
+    return {
+        "valid": True,
+        "notional": notional,
+        "maximum": maximum
+    }
