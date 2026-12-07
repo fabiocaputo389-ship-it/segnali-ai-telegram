@@ -409,11 +409,10 @@
         <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--cyan);">CATEGORIA MONITORATA:</span>
         <div class="cat-pills" id="topCatPills">
           <button class="cat-btn active" data-cat="ALL" onclick="selectCategory('ALL')">TUTTI I MERCATI</button>
-          <button class="cat-btn" data-cat="CRYPTO" onclick="selectCategory('CRYPTO')">CRIPTO</button>
-          <button class="cat-btn" data-cat="INDEX" onclick="selectCategory('INDEX')">INDICI</button>
-          <button class="cat-btn" data-cat="STOCK" onclick="selectCategory('STOCK')">AZIONI</button>
+          <button class="cat-btn" data-cat="CRYPTO" onclick="selectCategory('CRYPTO')">CRIPTO PERP</button>
           <button class="cat-btn" data-cat="COMMODITY" onclick="selectCategory('COMMODITY')">MATERIE PRIME</button>
-          <button class="cat-btn" data-cat="FOREX" onclick="selectCategory('FOREX')">FOREX & VALUTE</button>
+          <button class="cat-btn" data-cat="INDEX" onclick="selectCategory('INDEX')">INDICI TRADFI</button>
+          <button class="cat-btn" data-cat="STOCK" onclick="selectCategory('STOCK')">AZIONI & ETF</button>
         </div>
       </div>
 
@@ -422,7 +421,7 @@
           id="marketSearchInput"
           type="search"
           class="search-input"
-          placeholder="Cerca coppia o valuta (es. BTC, EUR, NVDA, XAU)..."
+          placeholder="Cerca (es. BTCUSDT, GOLD(XAU), NASDAQ100, NVDA)..."
           autocomplete="off"
           oninput="handleSearchInput(this.value)"
           onkeydown="if(event.key==='Enter') selectFirstFilteredMarket()"
@@ -475,7 +474,7 @@
         <table class="data-table" style="font-size:12px;">
           <thead>
             <tr>
-              <th>COPPIA</th>
+              <th>CONTRATTO BINGX</th>
               <th>CATEGORIA</th>
               <th>DIREZIONE</th>
               <th>CERTEZZA</th>
@@ -567,7 +566,7 @@
   <div class="grid-main">
     <div class="panel">
       <div class="panel-title">
-        <span>SCANNER MERCATI BINGX</span>
+        <span>SCANNER PERP FUTURES BINGX</span>
         <span id="marketCount">0</span>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
@@ -575,7 +574,7 @@
           id="scannerQuickSearch"
           type="search"
           class="search-input"
-          placeholder="Filtra per simbolo o nome..."
+          placeholder="Filtra per nome BingX..."
           autocomplete="off"
           oninput="handleSearchInput(this.value)"
           onkeydown="if(event.key==='Enter') selectFirstFilteredMarket()"
@@ -590,17 +589,16 @@
       <div class="filter-tabs" id="scannerFilterTabs">
         <button class="tab-btn active" data-cat="ALL" onclick="selectCategory('ALL')">TUTTI</button>
         <button class="tab-btn" data-cat="CRYPTO" onclick="selectCategory('CRYPTO')">CRIPTO</button>
+        <button class="tab-btn" data-cat="COMMODITY" onclick="selectCategory('COMMODITY')">MATERIE</button>
         <button class="tab-btn" data-cat="INDEX" onclick="selectCategory('INDEX')">INDICI</button>
         <button class="tab-btn" data-cat="STOCK" onclick="selectCategory('STOCK')">AZIONI</button>
-        <button class="tab-btn" data-cat="COMMODITY" onclick="selectCategory('COMMODITY')">MATERIE</button>
-        <button class="tab-btn" data-cat="FOREX" onclick="selectCategory('FOREX')">FOREX</button>
       </div>
       <div id="scannerList" class="scanner-list"></div>
     </div>
 
     <div class="panel">
       <div class="panel-title">
-        <span id="activeTitle">BTC-USDT // 4K BRAIN</span>
+        <span id="activeTitle">BTCUSDT // 4K BRAIN</span>
         <span id="activePrice" style="font-family:var(--font-mono);font-size:15px;color:#fff;">--</span>
       </div>
 
@@ -689,7 +687,7 @@
   </div>
 
   <script>
-    let selectedSymbol = "BTC-USDT";
+    let selectedSymbol = "BTCUSDT";
     let activeCategory = "ALL";
     let searchQuery = "";
     let sortMode = "score";
@@ -712,55 +710,60 @@
     let pendingRobotIdForGallery = null;
     let audioCtx = null;
 
+    // Nomi esatti come su BingX Perp Futures (USDT-M) + swapSymbol per API Swap
     const FALLBACK_MARKETS = [
-      // CRYPTO
-      { symbol: "BTC-USDT", name: "Bitcoin", category: "CRYPTO", price: 46521.4, direction: "BUY", score: 86, adx: 30.3, rsi: 58.2, rvol: 1.45, strategy: "EMA-TREND", tp: 47773.6, sl: 45999.6, rr: 2.4, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 78.5, ev_usdt: 0.42, rr: 2.4 } },
-      { symbol: "ETH-USDT", name: "Ethereum", category: "CRYPTO", price: 2480.0, direction: "BUY", score: 84, adx: 27.8, rsi: 56.0, rvol: 1.38, strategy: "BREAKOUT-4K", tp: 2545.0, sl: 2448.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.0, ev_usdt: 0.31, rr: 2.0 } },
-      { symbol: "SOL-USDT", name: "Solana", category: "CRYPTO", price: 142.5, direction: "SELL", score: 82, adx: 25.4, rsi: 42.1, rvol: 1.32, strategy: "MOMENTUM-SHORT", tp: 137.0, sl: 145.2, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.2, ev_usdt: 0.25, rr: 2.0 } },
-      { symbol: "BNB-USDT", name: "BNB Chain", category: "CRYPTO", price: 590.0, direction: "BUY", score: 81, adx: 24.6, rsi: 55.4, rvol: 1.29, strategy: "EMA-TREND", tp: 604.0, sl: 583.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.0, ev_usdt: 0.22, rr: 2.0 } },
-      { symbol: "XRP-USDT", name: "Ripple", category: "CRYPTO", price: 0.64, direction: "BUY", score: 79, adx: 22.8, rsi: 54.0, rvol: 1.25, strategy: "VOL-BREAK", tp: 0.67, sl: 0.625, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.0, ev_usdt: 0.18, rr: 2.0 } },
-      { symbol: "ADA-USDT", name: "Cardano", category: "CRYPTO", price: 0.58, direction: "NEUTRAL", score: 72, adx: 19.2, rsi: 50.1, rvol: 1.05, strategy: "RANGE-SCAN", tp: 0.60, sl: 0.57, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 61.0, ev_usdt: 0.05, rr: 2.0 } },
-      { symbol: "DOGE-USDT", name: "Dogecoin", category: "CRYPTO", price: 0.165, direction: "BUY", score: 83, adx: 26.9, rsi: 59.2, rvol: 1.52, strategy: "RVOL-SPIKE", tp: 0.174, sl: 0.1605, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.0, ev_usdt: 0.27, rr: 2.0 } },
-      { symbol: "AVAX-USDT", name: "Avalanche", category: "CRYPTO", price: 36.8, direction: "SELL", score: 77, adx: 21.5, rsi: 44.5, rvol: 1.21, strategy: "PULLBACK-4K", tp: 35.4, sl: 37.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 66.0, ev_usdt: 0.12, rr: 2.0 } },
-      { symbol: "LINK-USDT", name: "Chainlink", category: "CRYPTO", price: 17.4, direction: "BUY", score: 80, adx: 23.9, rsi: 55.8, rvol: 1.27, strategy: "EMA-TREND", tp: 18.1, sl: 17.05, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.0, ev_usdt: 0.20, rr: 2.0 } },
-      { symbol: "DOT-USDT", name: "Polkadot", category: "CRYPTO", price: 7.25, direction: "NEUTRAL", score: 70, adx: 18.0, rsi: 49.5, rvol: 0.98, strategy: "DEFENSIVE-SCAN", tp: 7.45, sl: 7.15, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 59.0, ev_usdt: 0.02, rr: 2.0 } },
-      { symbol: "SUI-USDT", name: "Sui Network", category: "CRYPTO", price: 1.92, direction: "BUY", score: 85, adx: 28.7, rsi: 60.1, rvol: 1.48, strategy: "BREAKOUT-4K", tp: 2.02, sl: 1.87, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 76.0, ev_usdt: 0.35, rr: 2.0 } },
-      { symbol: "TRX-USDT", name: "TRON", category: "CRYPTO", price: 0.128, direction: "BUY", score: 76, adx: 21.0, rsi: 53.2, rvol: 1.15, strategy: "TREND-FLOW", tp: 0.132, sl: 0.126, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 65.5, ev_usdt: 0.11, rr: 2.0 } },
+      // CRYPTO — BingX Perp Futures (USDT-M)
+      { symbol: "BTCUSDT", swapSymbol: "BTC-USDT", name: "Bitcoin", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 46536.8, direction: "BUY", score: 86, adx: 30.3, rsi: 58.2, rvol: 1.45, strategy: "EMA-TREND", tp: 47773.6, sl: 45999.6, rr: 2.4, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 78.5, ev_usdt: 0.42, rr: 2.4 } },
+      { symbol: "ETHUSDT", swapSymbol: "ETH-USDT", name: "Ethereum", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 1433.77, direction: "BUY", score: 84, adx: 27.8, rsi: 56.0, rvol: 1.38, strategy: "BREAKOUT-4K", tp: 1478.0, sl: 1412.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.0, ev_usdt: 0.31, rr: 2.0 } },
+      { symbol: "SOLUSDT", swapSymbol: "SOL-USDT", name: "Solana", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 61.33, direction: "BUY", score: 83, adx: 26.4, rsi: 57.8, rvol: 1.36, strategy: "MOMENTUM-4K", tp: 63.6, sl: 60.2, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.5, ev_usdt: 0.29, rr: 2.0 } },
+      { symbol: "ZECUSDT", swapSymbol: "ZEC-USDT", name: "Zcash", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 820.48, direction: "SELL", score: 81, adx: 24.9, rsi: 42.6, rvol: 1.29, strategy: "PULLBACK-SHORT", tp: 798.0, sl: 831.7, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.0, ev_usdt: 0.22, rr: 2.0 } },
+      { symbol: "STRKUSDT", swapSymbol: "STRK-USDT", name: "Starknet", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 0.05651, direction: "SELL", score: 80, adx: 24.2, rsi: 41.2, rvol: 1.31, strategy: "VOL-SHORT", tp: 0.0541, sl: 0.0577, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.0, ev_usdt: 0.20, rr: 2.0 } },
+      { symbol: "HYPEUSDT", swapSymbol: "HYPE-USDT", name: "Hyperliquid", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 62.304, direction: "BUY", score: 84, adx: 27.6, rsi: 59.4, rvol: 1.41, strategy: "BREAKOUT-4K", tp: 64.5, sl: 61.2, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.2, ev_usdt: 0.32, rr: 2.0 } },
+      { symbol: "1000PEPEUSDT", swapSymbol: "1000PEPE-USDT", name: "1000PEPE", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 0.0035507, direction: "BUY", score: 85, adx: 28.9, rsi: 61.0, rvol: 1.54, strategy: "RVOL-SPIKE", tp: 0.00376, sl: 0.003446, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 75.5, ev_usdt: 0.35, rr: 2.0 } },
+      { symbol: "XRPUSDT", swapSymbol: "XRP-USDT", name: "XRP", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 0.7743, direction: "BUY", score: 81, adx: 24.7, rsi: 56.3, rvol: 1.28, strategy: "EMA-TREND", tp: 0.802, sl: 0.7604, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.4, ev_usdt: 0.23, rr: 2.0 } },
+      { symbol: "NEARUSDT", swapSymbol: "NEAR-USDT", name: "NEAR Protocol", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 2.896, direction: "BUY", score: 82, adx: 25.5, rsi: 57.1, rvol: 1.32, strategy: "TREND-FLOW", tp: 3.01, sl: 2.839, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.5, ev_usdt: 0.26, rr: 2.0 } },
+      { symbol: "EVAAUSDT", swapSymbol: "EVAA-USDT", name: "EVAA", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 0.4696, direction: "BUY", score: 83, adx: 26.8, rsi: 60.2, rvol: 1.49, strategy: "BREAKOUT-4K", tp: 0.494, sl: 0.4574, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 73.0, ev_usdt: 0.29, rr: 2.0 } },
+      { symbol: "POWERUSDT", swapSymbol: "POWER-USDT", name: "POWER", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 0.1704, direction: "BUY", score: 86, adx: 30.8, rsi: 63.5, rvol: 1.65, strategy: "RVOL-SPIKE", tp: 0.182, sl: 0.1646, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 77.0, ev_usdt: 0.39, rr: 2.0 } },
+      { symbol: "DOGEUSDT", swapSymbol: "DOGE-USDT", name: "Dogecoin", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 0.04933, direction: "BUY", score: 82, adx: 25.8, rsi: 58.6, rvol: 1.37, strategy: "MOMENTUM-4K", tp: 0.0515, sl: 0.04824, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.8, ev_usdt: 0.26, rr: 2.0 } },
+      { symbol: "BTWUSDT", swapSymbol: "BTW-USDT", name: "BTW", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 2.5775, direction: "BUY", score: 79, adx: 23.2, rsi: 55.2, rvol: 1.24, strategy: "EMA-TREND", tp: 2.66, sl: 2.536, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.5, ev_usdt: 0.19, rr: 2.0 } },
+      { symbol: "SUIUSDT", swapSymbol: "SUI-USDT", name: "Sui", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 0.5894, direction: "BUY", score: 83, adx: 26.5, rsi: 58.9, rvol: 1.35, strategy: "BREAKOUT-4K", tp: 0.614, sl: 0.5771, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.8, ev_usdt: 0.28, rr: 2.0 } },
+      { symbol: "LINKUSDT", swapSymbol: "LINK-USDT", name: "Chainlink", venue: "USDT-M PERP", executableSwap: true, category: "CRYPTO", price: 7.559, direction: "BUY", score: 81, adx: 24.4, rsi: 56.0, rvol: 1.26, strategy: "TREND-FLOW", tp: 7.82, sl: 7.428, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.2, ev_usdt: 0.22, rr: 2.0 } },
 
-      // INDEX
-      { symbol: "NAS100-USDT", name: "Nasdaq 100", category: "INDEX", price: 18420.0, direction: "BUY", score: 85, adx: 29.1, rsi: 60.4, rvol: 1.28, strategy: "INDEX-TREND", tp: 18610.0, sl: 18325.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 75.0, ev_usdt: 0.36, rr: 2.0 } },
-      { symbol: "US30-USDT", name: "Dow Jones 30", category: "INDEX", price: 39850.0, direction: "BUY", score: 81, adx: 24.5, rsi: 56.7, rvol: 1.22, strategy: "INDEX-TREND", tp: 40150.0, sl: 39700.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.5, ev_usdt: 0.24, rr: 2.0 } },
-      { symbol: "SPX500-USDT", name: "S&P 500", category: "INDEX", price: 5240.0, direction: "BUY", score: 84, adx: 27.3, rsi: 58.9, rvol: 1.30, strategy: "MACRO-TREND", tp: 5295.0, sl: 5212.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.0, ev_usdt: 0.32, rr: 2.0 } },
-      { symbol: "GER40-USDT", name: "DAX 40", category: "INDEX", price: 18120.0, direction: "SELL", score: 78, adx: 22.0, rsi: 44.8, rvol: 1.19, strategy: "EU-SESSION", tp: 18020.0, sl: 18170.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.0, ev_usdt: 0.15, rr: 2.0 } },
-      { symbol: "UK100-USDT", name: "FTSE 100", category: "INDEX", price: 8150.0, direction: "NEUTRAL", score: 71, adx: 18.6, rsi: 50.4, rvol: 1.02, strategy: "RANGE-SCAN", tp: 8190.0, sl: 8130.0, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 60.0, ev_usdt: 0.03, rr: 2.0 } },
-      { symbol: "JP225-USDT", name: "Nikkei 225", category: "INDEX", price: 38900.0, direction: "BUY", score: 79, adx: 23.1, rsi: 55.1, rvol: 1.24, strategy: "ASIA-FLOW", tp: 39220.0, sl: 38740.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.5, ev_usdt: 0.19, rr: 2.0 } },
+      // COMMODITY — BingX Commodity / Gold Futures
+      { symbol: "GOLD(XAU)", swapSymbol: "GOLD(XAU)-USDT", name: "Gold", venue: "COMMODITY PERP", executableSwap: false, category: "COMMODITY", price: 3822.97, direction: "BUY", score: 88, adx: 31.8, rsi: 61.5, rvol: 1.37, strategy: "GOLD-FLOW", tp: 3870.0, sl: 3799.45, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 79.0, ev_usdt: 0.45, rr: 2.0 } },
+      { symbol: "XAUT(GOLD)USDT", swapSymbol: "XAUT-USDT", name: "Tether Gold", venue: "COMMODITY PERP", executableSwap: false, category: "COMMODITY", price: 3748.02, direction: "BUY", score: 82, adx: 25.4, rsi: 57.2, rvol: 1.24, strategy: "GOLD-FLOW", tp: 3790.0, sl: 3727.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.5, ev_usdt: 0.26, rr: 2.0 } },
+      { symbol: "PAXG(GOLD)USDT", swapSymbol: "PAXG-USDT", name: "PAX Gold", venue: "COMMODITY PERP", executableSwap: false, category: "COMMODITY", price: 3748.98, direction: "BUY", score: 81, adx: 24.6, rsi: 56.8, rvol: 1.20, strategy: "GOLD-FLOW", tp: 3790.0, sl: 3728.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.4, ev_usdt: 0.23, rr: 2.0 } },
+      { symbol: "GLD", swapSymbol: "GLD-USDT", name: "SPDR Gold Shares ETF", venue: "TRADFI ETF", executableSwap: false, category: "COMMODITY", price: 352.4, direction: "BUY", score: 80, adx: 23.9, rsi: 55.9, rvol: 1.18, strategy: "ETF-TREND", tp: 358.0, sl: 349.6, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.5, ev_usdt: 0.21, rr: 2.0 } },
 
-      // STOCK
-      { symbol: "NVDA-USDT", name: "NVIDIA Corp", category: "STOCK", price: 138.2, direction: "BUY", score: 87, adx: 31.0, rsi: 62.1, rvol: 1.48, strategy: "STOCK-MOMENTUM", tp: 143.0, sl: 135.8, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 77.5, ev_usdt: 0.41, rr: 2.0 } },
-      { symbol: "AAPL-USDT", name: "Apple Inc", category: "STOCK", price: 189.4, direction: "BUY", score: 80, adx: 23.8, rsi: 55.6, rvol: 1.21, strategy: "EMA-TREND", tp: 193.0, sl: 187.6, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.5, ev_usdt: 0.21, rr: 2.0 } },
-      { symbol: "TSLA-USDT", name: "Tesla Inc", category: "STOCK", price: 215.6, direction: "SELL", score: 82, adx: 26.2, rsi: 41.8, rvol: 1.36, strategy: "VOL-SHORT", tp: 207.5, sl: 219.65, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.5, ev_usdt: 0.26, rr: 2.0 } },
-      { symbol: "MSFT-USDT", name: "Microsoft Corp", category: "STOCK", price: 424.0, direction: "BUY", score: 81, adx: 24.4, rsi: 56.2, rvol: 1.20, strategy: "TREND-FLOW", tp: 431.0, sl: 420.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.0, ev_usdt: 0.23, rr: 2.0 } },
-      { symbol: "AMZN-USDT", name: "Amazon.com", category: "STOCK", price: 185.0, direction: "BUY", score: 78, adx: 22.1, rsi: 54.3, rvol: 1.18, strategy: "BREAKOUT-4K", tp: 189.0, sl: 183.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.0, ev_usdt: 0.16, rr: 2.0 } },
-      { symbol: "META-USDT", name: "Meta Platforms", category: "STOCK", price: 498.0, direction: "BUY", score: 83, adx: 26.7, rsi: 58.4, rvol: 1.33, strategy: "STOCK-MOMENTUM", tp: 508.0, sl: 493.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 73.0, ev_usdt: 0.30, rr: 2.0 } },
-      { symbol: "GOOGL-USDT", name: "Alphabet Inc", category: "STOCK", price: 172.5, direction: "NEUTRAL", score: 73, adx: 19.5, rsi: 50.8, rvol: 1.06, strategy: "RANGE-SCAN", tp: 175.0, sl: 171.25, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 62.0, ev_usdt: 0.06, rr: 2.0 } },
-      { symbol: "AMD-USDT", name: "AMD", category: "STOCK", price: 164.0, direction: "BUY", score: 79, adx: 23.4, rsi: 55.0, rvol: 1.26, strategy: "VOL-BREAK", tp: 168.5, sl: 161.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.0, ev_usdt: 0.18, rr: 2.0 } },
+      // INDEX — BingX TradFi Indices
+      { symbol: "NASDAQ100", swapSymbol: "NASDAQ100-USDT", name: "Nasdaq 100", venue: "TRADFI INDEX", executableSwap: false, category: "INDEX", price: 27030.5, direction: "BUY", score: 85, adx: 29.1, rsi: 60.4, rvol: 1.28, strategy: "INDEX-TREND", tp: 27280.0, sl: 26905.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 75.0, ev_usdt: 0.36, rr: 2.0 } },
+      { symbol: "SP500", swapSymbol: "SP500-USDT", name: "S&P 500", venue: "TRADFI INDEX", executableSwap: false, category: "INDEX", price: 5940.0, direction: "BUY", score: 84, adx: 27.3, rsi: 58.9, rvol: 1.30, strategy: "MACRO-TREND", tp: 5995.0, sl: 5912.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 74.0, ev_usdt: 0.32, rr: 2.0 } },
 
-      // COMMODITY
-      { symbol: "XAU-USDT", name: "Gold Spot (Oro)", category: "COMMODITY", price: 2645.0, direction: "BUY", score: 88, adx: 31.8, rsi: 61.5, rvol: 1.37, strategy: "GOLD-FLOW", tp: 2678.0, sl: 2628.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 79.0, ev_usdt: 0.45, rr: 2.0 } },
-      { symbol: "XAG-USDT", name: "Silver Spot (Argento)", category: "COMMODITY", price: 31.4, direction: "BUY", score: 82, adx: 25.9, rsi: 57.6, rvol: 1.31, strategy: "METAL-TREND", tp: 32.3, sl: 30.95, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.5, ev_usdt: 0.27, rr: 2.0 } },
-      { symbol: "WTI-USDT", name: "Crude Oil WTI", category: "COMMODITY", price: 78.6, direction: "SELL", score: 80, adx: 24.1, rsi: 43.2, rvol: 1.25, strategy: "OIL-FLOW", tp: 76.8, sl: 79.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.0, ev_usdt: 0.20, rr: 2.0 } },
-      { symbol: "BRENT-USDT", name: "Brent Crude", category: "COMMODITY", price: 82.9, direction: "SELL", score: 78, adx: 22.3, rsi: 44.9, rvol: 1.20, strategy: "OIL-FLOW", tp: 81.2, sl: 83.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.0, ev_usdt: 0.15, rr: 2.0 } },
-      { symbol: "NATGAS-USDT", name: "Natural Gas", category: "COMMODITY", price: 2.68, direction: "NEUTRAL", score: 72, adx: 19.0, rsi: 49.8, rvol: 1.09, strategy: "VOL-SCAN", tp: 2.78, sl: 2.63, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 61.0, ev_usdt: 0.04, rr: 2.0 } },
-      { symbol: "COPPER-USDT", name: "Copper (Rame)", category: "COMMODITY", price: 4.52, direction: "BUY", score: 81, adx: 24.8, rsi: 56.3, rvol: 1.23, strategy: "METAL-TREND", tp: 4.66, sl: 4.45, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.2, ev_usdt: 0.22, rr: 2.0 } },
-
-      // FOREX
-      { symbol: "EUR-USDT", name: "EUR / USD", category: "FOREX", price: 1.084, direction: "SELL", score: 81, adx: 24.5, rsi: 43.8, rvol: 1.22, strategy: "FX-SWING", tp: 1.078, sl: 1.087, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.0, ev_usdt: 0.22, rr: 2.0 } },
-      { symbol: "GBP-USDT", name: "GBP / USD", category: "FOREX", price: 1.272, direction: "BUY", score: 80, adx: 23.7, rsi: 55.9, rvol: 1.20, strategy: "FX-LONDON", tp: 1.279, sl: 1.2685, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.0, ev_usdt: 0.20, rr: 2.0 } },
-      { symbol: "USDJPY-USDT", name: "USD / JPY", category: "FOREX", price: 155.4, direction: "BUY", score: 83, adx: 26.4, rsi: 58.1, rvol: 1.28, strategy: "FX-TREND", tp: 156.5, sl: 154.85, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 72.5, ev_usdt: 0.28, rr: 2.0 } },
-      { symbol: "AUDUSD-USDT", name: "AUD / USD", category: "FOREX", price: 0.662, direction: "NEUTRAL", score: 74, adx: 19.8, rsi: 50.2, rvol: 1.04, strategy: "FX-RANGE", tp: 0.666, sl: 0.660, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 63.0, ev_usdt: 0.07, rr: 2.0 } },
-      { symbol: "USDCAD-USDT", name: "USD / CAD", category: "FOREX", price: 1.364, direction: "BUY", score: 77, adx: 21.6, rsi: 54.4, rvol: 1.15, strategy: "FX-SWING", tp: 1.370, sl: 1.361, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 66.5, ev_usdt: 0.14, rr: 2.0 } },
-      { symbol: "USDCHF-USDT", name: "USD / CHF", category: "FOREX", price: 0.905, direction: "SELL", score: 76, adx: 21.1, rsi: 45.2, rvol: 1.14, strategy: "FX-SWING", tp: 0.900, sl: 0.9075, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 65.5, ev_usdt: 0.12, rr: 2.0 } }
+      // STOCK — BingX TradFi Stocks & ETFs
+      { symbol: "NVDA", swapSymbol: "NVDA-USDT", name: "NVIDIA", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 140.11, direction: "BUY", score: 87, adx: 31.0, rsi: 62.1, rvol: 1.48, strategy: "STOCK-MOMENTUM", tp: 145.0, sl: 137.66, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 77.5, ev_usdt: 0.41, rr: 2.0 } },
+      { symbol: "AAPL", swapSymbol: "AAPL-USDT", name: "Apple Inc", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 234.5, direction: "BUY", score: 80, adx: 23.8, rsi: 55.6, rvol: 1.21, strategy: "EMA-TREND", tp: 238.5, sl: 232.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 69.5, ev_usdt: 0.21, rr: 2.0 } },
+      { symbol: "MSFT", swapSymbol: "MSFT-USDT", name: "Microsoft Corp", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 438.0, direction: "BUY", score: 81, adx: 24.4, rsi: 56.2, rvol: 1.20, strategy: "TREND-FLOW", tp: 445.0, sl: 434.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.0, ev_usdt: 0.23, rr: 2.0 } },
+      { symbol: "GOOGL", swapSymbol: "GOOGL-USDT", name: "Alphabet Inc", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 181.2, direction: "NEUTRAL", score: 73, adx: 19.5, rsi: 50.8, rvol: 1.06, strategy: "RANGE-SCAN", tp: 184.0, sl: 179.8, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 62.0, ev_usdt: 0.06, rr: 2.0 } },
+      { symbol: "AMZN", swapSymbol: "AMZN-USDT", name: "Amazon.com", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 212.0, direction: "BUY", score: 79, adx: 23.1, rsi: 55.0, rvol: 1.22, strategy: "BREAKOUT-4K", tp: 216.5, sl: 209.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.5, ev_usdt: 0.19, rr: 2.0 } },
+      { symbol: "TSLA", swapSymbol: "TSLA-USDT", name: "Tesla Inc", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 254.0, direction: "SELL", score: 82, adx: 26.2, rsi: 41.8, rvol: 1.36, strategy: "VOL-SHORT", tp: 245.0, sl: 258.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.5, ev_usdt: 0.26, rr: 2.0 } },
+      { symbol: "META", swapSymbol: "META-USDT", name: "Meta Platforms", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 592.0, direction: "BUY", score: 83, adx: 26.7, rsi: 58.4, rvol: 1.33, strategy: "STOCK-MOMENTUM", tp: 604.0, sl: 586.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 73.0, ev_usdt: 0.30, rr: 2.0 } },
+      { symbol: "JPM", swapSymbol: "JPM-USDT", name: "JPMorgan Chase", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 244.0, direction: "BUY", score: 78, adx: 22.2, rsi: 54.4, rvol: 1.17, strategy: "TREND-FLOW", tp: 248.5, sl: 241.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.2, ev_usdt: 0.16, rr: 2.0 } },
+      { symbol: "V", swapSymbol: "V-USDT", name: "Visa Inc", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 312.0, direction: "BUY", score: 77, adx: 21.8, rsi: 54.0, rvol: 1.15, strategy: "EMA-TREND", tp: 317.0, sl: 309.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 66.4, ev_usdt: 0.14, rr: 2.0 } },
+      { symbol: "JNJ", swapSymbol: "JNJ-USDT", name: "Johnson & Johnson", venue: "TRADFI STOCK", executableSwap: false, category: "STOCK", price: 158.5, direction: "NEUTRAL", score: 72, adx: 19.1, rsi: 50.2, rvol: 1.05, strategy: "RANGE-SCAN", tp: 161.0, sl: 157.25, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 61.0, ev_usdt: 0.05, rr: 2.0 } },
+      { symbol: "SPY", swapSymbol: "SPY-USDT", name: "SPDR S&P 500 ETF", venue: "TRADFI ETF", executableSwap: false, category: "STOCK", price: 593.0, direction: "BUY", score: 81, adx: 24.2, rsi: 56.8, rvol: 1.23, strategy: "ETF-TREND", tp: 600.0, sl: 589.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 70.4, ev_usdt: 0.24, rr: 2.0 } },
+      { symbol: "QQQ", swapSymbol: "QQQ-USDT", name: "Invesco QQQ ETF", venue: "TRADFI ETF", executableSwap: false, category: "STOCK", price: 508.0, direction: "BUY", score: 82, adx: 25.4, rsi: 57.5, rvol: 1.27, strategy: "ETF-TREND", tp: 516.0, sl: 504.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 71.8, ev_usdt: 0.26, rr: 2.0 } },
+      { symbol: "IWM", swapSymbol: "IWM-USDT", name: "iShares Russell 2000 ETF", venue: "TRADFI ETF", executableSwap: false, category: "STOCK", price: 226.0, direction: "BUY", score: 78, adx: 22.5, rsi: 54.7, rvol: 1.19, strategy: "ETF-TREND", tp: 230.5, sl: 223.75, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.5, ev_usdt: 0.17, rr: 2.0 } },
+      { symbol: "DIA", swapSymbol: "DIA-USDT", name: "SPDR Dow Jones ETF", venue: "TRADFI ETF", executableSwap: false, category: "STOCK", price: 434.0, direction: "BUY", score: 79, adx: 23.0, rsi: 55.1, rvol: 1.20, strategy: "ETF-TREND", tp: 440.0, sl: 431.0, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 68.2, ev_usdt: 0.18, rr: 2.0 } },
+      { symbol: "VTI", swapSymbol: "VTI-USDT", name: "Vanguard Total Stock ETF", venue: "TRADFI ETF", executableSwap: false, category: "STOCK", price: 294.0, direction: "BUY", score: 78, adx: 22.4, rsi: 54.5, rvol: 1.16, strategy: "ETF-TREND", tp: 299.0, sl: 291.5, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.0, ev_usdt: 0.16, rr: 2.0 } },
+      { symbol: "TLT", swapSymbol: "TLT-USDT", name: "iShares 20+ Yr Treasury ETF", venue: "TRADFI ETF", executableSwap: false, category: "STOCK", price: 91.5, direction: "NEUTRAL", score: 71, adx: 18.8, rsi: 49.6, rvol: 1.04, strategy: "RANGE-SCAN", tp: 93.0, sl: 90.75, rr: 2.0, ema_aligned: false, anti_fakeout_ok: true, math: { certainty_pct: 60.2, ev_usdt: 0.03, rr: 2.0 } },
+      { symbol: "XLF", swapSymbol: "XLF-USDT", name: "Financial Select ETF", venue: "TRADFI ETF", executableSwap: false, category: "STOCK", price: 49.2, direction: "BUY", score: 78, adx: 22.1, rsi: 54.2, rvol: 1.18, strategy: "ETF-TREND", tp: 50.4, sl: 48.6, rr: 2.0, ema_aligned: true, anti_fakeout_ok: true, math: { certainty_pct: 67.1, ev_usdt: 0.16, rr: 2.0 } }
     ];
+
+    function isSwapExecutable(item) {
+      if (!item) return false;
+      if (typeof item.executableSwap === "boolean") return item.executableSwap;
+      return item.category === "CRYPTO";
+    }
 
     function normalizeScannerList(rawList) {
       const liveItems = Array.isArray(rawList) ? rawList.filter(x => x && x.symbol) : [];
@@ -777,6 +780,9 @@
           ...item,
           category: item.category || prev.category || "CRYPTO",
           name: item.name || prev.name || item.symbol,
+          swapSymbol: item.swapSymbol || prev.swapSymbol || item.symbol,
+          venue: item.venue || prev.venue || ((item.category || prev.category) === "CRYPTO" ? "USDT-M PERP" : "TRADFI PERP"),
+          executableSwap: typeof item.executableSwap === "boolean" ? item.executableSwap : (prev.executableSwap ?? ((item.category || prev.category) === "CRYPTO")),
           math: { ...(prev.math || {}), ...(item.math || {}) }
         });
       });
@@ -785,12 +791,11 @@
     }
 
     const DEFAULT_SYMBOLS_BY_CAT = {
-      ALL: "BTC-USDT",
-      CRYPTO: "BTC-USDT",
-      INDEX: "NAS100-USDT",
-      STOCK: "NVDA-USDT",
-      COMMODITY: "XAU-USDT",
-      FOREX: "EUR-USDT"
+      ALL: "BTCUSDT",
+      CRYPTO: "BTCUSDT",
+      COMMODITY: "GOLD(XAU)",
+      INDEX: "NASDAQ100",
+      STOCK: "NVDA"
     };
 
     function toggleHookedOnly() {
@@ -871,7 +876,7 @@
       currentHookedSymbol = top.symbol;
 
       document.getElementById("hookAlertTitle").textContent =
-        `${top.symbol} [${top.category}] ${top.direction} — ${hs.label}`;
+        `${top.symbol} [${top.venue || top.category}] ${top.direction} — ${hs.label}`;
       document.getElementById("hookAlertMeta").textContent =
         `Score ${top.score}/100 | Certezza ${Number(m.certainty_pct || 0).toFixed(1)}% | EV +${Number(m.ev_usdt || 0).toFixed(3)} USDT | TP ${top.tp} / SL ${top.sl}`;
 
@@ -890,7 +895,8 @@
       const m = item.math || {};
       const ev = Number(m.ev_usdt || 0);
       const cert = Number(m.certainty_pct || 0);
-      const isOpen = openPositionSymbols.has(item.symbol);
+      const isOpen = openPositionSymbols.has(item.symbol) || openPositionSymbols.has(item.swapSymbol);
+      const swapOk = isSwapExecutable(item);
       const qualifies =
         (item.direction === "BUY" || item.direction === "SELL") &&
         Number(item.score || 0) >= minScore &&
@@ -901,6 +907,9 @@
 
       if (isOpen) {
         return { hooked: true, code: "APERTA", label: "AGGANCIO ATTIVO", badgeCls: "badge-ok" };
+      }
+      if (!swapOk && qualifies) {
+        return { hooked: true, code: "TRADFI", label: "SETUP TRADFI/PERP", badgeCls: "badge-amber" };
       }
       if (qualifies && (autoTradeState || commanderState)) {
         return { hooked: true, code: "PRONTO", label: "AGGANCIO AUTO", badgeCls: "badge-ok" };
@@ -929,6 +938,10 @@
       const certVal = Number(rowData.certainty_pct ?? m.certainty_pct ?? 0);
       return getHookState({
         symbol: rowData.symbol,
+        swapSymbol: rowData.swapSymbol,
+        category: rowData.category,
+        venue: rowData.venue,
+        executableSwap: rowData.executableSwap,
         direction: rowData.direction || "NEUTRAL",
         score: Number(rowData.score || 0),
         ema_aligned: rowData.ema_aligned !== false,
@@ -958,9 +971,11 @@
         if (!catOk) return false;
         if (!q) return true;
         const sym = String(item.symbol || "").toLowerCase();
+        const swapSym = String(item.swapSymbol || "").toLowerCase();
         const name = String(item.name || "").toLowerCase();
+        const venue = String(item.venue || "").toLowerCase();
         const cat = String(item.category || "").toLowerCase();
-        return sym.includes(q) || name.includes(q) || cat.includes(q);
+        return sym.includes(q) || swapSym.includes(q) || name.includes(q) || venue.includes(q) || cat.includes(q);
       });
       return sortMarkets(filtered);
     }
@@ -1043,9 +1058,14 @@
       const slVal = rowData.sl ?? "--";
       const rrVal = rowData.rr ?? m.rr ?? 0;
       const stratVal = rowData.strategy || "SCAN";
+      const swapOk = isSwapExecutable(rowData);
 
       const hs = getHookState({
         symbol: rowData.symbol,
+        swapSymbol: rowData.swapSymbol,
+        category: rowData.category,
+        venue: rowData.venue,
+        executableSwap: rowData.executableSwap,
         direction: dir,
         score: scoreVal,
         ema_aligned: rowData.ema_aligned !== false,
@@ -1057,18 +1077,22 @@
         ? "background:rgba(0,230,118,0.18);border:1px solid #00e676;color:#00e676;"
         : "background:#1e293b;border:1px solid #334155;color:#cbd5e1;";
 
-      const statusChip = isCertainSection
-        ? `<span class="badge ${openPositionSymbols.has(rowData.symbol) ? 'badge-ok' : 'badge-cyan'}" style="margin-left:6px;padding:1px 5px;font-size:9px;">${hs.label}</span>`
-        : `<span class="badge ${hs.badgeCls}" style="margin-left:6px;padding:1px 5px;font-size:9px;">${hs.label}</span>`;
+      const venueBadgeCls = swapOk ? "badge-cyan" : "badge-amber";
+      const venueTag = `<span class="badge ${venueBadgeCls}" style="margin-left:5px;padding:1px 5px;font-size:9px;">${rowData.venue || (swapOk ? "USDT-M PERP" : "TRADFI PERP")}</span>`;
+      const statusChip = `<span class="badge ${hs.badgeCls}" style="margin-left:5px;padding:1px 5px;font-size:9px;">${hs.label}</span>`;
 
-      const actionBtn = (isBuy || isSell)
-        ? `<button class="btn-mini ${isBuy ? 'btn-buy' : 'btn-sell'}" style="padding:5px 10px;font-size:10px;" onclick="executeSignalRow('${rowData.symbol}', '${dir}')">${dir}</button>`
-        : `<button class="btn-mini" onclick="selectSymbol('${rowData.symbol}', true)">GRAFICO</button>`;
+      let actionBtn = `<button class="btn-mini" onclick="selectSymbol('${rowData.symbol}', true)">GRAFICO</button>`;
+      if ((isBuy || isSell) && swapOk) {
+        actionBtn = `<button class="btn-mini ${isBuy ? 'btn-buy' : 'btn-sell'}" style="padding:5px 10px;font-size:10px;" onclick="executeSignalRow('${rowData.symbol}', '${dir}')">${dir}</button>`;
+      } else if ((isBuy || isSell) && !swapOk) {
+        actionBtn = `<button class="btn-mini" onclick="selectSymbol('${rowData.symbol}', true)" title="Contratto TradFi/Commodity: apri studio">STUDIO</button>`;
+      }
 
       return `
         <tr class="${hs.hooked ? 'hooked-row' : ''}" style="background: rgba(15, 23, 42, 0.72);">
           <td style="cursor:pointer;" onclick="selectSymbol('${rowData.symbol}', true)">
             <strong style="color:#fff;font-size:12px;">${rowData.symbol}</strong>
+            ${venueTag}
             ${statusChip}
           </td>
           <td><span class="badge badge-cyan">${rowData.category}</span></td>
@@ -1104,7 +1128,9 @@
         if (!catOk) return false;
         if (q) {
           const hit = String(item.symbol || "").toLowerCase().includes(q)
+            || String(item.swapSymbol || "").toLowerCase().includes(q)
             || String(item.name || "").toLowerCase().includes(q)
+            || String(item.venue || "").toLowerCase().includes(q)
             || String(item.category || "").toLowerCase().includes(q)
             || String(item.strategy || "").toLowerCase().includes(q);
           if (!hit) return false;
@@ -1171,7 +1197,7 @@
       if (otherMonitored.length > 0) {
         const secLabel = hookedOnlyState ? "ALTRI SEGNALI AGGANCIATI IN MONITORAGGIO" : "SEGNALI MONITORATI IN TEMPO REALE";
         html += `<tr class="sub-divider"><td colspan="12">${secLabel} (${otherMonitored.length})</td></tr>`;
-        html += otherMonitored.slice(0, 30).map(mItem => renderSignalRowHtml(mItem, minScore, false)).join("");
+        html += otherMonitored.slice(0, 40).map(mItem => renderSignalRowHtml(mItem, minScore, false)).join("");
       }
 
       tbody.innerHTML = html;
@@ -1336,12 +1362,18 @@
     }
 
     async function executeSignalRow(sym, direction) {
+      const targetItem = latestScanner.find(x => x.symbol === sym);
+      if (targetItem && !isSwapExecutable(targetItem)) {
+        alert(`${sym} è su ${targetItem.venue || targetItem.category}: per inviare ordini sull'endpoint Swap USDT-M usa una coppia cripto come BTCUSDT, ETHUSDT o SOLUSDT.`);
+        return;
+      }
+      const apiSym = (targetItem && targetItem.swapSymbol) ? targetItem.swapSymbol : sym;
       const minInv = parseFloat(document.getElementById("minInvestInput").value || "1.0");
-      if (!confirm(`Eseguire segnale ${direction} su ${sym} (base da ${minInv}$)?`)) return;
+      if (!confirm(`Eseguire segnale ${direction} su ${sym} (${apiSym}, base da ${minInv}$)?`)) return;
       const res = await fetch("/api/manual-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: sym, direction, invest_usdt: minInv })
+        body: JSON.stringify({ symbol: apiSym, direction, invest_usdt: minInv })
       });
       const out = await res.json();
       if (!out.ok) alert("Errore BingX: " + out.error);
@@ -1373,7 +1405,7 @@
         return `
           <div class="scan-item ${item.symbol === selectedSymbol ? 'active' : ''} ${hs.hooked ? 'hooked' : ''}" onclick="selectSymbol('${item.symbol}', true)">
             <div>
-              <strong>${item.symbol}</strong> <span style="font-size:10px;color:var(--text-dim);">[${item.category}]${subLabel}</span>
+              <strong>${item.symbol}</strong> <span style="font-size:10px;color:var(--text-dim);">[${item.venue || item.category}]${subLabel}</span>
               ${hs.hooked ? `<span class="badge badge-ok" style="margin-left:5px;padding:1px 5px;font-size:9px;">AGGANCIO</span>` : ""}
               <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-top:2px;">
                 ${item.price} | ADX ${item.adx} | RVOL ${item.rvol}x
@@ -1515,7 +1547,9 @@
 
     async function fetchState() {
       try {
-        const res = await fetch(`/api/state?symbol=${encodeURIComponent(selectedSymbol)}`);
+        const currentItem = latestScanner.find(x => x.symbol === selectedSymbol);
+        const querySym = (currentItem && currentItem.swapSymbol) ? currentItem.swapSymbol : selectedSymbol;
+        const res = await fetch(`/api/state?symbol=${encodeURIComponent(querySym)}`);
         const data = await res.json();
 
         activeCategory = data.active_category || activeCategory || "ALL";
@@ -1601,11 +1635,18 @@
         latestScanner = normalizeScannerList(data.scanner || data.markets || data.symbols);
 
         if (!userManuallyPickedSymbol) {
-          const hookedTop = latestScanner.find(x =>
-            (activeCategory === "ALL" || x.category === activeCategory) && getHookState(x, activeMinScore).hooked
+          const hookedSwapTop = latestScanner.find(x =>
+            (activeCategory === "ALL" || x.category === activeCategory) &&
+            isSwapExecutable(x) &&
+            getHookState(x, activeMinScore).hooked
           );
-          if (hookedTop && hookedTop.symbol !== selectedSymbol) {
-            selectedSymbol = hookedTop.symbol;
+          const hookedAnyTop = latestScanner.find(x =>
+            (activeCategory === "ALL" || x.category === activeCategory) &&
+            getHookState(x, activeMinScore).hooked
+          );
+          const targetPick = hookedSwapTop || hookedAnyTop;
+          if (targetPick && targetPick.symbol !== selectedSymbol) {
+            selectedSymbol = targetPick.symbol;
           } else {
             const catFirst = latestScanner.find(x => activeCategory === "ALL" || x.category === activeCategory);
             if (catFirst && !latestScanner.some(x => x.symbol === selectedSymbol)) {
@@ -1620,9 +1661,10 @@
 
         const sel = data.selected || latestScanner.find(x => x.symbol === selectedSymbol) || latestScanner[0];
         if (sel) {
-          const selHook = getHookState(sel, activeMinScore);
+          const displaySym = currentItem ? currentItem.symbol : sel.symbol;
+          const selHook = getHookState(currentItem || sel, activeMinScore);
           const hookTag = selHook.hooked ? ` [${selHook.code}]` : "";
-          document.getElementById("activeTitle").textContent = `${sel.symbol} // ${sel.direction}${hookTag}`;
+          document.getElementById("activeTitle").textContent = `${displaySym} // ${sel.direction}${hookTag}`;
           document.getElementById("activePrice").textContent = `${sel.price} USDT`;
           document.getElementById("bExactTf").textContent = sel.exact_tf || data.timeframe.toUpperCase();
           document.getElementById("bStrategy").textContent = sel.strategy || "SCAN";
@@ -1716,12 +1758,18 @@
     }
 
     async function sendManualOrder(direction) {
+      const targetItem = latestScanner.find(x => x.symbol === selectedSymbol);
+      if (targetItem && !isSwapExecutable(targetItem)) {
+        alert(`${selectedSymbol} è su ${targetItem.venue || targetItem.category}: per inviare ordini sull'endpoint Swap USDT-M usa una coppia cripto come BTCUSDT, ETHUSDT o SOLUSDT.`);
+        return;
+      }
+      const apiSym = (targetItem && targetItem.swapSymbol) ? targetItem.swapSymbol : selectedSymbol;
       const minInv = parseFloat(document.getElementById("minInvestInput").value || "1.0");
-      if (!confirm(`Aprire ordine ${direction} su ${selectedSymbol} (base da ${minInv}$ con leva e TP+SL automatici su BingX)?`)) return;
+      if (!confirm(`Aprire ordine ${direction} su ${selectedSymbol} (${apiSym}, base da ${minInv}$ con leva e TP+SL automatici su BingX)?`)) return;
       const res = await fetch("/api/manual-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol: selectedSymbol, direction, invest_usdt: minInv })
+        body: JSON.stringify({ symbol: apiSym, direction, invest_usdt: minInv })
       });
       const out = await res.json();
       if (!out.ok) alert("Errore BingX: " + out.error);
