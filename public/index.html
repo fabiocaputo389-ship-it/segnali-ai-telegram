@@ -776,14 +776,17 @@
     function getEffectiveDecimals(spec) {
       const stepDec = decimalsFromStep(spec?.stepSize);
       const hasPrec = spec && Number.isInteger(spec.quantityPrecision) && spec.quantityPrecision >= 0;
-      if (hasPrec && stepDec > 0) return Math.min(stepDec, spec.quantityPrecision);
-      if (hasPrec) return spec.quantityPrecision;
-      return stepDec;
+      const rawDec = hasPrec && stepDec > 0
+        ? Math.min(stepDec, spec.quantityPrecision)
+        : (hasPrec ? spec.quantityPrecision : stepDec);
+      return Math.max(0, Math.min(rawDec, 3));
     }
 
     function normalizeStepValue(val, step, maxDec = null) {
       const validStep = step && step > 0 ? step : 0.001;
-      const dec = maxDec !== null && maxDec >= 0 ? maxDec : Math.max(decimalsFromStep(validStep), 0);
+      const dec = maxDec !== null && maxDec >= 0
+        ? Math.min(maxDec, 3)
+        : Math.min(Math.max(decimalsFromStep(validStep), 0), 3);
       if (dec === 0) return Math.max(0, Math.floor(Number(val)));
       const factor = Math.pow(10, dec);
       const rounded = Math.floor(Number(val) * factor + 1e-9) / factor;
@@ -805,12 +808,14 @@
       const capPct = parseFloat(document.getElementById('capitalPctInput')?.value) || 40;
       const minUsdt = Math.max(2, parseFloat(document.getElementById('minOrderUsdtInput')?.value) || 2);
 
-      const available = state.accountBalanceUsdt > 0 ? state.accountBalanceUsdt : minUsdt;
+      const hasRealBalance = state.accountBalanceUsdt > 0;
+      const available = hasRealBalance ? state.accountBalanceUsdt : minUsdt;
       let targetMargin = available * (capPct / 100);
       if (targetMargin < minUsdt) {
         targetMargin = Math.min(minUsdt, available);
       }
-      targetMargin = Math.max(0, Math.min(targetMargin, available > 0 ? available * 0.98 : minUsdt));
+      const maxAllowedMargin = hasRealBalance ? available * 0.95 : minUsdt;
+      targetMargin = Math.max(0, Math.min(targetMargin, maxAllowedMargin));
 
       const spec = state.contractSpecs[sym] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
       const contractSize = spec.size > 0 ? spec.size : 1;
@@ -818,25 +823,32 @@
       const minQty = spec.minTradeNum > 0 ? spec.minTradeNum : step;
       const dec = getEffectiveDecimals(spec);
 
-      let notional = targetMargin * lev;
-      const minNotionalByQty = minQty * price * contractSize;
-      const effectiveMinNotional = Math.max(spec.minNotional || 5, minNotionalByQty);
+      const maxNotionalByMargin = targetMargin * lev;
+      let notional = maxNotionalByMargin;
 
-      if (notional < effectiveMinNotional && available > 0) {
-        const neededMargin = effectiveMinNotional / lev;
-        if (neededMargin <= available * 0.98) {
-          notional = effectiveMinNotional;
+      if (hasRealBalance) {
+        const minNotionalByQty = minQty * price * contractSize;
+        const effectiveMinNotional = Math.max(spec.minNotional || 5, minNotionalByQty);
+        if (notional < effectiveMinNotional) {
+          const neededMargin = effectiveMinNotional / lev;
+          if (neededMargin <= maxAllowedMargin) {
+            notional = effectiveMinNotional;
+          }
         }
       }
 
+      notional = Math.min(notional, maxNotionalByMargin);
+
       const rawUnits = notional / (price * contractSize);
-      let qty = floorToStep(rawUnits, step, dec);
-      if (qty < minQty) {
+      const maxUnitsByMargin = maxNotionalByMargin / (price * contractSize);
+      let qty = floorToStep(Math.min(rawUnits, maxUnitsByMargin), step, dec);
+
+      if (qty <= 0 && !hasRealBalance) {
         qty = normalizeStepValue(minQty, step, dec);
       }
 
       const qtyInput = document.getElementById('orderQty');
-      if (qtyInput && qty > 0) {
+      if (qtyInput && qty >= 0) {
         qtyInput.step = String(step);
         qtyInput.value = dec > 0 ? qty.toFixed(dec) : String(qty);
       }
@@ -1367,7 +1379,7 @@
       const leverage = parseInt(document.getElementById('leverageRange').value, 10);
 
       if (!quantity || quantity <= 0) {
-        logMsg('Quantità ordine non valida.');
+        logMsg('Quantità calcolata pari a 0: verifica margine disponibile, leva o nozionale minimo del contratto.');
         return;
       }
 
