@@ -592,8 +592,8 @@
           <div>
             <label class="label-sm">Soglia Score</label>
             <select id="minScoreSelect" onchange="recomputeAnalysis()">
-              <option value="60">60 / 100</option>
-              <option value="75" selected>75 / 100</option>
+              <option value="60" selected>60 / 100</option>
+              <option value="75">75 / 100</option>
               <option value="90">90 / 100</option>
             </select>
           </div>
@@ -786,18 +786,31 @@
     function getEffectiveDecimals(spec) {
       const stepDec = decimalsFromStep(spec?.stepSize);
       const hasPrec = spec && Number.isInteger(spec.quantityPrecision) && spec.quantityPrecision >= 0;
+      if (stepDec === 0 && (!hasPrec || spec.quantityPrecision === 0)) return 0;
       const rawDec = hasPrec && stepDec > 0
         ? Math.min(stepDec, spec.quantityPrecision)
-        : (hasPrec ? spec.quantityPrecision : stepDec);
-      return Math.max(0, Math.min(rawDec, 3));
+        : (hasPrec ? Math.min(stepDec, spec.quantityPrecision) : stepDec);
+      return Math.max(0, Math.min(rawDec, 4));
+    }
+
+    function getPriceDecimals(spec, price) {
+      if (spec && Number.isInteger(spec.pricePrecision) && spec.pricePrecision >= 0 && spec.pricePrecision <= 8) {
+        return spec.pricePrecision;
+      }
+      if (!price || price <= 0) return 2;
+      if (price >= 1000) return 1;
+      if (price >= 10) return 2;
+      if (price >= 0.1) return 4;
+      if (price >= 0.001) return 6;
+      return 8;
     }
 
     function normalizeStepValue(val, step, maxDec = null) {
       const validStep = step && step > 0 ? step : 0.001;
       const dec = maxDec !== null && maxDec >= 0
-        ? Math.min(maxDec, 3)
-        : Math.min(Math.max(decimalsFromStep(validStep), 0), 3);
-      if (dec === 0) return Math.max(0, Math.floor(Number(val)));
+        ? Math.min(maxDec, 4)
+        : Math.min(Math.max(decimalsFromStep(validStep), 0), 4);
+      if (dec === 0) return Math.max(0, Math.floor(Number(val) + 1e-9));
       const factor = Math.pow(10, dec);
       const rounded = Math.floor(Number(val) * factor + 1e-9) / factor;
       return Number(rounded.toFixed(dec));
@@ -805,7 +818,7 @@
 
     function floorToStep(val, step, maxDec = null) {
       const validStep = step && step > 0 ? step : 0.001;
-      const stepsCount = Math.floor((val + 1e-12) / validStep);
+      const stepsCount = Math.floor((Number(val) + 1e-12) / validStep);
       return normalizeStepValue(stepsCount * validStep, validStep, maxDec);
     }
 
@@ -822,54 +835,83 @@
     function computeDynamicSizingForSymbol(symbol, overridePrice = null) {
       const rawPrice = overridePrice ?? state.tickers[symbol]?.price ?? state.candles[state.candles.length - 1]?.close ?? 0;
       const price = parseLocaleNumber(rawPrice);
-      const maxLev = Math.max(1, parseInt(document.getElementById('leverageRange')?.value, 10) || 25);
+      const sliderLev = Math.max(1, parseInt(document.getElementById('leverageRange')?.value, 10) || 25);
+      const maxLev = Math.min(sliderLev, 50);
+
       const capPctRaw = parseLocaleNumber(document.getElementById('capitalPctInput')?.value);
-      const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? capPctRaw : 50;
+      const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? Math.min(capPctRaw, 100) : 50;
+
       const minUsdtRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
       const minUsdt = Math.max(2, Number.isFinite(minUsdtRaw) && minUsdtRaw >= 2 ? minUsdtRaw : 2);
 
       const hasRealBalance = state.accountBalanceUsdt > 0;
       const available = hasRealBalance ? state.accountBalanceUsdt : minUsdt;
-      const maxAllowedMargin = hasRealBalance ? available * 0.95 : minUsdt;
+      const maxAllowedMargin = hasRealBalance ? available * 0.90 : minUsdt;
 
-      let margin = Math.max(minUsdt, available * (capPct / 100));
-      if (margin > maxAllowedMargin) margin = maxAllowedMargin;
-      margin = Math.max(0, margin);
+      let margin = available * (capPct / 100);
+      if (margin < minUsdt) {
+        margin = Math.min(minUsdt, maxAllowedMargin);
+      }
+      margin = Math.max(0, Math.min(margin, maxAllowedMargin));
 
-      const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
+      const spec = state.contractSpecs[symbol] || {
+        stepSize: 0.001,
+        minTradeNum: 0.001,
+        minNotional: 5,
+        size: 1,
+        quantityPrecision: 3,
+        pricePrecision: 2
+      };
       const contractSize = spec.size > 0 ? spec.size : 1;
       const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
       const minQty = spec.minTradeNum > 0 ? spec.minTradeNum : step;
       const dec = getEffectiveDecimals(spec);
 
       if (!Number.isFinite(price) || price <= 0 || margin <= 0) {
-        return { qty: 0, leverage: Math.min(maxLev, 10), margin, notional: 0, dec, step, valid: false };
+        return { qty: 0, leverage: 1, margin: 0, notional: 0, dec, step, valid: false };
       }
 
-      const requiredMinNotional = Math.max(spec.minNotional || 5, minQty * price * contractSize);
-      const neededLev = Math.ceil(requiredMinNotional / margin);
+      const minNotionalByQty = minQty * price * contractSize;
+      const requiredMinNotional = Math.max(spec.minNotional || 5, minNotionalByQty);
+      const maxPossibleNotional = maxAllowedMargin * maxLev;
+
+      if (requiredMinNotional > maxPossibleNotional) {
+        return { qty: 0, leverage: maxLev, margin: 0, notional: 0, dec, step, valid: false };
+      }
+
+      const neededLev = Math.ceil(requiredMinNotional / Math.max(margin, 0.01));
       const autoLev = Math.max(1, Math.min(maxLev, Math.max(neededLev, Math.min(maxLev, 10))));
 
-      let notional = margin * autoLev;
-      if (notional < requiredMinNotional && requiredMinNotional <= maxAllowedMargin * maxLev) {
-        notional = requiredMinNotional;
-        margin = Math.min(maxAllowedMargin, notional / autoLev);
+      let notional = Math.max(margin * autoLev, requiredMinNotional);
+      if (notional > maxPossibleNotional) {
+        notional = maxPossibleNotional;
       }
 
       const rawUnits = notional / (price * contractSize);
       let qty = floorToStep(rawUnits, step, dec);
-      if (qty <= 0 && notional >= minQty * price * contractSize) {
-        qty = normalizeStepValue(minQty, step, dec);
+
+      if (qty < minQty) {
+        const candidateMin = normalizeStepValue(minQty, step, dec);
+        if (candidateMin * price * contractSize <= maxPossibleNotional * 1.01) {
+          qty = candidateMin;
+        } else {
+          qty = 0;
+        }
       }
 
       const actualNotional = qty * price * contractSize;
-      const valid = qty > 0 && actualNotional >= (spec.minNotional || 5) * 0.98 && actualNotional <= maxAllowedMargin * maxLev * 1.02;
+      const usedMargin = actualNotional / autoLev;
+      const valid =
+        qty > 0 &&
+        actualNotional >= requiredMinNotional * 0.97 &&
+        actualNotional <= maxPossibleNotional * 1.02 &&
+        usedMargin <= maxAllowedMargin * 1.02;
 
       return {
         qty,
         leverage: autoLev,
-        margin: actualNotional / autoLev,
-        notional: actualNotional,
+        margin: valid ? usedMargin : 0,
+        notional: valid ? actualNotional : 0,
         dec,
         step,
         valid
@@ -1172,16 +1214,18 @@
       if (isBull ? imbalancePct >= 50 : imbalancePct <= 50) score += 15;
       if (atr > 0 && last > 0) score += 10;
 
-      const minScore = parseInt(document.getElementById('minScoreSelect').value, 10) || 75;
+      const minScore = parseInt(document.getElementById('minScoreSelect').value, 10) || 60;
       const sizing = computeDynamicSizingForSymbol(symbol, last);
       const isQualified = score >= minScore && atr > 0 && sizing.valid;
-      const dec = last < 10 ? 4 : 2;
+
+      const spec = state.contractSpecs[symbol];
+      const dec = getPriceDecimals(spec, last);
       const dir = isBull ? 1 : -1;
 
-      const tp1 = +(last + dir * atr * 1.5).toFixed(dec);
-      const tp2 = +(last + dir * atr * 2.5).toFixed(dec);
-      const tp3 = +(last + dir * atr * 3.5).toFixed(dec);
-      const sl  = +(last - dir * atr * 1.0).toFixed(dec);
+      const tp1 = Number((last + dir * atr * 1.5).toFixed(dec));
+      const tp2 = Number((last + dir * atr * 2.5).toFixed(dec));
+      const tp3 = Number((last + dir * atr * 3.5).toFixed(dec));
+      const sl  = Number((last - dir * atr * 1.0).toFixed(dec));
 
       return { symbol, side, entry: last, tp1, tp2, tp3, sl, atr, rsi, score, minScore, isQualified, sizing, dec };
     }
@@ -1248,7 +1292,8 @@
         document.getElementById('scannerStatus').textContent =
           `Scanner ${cat}: analisi di ${batch.length} coppie (${tf})...`;
 
-        let bestSetup = null;
+        let bestQualified = null;
+        let bestAny = null;
 
         for (const sym of batch) {
           try {
@@ -1257,30 +1302,31 @@
               : await fetchKlinesForSymbol(sym, tf, 50);
             const setup = evaluateSetupFromCandles(sym, rows, sym === state.activeSymbol ? state.bidAskImbalance : 50);
             if (!setup) continue;
-            if (!bestSetup || setup.score > bestSetup.score) {
-              bestSetup = setup;
+            if (!bestAny || setup.score > bestAny.score) {
+              bestAny = setup;
             }
-            if (setup.isQualified && (!bestSetup || setup.score >= bestSetup.score)) {
-              bestSetup = setup;
+            if (setup.isQualified && (!bestQualified || setup.score > bestQualified.score)) {
+              bestQualified = setup;
             }
           } catch (_) {}
         }
 
-        if (bestSetup) {
+        const chosen = bestQualified || bestAny;
+        if (chosen) {
           document.getElementById('scannerStatus').textContent =
-            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.side} ${bestSetup.score}/100 • lev ${bestSetup.sizing.leverage}x)`;
+            `Scanner ${cat}: top ${chosen.symbol} (${chosen.side} ${chosen.score}/100 • lev ${chosen.sizing.leverage}x)`;
 
-          if (bestSetup.isQualified && bestSetup.symbol !== state.activeSymbol) {
-            state.activeSymbol = bestSetup.symbol;
-            document.getElementById('activeSymbolTitle').textContent = bestSetup.symbol;
+          if (chosen.isQualified && chosen.symbol !== state.activeSymbol) {
+            state.activeSymbol = chosen.symbol;
+            document.getElementById('activeSymbolTitle').textContent = chosen.symbol;
             renderMarketList();
             updateActiveHeader();
             await loadRealKlines();
           } else {
-            applySetupObjectToStateAndTicket(bestSetup);
+            applySetupObjectToStateAndTicket(chosen);
           }
 
-          if (allowAutoExecute && state.autoTrade && bestSetup.isQualified && !state.killSwitch && !state.isExecutingOrder) {
+          if (allowAutoExecute && state.autoTrade && bestQualified && !state.killSwitch && !state.isExecutingOrder) {
             const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 2;
             const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 60;
             const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
@@ -1484,11 +1530,16 @@
 
       const symbol = state.activeSymbol;
       const sizing = computeDynamicSizingForSymbol(symbol);
-      const leverage = sizing.leverage || Math.max(1, parseInt(document.getElementById('leverageRange').value, 10) || 25);
+      if (!sizing.valid || sizing.qty <= 0) {
+        logMsg(`Salto ${symbol}: nozionale minimo o quantità non copribili con capitale=${state.accountBalanceUsdt || 'min 2'} USDT e leva max.`);
+        return;
+      }
+
+      const leverage = sizing.leverage;
       state.computedLeverage = leverage;
 
       const qtyInput = document.getElementById('orderQty');
-      if (qtyInput && sizing.qty > 0) {
+      if (qtyInput) {
         qtyInput.value = sizing.dec > 0 ? sizing.qty.toFixed(sizing.dec) : String(sizing.qty);
       }
       updateTicketSummary();
@@ -1510,7 +1561,7 @@
       const tp3 = Number.isFinite(tp3Raw) && tp3Raw > 0 ? tp3Raw : undefined;
 
       if (!Number.isFinite(quantity) || quantity <= 0) {
-        logMsg(`Quantità non valida per ${symbol} con capitale=${state.accountBalanceUsdt || 'min 2'} USDT e leva=${leverage}x.`);
+        logMsg(`Quantità non valida per ${symbol}.`);
         return;
       }
 
