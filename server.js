@@ -106,7 +106,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/4.6'
+    'User-Agent': 'BingX-Quant-Desk-4K/4.7'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -300,12 +300,13 @@ app.post('/api/account/income', async (req, res) => {
 app.post('/api/trade/leverage', async (req, res) => {
   try {
     const { symbol, side = 'BOTH', leverage = 10, apiKey, secretKey, isDemo } = req.body || {};
+    const safeLev = Math.max(1, Math.min(Number(leverage) || 10, 50));
     let data;
     try {
       data = await bingxRequest({
         method: 'POST',
         endpoint: '/openApi/swap/v2/trade/leverage',
-        params: { symbol, side, leverage },
+        params: { symbol, side, leverage: safeLev },
         signed: true,
         apiKey,
         secretKey,
@@ -315,14 +316,14 @@ app.post('/api/trade/leverage', async (req, res) => {
       data = await bingxRequest({
         method: 'POST',
         endpoint: '/openApi/swap/v2/trade/leverage',
-        params: { symbol, side: 'BOTH', leverage },
+        params: { symbol, side: 'BOTH', leverage: safeLev },
         signed: true,
         apiKey,
         secretKey,
         isDemo
       });
     }
-    res.json({ ok: data.code === 0, raw: data });
+    res.json({ ok: data.code === 0, leverage: safeLev, raw: data });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }
