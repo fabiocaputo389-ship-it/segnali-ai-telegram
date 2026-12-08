@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 
 const app = express();
@@ -11,11 +12,10 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Configurazione BingX API (Reale o VST Demo)
 const getBaseUrl = (useDemoOverride) => {
   const isDemo = useDemoOverride !== undefined
     ? String(useDemoOverride) === 'true'
-    : String(process.env.BINGX_USE_VST_DEMO || 'true') === 'true';
+    : String(process.env.BINGX_USE_VST_DEMO || 'false') === 'true';
   return isDemo ? 'https://open-api-vst.bingx.com' : 'https://open-api.bingx.com';
 };
 
@@ -55,7 +55,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/1.0'
+    'User-Agent': 'BingX-Quant-Desk-4K/2.0'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -74,7 +74,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// 1. Ticker & Prezzi Live BingX (Pubblico - sempre attivo anche senza chiavi)
+// 1. Ticker & Prezzi Live BingX (Pubblico)
 app.get('/api/market/tickers', async (req, res) => {
   try {
     const data = await bingxRequest({
@@ -180,8 +180,8 @@ app.post('/api/trade/order', async (req, res) => {
   try {
     const {
       symbol,
-      side,          // BUY o SELL
-      positionSide,  // LONG o SHORT
+      side,
+      positionSide,
       type = 'MARKET',
       quantity,
       price,
@@ -238,7 +238,7 @@ app.post('/api/trade/order', async (req, res) => {
   }
 });
 
-// 8. Chiusura Tutte le Posizioni di un Simbolo
+// 8. Chiusura Tutte le Posizioni
 app.post('/api/trade/close-all', async (req, res) => {
   try {
     const { symbol, apiKey, secretKey, isDemo } = req.body;
@@ -258,10 +258,61 @@ app.post('/api/trade/close-all', async (req, res) => {
   }
 });
 
+// 9. Orderbook L2 (Profondità Bid/Ask)
+app.get('/api/market/depth', async (req, res) => {
+  try {
+    const { symbol = 'BTC-USDT', limit = 20 } = req.query;
+    const data = await bingxRequest({
+      endpoint: '/openApi/swap/v2/quote/depth',
+      params: { symbol, limit },
+      signed: false,
+      isDemo: false
+    });
+    res.json({ ok: true, data: data.data || {} });
+  } catch (err) {
+    res.status(502).json({ ok: false, error: err.message });
+  }
+});
+
+// 10. Storico Operazioni Chiuse / PnL / Funding (Income History)
+app.post('/api/account/income', async (req, res) => {
+  try {
+    const { symbol, incomeType, limit = 50, apiKey, secretKey, isDemo } = req.body || {};
+    const params = { limit };
+    if (symbol) params.symbol = symbol;
+    if (incomeType) params.incomeType = incomeType;
+
+    const data = await bingxRequest({
+      method: 'GET',
+      endpoint: '/openApi/swap/v2/user/income',
+      params,
+      signed: true,
+      apiKey,
+      secretKey,
+      isDemo
+    });
+    res.json({ ok: data.code === 0, data: data.data || [], raw: data });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  const candidatePaths = [
+    path.join(__dirname, 'public', 'index.html'),
+    path.join(process.cwd(), 'public', 'index.html'),
+    path.join(__dirname, 'index.html'),
+    path.join(process.cwd(), 'index.html')
+  ];
+
+  const existingFile = candidatePaths.find((p) => fs.existsSync(p));
+  if (existingFile) {
+    return res.sendFile(existingFile);
+  }
+
+  return res.status(404).send('index.html non trovato: verifica la cartella public su GitHub.');
 });
 
 app.listen(PORT, () => {
-  console.log(`[BingX Quant Desk 4K] Server attivo sulla porta ${PORT}`);
+  console.log(`[BingX Quant Desk 4K Pro] Server attivo sulla porta ${PORT}`);
 });
