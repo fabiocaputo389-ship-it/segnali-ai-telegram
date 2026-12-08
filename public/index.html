@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — Expectancy & Kelly Engine</title>
+  <title>BingX Quant & Hedge-Fund Desk 4K — Real Contracts & TradFi Catalog</title>
   <style>
     :root {
       --bg-0: #06090f;
@@ -136,7 +136,7 @@
 
     .workspace {
       display: grid;
-      grid-template-columns: 325px 1fr 360px;
+      grid-template-columns: 340px 1fr 355px;
       gap: 10px;
       padding: 10px;
       min-height: calc(100vh - 84px);
@@ -185,7 +185,7 @@
       font-family: var(--font-mono);
     }
     .market-list {
-      max-height: 195px;
+      max-height: 230px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -222,7 +222,7 @@
       background: var(--bg-2);
       border-bottom: 1px solid var(--border);
     }
-    .canvas-wrap { position: relative; width: 100%; height: 365px; background: #05080f; }
+    .canvas-wrap { position: relative; width: 100%; height: 375px; background: #05080f; }
     canvas#chart4k { width: 100%; height: 100%; display: block; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -272,7 +272,7 @@
     }
     .log-box {
       background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px;
-      padding: 8px; height: 105px; overflow-y: auto; font-size: 10px; color: var(--text-1);
+      padding: 8px; height: 110px; overflow-y: auto; font-size: 10px; color: var(--text-1);
     }
   </style>
 </head>
@@ -280,10 +280,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K EXPECTANCY</span>
+      <span class="brand-badge">BINGX QUANT 4K MULTI-ASSET</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">Expectancy (+E), Confluence Filter, Fractional Kelly & Real BingX Execution</div>
-        <div class="muted" style="font-size:10px;">Live BingX API Feed • Trend Strength Guard • Orderbook L2 Confluence • Real Account Sync</div>
+        <div style="font-weight:800;font-size:13px;">Real BingX Perpetual Swap + Commodities, Stocks, ETF, Indices & FX Catalog</div>
+        <div class="muted" style="font-size:10px;">Exact BingX Names • Live Swap API Verification • Zero Synthetic Prices</div>
       </div>
     </div>
 
@@ -305,62 +305,25 @@
 
   <main class="workspace">
 
-    <!-- LEFT: MERCATI REALI + EXPECTANCY & CONFLUENCE ENGINE + ORDERBOOK L2 -->
     <section class="panel">
       <div class="panel-header">
-        <span>MERCATI & EXPECTANCY ENGINE</span>
+        <span>MERCATI BINGX (CRYPTO & TRADFI)</span>
         <span class="cyan mono" id="contractCountBadge">0 PAIRS</span>
       </div>
       <div class="panel-body">
         <div class="cat-tabs" id="catTabs">
-          <button class="cat-tab active" data-cat="ALL">TUTTI</button>
+          <button class="cat-tab active" data-cat="ALL">ALL</button>
           <button class="cat-tab" data-cat="MAJORS">MAJORS</button>
           <button class="cat-tab" data-cat="ALTCOINS">ALTCOINS</button>
           <button class="cat-tab" data-cat="MEME">MEME</button>
+          <button class="cat-tab" data-cat="COMMODITIES">COMMODITIES</button>
+          <button class="cat-tab" data-cat="STOCKS_ETF">STOCKS & ETF</button>
+          <button class="cat-tab" data-cat="INDICES_FX">INDICES & FX</button>
         </div>
-        <input type="text" id="marketSearch" class="search-input" placeholder="Filtra coppia BingX (es. BTC, ETH, SOL, XRP)..." oninput="renderMarketList()" />
+
+        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca nome o simbolo (es. BTC, AAPL, XAU, SPY, EUR/USD)..." oninput="renderMarketList()" />
         <div class="market-list" id="marketList"></div>
 
-        <!-- EXPECTANCY & QUALITY FILTER -->
-        <div style="border-top:1px solid var(--border); padding-top:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:6px;">
-            <strong class="gold">FILTRO CONFLUENZA & +E</strong>
-            <button class="btn" onclick="runDailyAdaptiveEngine(true)">RICALIBRA</button>
-          </div>
-
-          <div class="form-row">
-            <div>
-              <label class="label-sm">Frazione Kelly</label>
-              <select id="kellyFractionSelect" onchange="updateTicketSummary()">
-                <option value="0.25">Quarter Kelly (0.25x - Prudente)</option>
-                <option value="0.5" selected>Half Kelly (0.50x - Bilanciato)</option>
-                <option value="1.0">Full Kelly (1.00x - Massimo)</option>
-              </select>
-            </div>
-            <div>
-              <label class="label-sm">R:R Minimo Richiesto</label>
-              <select id="minRrSelect" onchange="runDailyAdaptiveEngine(false)">
-                <option value="1.2">1 : 1.20</option>
-                <option value="1.5" selected>1 : 1.50</option>
-                <option value="2.0">1 : 2.00</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="margin-top:6px;font-size:11px;display:flex;justify-content:space-between;align-items:center;">
-            <label><input type="checkbox" id="chkStrictConfluence" checked onchange="runDailyAdaptiveEngine(false)" /> Blocca setup senza confluenza L2/Trend</label>
-            <span class="cyan mono" id="confluenceScoreBadge">--/100</span>
-          </div>
-
-          <div class="kpi-card" style="margin-top:6px;">
-            <div class="kpi-label">Valutazione Matematica Setup</div>
-            <div class="mono" style="font-size:10px;margin-top:3px;" id="expectancySummary">
-              In attesa dei dati reali BingX...
-            </div>
-          </div>
-        </div>
-
-        <!-- ORDERBOOK L2 -->
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <strong class="cyan">ORDERBOOK L2 (BINGX)</strong>
@@ -375,7 +338,6 @@
       </div>
     </section>
 
-    <!-- CENTER: 4K CHART + KPI + SETUP + POSITIONS/HISTORY -->
     <section style="display:flex;flex-direction:column;gap:10px;">
       <div class="panel">
         <div class="chart-toolbar">
@@ -415,23 +377,23 @@
           <div class="kpi-val green" id="kpiUnrealized">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Win Rate Storico</div>
-          <div class="kpi-val purple" id="kpiWinRate">--%</div>
+          <div class="kpi-label">Income Storico (USDT)</div>
+          <div class="kpi-val purple" id="kpiRealized">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Expectancy (+E)</div>
-          <div class="kpi-val gold" id="kpiExpectancy">-- R</div>
+          <div class="kpi-label">Stato Contratto</div>
+          <div class="kpi-val gold" id="kpiContractStatus">SWAP LIVE</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Kelly Risk Sugg.</div>
-          <div class="kpi-val green" id="kpiKellyRisk">--%</div>
+          <div class="kpi-label">ATR (14)</div>
+          <div class="kpi-val" id="kpiAtr">--</div>
         </div>
       </div>
 
       <div class="signal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <span class="brand-badge" id="signalBadge">SETUP QUALITATIVO</span>
+            <span class="brand-badge" id="signalBadge">SETUP TECNICO LIVE</span>
             <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa dati reali...</strong>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -445,7 +407,7 @@
       <div class="panel">
         <div class="sub-tabs">
           <button class="sub-tab active" id="tabPosBtn" onclick="switchBottomTab('POSITIONS')">POSIZIONI REALI BINGX</button>
-          <button class="sub-tab" id="tabHistBtn" onclick="switchBottomTab('HISTORY')">STORICO INCOME</button>
+          <button class="sub-tab" id="tabHistBtn" onclick="switchBottomTab('HISTORY')">STORICO INCOME BINGX</button>
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="syncRealAccount()">SINCRONIZZA ORA</button>
             <button class="btn btn-short" onclick="closeAllRealPositions()">CHIUDI TUTTE SU BINGX</button>
@@ -489,7 +451,6 @@
       </div>
     </section>
 
-    <!-- RIGHT: REAL ORDER TICKET -->
     <section class="panel">
       <div class="panel-header">
         <span>REAL ORDER TICKET (BINGX)</span>
@@ -593,8 +554,58 @@
     const MAJORS = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT'];
     const MEME = ['DOGE-USDT', 'SHIB-USDT', 'PEPE-USDT', 'BONK-USDT', 'WIF-USDT'];
 
+    const TRADFI_CATALOG = [
+      // Commodities
+      { cat: 'COMMODITIES', name: 'GOLD(XAU)', candidates: ['XAU-USDT', 'GOLD-USDT'] },
+      { cat: 'COMMODITIES', name: 'SILVER(XAG)', candidates: ['XAG-USDT', 'SILVER-USDT'] },
+      { cat: 'COMMODITIES', name: 'Palladium(XPD)', candidates: ['XPD-USDT', 'PALLADIUM-USDT'] },
+      { cat: 'COMMODITIES', name: 'Aluminium(XAL)', candidates: ['XAL-USDT', 'ALUMINIUM-USDT'] },
+      { cat: 'COMMODITIES', name: 'Zinc(XZN)', candidates: ['XZN-USDT', 'ZINC-USDT'] },
+      { cat: 'COMMODITIES', name: 'Lead(XPB)', candidates: ['XPB-USDT', 'LEAD-USDT'] },
+      { cat: 'COMMODITIES', name: 'Nickel(XNI)', candidates: ['XNI-USDT', 'NICKEL-USDT'] },
+      { cat: 'COMMODITIES', name: 'Heating Oil', candidates: ['HO-USDT', 'HEATINGOIL-USDT'] },
+      { cat: 'COMMODITIES', name: 'WTI Crude Oil', candidates: ['WTI-USDT', 'OIL-USDT', 'USOIL-USDT'] },
+      { cat: 'COMMODITIES', name: 'Brent Oil', candidates: ['BRENT-USDT', 'UKOIL-USDT'] },
+      { cat: 'COMMODITIES', name: 'Natural Gas', candidates: ['NATGAS-USDT', 'NG-USDT'] },
+
+      // Stocks & ETF
+      { cat: 'STOCKS_ETF', name: 'AAPL (Apple Inc.)', candidates: ['AAPL-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'MSFT (Microsoft Corp.)', candidates: ['MSFT-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'GOOGL (Alphabet Inc.)', candidates: ['GOOGL-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'AMZN (Amazon.com Inc.)', candidates: ['AMZN-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'TSLA (Tesla Inc.)', candidates: ['TSLA-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'NVDA (NVIDIA Corp.)', candidates: ['NVDA-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'META (Meta Platforms)', candidates: ['META-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'JPM (JPMorgan Chase)', candidates: ['JPM-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'V (Visa Inc.)', candidates: ['V-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'JNJ (Johnson & Johnson)', candidates: ['JNJ-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'MU', candidates: ['MU-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'SKHYNIX', candidates: ['SKHYNIX-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'SNDK', candidates: ['SNDK-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'SPY (SPDR S&P 500 ETF)', candidates: ['SPY-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'QQQ (Invesco QQQ Trust)', candidates: ['QQQ-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'IWM (iShares Russell 2000)', candidates: ['IWM-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'DIA (SPDR Dow Jones ETF)', candidates: ['DIA-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'VTI (Vanguard Total Stock)', candidates: ['VTI-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'GLD (SPDR Gold Shares)', candidates: ['GLD-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'TLT (iShares 20+ Year Treasury)', candidates: ['TLT-USDT'] },
+      { cat: 'STOCKS_ETF', name: 'XLF (Financial Select Sector)', candidates: ['XLF-USDT'] },
+
+      // Indices & Forex
+      { cat: 'INDICES_FX', name: 'SP500', candidates: ['SP500-USDT'] },
+      { cat: 'INDICES_FX', name: 'NASDAQ100', candidates: ['NASDAQ100-USDT'] },
+      { cat: 'INDICES_FX', name: 'DowJones', candidates: ['DOWJONES-USDT', 'DJI-USDT'] },
+      { cat: 'INDICES_FX', name: 'Nikkei225', candidates: ['NIKKEI225-USDT', 'N225-USDT'] },
+      { cat: 'INDICES_FX', name: 'EUR/USD', candidates: ['EURUSD-USDT', 'EUR-USDT'] },
+      { cat: 'INDICES_FX', name: 'USD/JPY', candidates: ['USDJPY-USDT', 'JPY-USDT'] },
+      { cat: 'INDICES_FX', name: 'GBP/USD', candidates: ['GBPUSD-USDT', 'GBP-USDT'] },
+      { cat: 'INDICES_FX', name: 'AUD/USD', candidates: ['AUDUSD-USDT', 'AUD-USDT'] },
+      { cat: 'INDICES_FX', name: 'EUR/JPY', candidates: ['EURJPY-USDT'] }
+    ];
+
     const state = {
       activeSymbol: 'BTC-USDT',
+      activeLabel: 'BTC-USDT',
       activeCat: 'ALL',
       orderSide: 'LONG',
       isDemo: false,
@@ -602,8 +613,6 @@
       contracts: [],
       tickers: {},
       candles: [],
-      bookImbalancePct: null,
-      balanceUsd: 0,
       currentSetup: null,
       indicators: { vwap: true, bb: true },
       apiKey: localStorage.getItem('bx_api_key') || '',
@@ -649,9 +658,7 @@
         const res = await fetch('/api/market/contracts');
         const json = await res.json();
         if (json.ok && Array.isArray(json.data) && json.data.length) {
-          state.contracts = json.data
-            .filter(c => c.symbol && c.symbol.endsWith('-USDT'))
-            .map(c => c.symbol);
+          state.contracts = json.data.filter(c => c.symbol).map(c => c.symbol);
           document.getElementById('contractCountBadge').textContent = `${state.contracts.length} PAIRS`;
         }
       } catch (err) {
@@ -675,7 +682,7 @@
             };
           });
           if (!state.contracts.length) {
-            state.contracts = json.data.filter(i => i.symbol.endsWith('-USDT')).map(i => i.symbol);
+            state.contracts = json.data.map(i => i.symbol);
             document.getElementById('contractCountBadge').textContent = `${state.contracts.length} PAIRS`;
           }
           renderTickerTape();
@@ -693,7 +700,7 @@
 
     async function fetchOrderbook() {
       try {
-        const res = await fetch(`/api/market/depth?symbol=${state.activeSymbol}&limit=8`);
+        const res = await fetch(`/api/market/depth?symbol=${encodeURIComponent(state.activeSymbol)}&limit=8`);
         const json = await res.json();
         if (json.ok && json.data?.bids?.length && json.data?.asks?.length) {
           const bids = json.data.bids.slice(0, 6).map(([p, q]) => ({ p: parseFloat(p), q: parseFloat(q) }));
@@ -701,7 +708,6 @@
           const bidVol = bids.reduce((s, x) => s + x.q, 0);
           const askVol = asks.reduce((s, x) => s + x.q, 0);
           const buyPct = Math.round((bidVol / ((bidVol + askVol) || 1)) * 100);
-          state.bookImbalancePct = buyPct;
           document.getElementById('imbalanceLabel').textContent = `Imbalance: ${buyPct}% / ${100 - buyPct}%`;
           document.getElementById('imbalanceBar').style.width = `${buyPct}%`;
           document.getElementById('bidsCol').innerHTML =
@@ -710,7 +716,6 @@
           document.getElementById('asksCol').innerHTML =
             `<div class="red" style="font-weight:700;margin-bottom:3px;">ASKS</div>` +
             asks.map(a => `<div class="book-line"><span class="red">${a.p}</span><span>${a.q}</span></div>`).join('');
-          runDailyAdaptiveEngine(false);
         }
       } catch (_) {}
     }
@@ -721,7 +726,7 @@
         const t = state.tickers[sym];
         if (!t || Number.isNaN(t.price)) return '';
         const cls = t.change >= 0 ? 'green' : 'red';
-        return `<div class="ticker-item" onclick="selectSymbol('${sym}')">
+        return `<div class="ticker-item" onclick="selectContract('${sym}', '${sym}')">
           <strong>${sym.replace('-USDT', '')}</strong>
           <span>${t.price}</span>
           <span class="${cls}">${t.change >= 0 ? '+' : ''}${t.change}%</span>
@@ -729,8 +734,41 @@
       }).join('') || 'Nessun ticker disponibile';
     }
 
+    function resolveTradFiSymbol(item) {
+      const known = new Set([...state.contracts, ...Object.keys(state.tickers)]);
+      for (const cand of item.candidates) {
+        if (known.has(cand)) return cand;
+      }
+      return null;
+    }
+
     function renderMarketList() {
       const q = document.getElementById('marketSearch').value.toUpperCase();
+
+      if (['COMMODITIES', 'STOCKS_ETF', 'INDICES_FX'].includes(state.activeCat)) {
+        const list = TRADFI_CATALOG.filter(i => i.cat === state.activeCat && i.name.toUpperCase().includes(q));
+        document.getElementById('marketList').innerHTML = list.map(item => {
+          const matchedSym = resolveTradFiSymbol(item);
+          const t = matchedSym ? state.tickers[matchedSym] : null;
+          const active = matchedSym && matchedSym === state.activeSymbol ? 'active' : '';
+          if (t && !Number.isNaN(t.price)) {
+            const cls = t.change >= 0 ? 'green' : 'red';
+            return `<div class="market-row ${active}" onclick="selectContract('${matchedSym}', '${item.name}')">
+              <div><div style="font-weight:700;">${item.name}</div><div class="cyan mono" style="font-size:9px;">SWAP: ${matchedSym}</div></div>
+              <div class="mono" style="text-align:right;">
+                <div style="font-weight:700;">${t.price}</div>
+                <div class="${cls}" style="font-size:10px;">${t.change >= 0 ? '+' : ''}${t.change}%</div>
+              </div>
+            </div>`;
+          }
+          return `<div class="market-row" onclick="selectUnlistedTradFi('${item.name}')">
+            <div><div style="font-weight:700;">${item.name}</div></div>
+            <div class="muted mono" style="font-size:10px;">NO SWAP API</div>
+          </div>`;
+        }).join('');
+        return;
+      }
+
       const sourceList = state.contracts.length ? state.contracts : Object.keys(state.tickers);
       const filtered = sourceList.filter(sym => {
         if (!sym.includes(q)) return false;
@@ -744,13 +782,13 @@
         const t = state.tickers[sym];
         const active = sym === state.activeSymbol ? 'active' : '';
         if (!t || Number.isNaN(t.price)) {
-          return `<div class="market-row ${active}" onclick="selectSymbol('${sym}')">
+          return `<div class="market-row ${active}" onclick="selectContract('${sym}', '${sym}')">
             <div><div style="font-weight:700;">${sym}</div></div>
             <div class="muted mono" style="font-size:10px;">--</div>
           </div>`;
         }
         const cls = t.change >= 0 ? 'green' : 'red';
-        return `<div class="market-row ${active}" onclick="selectSymbol('${sym}')">
+        return `<div class="market-row ${active}" onclick="selectContract('${sym}', '${sym}')">
           <div><div style="font-weight:700;">${sym}</div></div>
           <div class="mono" style="text-align:right;">
             <div style="font-weight:700;">${t.price}</div>
@@ -760,9 +798,16 @@
       }).join('');
     }
 
-    async function selectSymbol(symbol) {
+    function selectUnlistedTradFi(name) {
+      document.getElementById('kpiContractStatus').textContent = 'NON IN SWAP API';
+      logMsg(`${name} non risulta esposto come contratto Swap attivo sull'endpoint API BingX per la tua regione/account.`);
+    }
+
+    async function selectContract(symbol, label) {
       state.activeSymbol = symbol;
-      document.getElementById('activeSymbolTitle').textContent = symbol;
+      state.activeLabel = label || symbol;
+      document.getElementById('activeSymbolTitle').textContent = state.activeLabel;
+      document.getElementById('kpiContractStatus').textContent = 'SWAP LIVE';
       renderMarketList();
       updateActiveHeader();
       await Promise.all([loadRealKlines(), fetchFunding(), fetchOrderbook()]);
@@ -770,11 +815,11 @@
 
     async function fetchFunding() {
       try {
-        const res = await fetch(`/api/market/premium?symbol=${state.activeSymbol}`);
+        const res = await fetch(`/api/market/premium?symbol=${encodeURIComponent(state.activeSymbol)}`);
         const json = await res.json();
         if (json.ok && json.data?.lastFundingRate !== undefined) {
-          const frPct = (parseFloat(json.data.lastFundingRate) * 100).toFixed(4);
-          document.getElementById('fundingHeader').textContent = `Funding: ${frPct}%`;
+          const fr = (parseFloat(json.data.lastFundingRate) * 100).toFixed(4);
+          document.getElementById('fundingHeader').textContent = `Funding: ${fr}%`;
         } else {
           document.getElementById('fundingHeader').textContent = 'Funding: --';
         }
@@ -784,7 +829,7 @@
     async function loadRealKlines() {
       const tf = document.getElementById('timeframeSelect').value;
       try {
-        const res = await fetch(`/api/market/klines?symbol=${state.activeSymbol}&interval=${tf}&limit=100`);
+        const res = await fetch(`/api/market/klines?symbol=${encodeURIComponent(state.activeSymbol)}&interval=${tf}&limit=100`);
         const json = await res.json();
         if (json.ok && Array.isArray(json.data) && json.data.length > 5) {
           state.candles = json.data.map(k => ({
@@ -798,7 +843,9 @@
           if (state.candles.length > 1 && state.candles[0].time > state.candles[state.candles.length - 1].time) {
             state.candles.reverse();
           }
-          runDailyAdaptiveEngine(false);
+          recomputeAnalysis();
+        } else {
+          logMsg(`Candele non disponibili per ${state.activeLabel} (${tf}).`);
         }
       } catch (err) {
         logMsg(`Errore caricamento candele reali: ${err.message}`);
@@ -832,92 +879,46 @@
       drawChart4K();
     }
 
-    function runDailyAdaptiveEngine(notify) {
-      if (state.candles.length < 20) return;
+    function recomputeAnalysis() {
+      if (state.candles.length < 15) return;
       const closes = state.candles.map(c => c.close);
       const last = closes[closes.length - 1];
-      const rsi = computeRSI(closes, 14) ?? 50;
-
-      const emaFast = computeEMA(closes.slice(-30), 8);
+      const emaFast = computeEMA(closes.slice(-30), 9);
       const emaSlow = computeEMA(closes.slice(-60), 21);
-      const trendBull = emaFast >= emaSlow;
+      const rsi = computeRSI(closes, 14);
 
       let trSum = 0;
-      for (let i = state.candles.length - 14; i < state.candles.length; i++) {
+      const atrLen = Math.min(14, state.candles.length);
+      for (let i = state.candles.length - atrLen; i < state.candles.length; i++) {
         trSum += (state.candles[i].high - state.candles[i].low);
       }
-      const atr = trSum / 14;
-
-      // Calcolo forza del trend (proxy ADX normalizzato su EMA spread / ATR)
-      const trendStrength = Math.min(100, Math.round((Math.abs(emaFast - emaSlow) / (atr || 1)) * 35));
-      const side = trendBull ? 'LONG' : 'SHORT';
-
-      // Confluenza con Orderbook L2 e RSI
-      const imb = state.bookImbalancePct ?? 50;
-      const bookAligned = side === 'LONG' ? imb >= 50 : imb <= 50;
-      const rsiAligned = side === 'LONG' ? rsi < 75 : rsi > 25;
-      const minRr = parseFloat(document.getElementById('minRrSelect').value) || 1.5;
-
-      let score = 50 + (trendStrength > 20 ? 15 : 0) + (bookAligned ? 20 : -10) + (rsiAligned ? 15 : -10);
-      score = Math.max(20, Math.min(98, score));
-
-      const slMult = 1.1;
-      const tp1Mult = Math.max(minRr * slMult, 1.65);
-      const tp2Mult = Math.max(tp1Mult * 1.65, 2.8);
-      const rr = +(tp1Mult / slMult).toFixed(2);
-
-      // Probabilità stimata conservativa (tra 52% e 68%) per calcolo Expectancy e Kelly
-      const pWin = Math.min(0.68, Math.max(0.52, 0.48 + score / 450));
-      const pLoss = 1 - pWin;
-      const expectancyR = +(pWin * rr - pLoss * 1).toFixed(2);
-      const rawKelly = Math.max(0, pWin - (pLoss / rr));
-      const kellyFrac = parseFloat(document.getElementById('kellyFractionSelect').value) || 0.5;
-      const suggestedRiskPct = Math.min(5.0, +(rawKelly * kellyFrac * 100).toFixed(2));
-
-      const strictConfluence = document.getElementById('chkStrictConfluence').checked;
-      const isQualified = !strictConfluence || (score >= 65 && expectancyR > 0);
-
+      const atr = trSum / atrLen;
+      const isBull = emaFast >= emaSlow;
       const dec = last < 10 ? 4 : 2;
-      const tp1 = +(last + (side === 'LONG' ? 1 : -1) * atr * tp1Mult).toFixed(dec);
-      const tp2 = +(last + (side === 'LONG' ? 1 : -1) * atr * tp2Mult).toFixed(dec);
-      const sl = +(last - (side === 'LONG' ? 1 : -1) * atr * slMult).toFixed(dec);
 
-      state.currentSetup = {
-        symbol: state.activeSymbol, side, entry: last, tp1, tp2, sl, atr, rr, score, expectancyR, suggestedRiskPct, isQualified
-      };
+      const tp1 = +(last + (isBull ? 1 : -1) * atr * 1.5).toFixed(dec);
+      const tp2 = +(last + (isBull ? 1 : -1) * atr * 2.5).toFixed(dec);
+      const sl = +(last - (isBull ? 1 : -1) * atr * 1.0).toFixed(dec);
 
-      document.getElementById('rsiHeader').textContent = `RSI(14): ${rsi}`;
-      document.getElementById('confluenceScoreBadge').textContent = `${score}/100`;
-      document.getElementById('kpiExpectancy').textContent = `${expectancyR >= 0 ? '+' : ''}${expectancyR} R`;
-      document.getElementById('kpiKellyRisk').textContent = `${suggestedRiskPct}%`;
+      state.currentSetup = { symbol: state.activeSymbol, side: isBull ? 'LONG' : 'SHORT', entry: last, tp1, tp2, sl, atr };
 
-      document.getElementById('expectancySummary').textContent =
-        `Score Confluenza: ${score}/100 • Trend Strength: ${trendStrength}% • R:R 1:${rr} • Expectancy: ${expectancyR}R`;
+      document.getElementById('rsiHeader').textContent = rsi !== null ? `RSI(14): ${rsi}` : 'RSI(14): --';
+      document.getElementById('kpiAtr').textContent = atr.toFixed(dec);
 
       const badge = document.getElementById('signalBadge');
-      if (!isQualified) {
-        badge.style.background = 'var(--gold)';
-        badge.style.color = '#090909';
-        badge.textContent = `FILTRO CAUTELA (${score}/100)`;
-      } else {
-        badge.style.background = side === 'LONG' ? 'var(--green)' : 'var(--red)';
-        badge.style.color = side === 'LONG' ? '#031208' : '#fff';
-        badge.textContent = `QUALIFICATO ${side} (${score}/100)`;
-      }
+      badge.style.background = isBull ? 'var(--green)' : 'var(--red)';
+      badge.style.color = isBull ? '#031208' : '#fff';
+      badge.textContent = isBull ? 'BIAS EMA BULLISH' : 'BIAS EMA BEARISH';
 
       document.getElementById('signalHeadline').textContent =
-        `${state.activeSymbol} | pWin ~${(pWin * 100).toFixed(1)}% | Expectancy ${expectancyR >= 0 ? '+' : ''}${expectancyR}R | Kelly Risk ${suggestedRiskPct}%`;
+        `${state.activeLabel} (${state.activeSymbol}) | EMA(9) ${isBull ? '>' : '<'} EMA(21) | ATR(14): ${atr.toFixed(dec)}`;
 
       document.getElementById('signalTargets').innerHTML = `
         <div class="target-box"><div class="muted">LAST CLOSE</div><strong>${last}</strong></div>
-        <div class="target-box"><div class="green">TP 1 (${tp1Mult.toFixed(2)}x ATR)</div><strong class="green">${tp1}</strong></div>
-        <div class="target-box"><div class="green">TP 2 (${tp2Mult.toFixed(2)}x ATR)</div><strong class="green">${tp2}</strong></div>
-        <div class="target-box"><div class="red">SL (${slMult.toFixed(2)}x ATR)</div><strong class="red">${sl}</strong></div>
+        <div class="target-box"><div class="green">TP 1 (1.5x ATR)</div><strong class="green">${tp1}</strong></div>
+        <div class="target-box"><div class="green">TP 2 (2.5x ATR)</div><strong class="green">${tp2}</strong></div>
+        <div class="target-box"><div class="red">SL (1.0x ATR)</div><strong class="red">${sl}</strong></div>
       `;
-
-      if (notify) {
-        logMsg(`Motore Expectancy aggiornato su ${state.activeSymbol}: Score ${score}/100, +E ${expectancyR}R, Kelly Risk ${suggestedRiskPct}%.`);
-      }
 
       drawChart4K();
     }
@@ -1036,29 +1037,14 @@
 
     function applySetupToTicket() {
       if (!state.currentSetup) return;
-      if (!state.currentSetup.isQualified) {
-        logMsg(`Attenzione: setup ${state.currentSetup.symbol} sotto soglia di confluenza (${state.currentSetup.score}/100). Disattiva il filtro stretto se vuoi forzarlo.`);
-        return;
-      }
       setOrderSide(state.currentSetup.side);
       document.getElementById('tpInput').value = state.currentSetup.tp1;
       document.getElementById('slInput').value = state.currentSetup.sl;
-
-      if (state.balanceUsd > 0 && state.currentSetup.suggestedRiskPct > 0) {
-        const price = state.tickers[state.activeSymbol]?.price || state.currentSetup.entry;
-        const slDist = Math.abs(price - state.currentSetup.sl);
-        if (slDist > 0) {
-          const riskUsd = state.balanceUsd * (state.currentSetup.suggestedRiskPct / 100);
-          const kellyQty = Math.max(0.001, +(riskUsd / slDist).toFixed(4));
-          document.getElementById('orderQty').value = kellyQty;
-        }
-      }
-
       if (document.getElementById('orderType').value === 'LIMIT') {
         document.getElementById('entryInput').value = state.currentSetup.entry;
       }
       updateTicketSummary();
-      logMsg(`Setup qualificato (${state.currentSetup.score}/100) caricato nel ticket per ${state.currentSetup.symbol}.`);
+      logMsg(`Setup caricato nel ticket per ${state.currentSetup.symbol} (${state.currentSetup.side}).`);
     }
 
     function updateTicketSummary() {
@@ -1166,14 +1152,13 @@
           }),
           fetch('/api/account/income', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ limit: 50, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
+            body: JSON.stringify({ limit: 30, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
           })
         ]);
 
         const balJson = await balRes.json();
         if (balJson.ok && balJson.data?.balance) {
           const bal = parseFloat(balJson.data.balance.balance || 0);
-          state.balanceUsd = bal;
           const upnl = parseFloat(balJson.data.balance.unrealizedProfit || 0);
           document.getElementById('kpiBalance').textContent = bal.toLocaleString('en-US', { minimumFractionDigits: 2 });
           const uEl = document.getElementById('kpiUnrealized');
@@ -1208,11 +1193,10 @@
 
         const incJson = await incRes.json();
         if (incJson.ok && Array.isArray(incJson.data)) {
-          const pnlItems = incJson.data.filter(r => r.incomeType === 'REALIZED_PNL');
-          const wins = pnlItems.filter(r => parseFloat(r.income || 0) > 0).length;
-          const wr = pnlItems.length ? ((wins / pnlItems.length) * 100).toFixed(1) : '--';
-          document.getElementById('kpiWinRate').textContent = pnlItems.length ? `${wr}%` : '--%';
-
+          const totalInc = incJson.data.reduce((s, r) => s + parseFloat(r.income || 0), 0);
+          const rEl = document.getElementById('kpiRealized');
+          rEl.textContent = `${totalInc >= 0 ? '+' : ''}${totalInc.toFixed(2)}`;
+          rEl.className = `kpi-val ${totalInc >= 0 ? 'green' : 'red'}`;
           document.getElementById('historyBody').innerHTML = incJson.data.slice(0, 25).map(r => {
             const val = parseFloat(r.income || 0);
             const dt = r.time ? new Date(Number(r.time)).toLocaleString('it-IT') : '--';
@@ -1253,7 +1237,7 @@
     function copyTelegramSignal() {
       if (!state.currentSetup) return;
       const s = state.currentSetup;
-      const msg = `BINGX EXPECTANCY SETUP (${s.symbol})\nSide: ${s.side}\nScore: ${s.score}/100 | +E: ${s.expectancyR}R\nLast: ${s.entry}\nTP1: ${s.tp1} | TP2: ${s.tp2}\nSL: ${s.sl}`;
+      const msg = `BINGX SETUP (${state.activeLabel} / ${s.symbol})\nSide: ${s.side}\nLast: ${s.entry}\nTP1: ${s.tp1} | TP2: ${s.tp2}\nSL: ${s.sl}`;
       navigator.clipboard?.writeText(msg);
       logMsg('Setup copiato negli appunti.');
     }
@@ -1297,7 +1281,7 @@
       setInterval(fetchLiveTickers, 2000);
       setInterval(fetchOrderbook, 3000);
       setInterval(loadRealKlines, 15000);
-      logMsg('Terminale BingX Quant 4K Expectancy avviato sui dati reali di BingX.');
+      logMsg('Terminale BingX Quant 4K Multi-Asset avviato sui dati reali di BingX.');
     })();
   </script>
 </body>
