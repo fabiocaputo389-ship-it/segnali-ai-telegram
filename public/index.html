@@ -315,12 +315,68 @@
     .kpi-label { font-size: 10px; color: var(--text-2); text-transform: uppercase; font-weight: 700; }
     .kpi-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
+    .radar-banner {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: all 0.2s ease;
+    }
+    .radar-banner.locked {
+      border-color: var(--green);
+      box-shadow: var(--neon-green);
+      background: linear-gradient(90deg, #04160d 0%, #070a0f 70%);
+    }
+    .radar-banner.scanning {
+      border-color: var(--cyan);
+      box-shadow: var(--neon-cyan);
+    }
+    .radar-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+    }
+    .radar-badge.locked {
+      background: var(--green);
+      color: #000000;
+      border-color: var(--green);
+      box-shadow: var(--neon-green);
+    }
+
     .signal-card {
       background: linear-gradient(180deg, #06131a 0%, #070a0f 100%);
       border: 1.5px solid var(--cyan);
       box-shadow: var(--neon-cyan);
       border-radius: 8px;
       padding: 10px;
+    }
+    .signal-card.locked {
+      border-color: var(--green);
+      box-shadow: var(--neon-green);
+    }
+    .certainty-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .cert-tag {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
     }
     .progress-wrap {
       margin-top: 8px;
@@ -410,8 +466,8 @@
     <div class="brand">
       <span class="brand-badge">BINGX QUANT 4K • BLACK NEON</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">Institutional Black Neon Terminal • Multi-Asset & Adaptive ROI Engine</div>
-        <div class="muted" style="font-size:10px;">Crypto Swap · Commodities · Forex · Stocks · Indices · Daily Algo Adaptation</div>
+        <div style="font-weight:800;font-size:13px;">Institutional Black Neon Terminal • Live Radar & Signal Lock</div>
+        <div class="muted" style="font-size:10px;">Auto Market Radar · Signal Lock Ready · Live PnL · TP Certainty Engine</div>
       </div>
     </div>
 
@@ -469,6 +525,18 @@
     </section>
 
     <section style="display:flex;flex-direction:column;gap:10px;">
+      <div class="radar-banner scanning" id="radarBanner">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="radar-badge" id="radarBadge">MONITORAGGIO MERCATO</span>
+          <strong class="mono" id="radarDetailText" style="font-size:11px;">Scansione coppie in corso...</strong>
+          <span class="muted mono" id="radarCycleMeta" style="font-size:10px;">Ciclo #0 • Ultimo: --</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="scanCategoryMarkets(state.autoTrade)">SCANSIONA ORA</button>
+          <button class="btn btn-long" id="lockSignalBtn" onclick="lockCurrentSignalForOrder()">AGGANCIA SEGNALE</button>
+        </div>
+      </div>
+
       <div class="panel">
         <div class="chart-toolbar">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -477,6 +545,7 @@
             <span class="mono" id="activeChangeHeader">--</span>
             <span class="muted mono" id="fundingHeader">Funding: --</span>
             <span class="cyan mono" id="rsiHeader">RSI(14): --</span>
+            <span class="purple mono" id="certaintyHeader">CERTEZZA TP: --%</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <button class="btn active-toggle" id="btnIndVwap" onclick="toggleIndicator('vwap')">VWAP</button>
@@ -503,12 +572,12 @@
           <div class="kpi-val cyan" id="kpiBalance">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">PnL Non Realizzato</div>
+          <div class="kpi-label">PnL Live Operazioni</div>
           <div class="kpi-val green" id="kpiUnrealized">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Confluenza Score</div>
-          <div class="kpi-val gold" id="kpiScore">0 / 100</div>
+          <div class="kpi-label">Certezza Segnale TP</div>
+          <div class="kpi-val gold" id="kpiScore">0%</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Target ROI Giorno</div>
@@ -520,7 +589,7 @@
         </div>
       </div>
 
-      <div class="signal-card">
+      <div class="signal-card" id="signalCard">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
             <span class="brand-badge" id="signalBadge">MULTI-TP / SL ENGINE</span>
@@ -530,6 +599,13 @@
             <button class="btn" onclick="applySetupToTicket()">CARICA TP1..TP3 & SL</button>
             <button class="btn btn-primary" onclick="executeOrderWithAllTpSl(false)">APRI ORDINE + TP/SL</button>
           </div>
+        </div>
+
+        <div class="certainty-pills mono" id="certaintyBreakdown">
+          <span class="cert-tag">MTF: --</span>
+          <span class="cert-tag">BOOK: --</span>
+          <span class="cert-tag">R:R: --</span>
+          <span class="cert-tag">ATR/RSI: --</span>
         </div>
 
         <div class="progress-wrap">
@@ -547,7 +623,7 @@
       <div class="protocol-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <strong class="purple">PROTOCOLLI & ALGORITMO ADATTIVO GIORNALIERO (ROI MAX)</strong>
+            <strong class="purple">PROTOCOLLI, CERTEZZA TP & ADATTAMENTO GIORNALIERO</strong>
             <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">REGIME: ADAPTIVE_AUTO</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -578,6 +654,24 @@
 
         <div class="form-row-3">
           <div>
+            <label class="label-sm">Certezza Minima TP (%)</label>
+            <input type="text" inputmode="numeric" id="protoMinCert" class="field-input" value="72" />
+          </div>
+          <div>
+            <label class="label-sm">R:R Minimo (TP1 / SL)</label>
+            <input type="text" inputmode="decimal" id="protoMinRr" class="field-input" value="1.4" />
+          </div>
+          <div>
+            <label class="label-sm">Allineamento MTF</label>
+            <select id="protoMtfSelect">
+              <option value="true" selected>ATTIVO (1H/4H)</option>
+              <option value="false">FLESSIBILE</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div>
             <label class="label-sm">Peso Trend (%)</label>
             <input type="text" inputmode="numeric" id="wTrend" class="field-input" value="30" />
           </div>
@@ -596,6 +690,7 @@
         <div class="sub-tabs">
           <button class="sub-tab active" id="tabPosBtn" onclick="switchBottomTab('POSITIONS')">POSIZIONI APERTE (<span id="tabPosCount">0</span>)</button>
           <button class="sub-tab" id="tabHistBtn" onclick="switchBottomTab('HISTORY')">STORICO INCOME BINGX</button>
+          <span class="muted mono" id="liveSyncBadge" style="font-size:10px;">LIVE SYNC: 3s</span>
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="syncRealAccount()">SINCRONIZZA ORA</button>
             <button class="btn btn-short" onclick="closeAllRealPositions()">CHIUDI TUTTE SU BINGX</button>
@@ -611,12 +706,13 @@
                 <th>Size</th>
                 <th>Entry</th>
                 <th>Mark</th>
+                <th>Movimento</th>
                 <th>Leva</th>
-                <th>PnL Reale</th>
+                <th>PnL Live</th>
               </tr>
             </thead>
             <tbody id="positionsBody" class="mono">
-              <tr><td colspan="7" class="muted">Collega le API Key di BingX e premi "SINCRONIZZA ORA" per leggere le posizioni aperte reali.</td></tr>
+              <tr><td colspan="8" class="muted">Collega le API Key di BingX (o impostale su Render) per il monitoraggio live automatico di PnL e movimenti.</td></tr>
             </tbody>
           </table>
         </div>
@@ -642,7 +738,7 @@
     <section class="panel">
       <div class="panel-header">
         <span>AUTO-ORDER TICKET (ALL TP & SL)</span>
-        <span class="gold mono" id="execModeLabel">AUTO-LEV + CAP</span>
+        <span class="gold mono" id="execModeLabel">AUTO-LEV + CERT</span>
       </div>
       <div class="panel-body">
         <div class="form-row">
@@ -652,11 +748,11 @@
 
         <div class="form-row-3">
           <div>
-            <label class="label-sm">Soglia Score</label>
+            <label class="label-sm">Soglia Certezza</label>
             <select id="minScoreSelect" onchange="recomputeAnalysis()">
-              <option value="60">60 / 100</option>
-              <option value="75" selected>75 / 100</option>
-              <option value="90">90 / 100</option>
+              <option value="65">65%</option>
+              <option value="72" selected>72%</option>
+              <option value="82">82%</option>
             </select>
           </div>
           <div>
@@ -752,7 +848,7 @@
         </button>
 
         <div>
-          <div class="label-sm">LOG ESECUZIONE AUTOMATICA & PROTOCOLLI</div>
+          <div class="label-sm">LOG LIVE PNL, MOVIMENTI & ESECUZIONE</div>
           <div class="log-box mono" id="systemLog"></div>
         </div>
       </div>
@@ -803,8 +899,15 @@
       lastAutoExecTs: 0,
       isExecutingOrder: false,
       isScanningCategory: false,
+      isSyncingAccount: false,
+      scanCycleCount: 0,
+      lastScannedSymbol: '--',
+      lockedSignal: null,
       bidAskImbalance: 50,
       accountBalanceUsdt: 0,
+      openPositions: [],
+      lastPositionsSnapshot: new Map(),
+      mtfBiasBySymbol: {},
       contracts: [],
       contractSpecs: {},
       tickers: {},
@@ -816,14 +919,56 @@
         regime: 'ADAPTIVE_AUTO',
         roiTargetPct: 4.5,
         atrMultiplierSl: 1.0,
-        atrMultiplierTp1: 1.5,
-        atrMultiplierTp2: 2.5,
-        atrMultiplierTp3: 3.5,
+        atrMultiplierTp1: 1.6,
+        atrMultiplierTp2: 2.6,
+        atrMultiplierTp3: 3.8,
+        minCertaintyPct: 72,
+        minRiskReward: 1.4,
+        requireMtfAlignment: true,
         weights: { trend: 30, vwap: 25, rsi: 20, orderbook: 15, volatility: 10 }
       },
       apiKey: localStorage.getItem('bx_api_key') || '',
       secretKey: localStorage.getItem('bx_secret_key') || ''
     };
+
+    function updateRadarVisibility(phaseText = null) {
+      const banner = document.getElementById('radarBanner');
+      const badge = document.getElementById('radarBadge');
+      const detail = document.getElementById('radarDetailText');
+      const cycleMeta = document.getElementById('radarCycleMeta');
+      const card = document.getElementById('signalCard');
+      if (!banner || !badge || !detail || !cycleMeta) return;
+
+      const isLocked = Boolean(state.lockedSignal);
+      banner.classList.toggle('locked', isLocked);
+      banner.classList.toggle('scanning', !isLocked && state.isScanningCategory);
+      if (card) card.classList.toggle('locked', isLocked);
+
+      cycleMeta.textContent = `Ciclo #${state.scanCycleCount} • Ultimo: ${state.lastScannedSymbol}`;
+
+      if (isLocked) {
+        const ls = state.lockedSignal;
+        badge.textContent = `SEGNALE AGGANCIATO PRONTO (${ls.side})`;
+        badge.className = 'radar-badge locked';
+        detail.innerHTML = `<span class="green">${ls.symbol}</span> • Cert <strong>${ls.certainty}%</strong> • Entry ${ls.entry} • TP1 ${ls.tp1} • SL ${ls.sl}`;
+      } else {
+        badge.textContent = state.isScanningCategory ? 'MONITORAGGIO LIVE...' : 'IN ATTESA SEGNALE';
+        badge.className = 'radar-badge';
+        detail.textContent = phaseText || `Monitoraggio ${state.activeCat} in corso — nessun segnale agganciato sopra soglia.`;
+      }
+    }
+
+    function lockCurrentSignalForOrder() {
+      const setup = state.currentSetup;
+      if (!setup) {
+        logMsg('Nessun setup disponibile da agganciare al momento.');
+        return;
+      }
+      state.lockedSignal = { ...setup, lockedAt: Date.now() };
+      applySetupObjectToStateAndTicket(setup);
+      updateRadarVisibility();
+      logMsg(`[LOCK] Segnale ${setup.symbol} ${setup.side} (Cert ${setup.certainty}%) agganciato e pronto nel ticket ordine.`);
+    }
 
     function logMsg(text) {
       const box = document.getElementById('systemLog');
@@ -1055,16 +1200,30 @@
         regime: p.regime || 'ADAPTIVE_AUTO',
         roiTargetPct: Number(p.roiTargetPct ?? 4.5),
         atrMultiplierSl: Number(p.atrMultiplierSl ?? 1.0),
-        atrMultiplierTp1: Number(p.atrMultiplierTp1 ?? 1.5),
-        atrMultiplierTp2: Number(p.atrMultiplierTp2 ?? 2.5),
-        atrMultiplierTp3: Number(p.atrMultiplierTp3 ?? 3.5),
+        atrMultiplierTp1: Number(p.atrMultiplierTp1 ?? 1.6),
+        atrMultiplierTp2: Number(p.atrMultiplierTp2 ?? 2.6),
+        atrMultiplierTp3: Number(p.atrMultiplierTp3 ?? 3.8),
+        minCertaintyPct: Number(p.minCertaintyPct ?? 72),
+        minRiskReward: Number(p.minRiskReward ?? 1.4),
+        requireMtfAlignment: p.requireMtfAlignment !== false,
         weights: p.weights || { trend: 30, vwap: 25, rsi: 20, orderbook: 15, volatility: 10 }
       };
       document.getElementById('protocolRegimeBadge').textContent = `REGIME: ${state.protocol.regime}`;
       document.getElementById('protoRegimeSelect').value = state.protocol.regime;
       document.getElementById('protoSlMult').value = String(state.protocol.atrMultiplierSl);
       document.getElementById('protoRoiTarget').value = String(state.protocol.roiTargetPct);
+      document.getElementById('protoMinCert').value = String(state.protocol.minCertaintyPct);
+      document.getElementById('protoMinRr').value = String(state.protocol.minRiskReward);
+      document.getElementById('protoMtfSelect').value = String(state.protocol.requireMtfAlignment);
       document.getElementById('kpiRoiTarget').textContent = `+${state.protocol.roiTargetPct.toFixed(2)}%`;
+
+      const selScore = document.getElementById('minScoreSelect');
+      if (selScore) {
+        const closest = ['65', '72', '82'].reduce((prev, curr) =>
+          Math.abs(Number(curr) - state.protocol.minCertaintyPct) < Math.abs(Number(prev) - state.protocol.minCertaintyPct) ? curr : prev
+        );
+        selScore.value = closest;
+      }
 
       const w = state.protocol.weights;
       document.getElementById('wTrend').value = String(w.trend ?? 30);
@@ -1077,6 +1236,9 @@
       const regime = document.getElementById('protoRegimeSelect').value;
       const slMult = parseLocaleNumber(document.getElementById('protoSlMult').value) || 1.0;
       const roiTarget = parseLocaleNumber(document.getElementById('protoRoiTarget').value) || 4.5;
+      const minCertaintyPct = Math.max(40, Math.min(98, parseLocaleNumber(document.getElementById('protoMinCert').value) || 72));
+      const minRiskReward = Math.max(0.8, Math.min(5.0, parseLocaleNumber(document.getElementById('protoMinRr').value) || 1.4));
+      const requireMtfAlignment = document.getElementById('protoMtfSelect').value === 'true';
       const tW = Math.max(1, parseLocaleNumber(document.getElementById('wTrend').value) || 30);
       const vrW = Math.max(1, parseLocaleNumber(document.getElementById('wVwapRsi').value) || 45);
       const baW = Math.max(1, parseLocaleNumber(document.getElementById('wBookAtr').value) || 25);
@@ -1095,17 +1257,20 @@
         body: JSON.stringify({
           regime,
           atrMultiplierSl: slMult,
-          atrMultiplierTp1: +(slMult * 1.5).toFixed(2),
-          atrMultiplierTp2: +(slMult * 2.5).toFixed(2),
-          atrMultiplierTp3: +(slMult * 3.5).toFixed(2),
+          atrMultiplierTp1: +(slMult * Math.max(1.5, minRiskReward)).toFixed(2),
+          atrMultiplierTp2: +(slMult * Math.max(2.4, minRiskReward * 1.7)).toFixed(2),
+          atrMultiplierTp3: +(slMult * Math.max(3.5, minRiskReward * 2.4)).toFixed(2),
           roiTargetPct: roiTarget,
+          minCertaintyPct,
+          minRiskReward,
+          requireMtfAlignment,
           weights
         })
       });
       const json = await safeJson(res);
       if (json.ok && json.data) {
         applyProtocolToUI(json.data);
-        logMsg(`Protocollo aggiornato: ${json.data.regime}, SL ${json.data.atrMultiplierSl}x ATR, Target ROI +${json.data.roiTargetPct}%.`);
+        logMsg(`Protocollo salvato: Certezza min ${json.data.minCertaintyPct}%, R:R min ${json.data.minRiskReward}, MTF ${json.data.requireMtfAlignment ? 'ON' : 'OFF'}.`);
       }
     }
 
@@ -1119,12 +1284,12 @@
       const res = await fetch('/api/protocol/adapt-daily', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ avgChangeAbs, volRatio, winRate: 0.61 })
+        body: JSON.stringify({ avgChangeAbs, volRatio, winRate: 0.62 })
       });
       const json = await safeJson(res);
       if (json.ok && json.data) {
         applyProtocolToUI(json.data);
-        logMsg(`Adattamento giornaliero ROI: ${json.data.regime} (SL ${json.data.atrMultiplierSl}x, TP1 ${json.data.atrMultiplierTp1}x ATR).`);
+        logMsg(`Adattamento giornaliero ROI: ${json.data.regime} (Certezza min ${json.data.minCertaintyPct}%, SL ${json.data.atrMultiplierSl}x, TP1 ${json.data.atrMultiplierTp1}x ATR).`);
       }
     }
 
@@ -1146,6 +1311,62 @@
       } catch (err) {
         logMsg(`Errore elenco contratti BingX: ${err.message}`);
       }
+    }
+
+    function renderLivePositionsFromCache() {
+      const openPos = state.openPositions;
+      const tbody = document.getElementById('positionsBody');
+      if (!tbody) return;
+      document.getElementById('tabPosCount').textContent = String(openPos.length);
+
+      if (!openPos.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="muted">Nessuna posizione aperta sul conto BingX.</td></tr>`;
+        const uEl = document.getElementById('kpiUnrealized');
+        uEl.textContent = '0.00';
+        uEl.className = 'kpi-val green';
+        return;
+      }
+
+      let totalLivePnl = 0;
+      tbody.innerHTML = openPos.map((p) => {
+        const amt = parseLocaleNumber(p.positionAmt || 0);
+        const absAmt = Math.abs(amt);
+        const entry = parseLocaleNumber(p.avgPrice || 0);
+        const side = p.positionSide || (amt >= 0 ? 'LONG' : 'SHORT');
+        const liveMark = parseLocaleNumber(state.tickers[p.symbol]?.price) || parseLocaleNumber(p.markPrice) || entry;
+        const spec = state.contractSpecs[p.symbol] || { size: 1 };
+        const cSize = spec.size > 0 ? spec.size : 1;
+
+        const computedPnl = entry > 0 && liveMark > 0
+          ? (side === 'LONG' ? (liveMark - entry) : (entry - liveMark)) * absAmt * cSize
+          : parseLocaleNumber(p.unrealizedProfit || 0);
+        const pnl = Number.isFinite(computedPnl) ? computedPnl : parseLocaleNumber(p.unrealizedProfit || 0);
+        totalLivePnl += pnl;
+
+        const movePct = entry > 0
+          ? ((side === 'LONG' ? (liveMark - entry) : (entry - liveMark)) / entry) * 100
+          : 0;
+        const moveDiff = entry > 0
+          ? (side === 'LONG' ? (liveMark - entry) : (entry - liveMark))
+          : 0;
+        const pp = state.contractSpecs[p.symbol]?.pricePrecision;
+        const pDec = Number.isInteger(pp) ? pp : (liveMark < 10 ? 4 : 2);
+
+        return `<tr>
+          <td><strong>${p.symbol}</strong></td>
+          <td class="${side === 'LONG' ? 'green' : 'red'}">${side}</td>
+          <td>${absAmt}</td>
+          <td>${entry.toFixed(pDec)}</td>
+          <td>${liveMark.toFixed(pDec)}</td>
+          <td class="${movePct >= 0 ? 'green' : 'red'}">${moveDiff >= 0 ? '+' : ''}${moveDiff.toFixed(pDec)} (${movePct >= 0 ? '+' : ''}${movePct.toFixed(2)}%)</td>
+          <td>${p.leverage || '--'}x</td>
+          <td class="${pnl >= 0 ? 'green' : 'red'}"><strong>${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</strong></td>
+        </tr>`;
+      }).join('');
+
+      const uEl = document.getElementById('kpiUnrealized');
+      uEl.textContent = `${totalLivePnl >= 0 ? '+' : ''}${totalLivePnl.toFixed(2)} USDT`;
+      uEl.className = `kpi-val ${totalLivePnl >= 0 ? 'green' : 'red'}`;
     }
 
     async function fetchLiveTickers() {
@@ -1170,6 +1391,7 @@
           renderTickerTape();
           renderMarketList();
           updateActiveHeader();
+          renderLivePositionsFromCache();
           updateSignalProgressBar();
           updateTicketSummary();
         } else {
@@ -1288,11 +1510,26 @@
       return null;
     }
 
+    async function refreshMtfBias(symbol) {
+      try {
+        const h1 = await fetchKlinesForSymbol(symbol, '1h', 35);
+        if (h1 && h1.length >= 21) {
+          const closes = h1.map((c) => c.close);
+          const eFast = computeEMA(closes.slice(-25), 9);
+          const eSlow = computeEMA(closes.slice(-35), 21);
+          state.mtfBiasBySymbol[symbol] = eFast >= eSlow ? 'LONG' : 'SHORT';
+        }
+      } catch (_) {}
+    }
+
     async function loadRealKlines() {
       const tf = document.getElementById('timeframeSelect').value;
       try {
         const sym = state.activeSymbol;
-        const rows = await fetchKlinesForSymbol(sym, tf, 100);
+        const [rows] = await Promise.all([
+          fetchKlinesForSymbol(sym, tf, 100),
+          refreshMtfBias(sym)
+        ]);
         if (sym === state.activeSymbol && rows && rows.length > 5) {
           state.candles = rows;
           recomputeAnalysis();
@@ -1359,42 +1596,76 @@
       if (isBull ? (rsi >= 45 && rsi <= 72) : (rsi >= 28 && rsi <= 55)) rawScore += w.rsi;
       if (isBull ? imbalancePct >= 50 : imbalancePct <= 50) rawScore += w.orderbook;
       if (atr > 0 && last > 0) rawScore += w.volatility;
-      const score = Math.min(100, Math.round((rawScore / totalW) * 100));
+      const baseScore = Math.min(100, Math.round((rawScore / totalW) * 100));
 
-      const minScore = parseInt(document.getElementById('minScoreSelect').value, 10) || 75;
-      const sizing = computeDynamicSizingForSymbol(symbol, last);
-      const isQualified = score >= minScore && atr > 0 && sizing.valid;
       const pp = state.contractSpecs[symbol]?.pricePrecision;
       const dec = Number.isInteger(pp) ? pp : (last < 10 ? 4 : 2);
       const dir = isBull ? 1 : -1;
 
       const slMult = state.protocol.atrMultiplierSl || 1.0;
-      const tp1Mult = state.protocol.atrMultiplierTp1 || 1.5;
-      const tp2Mult = state.protocol.atrMultiplierTp2 || 2.5;
-      const tp3Mult = state.protocol.atrMultiplierTp3 || 3.5;
+      const tp1Mult = state.protocol.atrMultiplierTp1 || 1.6;
+      const tp2Mult = state.protocol.atrMultiplierTp2 || 2.6;
+      const tp3Mult = state.protocol.atrMultiplierTp3 || 3.8;
 
       const tp1 = +(last + dir * atr * tp1Mult).toFixed(dec);
       const tp2 = +(last + dir * atr * tp2Mult).toFixed(dec);
       const tp3 = +(last + dir * atr * tp3Mult).toFixed(dec);
       const sl  = +(last - dir * atr * slMult).toFixed(dec);
 
-      return { symbol, side, entry: last, tp1, tp2, tp3, sl, atr, rsi, score, minScore, isQualified, sizing, dec, slMult, tp1Mult, tp2Mult, tp3Mult };
+      const mtfBias = state.mtfBiasBySymbol[symbol] || side;
+      const mtfAligned = mtfBias === side;
+      const bookAligned = isBull ? imbalancePct >= 52 : imbalancePct <= 48;
+      const rrRatio = Math.abs(tp1 - last) / (Math.abs(last - sl) || 1);
+      const rrOk = rrRatio >= (state.protocol.minRiskReward || 1.4);
+      const rsiHealthy = isBull ? rsi < 74 : rsi > 26;
+
+      let certainty = baseScore;
+      certainty += mtfAligned ? 8 : (state.protocol.requireMtfAlignment ? -16 : -6);
+      certainty += bookAligned ? 6 : -6;
+      certainty += rrOk ? 5 : -8;
+      certainty += rsiHealthy ? 3 : -8;
+      certainty = Math.max(5, Math.min(99, Math.round(certainty)));
+
+      const minCert = Math.max(
+        parseInt(document.getElementById('minScoreSelect').value, 10) || 72,
+        state.protocol.minCertaintyPct || 72
+      );
+      const sizing = computeDynamicSizingForSymbol(symbol, last);
+      const mtfGateOk = !state.protocol.requireMtfAlignment || mtfAligned;
+      const isQualified = certainty >= minCert && atr > 0 && sizing.valid && rrOk && mtfGateOk;
+
+      return {
+        symbol, side, entry: last, tp1, tp2, tp3, sl, atr, rsi,
+        score: certainty, certainty, minScore: minCert, isQualified, sizing, dec,
+        slMult, tp1Mult, tp2Mult, tp3Mult,
+        mtfAligned, mtfBias, bookAligned, rrRatio: +rrRatio.toFixed(2), rrOk
+      };
     }
 
     function applySetupObjectToStateAndTicket(setup) {
       state.currentSetup = setup;
       const dec = setup.dec;
       document.getElementById('rsiHeader').textContent = `RSI(14): ${setup.rsi}`;
+      document.getElementById('certaintyHeader').textContent = `CERTEZZA TP: ${setup.certainty}%`;
       document.getElementById('kpiAtr').textContent = setup.atr.toFixed(dec);
-      document.getElementById('kpiScore').textContent = `${setup.score} / 100`;
+      document.getElementById('kpiScore').textContent = `${setup.certainty}%`;
+
+      document.getElementById('certaintyBreakdown').innerHTML = `
+        <span class="cert-tag ${setup.mtfAligned ? 'green' : 'red'}">MTF 1H (${setup.mtfBias}): ${setup.mtfAligned ? 'OK' : 'CONTRO-TREND'}</span>
+        <span class="cert-tag ${setup.bookAligned ? 'green' : 'gold'}">BOOK L2: ${setup.bookAligned ? 'SUPPORTO' : 'NEUTRO'}</span>
+        <span class="cert-tag ${setup.rrOk ? 'green' : 'red'}">R:R: ${setup.rrRatio}x</span>
+        <span class="cert-tag cyan">SOGLIA: ${setup.minScore}%</span>
+      `;
 
       const badge = document.getElementById('signalBadge');
       badge.style.background = setup.isQualified ? (setup.side === 'LONG' ? 'var(--green)' : 'var(--red)') : 'var(--gold)';
       badge.style.color = setup.isQualified && setup.side === 'SHORT' ? '#ffffff' : '#000000';
-      badge.textContent = setup.isQualified ? `${setup.side} PRONTO (${setup.score}/100)` : `SCORE ${setup.score}/${setup.minScore}`;
+      badge.textContent = setup.isQualified
+        ? `${setup.side} AGGANCIATO ${setup.certainty}%`
+        : `CERT ${setup.certainty}% / MIN ${setup.minScore}%`;
 
       document.getElementById('signalHeadline').textContent =
-        `${setup.symbol} | ATR: ${setup.atr.toFixed(dec)} | TP1: ${setup.tp1} | TP2: ${setup.tp2} | TP3: ${setup.tp3} | SL: ${setup.sl}`;
+        `${setup.symbol} | Cert: ${setup.certainty}% | R:R ${setup.rrRatio}x | TP1: ${setup.tp1} | TP2: ${setup.tp2} | TP3: ${setup.tp3} | SL: ${setup.sl}`;
 
       document.getElementById('signalTargets').innerHTML = `
         <div class="target-box"><div class="red">SL (${setup.slMult}x ATR)</div><strong class="red">${setup.sl}</strong></div>
@@ -1413,6 +1684,7 @@
       }
       computeQtyFromCapital();
       updateSignalProgressBar();
+      updateRadarVisibility();
       drawChart4K();
     }
 
@@ -1425,6 +1697,8 @@
     async function scanCategoryMarkets(allowAutoExecute = false) {
       if (state.isScanningCategory) return;
       state.isScanningCategory = true;
+      state.scanCycleCount += 1;
+      updateRadarVisibility(`Monitoraggio ${state.activeCat} avviato...`);
 
       try {
         const cat = state.activeCat;
@@ -1447,12 +1721,14 @@
 
         for (const sym of batch) {
           try {
+            state.lastScannedSymbol = sym;
+            updateRadarVisibility(`Analisi ${sym} (${tf})...`);
             const rows = sym === state.activeSymbol && state.candles.length > 15
               ? state.candles
               : await fetchKlinesForSymbol(sym, tf, 50);
             const setup = evaluateSetupFromCandles(sym, rows, sym === state.activeSymbol ? state.bidAskImbalance : 50);
             if (!setup) continue;
-            if (!bestSetup || setup.score > bestSetup.score) {
+            if (!bestSetup || setup.certainty > bestSetup.certainty) {
               bestSetup = setup;
             }
           } catch (_) {}
@@ -1460,7 +1736,19 @@
 
         if (bestSetup) {
           document.getElementById('scannerStatus').textContent =
-            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.side} ${bestSetup.score}/100 • lev ${bestSetup.sizing.leverage}x)`;
+            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.side} Cert ${bestSetup.certainty}% • R:R ${bestSetup.rrRatio}x)`;
+
+          if (bestSetup.isQualified) {
+            const changedLock = !state.lockedSignal ||
+              state.lockedSignal.symbol !== bestSetup.symbol ||
+              state.lockedSignal.side !== bestSetup.side;
+            state.lockedSignal = { ...bestSetup, lockedAt: Date.now() };
+            if (changedLock) {
+              logMsg(`[LOCK READY] Segnale ${bestSetup.symbol} ${bestSetup.side} (Cert ${bestSetup.certainty}%) agganciato e pronto all'apertura.`);
+            }
+          } else if (state.lockedSignal && state.lockedSignal.symbol === bestSetup.symbol && !bestSetup.isQualified) {
+            state.lockedSignal = null;
+          }
 
           if (bestSetup.isQualified && bestSetup.symbol !== state.activeSymbol) {
             state.activeSymbol = bestSetup.symbol;
@@ -1485,10 +1773,11 @@
             }
           }
         } else {
-          document.getElementById('scannerStatus').textContent = `Scanner ${cat}: nessun setup valido al momento.`;
+          document.getElementById('scannerStatus').textContent = `Scanner ${cat}: nessun setup con certezza sufficiente al momento.`;
         }
       } finally {
         state.isScanningCategory = false;
+        updateRadarVisibility();
       }
     }
 
@@ -1511,7 +1800,7 @@
       document.getElementById('progressLeftLabel').textContent = `SL: ${s.sl}`;
       document.getElementById('progressRightLabel').textContent = `TP1: ${s.tp1}`;
       document.getElementById('progressCenterLabel').textContent =
-        `Avanzamento TP1: ${pct.toFixed(1)}% • Live: ${livePrice}`;
+        `Avanzamento TP1: ${pct.toFixed(1)}% • Cert: ${s.certainty}% • Live: ${livePrice}`;
     }
 
     function drawChart4K() {
@@ -1795,7 +2084,9 @@
           }
         }
 
-        syncRealAccount();
+        state.lockedSignal = null;
+        updateRadarVisibility();
+        await syncRealAccount(true);
       } catch (err) {
         logMsg(`Errore esecuzione ordine BingX: ${err.message}`);
       } finally {
@@ -1814,7 +2105,7 @@
         const data = await safeJson(res);
         if (data.ok) {
           logMsg('Posizioni chiuse su BingX.');
-          syncRealAccount();
+          await syncRealAccount(true);
         } else {
           logMsg(`Errore chiusura posizioni: ${data.error || data.raw?.msg || JSON.stringify(data.raw)}`);
         }
@@ -1823,7 +2114,36 @@
       }
     }
 
-    async function syncRealAccount() {
+    function trackPositionMovements(openPos) {
+      const nextMap = new Map();
+      for (const p of openPos) {
+        const amt = Math.abs(parseLocaleNumber(p.positionAmt || 0));
+        const side = p.positionSide || (parseLocaleNumber(p.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+        const key = `${p.symbol}_${side}`;
+        const pnl = parseLocaleNumber(p.unrealizedProfit || 0);
+        nextMap.set(key, { amt, pnl });
+
+        const prev = state.lastPositionsSnapshot.get(key);
+        if (!prev) {
+          logMsg(`[POS] Nuova posizione aperta ${p.symbol} ${side} size=${amt} • PnL ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT.`);
+        } else if (Math.abs(amt - prev.amt) > 1e-9) {
+          logMsg(`[MOV] Movimento size ${p.symbol} ${side}: ${prev.amt} -> ${amt}.`);
+        } else if (Math.abs(pnl - prev.pnl) >= 0.5) {
+          logMsg(`[LIVE PNL] ${p.symbol} ${side}: ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT.`);
+        }
+      }
+
+      for (const [key] of state.lastPositionsSnapshot.entries()) {
+        if (!nextMap.has(key)) {
+          logMsg(`[POS] Posizione chiusa / azzerata: ${key.replace('_', ' ')}.`);
+        }
+      }
+      state.lastPositionsSnapshot = nextMap;
+    }
+
+    async function syncRealAccount(silentErrors = false) {
+      if (state.isSyncingAccount || state.isExecutingOrder) return;
+      state.isSyncingAccount = true;
       try {
         const [balRes, posRes, incRes] = await Promise.all([
           fetch('/api/account/balance', {
@@ -1843,37 +2163,17 @@
         const balJson = await safeJson(balRes);
         if (balJson.ok && balJson.data?.balance) {
           const bal = parseLocaleNumber(balJson.data.balance.balance || 0);
-          const upnl = parseLocaleNumber(balJson.data.balance.unrealizedProfit || 0);
           state.accountBalanceUsdt = Number.isFinite(bal) ? bal : 0;
           document.getElementById('kpiBalance').textContent = state.accountBalanceUsdt.toLocaleString('en-US', { minimumFractionDigits: 2 });
-          const uEl = document.getElementById('kpiUnrealized');
-          const safeUpnl = Number.isFinite(upnl) ? upnl : 0;
-          uEl.textContent = `${safeUpnl >= 0 ? '+' : ''}${safeUpnl.toFixed(2)}`;
-          uEl.className = `kpi-val ${safeUpnl >= 0 ? 'green' : 'red'}`;
           computeQtyFromCapital();
         }
 
         const posJson = await safeJson(posRes);
         if (posJson.ok && Array.isArray(posJson.data)) {
           const openPos = posJson.data.filter((p) => Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
-          document.getElementById('tabPosCount').textContent = String(openPos.length);
-          if (!openPos.length) {
-            document.getElementById('positionsBody').innerHTML =
-              `<tr><td colspan="7" class="muted">Nessuna posizione aperta sul conto BingX.</td></tr>`;
-          } else {
-            document.getElementById('positionsBody').innerHTML = openPos.map((p) => {
-              const pnl = parseLocaleNumber(p.unrealizedProfit || 0);
-              return `<tr>
-                <td><strong>${p.symbol}</strong></td>
-                <td class="${p.positionSide === 'LONG' ? 'green' : 'red'}">${p.positionSide}</td>
-                <td>${p.positionAmt}</td>
-                <td>${p.avgPrice}</td>
-                <td>${p.markPrice || '--'}</td>
-                <td>${p.leverage || '--'}x</td>
-                <td class="${pnl >= 0 ? 'green' : 'red'}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</td>
-              </tr>`;
-            }).join('');
-          }
+          state.openPositions = openPos;
+          trackPositionMovements(openPos);
+          renderLivePositionsFromCache();
         }
 
         const incJson = await safeJson(incRes);
@@ -1890,7 +2190,9 @@
           }).join('') || `<tr><td colspan="4" class="muted">Nessun movimento registrato.</td></tr>`;
         }
       } catch (err) {
-        logMsg(`Errore sincronizzazione account BingX: ${err.message}`);
+        if (!silentErrors) logMsg(`Errore sincronizzazione account BingX: ${err.message}`);
+      } finally {
+        state.isSyncingAccount = false;
       }
     }
 
@@ -1919,6 +2221,7 @@
       state.isDemo = !state.isDemo;
       document.getElementById('modeBtn').textContent = `MODE: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`;
       logMsg(`Endpoint commutato su ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}.`);
+      syncRealAccount(true);
     }
 
     function openApiModal() {
@@ -1960,12 +2263,14 @@
       await fetchLiveTickers();
       await Promise.all([loadRealKlines(), fetchOrderbook(), fetchFunding()]);
       applySetupToTicket();
+      await syncRealAccount(true);
       await scanCategoryMarkets(false);
-      setInterval(fetchLiveTickers, 2500);
+      setInterval(fetchLiveTickers, 2000);
+      setInterval(() => syncRealAccount(true), 3000);
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K Black Neon avviato (Multi-Asset + Protocolli Adattivi ROI attivi).');
+      logMsg('Terminale BingX Quant 4K Black Neon avviato (Live Radar + Signal Lock + Live PnL attivi).');
     })();
   </script>
 </body>
