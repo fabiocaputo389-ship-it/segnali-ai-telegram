@@ -55,13 +55,22 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/3.0'
+    'User-Agent': 'BingX-Quant-Desk-4K/3.1'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
   const response = await fetch(url, { method, headers });
-  const data = await response.json();
-  return data;
+  const rawText = await response.text();
+
+  if (!rawText || !rawText.trim()) {
+    throw new Error(`Risposta vuota da BingX (${method} ${endpoint}, HTTP ${response.status})`);
+  }
+
+  try {
+    return JSON.parse(rawText);
+  } catch (_) {
+    throw new Error(`Risposta non-JSON da BingX (HTTP ${response.status}): ${rawText.slice(0, 200)}`);
+  }
 }
 
 app.get('/api/health', (req, res) => {
@@ -211,7 +220,7 @@ app.post('/api/account/income', async (req, res) => {
 // Imposta leva reale su BingX
 app.post('/api/trade/leverage', async (req, res) => {
   try {
-    const { symbol, side = 'BOTH', leverage = 20, apiKey, secretKey, isDemo } = req.body;
+    const { symbol, side = 'BOTH', leverage = 20, apiKey, secretKey, isDemo } = req.body || {};
     const data = await bingxRequest({
       method: 'POST',
       endpoint: '/openApi/swap/v2/trade/leverage',
@@ -227,7 +236,7 @@ app.post('/api/trade/leverage', async (req, res) => {
   }
 });
 
-// Esecuzione ordine reale su BingX con TP & SL separati
+// Esecuzione ordine reale su BingX con TP & SL (e supporto stopPrice / reduceOnly per TP2/TP3)
 app.post('/api/trade/order', async (req, res) => {
   try {
     const {
@@ -237,12 +246,14 @@ app.post('/api/trade/order', async (req, res) => {
       type = 'MARKET',
       quantity,
       price,
+      stopPrice,
+      reduceOnly,
       takeProfitPrice,
       stopLossPrice,
       apiKey,
       secretKey,
       isDemo
-    } = req.body;
+    } = req.body || {};
 
     const orderParams = {
       symbol,
@@ -254,6 +265,14 @@ app.post('/api/trade/order', async (req, res) => {
 
     if (type === 'LIMIT' && price) {
       orderParams.price = price;
+    }
+
+    if (stopPrice !== undefined && stopPrice !== null) {
+      orderParams.stopPrice = Number(stopPrice);
+    }
+
+    if (reduceOnly !== undefined) {
+      orderParams.reduceOnly = Boolean(reduceOnly);
     }
 
     if (takeProfitPrice) {
@@ -293,7 +312,7 @@ app.post('/api/trade/order', async (req, res) => {
 // Chiusura tutte le posizioni reali su BingX
 app.post('/api/trade/close-all', async (req, res) => {
   try {
-    const { symbol, apiKey, secretKey, isDemo } = req.body;
+    const { symbol, apiKey, secretKey, isDemo } = req.body || {};
     const params = symbol ? { symbol } : {};
     const data = await bingxRequest({
       method: 'POST',
