@@ -3,30 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — White Neon Edition</title>
+  <title>BingX Quant & Hedge-Fund Desk 4K — Black Neon Edition</title>
   <style>
     :root {
-      --bg-0: #ffffff;
-      --bg-1: #f8fafc;
-      --bg-2: #f1f5f9;
-      --bg-3: #e2e8f0;
-      --border: #cbd5e1;
-      --text-0: #090d16;
-      --text-1: #334155;
+      --bg-0: #000000;
+      --bg-1: #070a0f;
+      --bg-2: #0d121a;
+      --bg-3: #141c28;
+      --border: #1e293b;
+      --text-0: #f8fafc;
+      --text-1: #cbd5e1;
       --text-2: #64748b;
 
-      --cyan: #00b8d4;
-      --blue: #0066ff;
-      --green: #00c853;
+      --cyan: #00f0ff;
+      --blue: #2979ff;
+      --green: #00e676;
       --red: #ff1744;
-      --gold: #ff8f00;
-      --purple: #9c27b0;
+      --gold: #ffab00;
+      --purple: #d500f9;
 
-      --neon-cyan: 0 0 8px rgba(0, 184, 212, 0.45);
-      --neon-green: 0 0 8px rgba(0, 200, 83, 0.45);
-      --neon-red: 0 0 8px rgba(255, 23, 68, 0.42);
-      --neon-gold: 0 0 8px rgba(255, 143, 0, 0.42);
-      --neon-purple: 0 0 8px rgba(156, 39, 176, 0.40);
+      --neon-cyan: 0 0 10px rgba(0, 240, 255, 0.42);
+      --neon-green: 0 0 10px rgba(0, 230, 118, 0.40);
+      --neon-red: 0 0 10px rgba(255, 23, 68, 0.42);
+      --neon-gold: 0 0 10px rgba(255, 171, 0, 0.40);
+      --neon-purple: 0 0 10px rgba(213, 0, 249, 0.40);
 
       --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -59,15 +59,15 @@
       justify-content: space-between;
       gap: 10px;
       padding: 8px 14px;
-      background: linear-gradient(90deg, #ffffff, #f1f7ff 55%, #f5faff);
-      border-bottom: 2px solid var(--cyan);
-      box-shadow: 0 2px 12px rgba(0, 184, 212, 0.12);
+      background: linear-gradient(90deg, #000000, #07101c 55%, #06141a);
+      border-bottom: 1.5px solid var(--cyan);
+      box-shadow: 0 2px 16px rgba(0, 240, 255, 0.14);
       flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-badge {
       background: linear-gradient(135deg, var(--blue), var(--cyan));
-      color: #ffffff;
+      color: #000000;
       font-weight: 900;
       padding: 4px 9px;
       border-radius: 5px;
@@ -77,7 +77,7 @@
     }
     .clocks-bar { display: flex; gap: 6px; flex-wrap: wrap; }
     .clock-pill {
-      background: var(--bg-0);
+      background: var(--bg-1);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 3px 8px;
@@ -94,7 +94,7 @@
       gap: 6px;
       padding: 4px 10px;
       border-radius: 999px;
-      background: var(--bg-0);
+      background: var(--bg-1);
       border: 1px solid var(--cyan);
       box-shadow: var(--neon-cyan);
       font-weight: 700;
@@ -110,7 +110,7 @@
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
 
     .btn {
-      background: var(--bg-0);
+      background: var(--bg-2);
       color: var(--text-0);
       border: 1px solid var(--border);
       padding: 5px 10px;
@@ -124,12 +124,12 @@
     .btn.active-toggle {
       border-color: var(--cyan);
       color: var(--cyan);
-      background: rgba(0, 184, 212, 0.10);
+      background: rgba(0, 240, 255, 0.12);
       box-shadow: var(--neon-cyan);
     }
     .btn.auto-armed {
       border-color: var(--gold);
-      color: #ffffff;
+      color: #000000;
       background: var(--gold);
       box-shadow: var(--neon-gold);
       font-weight: 800;
@@ -138,12 +138,12 @@
       background: var(--blue);
       border-color: var(--blue);
       color: #ffffff;
-      box-shadow: 0 0 10px rgba(0, 102, 255, 0.35);
+      box-shadow: 0 0 12px rgba(41, 121, 255, 0.45);
     }
     .btn-long {
       background: var(--green);
       border-color: var(--green);
-      color: #ffffff;
+      color: #000000;
       font-weight: 800;
       box-shadow: var(--neon-green);
     }
@@ -155,7 +155,7 @@
       box-shadow: var(--neon-red);
     }
     .btn-kill {
-      background: #fff0f3;
+      background: rgba(255, 23, 68, 0.14);
       border-color: var(--red);
       color: var(--red);
       font-weight: 800;
@@ -168,7 +168,7 @@
 
     .ticker-bar {
       display: flex;
-      gap: 14px;
+      gap: 12px;
       overflow-x: auto;
       padding: 6px 14px;
       background: var(--bg-1);
@@ -180,34 +180,35 @@
       align-items: center;
       gap: 6px;
       cursor: pointer;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 4px;
-      background: var(--bg-0);
-      border: 1px solid transparent;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
     }
     .ticker-item:hover { border-color: var(--cyan); box-shadow: var(--neon-cyan); }
 
     .workspace {
       display: grid;
-      grid-template-columns: 325px 1fr 380px;
+      grid-template-columns: 335px 1fr 395px;
       gap: 10px;
       padding: 10px;
       min-height: calc(100vh - 84px);
+      background: var(--bg-0);
     }
     @media (max-width: 1340px) { .workspace { grid-template-columns: 1fr; } }
 
     .panel {
-      background: var(--bg-0);
+      background: var(--bg-1);
       border: 1px solid var(--border);
       border-radius: 8px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
     }
     .panel-header {
       padding: 8px 12px;
-      background: var(--bg-1);
+      background: var(--bg-2);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -218,9 +219,9 @@
 
     .cat-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
     .cat-tab {
-      padding: 3px 8px;
+      padding: 3px 7px;
       border-radius: 4px;
-      background: var(--bg-1);
+      background: var(--bg-2);
       border: 1px solid var(--border);
       color: var(--text-1);
       cursor: pointer;
@@ -230,7 +231,7 @@
     .cat-tab.active {
       background: var(--cyan);
       border-color: var(--cyan);
-      color: #ffffff;
+      color: #000000;
       box-shadow: var(--neon-cyan);
     }
     .search-input, .field-input, select {
@@ -249,7 +250,7 @@
       box-shadow: var(--neon-cyan);
     }
     .market-list {
-      max-height: 185px;
+      max-height: 200px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -261,21 +262,21 @@
       align-items: center;
       padding: 6px 8px;
       border-radius: 6px;
-      background: var(--bg-1);
+      background: var(--bg-2);
       border: 1px solid var(--border);
       cursor: pointer;
     }
     .market-row:hover, .market-row.active {
       border-color: var(--cyan);
-      background: #e9fbff;
+      background: rgba(0, 240, 255, 0.08);
       box-shadow: var(--neon-cyan);
     }
 
     .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10px; }
-    .book-col { background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+    .book-col { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
     .book-line { display: flex; justify-content: space-between; padding: 1px 0; }
     .imbalance-bar {
-      height: 8px; border-radius: 999px; background: rgba(255, 23, 68, 0.16);
+      height: 8px; border-radius: 999px; background: rgba(255, 23, 68, 0.25);
       overflow: hidden; margin-top: 4px; border: 1px solid var(--border);
     }
     .imbalance-fill {
@@ -292,31 +293,30 @@
       flex-wrap: wrap;
       gap: 8px;
       padding: 8px 12px;
-      background: var(--bg-1);
+      background: var(--bg-2);
       border-bottom: 1px solid var(--border);
     }
     .canvas-wrap {
       position: relative;
       width: 100%;
-      height: 340px;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      height: 330px;
+      background: #000000;
     }
     canvas#chart4k { width: 100%; height: 100%; display: block; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
     @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     .kpi-card {
-      background: var(--bg-0);
+      background: var(--bg-1);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 8px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
     }
     .kpi-label { font-size: 10px; color: var(--text-2); text-transform: uppercase; font-weight: 700; }
     .kpi-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
     .signal-card {
-      background: linear-gradient(180deg, #f4fcff 0%, #ffffff 100%);
+      background: linear-gradient(180deg, #06131a 0%, #070a0f 100%);
       border: 1.5px solid var(--cyan);
       box-shadow: var(--neon-cyan);
       border-radius: 8px;
@@ -346,24 +346,34 @@
     }
     .target-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
     .target-box {
-      background: var(--bg-0);
+      background: var(--bg-2);
       border: 1px solid var(--border);
       border-radius: 5px;
       padding: 5px;
       text-align: center;
     }
 
+    .protocol-box {
+      background: var(--bg-2);
+      border: 1px solid rgba(213, 0, 249, 0.38);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .sub-tabs {
-      display: flex; gap: 6px; padding: 8px 12px; background: var(--bg-1);
+      display: flex; gap: 6px; padding: 8px 12px; background: var(--bg-2);
       border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center;
     }
     .sub-tab {
-      padding: 4px 10px; border-radius: 5px; background: var(--bg-0);
+      padding: 4px 10px; border-radius: 5px; background: var(--bg-1);
       border: 1px solid var(--border); color: var(--text-1); cursor: pointer; font-weight: 700; font-size: 11px;
     }
     .sub-tab.active {
       background: var(--cyan);
-      color: #ffffff;
+      color: #000000;
       border-color: var(--cyan);
       box-shadow: var(--neon-cyan);
     }
@@ -374,23 +384,23 @@
 
     table { width: 100%; border-collapse: collapse; font-size: 11px; }
     th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--text-1); font-weight: 800; background: var(--bg-1); }
+    th { color: var(--text-1); font-weight: 800; background: var(--bg-2); }
 
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(9, 13, 22, 0.45);
-      backdrop-filter: blur(2px);
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(3px);
       display: none; align-items: center; justify-content: center; z-index: 999;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
       width: 450px; max-width: 95vw;
-      background: var(--bg-0); border: 1.5px solid var(--cyan);
+      background: var(--bg-1); border: 1.5px solid var(--cyan);
       box-shadow: var(--neon-cyan);
       border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
     }
     .log-box {
-      background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px;
-      padding: 8px; height: 95px; overflow-y: auto; font-size: 10px; color: var(--text-1);
+      background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px; height: 105px; overflow-y: auto; font-size: 10px; color: var(--text-1);
     }
   </style>
 </head>
@@ -398,10 +408,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K • WHITE NEON</span>
+      <span class="brand-badge">BINGX QUANT 4K • BLACK NEON</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">High-Contrast White Neon Terminal • 4K Chart • Multi-TP & SL Auto-Order</div>
-        <div class="muted" style="font-size:10px;">Real BingX API • Category Scanner • Dynamic Capital & Leverage Sizing</div>
+        <div style="font-weight:800;font-size:13px;">Institutional Black Neon Terminal • Multi-Asset & Adaptive ROI Engine</div>
+        <div class="muted" style="font-size:10px;">Crypto Swap · Commodities · Forex · Stocks · Indices · Daily Algo Adaptation</div>
       </div>
     </div>
 
@@ -426,7 +436,7 @@
 
     <section class="panel">
       <div class="panel-header">
-        <span>MERCATI REALI BINGX</span>
+        <span>MERCATI & VALUTE BINGX</span>
         <span class="cyan mono" id="contractCountBadge">0 PAIRS</span>
       </div>
       <div class="panel-body">
@@ -435,9 +445,13 @@
           <button class="cat-tab" data-cat="MAJORS">MAJORS</button>
           <button class="cat-tab" data-cat="ALTCOINS">ALTCOINS</button>
           <button class="cat-tab" data-cat="MEME">MEME</button>
+          <button class="cat-tab" data-cat="COMMODITIES">MATERIE PRIME</button>
+          <button class="cat-tab" data-cat="FOREX">FOREX</button>
+          <button class="cat-tab" data-cat="STOCKS">AZIONI</button>
+          <button class="cat-tab" data-cat="INDICES">INDICI</button>
         </div>
         <div class="muted mono" style="font-size:10px;" id="scannerStatus">Scanner categoria: in attesa...</div>
-        <input type="text" id="marketSearch" class="search-input" placeholder="Filtra coppia BingX (es. BTC, ETH, SOL, XRP)..." oninput="renderMarketList()" />
+        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, ETH, XAU, EURUSD, TSLA, SP500..." oninput="renderMarketList()" />
         <div class="market-list" id="marketList"></div>
 
         <div>
@@ -497,8 +511,8 @@
           <div class="kpi-val gold" id="kpiScore">0 / 100</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Auto-Trades Sessione</div>
-          <div class="kpi-val purple" id="kpiAutoCount">0 / 2</div>
+          <div class="kpi-label">Target ROI Giorno</div>
+          <div class="kpi-val purple" id="kpiRoiTarget">+4.50%</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">ATR (14)</div>
@@ -528,6 +542,54 @@
         </div>
 
         <div class="target-grid mono" id="signalTargets"></div>
+      </div>
+
+      <div class="protocol-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong class="purple">PROTOCOLLI & ALGORITMO ADATTIVO GIORNALIERO (ROI MAX)</strong>
+            <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">REGIME: ADAPTIVE_AUTO</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn" onclick="adaptProtocolDaily()">ADATTA ALGORITMO OGGI</button>
+            <button class="btn btn-primary" onclick="saveProtocolSettings()">SALVA PROTOCOLLO</button>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div>
+            <label class="label-sm">Regime Strategia</label>
+            <select id="protoRegimeSelect">
+              <option value="ADAPTIVE_AUTO">ADAPTIVE AUTO (ROI MAX)</option>
+              <option value="TREND_EXPANSION">TREND EXPANSION</option>
+              <option value="HIGH_VOLATILITY_BREAKOUT">HIGH VOLATILITY BREAKOUT</option>
+              <option value="RANGE_MEAN_REVERSION">RANGE MEAN REVERSION</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-sm">Moltiplicatore SL (x ATR)</label>
+            <input type="text" inputmode="decimal" id="protoSlMult" class="field-input" value="1.0" />
+          </div>
+          <div>
+            <label class="label-sm">Target ROI Giornaliero (%)</label>
+            <input type="text" inputmode="decimal" id="protoRoiTarget" class="field-input" value="4.5" />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div>
+            <label class="label-sm">Peso Trend (%)</label>
+            <input type="text" inputmode="numeric" id="wTrend" class="field-input" value="30" />
+          </div>
+          <div>
+            <label class="label-sm">Peso VWAP + RSI (%)</label>
+            <input type="text" inputmode="numeric" id="wVwapRsi" class="field-input" value="45" />
+          </div>
+          <div>
+            <label class="label-sm">Peso Book + ATR (%)</label>
+            <input type="text" inputmode="numeric" id="wBookAtr" class="field-input" value="25" />
+          </div>
+        </div>
       </div>
 
       <div class="panel">
@@ -650,22 +712,22 @@
 
         <div class="form-row">
           <div>
-            <label class="label-sm red">Stop Loss (1.0x ATR)</label>
+            <label class="label-sm red">Stop Loss (ATR Dinamico)</label>
             <input type="text" inputmode="decimal" id="slInput" class="field-input" oninput="updateTicketSummary()" />
           </div>
           <div>
-            <label class="label-sm green">TP 1 (1.5x ATR)</label>
+            <label class="label-sm green">TP 1 (ATR Dinamico)</label>
             <input type="text" inputmode="decimal" id="tp1Input" class="field-input" oninput="updateTicketSummary()" />
           </div>
         </div>
 
         <div class="form-row">
           <div>
-            <label class="label-sm green">TP 2 (2.5x ATR)</label>
+            <label class="label-sm green">TP 2 (ATR Dinamico)</label>
             <input type="text" inputmode="decimal" id="tp2Input" class="field-input" />
           </div>
           <div>
-            <label class="label-sm green">TP 3 (3.5x ATR)</label>
+            <label class="label-sm green">TP 3 (ATR Dinamico)</label>
             <input type="text" inputmode="decimal" id="tp3Input" class="field-input" />
           </div>
         </div>
@@ -679,6 +741,10 @@
             <span class="muted">Rischio SL / Target TP1:</span>
             <span><span class="red" id="calcRiskUsd">--</span> / <span class="green" id="calcRewardUsd">--</span></span>
           </div>
+          <div style="display:flex;justify-content:space-between;margin-top:3px;">
+            <span class="muted">Auto-Trades Sessione:</span>
+            <span class="purple" id="kpiAutoCount">0 / 2</span>
+          </div>
         </div>
 
         <button class="btn btn-long" style="padding:10px;font-size:12px;" id="submitOrderBtn" onclick="executeOrderWithAllTpSl(false)">
@@ -686,7 +752,7 @@
         </button>
 
         <div>
-          <div class="label-sm">LOG ESECUZIONE AUTOMATICA & BINGX API</div>
+          <div class="label-sm">LOG ESECUZIONE AUTOMATICA & PROTOCOLLI</div>
           <div class="log-box mono" id="systemLog"></div>
         </div>
       </div>
@@ -719,8 +785,12 @@
   </div>
 
   <script>
-    const MAJORS = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT'];
-    const MEME = ['DOGE-USDT', 'SHIB-USDT', 'PEPE-USDT', 'BONK-USDT', 'WIF-USDT'];
+    const MAJORS = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'ADA-USDT', 'AVAX-USDT', 'LINK-USDT'];
+    const MEME = ['DOGE-USDT', 'SHIB-USDT', 'PEPE-USDT', 'BONK-USDT', 'WIF-USDT', 'FLOKI-USDT'];
+    const COMMODITIES = ['XAU-USDT', 'XAG-USDT', 'BRENT-USDT', 'WTI-USDT', 'NATGAS-USDT'];
+    const FOREX = ['EURUSD-USDT', 'USDJPY-USDT', 'GBPUSD-USDT', 'AUDUSD-USDT', 'EURJPY-USDT'];
+    const STOCKS = ['TSLA-USDT', 'AAPL-USDT', 'GOOGL-USDT', 'MSFT-USDT', 'META-USDT', 'NVDA-USDT', 'MU-USDT'];
+    const INDICES = ['SP500-USDT', 'NASDAQ100-USDT', 'DOWJONES-USDT', 'NIKKEI225-USDT'];
 
     const state = {
       activeSymbol: 'BTC-USDT',
@@ -742,6 +812,15 @@
       currentSetup: null,
       computedLeverage: 25,
       indicators: { vwap: true, bb: true },
+      protocol: {
+        regime: 'ADAPTIVE_AUTO',
+        roiTargetPct: 4.5,
+        atrMultiplierSl: 1.0,
+        atrMultiplierTp1: 1.5,
+        atrMultiplierTp2: 2.5,
+        atrMultiplierTp3: 3.5,
+        weights: { trend: 30, vwap: 25, rsi: 20, orderbook: 15, volatility: 10 }
+      },
       apiKey: localStorage.getItem('bx_api_key') || '',
       secretKey: localStorage.getItem('bx_secret_key') || ''
     };
@@ -810,11 +889,27 @@
     }
 
     function getCategorySymbols(cat = state.activeCat) {
-      const source = state.contracts.length ? state.contracts : Object.keys(state.tickers);
-      return source.filter(sym => {
-        if (cat === 'MAJORS') return MAJORS.includes(sym);
-        if (cat === 'MEME') return MEME.includes(sym);
-        if (cat === 'ALTCOINS') return !MAJORS.includes(sym) && !MEME.includes(sym);
+      const merged = new Set([
+        ...state.contracts,
+        ...Object.keys(state.tickers),
+        ...COMMODITIES,
+        ...FOREX,
+        ...STOCKS,
+        ...INDICES
+      ]);
+      return Array.from(merged).filter((sym) => {
+        const specCat = state.contractSpecs[sym]?.category;
+        if (cat === 'MAJORS') return MAJORS.includes(sym) || specCat === 'MAJORS';
+        if (cat === 'MEME') return MEME.includes(sym) || specCat === 'MEME';
+        if (cat === 'COMMODITIES') return COMMODITIES.includes(sym) || specCat === 'COMMODITIES';
+        if (cat === 'FOREX') return FOREX.includes(sym) || specCat === 'FOREX';
+        if (cat === 'STOCKS') return STOCKS.includes(sym) || specCat === 'STOCKS';
+        if (cat === 'INDICES') return INDICES.includes(sym) || specCat === 'INDICES';
+        if (cat === 'ALTCOINS') {
+          return !MAJORS.includes(sym) && !MEME.includes(sym) &&
+            !COMMODITIES.includes(sym) && !FOREX.includes(sym) &&
+            !STOCKS.includes(sym) && !INDICES.includes(sym);
+        }
         return true;
       });
     }
@@ -933,7 +1028,7 @@
         { label: 'LONDON', tz: 'Europe/London' },
         { label: 'TOKYO', tz: 'Asia/Tokyo' }
       ];
-      document.getElementById('clocksBar').innerHTML = zones.map(z => {
+      document.getElementById('clocksBar').innerHTML = zones.map((z) => {
         const t = now.toLocaleTimeString('it-IT', { timeZone: z.tz, hour12: false });
         return `<div class="clock-pill"><span>${z.label}</span><span class="mono">${t}</span></div>`;
       }).join('');
@@ -945,6 +1040,94 @@
         `Chiusura: ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
     }
 
+    async function fetchProtocolState() {
+      try {
+        const res = await fetch('/api/protocol/state');
+        const json = await safeJson(res);
+        if (json.ok && json.data) {
+          applyProtocolToUI(json.data);
+        }
+      } catch (_) {}
+    }
+
+    function applyProtocolToUI(p) {
+      state.protocol = {
+        regime: p.regime || 'ADAPTIVE_AUTO',
+        roiTargetPct: Number(p.roiTargetPct ?? 4.5),
+        atrMultiplierSl: Number(p.atrMultiplierSl ?? 1.0),
+        atrMultiplierTp1: Number(p.atrMultiplierTp1 ?? 1.5),
+        atrMultiplierTp2: Number(p.atrMultiplierTp2 ?? 2.5),
+        atrMultiplierTp3: Number(p.atrMultiplierTp3 ?? 3.5),
+        weights: p.weights || { trend: 30, vwap: 25, rsi: 20, orderbook: 15, volatility: 10 }
+      };
+      document.getElementById('protocolRegimeBadge').textContent = `REGIME: ${state.protocol.regime}`;
+      document.getElementById('protoRegimeSelect').value = state.protocol.regime;
+      document.getElementById('protoSlMult').value = String(state.protocol.atrMultiplierSl);
+      document.getElementById('protoRoiTarget').value = String(state.protocol.roiTargetPct);
+      document.getElementById('kpiRoiTarget').textContent = `+${state.protocol.roiTargetPct.toFixed(2)}%`;
+
+      const w = state.protocol.weights;
+      document.getElementById('wTrend').value = String(w.trend ?? 30);
+      document.getElementById('wVwapRsi').value = String((w.vwap ?? 25) + (w.rsi ?? 20));
+      document.getElementById('wBookAtr').value = String((w.orderbook ?? 15) + (w.volatility ?? 10));
+      recomputeAnalysis();
+    }
+
+    async function saveProtocolSettings() {
+      const regime = document.getElementById('protoRegimeSelect').value;
+      const slMult = parseLocaleNumber(document.getElementById('protoSlMult').value) || 1.0;
+      const roiTarget = parseLocaleNumber(document.getElementById('protoRoiTarget').value) || 4.5;
+      const tW = Math.max(1, parseLocaleNumber(document.getElementById('wTrend').value) || 30);
+      const vrW = Math.max(1, parseLocaleNumber(document.getElementById('wVwapRsi').value) || 45);
+      const baW = Math.max(1, parseLocaleNumber(document.getElementById('wBookAtr').value) || 25);
+
+      const weights = {
+        trend: tW,
+        vwap: Math.round(vrW * 0.55),
+        rsi: Math.max(1, Math.round(vrW * 0.45)),
+        orderbook: Math.round(baW * 0.6),
+        volatility: Math.max(1, Math.round(baW * 0.4))
+      };
+
+      const res = await fetch('/api/protocol/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          regime,
+          atrMultiplierSl: slMult,
+          atrMultiplierTp1: +(slMult * 1.5).toFixed(2),
+          atrMultiplierTp2: +(slMult * 2.5).toFixed(2),
+          atrMultiplierTp3: +(slMult * 3.5).toFixed(2),
+          roiTargetPct: roiTarget,
+          weights
+        })
+      });
+      const json = await safeJson(res);
+      if (json.ok && json.data) {
+        applyProtocolToUI(json.data);
+        logMsg(`Protocollo aggiornato: ${json.data.regime}, SL ${json.data.atrMultiplierSl}x ATR, Target ROI +${json.data.roiTargetPct}%.`);
+      }
+    }
+
+    async function adaptProtocolDaily() {
+      const changes = Object.values(state.tickers)
+        .map((t) => Math.abs(Number(t?.change || 0)))
+        .filter((n) => Number.isFinite(n) && n > 0);
+      const avgChangeAbs = changes.length ? changes.reduce((a, b) => a + b, 0) / changes.length : 2.5;
+      const volRatio = Math.min(2.2, Math.max(0.5, avgChangeAbs / 2.6));
+
+      const res = await fetch('/api/protocol/adapt-daily', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ avgChangeAbs, volRatio, winRate: 0.61 })
+      });
+      const json = await safeJson(res);
+      if (json.ok && json.data) {
+        applyProtocolToUI(json.data);
+        logMsg(`Adattamento giornaliero ROI: ${json.data.regime} (SL ${json.data.atrMultiplierSl}x, TP1 ${json.data.atrMultiplierTp1}x ATR).`);
+      }
+    }
+
     async function fetchContracts() {
       try {
         const res = await fetch('/api/market/contracts');
@@ -952,7 +1135,7 @@
         if (json.ok && Array.isArray(json.data) && json.data.length) {
           state.contracts = [];
           state.contractSpecs = {};
-          json.data.forEach(c => {
+          json.data.forEach((c) => {
             if (!c.symbol) return;
             state.contracts.push(c.symbol);
             state.contractSpecs[c.symbol] = c;
@@ -974,14 +1157,14 @@
 
         if (json.ok && Array.isArray(json.data) && json.data.length) {
           setFeedOnline(true, 'BINGX LIVE FEED');
-          json.data.forEach(item => {
+          json.data.forEach((item) => {
             state.tickers[item.symbol] = {
               price: parseLocaleNumber(item.lastPrice),
               change: parseLocaleNumber(item.priceChangePercent)
             };
           });
           if (!state.contracts.length) {
-            state.contracts = json.data.filter(i => i.symbol.endsWith('-USDT')).map(i => i.symbol);
+            state.contracts = json.data.filter((i) => i.symbol.endsWith('-USDT')).map((i) => i.symbol);
             document.getElementById('contractCountBadge').textContent = `${state.contracts.length} PAIRS`;
           }
           renderTickerTape();
@@ -1013,18 +1196,18 @@
           document.getElementById('imbalanceBar').style.width = `${buyPct}%`;
           document.getElementById('bidsCol').innerHTML =
             `<div class="green" style="font-weight:800;margin-bottom:3px;">BIDS</div>` +
-            bids.map(b => `<div class="book-line"><span class="green">${b.p}</span><span>${b.q}</span></div>`).join('');
+            bids.map((b) => `<div class="book-line"><span class="green">${b.p}</span><span>${b.q}</span></div>`).join('');
           document.getElementById('asksCol').innerHTML =
             `<div class="red" style="font-weight:800;margin-bottom:3px;">ASKS</div>` +
-            asks.map(a => `<div class="book-line"><span class="red">${a.p}</span><span>${a.q}</span></div>`).join('');
+            asks.map((a) => `<div class="book-line"><span class="red">${a.p}</span><span>${a.q}</span></div>`).join('');
           recomputeAnalysis();
         }
       } catch (_) {}
     }
 
     function renderTickerTape() {
-      const featured = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'DOGE-USDT', 'PEPE-USDT'];
-      document.getElementById('tickerBar').innerHTML = featured.map(sym => {
+      const featured = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XAU-USDT', 'EURUSD-USDT', 'NVDA-USDT', 'SP500-USDT', 'PEPE-USDT'];
+      document.getElementById('tickerBar').innerHTML = featured.map((sym) => {
         const t = state.tickers[sym];
         if (!t || Number.isNaN(t.price)) return '';
         const cls = t.change >= 0 ? 'green' : 'red';
@@ -1039,20 +1222,21 @@
     function renderMarketList() {
       const q = document.getElementById('marketSearch').value.toUpperCase();
       const sourceList = getCategorySymbols(state.activeCat);
-      const filtered = sourceList.filter(sym => sym.includes(q)).slice(0, 80);
+      const filtered = sourceList.filter((sym) => sym.includes(q)).slice(0, 100);
 
-      document.getElementById('marketList').innerHTML = filtered.map(sym => {
+      document.getElementById('marketList').innerHTML = filtered.map((sym) => {
         const t = state.tickers[sym];
         const active = sym === state.activeSymbol ? 'active' : '';
+        const catTag = state.contractSpecs[sym]?.category || '';
         if (!t || Number.isNaN(t.price)) {
           return `<div class="market-row ${active}" onclick="selectSymbol('${sym}')">
-            <div><div style="font-weight:700;">${sym}</div></div>
+            <div><div style="font-weight:700;">${sym}</div><div class="muted" style="font-size:9px;">${catTag}</div></div>
             <div class="muted mono" style="font-size:10px;">--</div>
           </div>`;
         }
         const cls = t.change >= 0 ? 'green' : 'red';
         return `<div class="market-row ${active}" onclick="selectSymbol('${sym}')">
-          <div><div style="font-weight:700;">${sym}</div></div>
+          <div><div style="font-weight:700;">${sym}</div><div class="muted" style="font-size:9px;">${catTag}</div></div>
           <div class="mono" style="text-align:right;">
             <div style="font-weight:700;">${t.price}</div>
             <div class="${cls}" style="font-size:10px;">${t.change >= 0 ? '+' : ''}${t.change}%</div>
@@ -1088,14 +1272,14 @@
       const res = await fetch(`/api/market/klines?symbol=${symbol}&interval=${tf}&limit=${limit}`);
       const json = await safeJson(res);
       if (json.ok && Array.isArray(json.data) && json.data.length > 15) {
-        const rows = json.data.map(k => ({
+        const rows = json.data.map((k) => ({
           time: Number(k.time),
           open: parseLocaleNumber(k.open),
           high: parseLocaleNumber(k.high),
           low: parseLocaleNumber(k.low),
           close: parseLocaleNumber(k.close),
-          vol: parseLocaleNumber(k.volume || 0)
-        })).filter(c => Number.isFinite(c.close));
+          vol: parseLocaleNumber(k.volume || 1)
+        })).filter((c) => Number.isFinite(c.close));
         if (rows.length > 1 && rows[0].time > rows[rows.length - 1].time) {
           rows.reverse();
         }
@@ -1128,7 +1312,7 @@
 
     function computeVWAP(candles) {
       let pv = 0, vv = 0;
-      candles.forEach(c => {
+      candles.forEach((c) => {
         const typ = (c.high + c.low + c.close) / 3;
         const v = c.vol || 1;
         pv += typ * v;
@@ -1151,7 +1335,7 @@
 
     function evaluateSetupFromCandles(symbol, candles, imbalancePct = 50) {
       if (!candles || candles.length < 15) return null;
-      const closes = candles.map(c => c.close);
+      const closes = candles.map((c) => c.close);
       const last = closes[closes.length - 1];
       const emaFast = computeEMA(closes.slice(-30), 9);
       const emaSlow = computeEMA(closes.slice(-60), 21);
@@ -1167,12 +1351,15 @@
       const isBull = emaFast >= emaSlow;
       const side = isBull ? 'LONG' : 'SHORT';
 
-      let score = 0;
-      if (isBull ? emaFast > emaSlow : emaFast < emaSlow) score += 30;
-      if (isBull ? last >= vwap : last <= vwap) score += 25;
-      if (isBull ? (rsi >= 45 && rsi <= 72) : (rsi >= 28 && rsi <= 55)) score += 20;
-      if (isBull ? imbalancePct >= 50 : imbalancePct <= 50) score += 15;
-      if (atr > 0 && last > 0) score += 10;
+      const w = state.protocol.weights;
+      const totalW = (w.trend + w.vwap + w.rsi + w.orderbook + w.volatility) || 100;
+      let rawScore = 0;
+      if (isBull ? emaFast > emaSlow : emaFast < emaSlow) rawScore += w.trend;
+      if (isBull ? last >= vwap : last <= vwap) rawScore += w.vwap;
+      if (isBull ? (rsi >= 45 && rsi <= 72) : (rsi >= 28 && rsi <= 55)) rawScore += w.rsi;
+      if (isBull ? imbalancePct >= 50 : imbalancePct <= 50) rawScore += w.orderbook;
+      if (atr > 0 && last > 0) rawScore += w.volatility;
+      const score = Math.min(100, Math.round((rawScore / totalW) * 100));
 
       const minScore = parseInt(document.getElementById('minScoreSelect').value, 10) || 75;
       const sizing = computeDynamicSizingForSymbol(symbol, last);
@@ -1181,12 +1368,17 @@
       const dec = Number.isInteger(pp) ? pp : (last < 10 ? 4 : 2);
       const dir = isBull ? 1 : -1;
 
-      const tp1 = +(last + dir * atr * 1.5).toFixed(dec);
-      const tp2 = +(last + dir * atr * 2.5).toFixed(dec);
-      const tp3 = +(last + dir * atr * 3.5).toFixed(dec);
-      const sl  = +(last - dir * atr * 1.0).toFixed(dec);
+      const slMult = state.protocol.atrMultiplierSl || 1.0;
+      const tp1Mult = state.protocol.atrMultiplierTp1 || 1.5;
+      const tp2Mult = state.protocol.atrMultiplierTp2 || 2.5;
+      const tp3Mult = state.protocol.atrMultiplierTp3 || 3.5;
 
-      return { symbol, side, entry: last, tp1, tp2, tp3, sl, atr, rsi, score, minScore, isQualified, sizing, dec };
+      const tp1 = +(last + dir * atr * tp1Mult).toFixed(dec);
+      const tp2 = +(last + dir * atr * tp2Mult).toFixed(dec);
+      const tp3 = +(last + dir * atr * tp3Mult).toFixed(dec);
+      const sl  = +(last - dir * atr * slMult).toFixed(dec);
+
+      return { symbol, side, entry: last, tp1, tp2, tp3, sl, atr, rsi, score, minScore, isQualified, sizing, dec, slMult, tp1Mult, tp2Mult, tp3Mult };
     }
 
     function applySetupObjectToStateAndTicket(setup) {
@@ -1198,17 +1390,17 @@
 
       const badge = document.getElementById('signalBadge');
       badge.style.background = setup.isQualified ? (setup.side === 'LONG' ? 'var(--green)' : 'var(--red)') : 'var(--gold)';
-      badge.style.color = '#ffffff';
+      badge.style.color = setup.isQualified && setup.side === 'SHORT' ? '#ffffff' : '#000000';
       badge.textContent = setup.isQualified ? `${setup.side} PRONTO (${setup.score}/100)` : `SCORE ${setup.score}/${setup.minScore}`;
 
       document.getElementById('signalHeadline').textContent =
         `${setup.symbol} | ATR: ${setup.atr.toFixed(dec)} | TP1: ${setup.tp1} | TP2: ${setup.tp2} | TP3: ${setup.tp3} | SL: ${setup.sl}`;
 
       document.getElementById('signalTargets').innerHTML = `
-        <div class="target-box"><div class="red">SL (1.0x ATR)</div><strong class="red">${setup.sl}</strong></div>
-        <div class="target-box"><div class="green">TP 1 (1.5x ATR)</div><strong class="green">${setup.tp1}</strong></div>
-        <div class="target-box"><div class="green">TP 2 (2.5x ATR)</div><strong class="green">${setup.tp2}</strong></div>
-        <div class="target-box"><div class="green">TP 3 (3.5x ATR)</div><strong class="green">${setup.tp3}</strong></div>
+        <div class="target-box"><div class="red">SL (${setup.slMult}x ATR)</div><strong class="red">${setup.sl}</strong></div>
+        <div class="target-box"><div class="green">TP 1 (${setup.tp1Mult}x ATR)</div><strong class="green">${setup.tp1}</strong></div>
+        <div class="target-box"><div class="green">TP 2 (${setup.tp2Mult}x ATR)</div><strong class="green">${setup.tp2}</strong></div>
+        <div class="target-box"><div class="green">TP 3 (${setup.tp3Mult}x ATR)</div><strong class="green">${setup.tp3}</strong></div>
       `;
 
       setOrderSide(setup.side);
@@ -1237,19 +1429,19 @@
       try {
         const cat = state.activeCat;
         const tf = document.getElementById('timeframeSelect').value;
-        let candidates = getCategorySymbols(cat).filter(s => (state.tickers[s]?.price || 0) > 0);
+        let candidates = getCategorySymbols(cat).filter((s) => (state.tickers[s]?.price || 0) > 0);
 
         if (cat === 'ALL') {
-          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'DOGE-USDT', 'PEPE-USDT'];
+          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XAU-USDT', 'EURUSD-USDT', 'NVDA-USDT', 'SP500-USDT', 'PEPE-USDT'];
           candidates = [
-            ...priority.filter(s => candidates.includes(s)),
-            ...candidates.filter(s => !priority.includes(s))
+            ...priority.filter((s) => candidates.includes(s)),
+            ...candidates.filter((s) => !priority.includes(s))
           ];
         }
 
         const batch = candidates.slice(0, 12);
         document.getElementById('scannerStatus').textContent =
-          `Scanner ${cat}: analisi di ${batch.length} coppie (${tf})...`;
+          `Scanner ${cat}: analisi di ${batch.length} mercati (${tf})...`;
 
         let bestSetup = null;
 
@@ -1261,9 +1453,6 @@
             const setup = evaluateSetupFromCandles(sym, rows, sym === state.activeSymbol ? state.bidAskImbalance : 50);
             if (!setup) continue;
             if (!bestSetup || setup.score > bestSetup.score) {
-              bestSetup = setup;
-            }
-            if (setup.isQualified && (!bestSetup || setup.score >= bestSetup.score)) {
               bestSetup = setup;
             }
           } catch (_) {}
@@ -1336,22 +1525,24 @@
       ctx.scale(dpr, dpr);
 
       const W = rect.width, H = rect.height;
-      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
       const sliceReal = state.candles.slice(-80);
       if (!sliceReal.length) { ctx.restore(); return; }
 
       let minP = Infinity, maxP = -Infinity;
-      sliceReal.forEach(c => { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; });
+      sliceReal.forEach((c) => { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; });
       const pad = (maxP - minP) * 0.08 || 1;
       minP -= pad; maxP += pad;
 
-      const rightMargin = 76, chartW = W - rightMargin, chartH = H - 28;
-      const yOf = p => chartH - ((p - minP) / (maxP - minP)) * chartH + 10;
+      const rightMargin = 78, chartW = W - rightMargin, chartH = H - 28;
+      const yOf = (p) => chartH - ((p - minP) / (maxP - minP)) * chartH + 10;
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
       ctx.lineWidth = 1;
       ctx.font = '700 10px monospace';
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = '#94a3b8';
       for (let i = 0; i <= 5; i++) {
         const y = 10 + (chartH / 5) * i;
         const val = maxP - ((maxP - minP) / 5) * i;
@@ -1364,9 +1555,9 @@
       if (state.indicators.vwap && sliceReal.length > 2) {
         let pv = 0, vv = 0;
         ctx.save();
-        ctx.strokeStyle = '#9c27b0';
-        ctx.shadowColor = 'rgba(156, 39, 176, 0.45)';
-        ctx.shadowBlur = 6;
+        ctx.strokeStyle = '#d500f9';
+        ctx.shadowColor = 'rgba(213, 0, 249, 0.55)';
+        ctx.shadowBlur = 8;
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         sliceReal.forEach((c, idx) => {
@@ -1383,14 +1574,14 @@
 
       if (state.indicators.bb && sliceReal.length >= 20) {
         ctx.save();
-        ctx.strokeStyle = '#00b8d4';
-        ctx.shadowColor = 'rgba(0, 184, 212, 0.40)';
-        ctx.shadowBlur = 5;
+        ctx.strokeStyle = '#00f0ff';
+        ctx.shadowColor = 'rgba(0, 240, 255, 0.45)';
+        ctx.shadowBlur = 6;
         ctx.lineWidth = 1.3;
         ctx.beginPath();
         sliceReal.forEach((c, idx) => {
           if (idx < 19) return;
-          const win = sliceReal.slice(idx - 19, idx + 1).map(x => x.close);
+          const win = sliceReal.slice(idx - 19, idx + 1).map((x) => x.close);
           const mean = win.reduce((s, v) => s + v, 0) / 20;
           const std = Math.sqrt(win.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / 20);
           const x = idx * stepX + stepX / 2;
@@ -1405,12 +1596,12 @@
       sliceReal.forEach((c, idx) => {
         const x = idx * stepX + stepX / 2;
         const bull = c.close >= c.open;
-        const color = bull ? '#00c853' : '#ff1744';
+        const color = bull ? '#00e676' : '#ff1744';
         ctx.save();
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
-        ctx.shadowColor = bull ? 'rgba(0, 200, 83, 0.35)' : 'rgba(255, 23, 68, 0.35)';
-        ctx.shadowBlur = 5;
+        ctx.shadowColor = bull ? 'rgba(0, 230, 118, 0.45)' : 'rgba(255, 23, 68, 0.45)';
+        ctx.shadowBlur = 6;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(x, yOf(c.high));
@@ -1522,13 +1713,12 @@
       }
 
       state.isExecutingOrder = true;
-      // Conta PRIMA dell'invio: un errore o una risposta persa non deve generare un secondo ordine
       if (isAutomatic) {
         state.autoExecCount += 1;
         state.lastAutoExecTs = Date.now();
         updateAutoCounterLabel();
       }
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (cap=${state.accountBalanceUsdt || 'min 2'} USDT, lev=${leverage}x) con SL=${sl ?? '--'} e TP1/TP2/TP3=${tp1 ?? '--'}/${tp2 ?? '--'}/${tp3 ?? '--'}...`);
+      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (lev=${leverage}x) con SL=${sl ?? '--'} e TP1/TP2/TP3=${tp1 ?? '--'}/${tp2 ?? '--'}/${tp3 ?? '--'}...`);
 
       try {
         await fetch('/api/trade/leverage', {
@@ -1560,7 +1750,7 @@
 
         logMsg(`Ordine principale eseguito su BingX.`);
         if (Array.isArray(mainJson.conditionals)) {
-          mainJson.conditionals.forEach(c => {
+          mainJson.conditionals.forEach((c) => {
             logMsg(c.ok ? `${c.label} piazzato su BingX.` : `Nota ${c.label}: ${c.error || c.raw?.msg || 'controlla parametri'}`);
           });
         }
@@ -1571,7 +1761,7 @@
         const extraTargets = [
           { tpPrice: tp2, label: 'TP2', frac: 0.35 },
           { tpPrice: tp3, label: 'TP3', frac: 0.35 }
-        ].filter(t => t.tpPrice && !Number.isNaN(t.tpPrice));
+        ].filter((t) => t.tpPrice && !Number.isNaN(t.tpPrice));
 
         for (const t of extraTargets) {
           const rawPart = quantity * t.frac;
@@ -1665,13 +1855,13 @@
 
         const posJson = await safeJson(posRes);
         if (posJson.ok && Array.isArray(posJson.data)) {
-          const openPos = posJson.data.filter(p => Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
+          const openPos = posJson.data.filter((p) => Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
           document.getElementById('tabPosCount').textContent = String(openPos.length);
           if (!openPos.length) {
             document.getElementById('positionsBody').innerHTML =
               `<tr><td colspan="7" class="muted">Nessuna posizione aperta sul conto BingX.</td></tr>`;
           } else {
-            document.getElementById('positionsBody').innerHTML = openPos.map(p => {
+            document.getElementById('positionsBody').innerHTML = openPos.map((p) => {
               const pnl = parseLocaleNumber(p.unrealizedProfit || 0);
               return `<tr>
                 <td><strong>${p.symbol}</strong></td>
@@ -1688,7 +1878,7 @@
 
         const incJson = await safeJson(incRes);
         if (incJson.ok && Array.isArray(incJson.data)) {
-          document.getElementById('historyBody').innerHTML = incJson.data.slice(0, 25).map(r => {
+          document.getElementById('historyBody').innerHTML = incJson.data.slice(0, 25).map((r) => {
             const val = parseLocaleNumber(r.income || 0);
             const dt = r.time ? new Date(Number(r.time)).toLocaleString('it-IT') : '--';
             return `<tr>
@@ -1748,9 +1938,9 @@
       syncRealAccount();
     }
 
-    document.querySelectorAll('.cat-tab').forEach(btn => {
+    document.querySelectorAll('.cat-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.cat-tab').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         state.activeCat = btn.dataset.cat;
         renderMarketList();
@@ -1765,6 +1955,7 @@
       updateAutoCounterLabel();
       updateClocks();
       setInterval(updateClocks, 1000);
+      await fetchProtocolState();
       await fetchContracts();
       await fetchLiveTickers();
       await Promise.all([loadRealKlines(), fetchOrderbook(), fetchFunding()]);
@@ -1774,7 +1965,7 @@
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K White Neon avviato (Scanner Categoria + Auto-Leva attivi).');
+      logMsg('Terminale BingX Quant 4K Black Neon avviato (Multi-Asset + Protocolli Adattivi ROI attivi).');
     })();
   </script>
 </body>
