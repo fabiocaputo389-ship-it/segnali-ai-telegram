@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — Black Neon Pro Edition</title>
+  <title>BingX Quant & Hedge-Fund Desk 4K — Black Neon Playbook Edition</title>
   <style>
     :root {
       --bg-0: #000000;
@@ -189,7 +189,7 @@
 
     .workspace {
       display: grid;
-      grid-template-columns: 335px 1fr 405px;
+      grid-template-columns: 335px 1fr 410px;
       gap: 10px;
       padding: 10px;
       min-height: calc(100vh - 84px);
@@ -299,7 +299,7 @@
     .canvas-wrap {
       position: relative;
       width: 100%;
-      height: 315px;
+      height: 305px;
       background: #000000;
     }
     canvas#chart4k { width: 100%; height: 100%; display: block; }
@@ -473,10 +473,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K • PRO NEON</span>
+      <span class="brand-badge">BINGX QUANT 4K • PLAYBOOK</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">Institutional Trend & Risk Desk • RRR Asimmetrico · Exit · Pyramiding</div>
-        <div class="muted" style="font-size:10px;">HTF Trend Following · Trailing & Scaling Out · Pyramiding in Profit · ATR Ravvicinato</div>
+        <div style="font-weight:800;font-size:13px;">Trend · Pullback · Breakout & Retest · Range · Momentum</div>
+        <div class="muted" style="font-size:10px;">Risk % per Trade · RRR Asimmetrico · Anti-Strategy Hopping · Exit & Pyramiding</div>
       </div>
     </div>
 
@@ -554,7 +554,7 @@
             <span class="mono" id="activeChangeHeader">--</span>
             <span class="muted mono" id="fundingHeader">Funding: --</span>
             <span class="cyan mono" id="rsiHeader">RSI(14): --</span>
-            <span class="purple mono" id="certaintyHeader">CERTEZZA TP: --%</span>
+            <span class="purple mono" id="certaintyHeader">SETUP: --</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <button class="btn active-toggle" id="btnIndVwap" onclick="toggleIndicator('vwap')">VWAP</button>
@@ -589,11 +589,11 @@
           <div class="kpi-val gold" id="kpiScore">0% • 1:2.0</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Target ROI Giorno</div>
-          <div class="kpi-val purple" id="kpiRoiTarget">+4.50%</div>
+          <div class="kpi-label">Rischio / Trade</div>
+          <div class="kpi-val purple" id="kpiRiskPerTrade">1.00%</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">ATR (14)</div>
+          <div class="kpi-label">Struttura / ATR</div>
           <div class="kpi-val" id="kpiAtr">--</div>
         </div>
       </div>
@@ -601,7 +601,7 @@
       <div class="signal-card" id="signalCard">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <span class="brand-badge" id="signalBadge">MULTI-TP / RRR ENGINE</span>
+            <span class="brand-badge" id="signalBadge">PLAYBOOK ENGINE</span>
             <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa dati reali BingX...</strong>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -611,10 +611,10 @@
         </div>
 
         <div class="certainty-pills mono" id="certaintyBreakdown">
-          <span class="cert-tag">HTF 4H/1D: --</span>
+          <span class="cert-tag">SETUP: --</span>
+          <span class="cert-tag">STRUTTURA: --</span>
           <span class="cert-tag">RRR: --</span>
-          <span class="cert-tag">BOOK: --</span>
-          <span class="cert-tag">ATR/RSI: --</span>
+          <span class="cert-tag">VOLUMI/RSI: --</span>
         </div>
 
         <div class="progress-wrap">
@@ -632,27 +632,38 @@
       <div class="protocol-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <strong class="purple">PROTOCOLLO PRO: RRR ASIMMETRICO · EXIT · PYRAMIDING · HTF TREND</strong>
-            <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">REGIME: TREND_FOLLOWING_PRO</span>
+            <strong class="purple">PLAYBOOK OPERATIVO, RISCHIO % & ANTI-STRATEGY HOPPING</strong>
+            <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">METODO: AUTO_PLAYBOOK</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="adaptProtocolDaily()">ADATTA ALGORITMO OGGI</button>
-            <button class="btn btn-primary" onclick="saveProtocolSettings()">SALVA PROTOCOLLO</button>
+            <button class="btn btn-primary" onclick="saveProtocolSettings(false)">SALVA PROTOCOLLO</button>
           </div>
         </div>
 
         <div class="form-row-3">
           <div>
-            <label class="label-sm">Regime Strategia</label>
+            <label class="label-sm">Metodo / Setup Attivo</label>
             <select id="protoRegimeSelect">
-              <option value="TREND_FOLLOWING_PRO" selected>TREND FOLLOWING PRO (HTF)</option>
-              <option value="ADAPTIVE_AUTO">ADAPTIVE AUTO (ROI MAX)</option>
-              <option value="HIGH_VOLATILITY_BREAKOUT">HIGH VOLATILITY BREAKOUT</option>
-              <option value="RANGE_MEAN_REVERSION">RANGE MEAN REVERSION</option>
+              <option value="AUTO_PLAYBOOK" selected>AUTO PLAYBOOK (TUTTI)</option>
+              <option value="TREND_FOLLOWING">TREND FOLLOWING (EMA + HH/HL)</option>
+              <option value="PULLBACK">PULLBACK / RITRACCIAMENTO</option>
+              <option value="BREAKOUT_RETEST">BREAKOUT & BREAK & RETEST</option>
+              <option value="RANGE_TRADING">RANGE TRADING (S/R)</option>
+              <option value="MOMENTUM">MOMENTUM (SPINTA + VOL)</option>
             </select>
           </div>
           <div>
-            <label class="label-sm">RRR Minimo Asimmetrico (1:X)</label>
+            <label class="label-sm">Rischio / Trade (% Capitale)</label>
+            <select id="protoRiskPct" onchange="computeQtyFromCapital()">
+              <option value="0.5">0.5% (Conservativo)</option>
+              <option value="1.0" selected>1.0% (Professionale)</option>
+              <option value="1.5">1.5% (Bilanciato)</option>
+              <option value="2.0">2.0% (Max Rischio)</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-sm">RRR Minimo Asimmetrico</label>
             <select id="protoMinRr">
               <option value="1.5">1:1.5</option>
               <option value="2.0" selected>1:2.0 (Pro Base)</option>
@@ -660,24 +671,16 @@
               <option value="3.0">1:3.0 (Asimmetrico Alto)</option>
             </select>
           </div>
-          <div>
-            <label class="label-sm">Filtro Trend HTF (4H/1D) & Pazienza</label>
-            <select id="protoHtfPatience">
-              <option value="STRICT" selected>HTF + PAZIENZA ATTIVI</option>
-              <option value="HTF_ONLY">SOLO TREND HTF (4H/1D)</option>
-              <option value="FLEXIBLE">FLESSIBILE</option>
-            </select>
-          </div>
         </div>
 
         <div class="form-row-3">
           <div>
-            <label class="label-sm">SL ATR Mult (Ravvicinato)</label>
-            <input type="text" inputmode="decimal" id="protoSlMult" class="field-input" value="0.55" />
+            <label class="label-sm">Leva Massima Sicura (x)</label>
+            <input type="text" inputmode="numeric" id="protoMaxLev" class="field-input" value="15" oninput="computeQtyFromCapital()" />
           </div>
           <div>
-            <label class="label-sm">Target ROI Giornaliero (%)</label>
-            <input type="text" inputmode="decimal" id="protoRoiTarget" class="field-input" value="4.5" />
+            <label class="label-sm">SL ATR Mult (Ravvicinato)</label>
+            <input type="text" inputmode="decimal" id="protoSlMult" class="field-input" value="0.55" />
           </div>
           <div>
             <label class="label-sm">Certezza Minima (%)</label>
@@ -687,7 +690,7 @@
 
         <div class="strategy-strip mono">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <strong class="cyan" style="font-size:10px;">EXIT STRATEGY & PYRAMIDING LIVE</strong>
+            <strong class="cyan" style="font-size:10px;">EXIT STRATEGY, PYRAMIDING & DISCIPLINA</strong>
             <span class="muted" style="font-size:10px;" id="proEdgeSummary">Win-rate breakeven RRR 1:2.0 = 33.3%</span>
           </div>
           <div class="form-row-3">
@@ -706,7 +709,7 @@
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <label style="font-size:10px;display:inline-flex;align-items:center;gap:4px;">
-              <input type="checkbox" id="chkBeOnTp1" checked /> Sposta SL a Breakeven su TP1
+              <input type="checkbox" id="chkAntiHopping" checked /> Anti-"Strategy Hopping" (blocco cambi metodo impulsivi)
             </label>
             <label style="font-size:10px;display:inline-flex;align-items:center;gap:4px;">
               <input type="checkbox" id="chkAutoPyramid" checked /> Auto-Pyramiding in profitto (max +2)
@@ -767,8 +770,8 @@
 
     <section class="panel">
       <div class="panel-header">
-        <span>AUTO-ORDER TICKET (RRR + TP/SL)</span>
-        <span class="gold mono" id="execModeLabel">RRR + ATR + EXIT</span>
+        <span>AUTO-ORDER TICKET (RISK % + RRR)</span>
+        <span class="gold mono" id="execModeLabel">RISK-SIZED + TP/SL</span>
       </div>
       <div class="panel-body">
         <div class="form-row">
@@ -802,7 +805,7 @@
 
         <div class="form-row">
           <div>
-            <label class="label-sm">% Capitale</label>
+            <label class="label-sm">Cap Margine (%)</label>
             <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="50" oninput="computeQtyFromCapital()" />
           </div>
           <div>
@@ -820,14 +823,14 @@
             </select>
           </div>
           <div>
-            <label class="label-sm">Max Leva (<span id="levDisplay">25</span>x • Auto)</label>
-            <input type="range" id="leverageRange" min="1" max="125" value="25" oninput="onLeverageInput()" />
+            <label class="label-sm">Leva Calcolata (<span id="levDisplay">10</span>x)</label>
+            <input type="range" id="leverageRange" min="1" max="50" value="15" oninput="onLeverageInput()" />
           </div>
         </div>
 
         <div class="form-row">
           <div>
-            <label class="label-sm">Quantità Totale</label>
+            <label class="label-sm">Quantità (Risk-Sized)</label>
             <input type="text" inputmode="decimal" id="orderQty" class="field-input" value="0.001" oninput="updateTicketSummary()" />
           </div>
           <div>
@@ -838,8 +841,8 @@
 
         <div class="form-row">
           <div>
-            <label class="label-sm red">Stop Loss (ATR Ravvicinato)</label>
-            <input type="text" inputmode="decimal" id="slInput" class="field-input" oninput="updateTicketSummary()" />
+            <label class="label-sm red">Stop Loss (Invalidazione)</label>
+            <input type="text" inputmode="decimal" id="slInput" class="field-input" oninput="computeQtyFromCapital()" />
           </div>
           <div>
             <label class="label-sm green">TP 1 (RRR Asimmetrico)</label>
@@ -878,7 +881,7 @@
         </button>
 
         <div>
-          <div class="label-sm">LOG LIVE PNL, EXIT STRATEGY, PYRAMIDING & ESECUZIONE</div>
+          <div class="label-sm">LOG LIVE PNL, PLAYBOOK, EXIT & ESECUZIONE</div>
           <div class="log-box mono" id="systemLog"></div>
         </div>
       </div>
@@ -946,20 +949,23 @@
       tickers: {},
       candles: [],
       currentSetup: null,
-      computedLeverage: 25,
+      computedLeverage: 10,
       indicators: { vwap: true, bb: true },
       protocol: {
-        regime: 'TREND_FOLLOWING_PRO',
+        regime: 'AUTO_PLAYBOOK',
+        riskPerTradePct: 1.0,
+        maxSafeLeverage: 15,
         roiTargetPct: 4.5,
         atrMultiplierSl: 0.55,
-        atrMultiplierTp1: 0.85,
-        atrMultiplierTp2: 1.35,
-        atrMultiplierTp3: 1.95,
+        atrMultiplierTp1: 1.10,
+        atrMultiplierTp2: 1.65,
+        atrMultiplierTp3: 2.25,
         minCertaintyPct: 72,
         minRiskReward: 2.0,
         requireMtfAlignment: true,
         requireHtfTrend: true,
         patienceMode: true,
+        antiStrategyHopping: true,
         scalingOut: {
           enabled: true,
           tp1ClosePct: 50,
@@ -1001,13 +1007,13 @@
 
       if (isLocked) {
         const ls = state.lockedSignal;
-        badge.textContent = `SEGNALE AGGANCIATO PRONTO (${ls.side})`;
+        badge.textContent = `${ls.playbookLabel} • ${ls.side}`;
         badge.className = 'radar-badge locked';
         detail.innerHTML = `<span class="green">${ls.symbol}</span> • Cert <strong>${ls.certainty}%</strong> • RRR <strong>1:${ls.rrRatio}</strong> • Entry ${ls.entry} • TP1 ${ls.tp1} • SL ${ls.sl}`;
       } else {
-        badge.textContent = state.protocol.patienceMode ? 'PAZIENZA / RADAR HTF' : 'MONITORAGGIO LIVE';
+        badge.textContent = state.protocol.patienceMode ? 'PAZIENZA / PLAYBOOK' : 'MONITORAGGIO LIVE';
         badge.className = 'radar-badge';
-        detail.textContent = phaseText || `Monitoraggio ${state.activeCat} — attesa setup allineato a HTF & RRR >= 1:${state.protocol.minRiskReward}.`;
+        detail.textContent = phaseText || `Monitoraggio ${state.activeCat} — selezione setup ${state.protocol.regime} con RRR >= 1:${state.protocol.minRiskReward}.`;
       }
     }
 
@@ -1020,7 +1026,7 @@
       state.lockedSignal = { ...setup, lockedAt: Date.now() };
       applySetupObjectToStateAndTicket(setup);
       updateRadarVisibility();
-      logMsg(`[LOCK] Segnale ${setup.symbol} ${setup.side} (Cert ${setup.certainty}%, RRR 1:${setup.rrRatio}) agganciato nel ticket.`);
+      logMsg(`[LOCK] ${setup.playbookLabel} su ${setup.symbol} ${setup.side} (Cert ${setup.certainty}%, RRR 1:${setup.rrRatio}) agganciato.`);
     }
 
     function logMsg(text) {
@@ -1112,10 +1118,17 @@
       });
     }
 
-    function computeDynamicSizingForSymbol(symbol, overridePrice = null, customMargin = null) {
-      const rawPrice = overridePrice ?? state.tickers[symbol]?.price ?? state.candles[state.candles.length - 1]?.close ?? 0;
+    // Position sizing basato sul Rischio % per trade e sulla distanza Stop Loss, con leva contenuta
+    function computeDynamicSizingForSymbol(symbol, overridePrice = null, overrideSl = null) {
+      const rawPrice = overridePrice ?? parseLocaleNumber(document.getElementById('entryInput')?.value) ?? state.tickers[symbol]?.price ?? state.candles[state.candles.length - 1]?.close ?? 0;
       const price = parseLocaleNumber(rawPrice);
-      const maxLev = Math.max(1, parseInt(document.getElementById('leverageRange')?.value, 10) || 25);
+      const slPrice = overrideSl ?? parseLocaleNumber(document.getElementById('slInput')?.value);
+
+      const maxLevCap = Math.max(1, parseInt(document.getElementById('protoMaxLev')?.value, 10) || state.protocol.maxSafeLeverage || 15);
+      const sliderLev = Math.max(1, parseInt(document.getElementById('leverageRange')?.value, 10) || maxLevCap);
+      const maxLev = Math.min(maxLevCap, sliderLev);
+
+      const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 1.0;
       const capPctRaw = parseLocaleNumber(document.getElementById('capitalPctInput')?.value);
       const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? capPctRaw : 50;
       const minUsdtRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
@@ -1125,46 +1138,49 @@
       const available = hasRealBalance ? state.accountBalanceUsdt : minUsdt;
       const maxAllowedMargin = hasRealBalance ? available * 0.95 : minUsdt;
 
-      let margin = customMargin !== null
-        ? Math.min(maxAllowedMargin, Math.max(minUsdt, customMargin))
-        : Math.max(minUsdt, available * (capPct / 100));
-      if (margin > maxAllowedMargin) margin = maxAllowedMargin;
-      margin = Math.max(0, margin);
-
       const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
       const contractSize = spec.size > 0 ? spec.size : 1;
       const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
       const minQty = spec.minTradeNum > 0 ? spec.minTradeNum : step;
       const dec = getEffectiveDecimals(spec);
 
-      if (!Number.isFinite(price) || price <= 0 || margin <= 0) {
-        return { qty: 0, leverage: Math.min(maxLev, 10), margin, notional: 0, dec, step, valid: false };
+      if (!Number.isFinite(price) || price <= 0) {
+        return { qty: 0, leverage: Math.min(maxLev, 5), margin: 0, notional: 0, dec, step, valid: false };
       }
 
-      const requiredMinNotional = Math.max(spec.minNotional || 5, minQty * price * contractSize);
-      const neededLev = Math.ceil(requiredMinNotional / margin);
-      const autoLev = Math.max(1, Math.min(maxLev, Math.max(neededLev, Math.min(maxLev, 10))));
+      const riskBudgetUsd = hasRealBalance ? available * (riskPct / 100) : Math.max(0.5, minUsdt * (riskPct / 2));
+      const slDist = Number.isFinite(slPrice) && slPrice > 0 && Math.abs(price - slPrice) > 0
+        ? Math.abs(price - slPrice)
+        : price * 0.005;
 
-      let notional = margin * autoLev;
-      if (notional < requiredMinNotional && requiredMinNotional <= maxAllowedMargin * maxLev) {
-        notional = requiredMinNotional;
-        margin = Math.min(maxAllowedMargin, notional / autoLev);
-      }
+      // Quantità teorica da rischio per trade: RiskUSD / (SL_Dist * contractSize)
+      let targetUnits = riskBudgetUsd / (slDist * contractSize);
+      const maxMarginBudget = Math.min(maxAllowedMargin, Math.max(minUsdt, available * (capPct / 100)));
+      const maxNotionalAllowed = maxMarginBudget * maxLev;
+      const minNotionalReq = Math.max(spec.minNotional || 5, minQty * price * contractSize);
 
-      const rawUnits = notional / (price * contractSize);
-      let qty = floorToStep(rawUnits, step, dec);
-      if (qty <= 0 && notional >= minQty * price * contractSize) {
+      let desiredNotional = targetUnits * price * contractSize;
+      if (desiredNotional < minNotionalReq) desiredNotional = minNotionalReq;
+      if (desiredNotional > maxNotionalAllowed) desiredNotional = maxNotionalAllowed;
+
+      let qty = floorToStep(desiredNotional / (price * contractSize), step, dec);
+      if (qty <= 0 && desiredNotional >= minQty * price * contractSize) {
         qty = normalizeStepValue(minQty, step, dec);
       }
 
       const actualNotional = qty * price * contractSize;
-      const valid = qty > 0 && actualNotional >= (spec.minNotional || 5) * 0.98 && actualNotional <= maxAllowedMargin * maxLev * 1.02;
+      const levNeeded = Math.ceil(actualNotional / Math.max(0.5, maxMarginBudget));
+      const autoLev = Math.max(1, Math.min(maxLev, Math.max(levNeeded, Math.min(maxLev, 5))));
+      const actualMargin = actualNotional / autoLev;
+
+      const valid = qty > 0 && actualNotional >= (spec.minNotional || 5) * 0.98 && actualMargin <= maxAllowedMargin * 1.02;
 
       return {
         qty,
         leverage: autoLev,
-        margin: actualNotional / autoLev,
+        margin: actualMargin,
         notional: actualNotional,
+        riskBudgetUsd,
         dec,
         step,
         valid
@@ -1175,6 +1191,10 @@
       const sym = state.activeSymbol;
       const sizing = computeDynamicSizingForSymbol(sym);
       state.computedLeverage = sizing.leverage;
+
+      const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 1.0;
+      const kpiR = document.getElementById('kpiRiskPerTrade');
+      if (kpiR) kpiR.textContent = `${riskPct.toFixed(2)}%`;
 
       const levDisp = document.getElementById('levDisplay');
       if (levDisp) levDisp.textContent = String(sizing.leverage);
@@ -1259,29 +1279,21 @@
 
     function applyProtocolToUI(p) {
       state.protocol = {
-        regime: p.regime || 'TREND_FOLLOWING_PRO',
-        roiTargetPct: Number(p.roiTargetPct ?? 4.5),
-        atrMultiplierSl: Number(p.atrMultiplierSl ?? 0.55),
-        atrMultiplierTp1: Number(p.atrMultiplierTp1 ?? 0.85),
-        atrMultiplierTp2: Number(p.atrMultiplierTp2 ?? 1.35),
-        atrMultiplierTp3: Number(p.atrMultiplierTp3 ?? 1.95),
-        minCertaintyPct: Number(p.minCertaintyPct ?? 72),
-        minRiskReward: Number(p.minRiskReward ?? 2.0),
-        requireMtfAlignment: p.requireMtfAlignment !== false,
-        requireHtfTrend: p.requireHtfTrend !== false,
-        patienceMode: p.patienceMode !== false,
+        ...state.protocol,
+        ...p,
         scalingOut: p.scalingOut || state.protocol.scalingOut,
         trailingStop: p.trailingStop || state.protocol.trailingStop,
         pyramiding: p.pyramiding || state.protocol.pyramiding,
         weights: p.weights || state.protocol.weights
       };
 
-      document.getElementById('protocolRegimeBadge').textContent = `REGIME: ${state.protocol.regime}`;
+      document.getElementById('protocolRegimeBadge').textContent = `METODO: ${state.protocol.regime}`;
       document.getElementById('protoRegimeSelect').value = state.protocol.regime;
-      document.getElementById('protoSlMult').value = String(state.protocol.atrMultiplierSl);
-      document.getElementById('protoRoiTarget').value = String(state.protocol.roiTargetPct);
-      document.getElementById('protoMinCert').value = String(state.protocol.minCertaintyPct);
-      document.getElementById('kpiRoiTarget').textContent = `+${state.protocol.roiTargetPct.toFixed(2)}%`;
+      document.getElementById('protoRiskPct').value = String(state.protocol.riskPerTradePct ?? 1.0);
+      document.getElementById('protoMaxLev').value = String(state.protocol.maxSafeLeverage ?? 15);
+      document.getElementById('protoSlMult').value = String(state.protocol.atrMultiplierSl ?? 0.55);
+      document.getElementById('protoMinCert').value = String(state.protocol.minCertaintyPct ?? 72);
+      document.getElementById('kpiRiskPerTrade').textContent = `${Number(state.protocol.riskPerTradePct ?? 1.0).toFixed(2)}%`;
 
       const rrSel = document.getElementById('protoMinRr');
       if (rrSel) {
@@ -1290,42 +1302,31 @@
         rrSel.value = best;
       }
 
-      const htfSel = document.getElementById('protoHtfPatience');
-      if (htfSel) {
-        if (state.protocol.requireHtfTrend && state.protocol.patienceMode) htfSel.value = 'STRICT';
-        else if (state.protocol.requireHtfTrend) htfSel.value = 'HTF_ONLY';
-        else htfSel.value = 'FLEXIBLE';
-      }
-
       document.getElementById('scaleTp1Pct').value = String(state.protocol.scalingOut.tp1ClosePct ?? 50);
       document.getElementById('trailActivatePct').value = String(state.protocol.trailingStop.activateAfterPct ?? 0.35);
       document.getElementById('pyramidProfitPct').value = String(state.protocol.pyramiding.minProfitPctToAdd ?? 0.45);
-      document.getElementById('chkBeOnTp1').checked = state.protocol.scalingOut.moveSlToBreakevenOnTp1 !== false;
+      document.getElementById('chkAntiHopping').checked = state.protocol.antiStrategyHopping !== false;
       document.getElementById('chkAutoPyramid').checked = state.protocol.pyramiding.enabled !== false;
 
       updateEdgeSummary();
+      computeQtyFromCapital();
       recomputeAnalysis();
     }
 
-    async function saveProtocolSettings() {
+    async function saveProtocolSettings(forceHopping = false) {
       const regime = document.getElementById('protoRegimeSelect').value;
+      const riskPerTradePct = parseLocaleNumber(document.getElementById('protoRiskPct').value) || 1.0;
+      const maxSafeLeverage = Math.max(1, Math.min(125, parseLocaleNumber(document.getElementById('protoMaxLev').value) || 15));
       const slMult = Math.max(0.2, parseLocaleNumber(document.getElementById('protoSlMult').value) || 0.55);
-      const roiTarget = parseLocaleNumber(document.getElementById('protoRoiTarget').value) || 4.5;
       const minCertaintyPct = Math.max(40, Math.min(98, parseLocaleNumber(document.getElementById('protoMinCert').value) || 72));
       const minRiskReward = parseLocaleNumber(document.getElementById('protoMinRr').value) || 2.0;
-      const htfMode = document.getElementById('protoHtfPatience').value;
-
-      const requireHtfTrend = htfMode === 'STRICT' || htfMode === 'HTF_ONLY';
-      const patienceMode = htfMode === 'STRICT';
-      const requireMtfAlignment = htfMode !== 'FLEXIBLE';
 
       const tp1ClosePct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct').value) || 50));
       const activateAfterPct = Math.max(0.1, parseLocaleNumber(document.getElementById('trailActivatePct').value) || 0.35);
       const minProfitPctToAdd = Math.max(0.15, parseLocaleNumber(document.getElementById('pyramidProfitPct').value) || 0.45);
-      const moveSlToBreakevenOnTp1 = document.getElementById('chkBeOnTp1').checked;
+      const antiStrategyHopping = document.getElementById('chkAntiHopping').checked;
       const pyramidEnabled = document.getElementById('chkAutoPyramid').checked;
 
-      // TP ravvicinati ma con RRR asimmetrico (1:2 / 1:3)
       const tp1Mult = Number((slMult * minRiskReward).toFixed(2));
       const tp2Mult = Number((slMult * Math.max(minRiskReward * 1.45, 2.5)).toFixed(2));
       const tp3Mult = Number((slMult * Math.max(minRiskReward * 1.9, 3.2)).toFixed(2));
@@ -1335,40 +1336,47 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           regime,
+          forceHopping,
+          riskPerTradePct,
+          maxSafeLeverage,
           atrMultiplierSl: slMult,
           atrMultiplierTp1: tp1Mult,
           atrMultiplierTp2: tp2Mult,
           atrMultiplierTp3: tp3Mult,
-          roiTargetPct: roiTarget,
           minCertaintyPct,
           minRiskReward,
-          requireMtfAlignment,
-          requireHtfTrend,
-          patienceMode,
+          antiStrategyHopping,
           scalingOut: {
+            ...state.protocol.scalingOut,
             enabled: true,
-            tp1ClosePct,
-            tp2ClosePct: Math.max(10, Math.round((100 - tp1ClosePct) * 0.6)),
-            tp3ClosePct: Math.max(10, 100 - tp1ClosePct - Math.max(10, Math.round((100 - tp1ClosePct) * 0.6))),
-            moveSlToBreakevenOnTp1
+            tp1ClosePct
           },
           trailingStop: {
+            ...state.protocol.trailingStop,
             enabled: true,
-            activateAfterPct,
-            trailDistancePct: Math.max(0.12, Number((activateAfterPct * 0.62).toFixed(2)))
+            activateAfterPct
           },
           pyramiding: {
+            ...state.protocol.pyramiding,
             enabled: pyramidEnabled,
-            minProfitPctToAdd,
-            addSizePct: 50,
-            maxPyramidAdds: 2
+            minProfitPctToAdd
           }
         })
       });
       const json = await safeJson(res);
+      if (res.status === 409 && json.code === 'STRATEGY_HOPPING_GUARD') {
+        const confirmHop = confirm(`${json.error}\n\nVuoi forzare comunque il cambio metodo?`);
+        if (confirmHop) {
+          await saveProtocolSettings(true);
+        } else {
+          logMsg('Cambio metodo annullato: regola anti-strategy hopping rispettata.');
+          document.getElementById('protoRegimeSelect').value = state.protocol.regime;
+        }
+        return;
+      }
       if (json.ok && json.data) {
         applyProtocolToUI(json.data);
-        logMsg(`Protocollo Pro salvato: RRR min 1:${json.data.minRiskReward}, HTF ${json.data.requireHtfTrend ? 'ON' : 'OFF'}, Scaling TP1 ${json.data.scalingOut.tp1ClosePct}%.`);
+        logMsg(`Protocollo salvato: ${json.data.regime} • Rischio ${json.data.riskPerTradePct}% • RRR min 1:${json.data.minRiskReward}.`);
       }
     }
 
@@ -1387,7 +1395,7 @@
       const json = await safeJson(res);
       if (json.ok && json.data) {
         applyProtocolToUI(json.data);
-        logMsg(`Adattamento giornaliero ATR & RRR: ${json.data.regime} (SL ${json.data.atrMultiplierSl}x, TP1 ${json.data.atrMultiplierTp1}x ATR).`);
+        logMsg(`Adattamento giornaliero ATR: SL ${json.data.atrMultiplierSl}x, TP1 ${json.data.atrMultiplierTp1}x.`);
       }
     }
 
@@ -1467,7 +1475,6 @@
       uEl.className = `kpi-val ${totalLivePnl >= 0 ? 'green' : 'red'}`;
     }
 
-    // Trailing Stop dinamico & Pyramiding solo su posizioni in profitto confermato
     async function runLiveExitAndPyramidCycle(isAuto = true) {
       if (!state.openPositions.length || state.killSwitch || state.isExecutingOrder) return;
 
@@ -1486,7 +1493,6 @@
         const pp = state.contractSpecs[p.symbol]?.pricePrecision;
         const pDec = Number.isInteger(pp) ? pp : (mark < 10 ? 4 : 2);
 
-        // 1. Trailing Stop dinamico quando il profitto supera la soglia di attivazione
         const trailCfg = state.protocol.trailingStop;
         if (trailCfg.enabled && profitPct >= trailCfg.activateAfterPct) {
           const trailPrice = side === 'LONG'
@@ -1498,7 +1504,7 @@
 
           if (improved) {
             state.trailingStateByKey.set(key, trailPrice);
-            logMsg(`[TRAILING STOP] ${p.symbol} ${side} (+${profitPct.toFixed(2)}%) -> nuovo stop dinamico a ${trailPrice}.`);
+            logMsg(`[TRAILING STOP] ${p.symbol} ${side} (+${profitPct.toFixed(2)}%) -> nuovo stop a ${trailPrice}.`);
             if (!isAuto || state.autoTrade) {
               try {
                 await fetch('/api/trade/order', {
@@ -1521,7 +1527,6 @@
           }
         }
 
-        // 2. Pyramiding (aggiunta di size solo in profitto confermato e trend HTF allineato)
         const pyrCfg = state.protocol.pyramiding;
         const htfBias = state.htfTrendBySymbol[p.symbol] || side;
         const addsDone = state.pyramidCountByKey.get(key) || 0;
@@ -1543,7 +1548,7 @@
             const slApprox = side === 'LONG'
               ? +(mark * 0.995).toFixed(pDec)
               : +(mark * 1.005).toFixed(pDec);
-            logMsg(`[PYRAMIDING #${addsDone + 1}] ${p.symbol} ${side} in profitto (+${profitPct.toFixed(2)}%, HTF ${htfBias}) -> aggiungo ${addQty}.`);
+            logMsg(`[PYRAMIDING #${addsDone + 1}] ${p.symbol} ${side} (+${profitPct.toFixed(2)}%, HTF ${htfBias}) -> +${addQty}.`);
             try {
               await fetch('/api/trade/order', {
                 method: 'POST',
@@ -1708,7 +1713,6 @@
       return null;
     }
 
-    // Trend Following su timeframe superiori (1H & 4H)
     async function refreshMtfAndHtfBias(symbol) {
       try {
         const [h1, h4] = await Promise.all([
@@ -1774,6 +1778,122 @@
       return +(100 - (100 / (1 + rs))).toFixed(1);
     }
 
+    // Classificazione tecnica di: Trend Following, Pullback, Breakout/Retest, Range e Momentum
+    function detectMarketPlaybook(candles, emaFast, emaSlow, vwap, rsi, atr) {
+      const n = candles.length;
+      const lastC = candles[n - 1];
+      const prevC = candles[n - 2] || lastC;
+      const last = lastC.close;
+
+      const recentHighs = candles.slice(-12, -1).map((c) => c.high);
+      const recentLows = candles.slice(-12, -1).map((c) => c.low);
+      const rangeHigh = Math.max(...recentHighs);
+      const rangeLow = Math.min(...recentLows);
+      const rangeWidth = Math.max(atr * 0.5, rangeHigh - rangeLow);
+
+      const h1 = candles[n - 10]?.high ?? lastC.high;
+      const h2 = candles[n - 5]?.high ?? lastC.high;
+      const h3 = lastC.high;
+      const l1 = candles[n - 10]?.low ?? lastC.low;
+      const l2 = candles[n - 5]?.low ?? lastC.low;
+      const l3 = lastC.low;
+
+      const higherHighsLows = h3 > h2 && h2 > h1 && l3 > l2 && l2 > l1;
+      const lowerHighsLows = h3 < h2 && h2 < h1 && l3 < l2 && l2 < l1;
+
+      const vols = candles.slice(-20).map((c) => c.vol || 1);
+      const avgVol = vols.reduce((a, b) => a + b, 0) / vols.length || 1;
+      const volRatio = (lastC.vol || 1) / avgVol;
+      const bodyPct = Math.abs(lastC.close - lastC.open) / Math.max(1e-9, lastC.high - lastC.low);
+
+      const distToEmaFastPct = Math.abs(last - emaFast) / Math.max(1e-9, last) * 100;
+      const distToVwapPct = Math.abs(last - vwap) / Math.max(1e-9, last) * 100;
+      const emaSpreadPct = Math.abs(emaFast - emaSlow) / Math.max(1e-9, last) * 100;
+
+      // 1. Momentum: forte spinta direzionale + volumi sopra media + RSI deciso
+      if (volRatio >= 1.35 && bodyPct >= 0.55 && (rsi >= 58 || rsi <= 42)) {
+        const side = lastC.close >= lastC.open ? 'LONG' : 'SHORT';
+        return {
+          code: 'MOMENTUM',
+          label: 'MOMENTUM',
+          side,
+          structureNote: `Vol ${volRatio.toFixed(1)}x • RSI ${rsi}`
+        };
+      }
+
+      // 2. Breakout & Break & Retest
+      if (last > rangeHigh && prevC.close <= rangeHigh * 1.003) {
+        const retested = lastC.low <= rangeHigh * 1.0025;
+        return {
+          code: 'BREAKOUT_RETEST',
+          label: retested ? 'BREAK & RETEST' : 'BREAKOUT',
+          side: 'LONG',
+          structureNote: retested ? `Retest su ${rangeHigh.toFixed(4)}` : `Rottura ${rangeHigh.toFixed(4)}`
+        };
+      }
+      if (last < rangeLow && prevC.close >= rangeLow * 0.997) {
+        const retested = lastC.high >= rangeLow * 0.9975;
+        return {
+          code: 'BREAKOUT_RETEST',
+          label: retested ? 'BREAK & RETEST' : 'BREAKOUT',
+          side: 'SHORT',
+          structureNote: retested ? `Retest su ${rangeLow.toFixed(4)}` : `Rottura ${rangeLow.toFixed(4)}`
+        };
+      }
+
+      // 3. Pullback / Ritracciamento su trend attivo
+      if (emaFast > emaSlow && distToEmaFastPct <= 0.35 && last >= emaSlow && rsi >= 42 && rsi <= 65) {
+        return {
+          code: 'PULLBACK',
+          label: 'PULLBACK LONG',
+          side: 'LONG',
+          structureNote: `Ritracciamento su EMA/VWAP (${distToVwapPct.toFixed(2)}%)`
+        };
+      }
+      if (emaFast < emaSlow && distToEmaFastPct <= 0.35 && last <= emaSlow && rsi >= 35 && rsi <= 58) {
+        return {
+          code: 'PULLBACK',
+          label: 'PULLBACK SHORT',
+          side: 'SHORT',
+          structureNote: `Ritracciamento su EMA/VWAP (${distToVwapPct.toFixed(2)}%)`
+        };
+      }
+
+      // 4. Range Trading quando le medie sono compresse / laterali
+      if (emaSpreadPct < 0.25 && !higherHighsLows && !lowerHighsLows) {
+        const posInRange = (last - rangeLow) / rangeWidth;
+        if (posInRange <= 0.32) {
+          return {
+            code: 'RANGE_TRADING',
+            label: 'RANGE SUPPORT LONG',
+            side: 'LONG',
+            structureNote: `Supporto range ${rangeLow.toFixed(4)}`
+          };
+        }
+        if (posInRange >= 0.68) {
+          return {
+            code: 'RANGE_TRADING',
+            label: 'RANGE RESIST SHORT',
+            side: 'SHORT',
+            structureNote: `Resistenza range ${rangeHigh.toFixed(4)}`
+          };
+        }
+      }
+
+      // 5. Trend Following (EMA + HH/HL o LH/LL)
+      const side = emaFast >= emaSlow ? 'LONG' : 'SHORT';
+      const structLabel = side === 'LONG'
+        ? (higherHighsLows ? 'TREND LONG (HH/HL)' : 'TREND FOLLOWING LONG')
+        : (lowerHighsLows ? 'TREND SHORT (LH/LL)' : 'TREND FOLLOWING SHORT');
+
+      return {
+        code: 'TREND_FOLLOWING',
+        label: structLabel,
+        side,
+        structureNote: higherHighsLows ? 'Massimi/Minimi crescenti' : (lowerHighsLows ? 'Massimi/Minimi decrescenti' : 'EMA 9/21 direzionali')
+      };
+    }
+
     function evaluateSetupFromCandles(symbol, candles, imbalancePct = 50) {
       if (!candles || candles.length < 15) return null;
       const closes = candles.map((c) => c.close);
@@ -1783,7 +1903,6 @@
       const vwap = computeVWAP(candles.slice(-40));
       const rsi = computeRSI(closes, 14) ?? 50;
 
-      // ATR(14) con normalizzazione di volatilità
       let trSum = 0;
       const atrLen = Math.min(14, candles.length);
       for (let i = candles.length - atrLen; i < candles.length; i++) {
@@ -1792,39 +1911,29 @@
       const atr = trSum / atrLen;
       const atrPct = last > 0 ? (atr / last) * 100 : 0;
 
-      const isBull = emaFast >= emaSlow;
-      const side = isBull ? 'LONG' : 'SHORT';
+      const playbook = detectMarketPlaybook(candles, emaFast, emaSlow, vwap, rsi, atr);
+      const selectedMode = document.getElementById('protoRegimeSelect')?.value || state.protocol.regime;
+      const modeMatches = selectedMode === 'AUTO_PLAYBOOK' || playbook.code === selectedMode;
 
-      const w = state.protocol.weights;
-      const totalW = (w.trend + w.vwap + w.rsi + w.orderbook + w.volatility) || 100;
-      let rawScore = 0;
-      if (isBull ? emaFast > emaSlow : emaFast < emaSlow) rawScore += w.trend;
-      if (isBull ? last >= vwap : last <= vwap) rawScore += w.vwap;
-      if (isBull ? (rsi >= 45 && rsi <= 72) : (rsi >= 28 && rsi <= 55)) rawScore += w.rsi;
-      if (isBull ? imbalancePct >= 50 : imbalancePct <= 50) rawScore += w.orderbook;
-      if (atr > 0 && last > 0) rawScore += w.volatility;
-      const baseScore = Math.min(100, Math.round((rawScore / totalW) * 100));
+      const side = playbook.side;
+      const isBull = side === 'LONG';
 
       const pp = state.contractSpecs[symbol]?.pricePrecision;
       const dec = Number.isInteger(pp) ? pp : (last < 10 ? 4 : 2);
       const dir = isBull ? 1 : -1;
 
-      // Adattamento ATR con TP ravvicinati e RRR asimmetrico (es. 1:2 / 1:3)
-      const slMult = Math.min(state.protocol.atrMultiplierSl || 0.55, 0.85);
-      const minRr = state.protocol.minRiskReward || 2.0;
-      const tp1Mult = Math.max(slMult * minRr, Math.min(state.protocol.atrMultiplierTp1 || 1.1, 1.4));
-      const tp2Mult = Math.max(tp1Mult * 1.4, Math.min(state.protocol.atrMultiplierTp2 || 1.65, 2.2));
-      const tp3Mult = Math.max(tp2Mult * 1.35, Math.min(state.protocol.atrMultiplierTp3 || 2.25, 3.0));
+      const slMult = Math.min(parseLocaleNumber(document.getElementById('protoSlMult')?.value) || state.protocol.atrMultiplierSl || 0.55, 0.85);
+      const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || state.protocol.minRiskReward || 2.0;
 
-      const maxSlDist  = last * 0.0055; // max 0.55% su SL
-      const maxTp1Dist = last * 0.0110; // max 1.10% su TP1
-      const maxTp2Dist = last * 0.0180; // max 1.80% su TP2
-      const maxTp3Dist = last * 0.0260; // max 2.60% su TP3
+      const maxSlDist  = last * 0.0055;
+      const maxTp1Dist = last * 0.0110;
+      const maxTp2Dist = last * 0.0180;
+      const maxTp3Dist = last * 0.0260;
 
-      const dSl  = Math.min(atr * slMult,  maxSlDist);
-      const dTp1 = Math.max(dSl * Math.min(minRr, 2.0), Math.min(atr * tp1Mult, maxTp1Dist));
-      const dTp2 = Math.max(dTp1 * 1.35, Math.min(atr * tp2Mult, maxTp2Dist));
-      const dTp3 = Math.max(dTp2 * 1.30, Math.min(atr * tp3Mult, maxTp3Dist));
+      const dSl  = Math.max(last * 0.0012, Math.min(atr * slMult, maxSlDist));
+      const dTp1 = Math.max(dSl * minRr, Math.min(atr * (slMult * minRr), maxTp1Dist));
+      const dTp2 = Math.max(dTp1 * 1.35, Math.min(atr * (slMult * minRr * 1.45), maxTp2Dist));
+      const dTp3 = Math.max(dTp2 * 1.30, Math.min(atr * (slMult * minRr * 1.90), maxTp3Dist));
 
       const sl  = +(last - dir * dSl).toFixed(dec);
       const tp1 = +(last + dir * dTp1).toFixed(dec);
@@ -1838,32 +1947,36 @@
       const bookAligned = isBull ? imbalancePct >= 52 : imbalancePct <= 48;
       const rrRatio = Math.abs(tp1 - last) / (Math.abs(last - sl) || 1);
       const rrOk = rrRatio >= minRr;
-      const rsiHealthy = isBull ? rsi < 74 : rsi > 26;
-      const noiseOk = !state.protocol.patienceMode || (atrPct >= 0.04 && atrPct <= 4.5);
+      const rsiHealthy = isBull ? rsi < 75 : rsi > 25;
+      const noiseOk = !state.protocol.patienceMode || (atrPct >= 0.03 && atrPct <= 4.5);
 
-      let certainty = baseScore;
-      certainty += htfAligned ? 10 : (state.protocol.requireHtfTrend ? -18 : -7);
-      certainty += mtfAligned ? 6 : (state.protocol.requireMtfAlignment ? -12 : -5);
-      certainty += bookAligned ? 5 : -5;
+      let certainty = 58;
+      if (modeMatches) certainty += 10; else certainty -= 12;
+      if (playbook.code === 'RANGE_TRADING') {
+        certainty += 6;
+      } else {
+        certainty += htfAligned ? 10 : -14;
+        certainty += mtfAligned ? 6 : -8;
+      }
+      certainty += bookAligned ? 5 : -4;
       certainty += rrOk ? 6 : -10;
-      certainty += rsiHealthy ? 3 : -7;
+      certainty += rsiHealthy ? 3 : -6;
       certainty = Math.max(5, Math.min(99, Math.round(certainty)));
 
       const minCert = Math.max(
         parseInt(document.getElementById('minScoreSelect').value, 10) || 72,
         state.protocol.minCertaintyPct || 72
       );
-      const sizing = computeDynamicSizingForSymbol(symbol, last);
-      const htfGateOk = !state.protocol.requireHtfTrend || htfAligned;
-      const mtfGateOk = !state.protocol.requireMtfAlignment || mtfAligned;
-      const isQualified = certainty >= minCert && atr > 0 && sizing.valid && rrOk && htfGateOk && mtfGateOk && noiseOk;
+      const sizing = computeDynamicSizingForSymbol(symbol, last, sl);
+      const trendGateOk = playbook.code === 'RANGE_TRADING' || (!state.protocol.requireHtfTrend || htfAligned);
+      const isQualified = certainty >= minCert && atr > 0 && sizing.valid && rrOk && trendGateOk && noiseOk && modeMatches;
 
       return {
         symbol, side, entry: last, tp1, tp2, tp3, sl, atr, atrPct: +atrPct.toFixed(2), rsi,
+        playbookCode: playbook.code, playbookLabel: playbook.label, structureNote: playbook.structureNote,
         score: certainty, certainty, minScore: minCert, isQualified, sizing, dec,
-        slMult, tp1Mult, tp2Mult, tp3Mult,
-        mtfAligned, mtfBias, htfAligned, htfBias, bookAligned,
-        rrRatio: +rrRatio.toFixed(2), rrOk, noiseOk
+        slMult, mtfAligned, mtfBias, htfAligned, htfBias, bookAligned,
+        rrRatio: +rrRatio.toFixed(2), rrOk
       };
     }
 
@@ -1871,29 +1984,27 @@
       state.currentSetup = setup;
       const dec = setup.dec;
       document.getElementById('rsiHeader').textContent = `RSI(14): ${setup.rsi}`;
-      document.getElementById('certaintyHeader').textContent = `CERTEZZA: ${setup.certainty}% (1:${setup.rrRatio})`;
-      document.getElementById('kpiAtr').textContent = `${setup.atr.toFixed(dec)} (${setup.atrPct}%)`;
+      document.getElementById('certaintyHeader').textContent = `${setup.playbookLabel} • ${setup.certainty}%`;
+      document.getElementById('kpiAtr').textContent = `${setup.playbookCode} (${setup.atrPct}%)`;
       document.getElementById('kpiScore').textContent = `${setup.certainty}% • 1:${setup.rrRatio}`;
 
       document.getElementById('certaintyBreakdown').innerHTML = `
-        <span class="cert-tag ${setup.htfAligned ? 'green' : 'red'}">HTF 4H (${setup.htfBias}): ${setup.htfAligned ? 'TREND OK' : 'NO TREND'}</span>
-        <span class="cert-tag ${setup.rrOk ? 'green' : 'red'}">RRR: 1:${setup.rrRatio} (min 1:${state.protocol.minRiskReward})</span>
-        <span class="cert-tag ${setup.mtfAligned ? 'green' : 'gold'}">MTF 1H (${setup.mtfBias}): ${setup.mtfAligned ? 'OK' : 'MISTO'}</span>
-        <span class="cert-tag ${setup.bookAligned ? 'green' : 'gold'}">BOOK L2: ${setup.bookAligned ? 'SUPPORTO' : 'NEUTRO'}</span>
+        <span class="cert-tag cyan">SETUP: ${setup.playbookLabel}</span>
+        <span class="cert-tag ${setup.htfAligned ? 'green' : 'gold'}">STRUTTURA: ${setup.structureNote}</span>
+        <span class="cert-tag ${setup.rrOk ? 'green' : 'red'}">RRR: 1:${setup.rrRatio}</span>
+        <span class="cert-tag ${setup.bookAligned ? 'green' : 'gold'}">BOOK L2: ${setup.bookAligned ? 'OK' : 'NEUTRO'}</span>
       `;
 
       const badge = document.getElementById('signalBadge');
       badge.style.background = setup.isQualified ? (setup.side === 'LONG' ? 'var(--green)' : 'var(--red)') : 'var(--gold)';
       badge.style.color = setup.isQualified && setup.side === 'SHORT' ? '#ffffff' : '#000000';
-      badge.textContent = setup.isQualified
-        ? `${setup.side} PRO • RRR 1:${setup.rrRatio}`
-        : `CERT ${setup.certainty}% • RRR 1:${setup.rrRatio}`;
+      badge.textContent = `${setup.playbookLabel} • RRR 1:${setup.rrRatio}`;
 
       document.getElementById('signalHeadline').textContent =
-        `${setup.symbol} | Cert: ${setup.certainty}% | RRR 1:${setup.rrRatio} | TP1: ${setup.tp1} | TP2: ${setup.tp2} | TP3: ${setup.tp3} | SL: ${setup.sl}`;
+        `${setup.symbol} | ${setup.playbookLabel} | Cert: ${setup.certainty}% | RRR 1:${setup.rrRatio} | TP1: ${setup.tp1} | SL: ${setup.sl}`;
 
       document.getElementById('signalTargets').innerHTML = `
-        <div class="target-box"><div class="red">SL (${setup.slMult}x ATR)</div><strong class="red">${setup.sl}</strong></div>
+        <div class="target-box"><div class="red">SL (Invalidazione)</div><strong class="red">${setup.sl}</strong></div>
         <div class="target-box"><div class="green">TP1 • RRR 1:${setup.rrRatio}</div><strong class="green">${setup.tp1}</strong></div>
         <div class="target-box"><div class="green">TP2 • Scaling</div><strong class="green">${setup.tp2}</strong></div>
         <div class="target-box"><div class="green">TP3 • Runner</div><strong class="green">${setup.tp3}</strong></div>
@@ -1964,7 +2075,7 @@
 
         if (bestSetup) {
           document.getElementById('scannerStatus').textContent =
-            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.side} Cert ${bestSetup.certainty}% • RRR 1:${bestSetup.rrRatio})`;
+            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.playbookLabel} • Cert ${bestSetup.certainty}% • RRR 1:${bestSetup.rrRatio})`;
 
           if (bestSetup.isQualified) {
             const changedLock = !state.lockedSignal ||
@@ -1972,7 +2083,7 @@
               state.lockedSignal.side !== bestSetup.side;
             state.lockedSignal = { ...bestSetup, lockedAt: Date.now() };
             if (changedLock) {
-              logMsg(`[LOCK READY] Segnale ${bestSetup.symbol} ${bestSetup.side} (Cert ${bestSetup.certainty}%, RRR 1:${bestSetup.rrRatio}) agganciato.`);
+              logMsg(`[LOCK READY] ${bestSetup.playbookLabel} su ${bestSetup.symbol} ${bestSetup.side} (Cert ${bestSetup.certainty}%, RRR 1:${bestSetup.rrRatio}).`);
             }
           } else if (state.lockedSignal && state.lockedSignal.symbol === bestSetup.symbol && !bestSetup.isQualified) {
             state.lockedSignal = null;
@@ -2001,7 +2112,7 @@
             }
           }
         } else {
-          document.getElementById('scannerStatus').textContent = `Scanner ${cat}: pazienza — nessun setup allineato a HTF & RRR.`;
+          document.getElementById('scannerStatus').textContent = `Scanner ${cat}: pazienza — attesa setup coerente con metodo e RRR.`;
         }
       } finally {
         state.isScanningCategory = false;
@@ -2028,7 +2139,7 @@
       document.getElementById('progressLeftLabel').textContent = `SL: ${s.sl}`;
       document.getElementById('progressRightLabel').textContent = `TP1: ${s.tp1}`;
       document.getElementById('progressCenterLabel').textContent =
-        `Avanzamento TP1: ${pct.toFixed(1)}% • RRR 1:${s.rrRatio} • Live: ${livePrice}`;
+        `Avanzamento TP1: ${pct.toFixed(1)}% • ${s.playbookLabel} • Live: ${livePrice}`;
     }
 
     function drawChart4K() {
@@ -2168,7 +2279,7 @@
     }
 
     function updateTicketSummary() {
-      const lev = Math.max(1, state.computedLeverage || parseInt(document.getElementById('leverageRange')?.value, 10) || 25);
+      const lev = Math.max(1, state.computedLeverage || parseInt(document.getElementById('leverageRange')?.value, 10) || 10);
       const levDisp = document.getElementById('levDisplay');
       if (levDisp) levDisp.textContent = String(lev);
 
@@ -2201,7 +2312,7 @@
 
       const symbol = state.activeSymbol;
       const sizing = computeDynamicSizingForSymbol(symbol);
-      const leverage = sizing.leverage || Math.max(1, parseInt(document.getElementById('leverageRange').value, 10) || 25);
+      const leverage = sizing.leverage || Math.max(1, parseInt(document.getElementById('leverageRange').value, 10) || 10);
       state.computedLeverage = leverage;
 
       const qtyInput = document.getElementById('orderQty');
@@ -2230,13 +2341,9 @@
         logMsg(`Quantità non valida per ${symbol} con capitale=${state.accountBalanceUsdt || 'min 2'} USDT e leva=${leverage}x.`);
         return;
       }
-
-      const refPrice = type === 'LIMIT' && price > 0 ? price : (state.tickers[symbol]?.price || 0);
-      if (sl && tp1 && refPrice > 0) {
-        const calcRr = Math.abs(tp1 - refPrice) / (Math.abs(refPrice - sl) || 1);
-        if (calcRr < state.protocol.minRiskReward) {
-          logMsg(`[RRR WARN] Rapporto 1:${calcRr.toFixed(2)} sotto il minimo 1:${state.protocol.minRiskReward} impostato.`);
-        }
+      if (!sl) {
+        logMsg('Ordine bloccato: lo Stop Loss è obbligatorio per definire il rischio e l\'invalidazione.');
+        return;
       }
 
       const tp1Pct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct')?.value) || 50));
@@ -2249,7 +2356,7 @@
         state.lastAutoExecTs = Date.now();
         updateAutoCounterLabel();
       }
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (lev=${leverage}x) • Scaling ${tp1Pct}%/${tp2Pct}%/${tp3Pct}%...`);
+      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (lev=${leverage}x, risk ${state.protocol.riskPerTradePct}%)...`);
 
       try {
         await fetch('/api/trade/leverage', {
@@ -2517,7 +2624,7 @@
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K Pro avviato (RRR Asimmetrico, HTF Trend, Exit & Pyramiding attivi).');
+      logMsg('Terminale BingX Quant 4K Playbook avviato (Trend, Pullback, Breakout/Retest, Range, Momentum + Risk % + Anti-Hopping).');
     })();
   </script>
 </body>
