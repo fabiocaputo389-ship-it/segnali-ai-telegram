@@ -401,7 +401,7 @@
       <span class="brand-badge">BINGX QUANT 4K • WHITE NEON</span>
       <div>
         <div style="font-weight:800;font-size:13px;">High-Contrast White Neon Terminal • 4K Chart • Multi-TP & SL Auto-Order</div>
-        <div class="muted" style="font-size:10px;">Real BingX API • Crisp White Surface • Neon Accents • Retina/4K Canvas</div>
+        <div class="muted" style="font-size:10px;">Real BingX API • Category Scanner • Dynamic Capital & Leverage Sizing</div>
       </div>
     </div>
 
@@ -436,6 +436,7 @@
           <button class="cat-tab" data-cat="ALTCOINS">ALTCOINS</button>
           <button class="cat-tab" data-cat="MEME">MEME</button>
         </div>
+        <div class="muted mono" style="font-size:10px;" id="scannerStatus">Scanner categoria: in attesa...</div>
         <input type="text" id="marketSearch" class="search-input" placeholder="Filtra coppia BingX (es. BTC, ETH, SOL, XRP)..." oninput="renderMarketList()" />
         <div class="market-list" id="marketList"></div>
 
@@ -579,7 +580,7 @@
     <section class="panel">
       <div class="panel-header">
         <span>AUTO-ORDER TICKET (ALL TP & SL)</span>
-        <span class="gold mono" id="execModeLabel">LIVE API</span>
+        <span class="gold mono" id="execModeLabel">AUTO-LEV + CAP</span>
       </div>
       <div class="panel-body">
         <div class="form-row">
@@ -607,18 +608,18 @@
           </div>
           <div>
             <label class="label-sm">Cooldown (s)</label>
-            <input type="number" id="cooldownSecInput" class="field-input" value="60" min="10" max="3600" />
+            <input type="text" inputmode="numeric" id="cooldownSecInput" class="field-input" value="60" />
           </div>
         </div>
 
         <div class="form-row">
           <div>
             <label class="label-sm">% Capitale</label>
-            <input type="number" id="capitalPctInput" class="field-input" value="40" min="5" max="95" step="5" oninput="computeQtyFromCapital()" />
+            <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="50" oninput="computeQtyFromCapital()" />
           </div>
           <div>
             <label class="label-sm">Min Margine (USDT)</label>
-            <input type="number" id="minOrderUsdtInput" class="field-input" value="2" min="2" step="0.5" oninput="computeQtyFromCapital()" />
+            <input type="text" inputmode="decimal" id="minOrderUsdtInput" class="field-input" value="2" oninput="computeQtyFromCapital()" />
           </div>
         </div>
 
@@ -631,41 +632,41 @@
             </select>
           </div>
           <div>
-            <label class="label-sm">Leva (<span id="levDisplay">10</span>x)</label>
-            <input type="range" id="leverageRange" min="1" max="125" value="10" oninput="onLeverageInput()" />
+            <label class="label-sm">Max Leva (<span id="levDisplay">25</span>x • Auto)</label>
+            <input type="range" id="leverageRange" min="1" max="125" value="25" oninput="onLeverageInput()" />
           </div>
         </div>
 
         <div class="form-row">
           <div>
             <label class="label-sm">Quantità Totale</label>
-            <input type="number" id="orderQty" class="field-input" value="0.001" step="0.001" min="0.0001" oninput="updateTicketSummary()" />
+            <input type="text" inputmode="decimal" id="orderQty" class="field-input" value="0.001" oninput="updateTicketSummary()" />
           </div>
           <div>
             <label class="label-sm">Prezzo Limit (se LIMIT)</label>
-            <input type="number" id="entryInput" class="field-input" step="any" disabled />
+            <input type="text" inputmode="decimal" id="entryInput" class="field-input" disabled />
           </div>
         </div>
 
         <div class="form-row">
           <div>
             <label class="label-sm red">Stop Loss (1.0x ATR)</label>
-            <input type="number" id="slInput" class="field-input" step="any" oninput="updateTicketSummary()" />
+            <input type="text" inputmode="decimal" id="slInput" class="field-input" oninput="updateTicketSummary()" />
           </div>
           <div>
             <label class="label-sm green">TP 1 (1.5x ATR)</label>
-            <input type="number" id="tp1Input" class="field-input" step="any" oninput="updateTicketSummary()" />
+            <input type="text" inputmode="decimal" id="tp1Input" class="field-input" oninput="updateTicketSummary()" />
           </div>
         </div>
 
         <div class="form-row">
           <div>
             <label class="label-sm green">TP 2 (2.5x ATR)</label>
-            <input type="number" id="tp2Input" class="field-input" step="any" />
+            <input type="text" inputmode="decimal" id="tp2Input" class="field-input" />
           </div>
           <div>
             <label class="label-sm green">TP 3 (3.5x ATR)</label>
-            <input type="number" id="tp3Input" class="field-input" step="any" />
+            <input type="text" inputmode="decimal" id="tp3Input" class="field-input" />
           </div>
         </div>
 
@@ -731,6 +732,7 @@
       autoExecCount: 0,
       lastAutoExecTs: 0,
       isExecutingOrder: false,
+      isScanningCategory: false,
       bidAskImbalance: 50,
       accountBalanceUsdt: 0,
       contracts: [],
@@ -738,6 +740,7 @@
       tickers: {},
       candles: [],
       currentSetup: null,
+      computedLeverage: 25,
       indicators: { vwap: true, bb: true },
       apiKey: localStorage.getItem('bx_api_key') || '',
       secretKey: localStorage.getItem('bx_secret_key') || ''
@@ -763,6 +766,13 @@
       } catch (_) {
         return { ok: false, error: `JSON non valido (HTTP ${res.status}): ${rawText.slice(0, 200)}` };
       }
+    }
+
+    function parseLocaleNumber(val) {
+      if (val === undefined || val === null) return NaN;
+      const cleaned = String(val).trim().replace(',', '.');
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : NaN;
     }
 
     function decimalsFromStep(step) {
@@ -799,58 +809,86 @@
       return normalizeStepValue(stepsCount * validStep, validStep, maxDec);
     }
 
-    function computeQtyFromCapital() {
-      const sym = state.activeSymbol;
-      const price = state.tickers[sym]?.price || state.candles[state.candles.length - 1]?.close || 0;
-      if (!price || price <= 0) return;
+    function getCategorySymbols(cat = state.activeCat) {
+      const source = state.contracts.length ? state.contracts : Object.keys(state.tickers);
+      return source.filter(sym => {
+        if (cat === 'MAJORS') return MAJORS.includes(sym);
+        if (cat === 'MEME') return MEME.includes(sym);
+        if (cat === 'ALTCOINS') return !MAJORS.includes(sym) && !MEME.includes(sym);
+        return true;
+      });
+    }
 
-      const lev = parseInt(document.getElementById('leverageRange').value, 10) || 10;
-      const capPct = parseFloat(document.getElementById('capitalPctInput')?.value) || 40;
-      const minUsdt = Math.max(2, parseFloat(document.getElementById('minOrderUsdtInput')?.value) || 2);
+    function computeDynamicSizingForSymbol(symbol, overridePrice = null) {
+      const rawPrice = overridePrice ?? state.tickers[symbol]?.price ?? state.candles[state.candles.length - 1]?.close ?? 0;
+      const price = parseLocaleNumber(rawPrice);
+      const maxLev = Math.max(1, parseInt(document.getElementById('leverageRange')?.value, 10) || 25);
+      const capPctRaw = parseLocaleNumber(document.getElementById('capitalPctInput')?.value);
+      const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? capPctRaw : 50;
+      const minUsdtRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
+      const minUsdt = Math.max(2, Number.isFinite(minUsdtRaw) && minUsdtRaw >= 2 ? minUsdtRaw : 2);
 
       const hasRealBalance = state.accountBalanceUsdt > 0;
       const available = hasRealBalance ? state.accountBalanceUsdt : minUsdt;
-      let targetMargin = available * (capPct / 100);
-      if (targetMargin < minUsdt) {
-        targetMargin = Math.min(minUsdt, available);
-      }
       const maxAllowedMargin = hasRealBalance ? available * 0.95 : minUsdt;
-      targetMargin = Math.max(0, Math.min(targetMargin, maxAllowedMargin));
 
-      const spec = state.contractSpecs[sym] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
+      let margin = Math.max(minUsdt, available * (capPct / 100));
+      if (margin > maxAllowedMargin) margin = maxAllowedMargin;
+      margin = Math.max(0, margin);
+
+      const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
       const contractSize = spec.size > 0 ? spec.size : 1;
       const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
       const minQty = spec.minTradeNum > 0 ? spec.minTradeNum : step;
       const dec = getEffectiveDecimals(spec);
 
-      const maxNotionalByMargin = targetMargin * lev;
-      let notional = maxNotionalByMargin;
-
-      if (hasRealBalance) {
-        const minNotionalByQty = minQty * price * contractSize;
-        const effectiveMinNotional = Math.max(spec.minNotional || 5, minNotionalByQty);
-        if (notional < effectiveMinNotional) {
-          const neededMargin = effectiveMinNotional / lev;
-          if (neededMargin <= maxAllowedMargin) {
-            notional = effectiveMinNotional;
-          }
-        }
+      if (!Number.isFinite(price) || price <= 0 || margin <= 0) {
+        return { qty: 0, leverage: Math.min(maxLev, 10), margin, notional: 0, dec, step, valid: false };
       }
 
-      notional = Math.min(notional, maxNotionalByMargin);
+      const requiredMinNotional = Math.max(spec.minNotional || 5, minQty * price * contractSize);
+      const neededLev = Math.ceil(requiredMinNotional / margin);
+      const autoLev = Math.max(1, Math.min(maxLev, Math.max(neededLev, Math.min(maxLev, 10))));
+
+      let notional = margin * autoLev;
+      if (notional < requiredMinNotional && requiredMinNotional <= maxAllowedMargin * maxLev) {
+        notional = requiredMinNotional;
+        margin = Math.min(maxAllowedMargin, notional / autoLev);
+      }
 
       const rawUnits = notional / (price * contractSize);
-      const maxUnitsByMargin = maxNotionalByMargin / (price * contractSize);
-      let qty = floorToStep(Math.min(rawUnits, maxUnitsByMargin), step, dec);
-
-      if (qty <= 0 && !hasRealBalance) {
+      let qty = floorToStep(rawUnits, step, dec);
+      if (qty <= 0 && notional >= minQty * price * contractSize) {
         qty = normalizeStepValue(minQty, step, dec);
       }
 
+      const actualNotional = qty * price * contractSize;
+      const valid = qty > 0 && actualNotional >= (spec.minNotional || 5) * 0.98 && actualNotional <= maxAllowedMargin * maxLev * 1.02;
+
+      return {
+        qty,
+        leverage: autoLev,
+        margin: actualNotional / autoLev,
+        notional: actualNotional,
+        dec,
+        step,
+        valid
+      };
+    }
+
+    function computeQtyFromCapital() {
+      const sym = state.activeSymbol;
+      const sizing = computeDynamicSizingForSymbol(sym);
+      state.computedLeverage = sizing.leverage;
+
+      const levDisp = document.getElementById('levDisplay');
+      if (levDisp) levDisp.textContent = String(sizing.leverage);
+
       const qtyInput = document.getElementById('orderQty');
-      if (qtyInput && qty >= 0) {
-        qtyInput.step = String(step);
-        qtyInput.value = dec > 0 ? qty.toFixed(dec) : String(qty);
+      if (qtyInput) {
+        qtyInput.type = 'text';
+        qtyInput.inputMode = 'decimal';
+        qtyInput.value = sizing.dec > 0 ? sizing.qty.toFixed(sizing.dec) : String(sizing.qty);
       }
       updateTicketSummary();
     }
@@ -881,6 +919,9 @@
       btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
       btn.classList.toggle('auto-armed', state.autoTrade);
       logMsg(`Apertura automatica ordini su BingX: ${state.autoTrade ? 'ARMATA (ATTIVA)' : 'DISATTIVATA'}.`);
+      if (state.autoTrade) {
+        scanCategoryMarkets(true);
+      }
     }
 
     function updateClocks() {
@@ -935,8 +976,8 @@
           setFeedOnline(true, 'BINGX LIVE FEED');
           json.data.forEach(item => {
             state.tickers[item.symbol] = {
-              price: parseFloat(item.lastPrice),
-              change: parseFloat(item.priceChangePercent)
+              price: parseLocaleNumber(item.lastPrice),
+              change: parseLocaleNumber(item.priceChangePercent)
             };
           });
           if (!state.contracts.length) {
@@ -962,10 +1003,10 @@
         const res = await fetch(`/api/market/depth?symbol=${state.activeSymbol}&limit=8`);
         const json = await safeJson(res);
         if (json.ok && json.data?.bids?.length && json.data?.asks?.length) {
-          const bids = json.data.bids.slice(0, 6).map(([p, q]) => ({ p: parseFloat(p), q: parseFloat(q) }));
-          const asks = json.data.asks.slice(0, 6).map(([p, q]) => ({ p: parseFloat(p), q: parseFloat(q) }));
-          const bidVol = bids.reduce((s, x) => s + x.q, 0);
-          const askVol = asks.reduce((s, x) => s + x.q, 0);
+          const bids = json.data.bids.slice(0, 6).map(([p, q]) => ({ p: parseLocaleNumber(p), q: parseLocaleNumber(q) }));
+          const asks = json.data.asks.slice(0, 6).map(([p, q]) => ({ p: parseLocaleNumber(p), q: parseLocaleNumber(q) }));
+          const bidVol = bids.reduce((s, x) => s + (x.q || 0), 0);
+          const askVol = asks.reduce((s, x) => s + (x.q || 0), 0);
           const buyPct = Math.round((bidVol / ((bidVol + askVol) || 1)) * 100);
           state.bidAskImbalance = buyPct;
           document.getElementById('imbalanceLabel').textContent = `Imbalance: ${buyPct}% / ${100 - buyPct}%`;
@@ -997,14 +1038,8 @@
 
     function renderMarketList() {
       const q = document.getElementById('marketSearch').value.toUpperCase();
-      const sourceList = state.contracts.length ? state.contracts : Object.keys(state.tickers);
-      const filtered = sourceList.filter(sym => {
-        if (!sym.includes(q)) return false;
-        if (state.activeCat === 'MAJORS') return MAJORS.includes(sym);
-        if (state.activeCat === 'MEME') return MEME.includes(sym);
-        if (state.activeCat === 'ALTCOINS') return !MAJORS.includes(sym) && !MEME.includes(sym);
-        return true;
-      }).slice(0, 80);
+      const sourceList = getCategorySymbols(state.activeCat);
+      const filtered = sourceList.filter(sym => sym.includes(q)).slice(0, 80);
 
       document.getElementById('marketList').innerHTML = filtered.map(sym => {
         const t = state.tickers[sym];
@@ -1040,7 +1075,7 @@
         const res = await fetch(`/api/market/premium?symbol=${state.activeSymbol}`);
         const json = await safeJson(res);
         if (json.ok && json.data?.lastFundingRate !== undefined) {
-          const fr = (parseFloat(json.data.lastFundingRate) * 100).toFixed(4);
+          const fr = (parseLocaleNumber(json.data.lastFundingRate) * 100).toFixed(4);
           document.getElementById('fundingHeader').textContent = `Funding: ${fr}%`;
         } else {
           document.getElementById('fundingHeader').textContent = 'Funding: --';
@@ -1048,23 +1083,32 @@
       } catch (_) {}
     }
 
+    async function fetchKlinesForSymbol(symbol, tf, limit = 60) {
+      const res = await fetch(`/api/market/klines?symbol=${symbol}&interval=${tf}&limit=${limit}`);
+      const json = await safeJson(res);
+      if (json.ok && Array.isArray(json.data) && json.data.length > 15) {
+        const rows = json.data.map(k => ({
+          time: Number(k.time),
+          open: parseLocaleNumber(k.open),
+          high: parseLocaleNumber(k.high),
+          low: parseLocaleNumber(k.low),
+          close: parseLocaleNumber(k.close),
+          vol: parseLocaleNumber(k.volume || 0)
+        })).filter(c => Number.isFinite(c.close));
+        if (rows.length > 1 && rows[0].time > rows[rows.length - 1].time) {
+          rows.reverse();
+        }
+        return rows;
+      }
+      return null;
+    }
+
     async function loadRealKlines() {
       const tf = document.getElementById('timeframeSelect').value;
       try {
-        const res = await fetch(`/api/market/klines?symbol=${state.activeSymbol}&interval=${tf}&limit=100`);
-        const json = await safeJson(res);
-        if (json.ok && Array.isArray(json.data) && json.data.length > 5) {
-          state.candles = json.data.map(k => ({
-            time: Number(k.time),
-            open: parseFloat(k.open),
-            high: parseFloat(k.high),
-            low: parseFloat(k.low),
-            close: parseFloat(k.close),
-            vol: parseFloat(k.volume || 0)
-          })).filter(c => !Number.isNaN(c.close));
-          if (state.candles.length > 1 && state.candles[0].time > state.candles[state.candles.length - 1].time) {
-            state.candles.reverse();
-          }
+        const rows = await fetchKlinesForSymbol(state.activeSymbol, tf, 100);
+        if (rows && rows.length > 5) {
+          state.candles = rows;
           recomputeAnalysis();
         }
       } catch (err) {
@@ -1103,26 +1147,19 @@
       return +(100 - (100 / (1 + rs))).toFixed(1);
     }
 
-    function toggleIndicator(key) {
-      state.indicators[key] = !state.indicators[key];
-      document.getElementById(key === 'vwap' ? 'btnIndVwap' : 'btnIndBb')
-        .classList.toggle('active-toggle', state.indicators[key]);
-      drawChart4K();
-    }
-
-    function recomputeAnalysis() {
-      if (state.candles.length < 15) return;
-      const closes = state.candles.map(c => c.close);
+    function evaluateSetupFromCandles(symbol, candles, imbalancePct = 50) {
+      if (!candles || candles.length < 15) return null;
+      const closes = candles.map(c => c.close);
       const last = closes[closes.length - 1];
       const emaFast = computeEMA(closes.slice(-30), 9);
       const emaSlow = computeEMA(closes.slice(-60), 21);
-      const vwap = computeVWAP(state.candles.slice(-40));
+      const vwap = computeVWAP(candles.slice(-40));
       const rsi = computeRSI(closes, 14) ?? 50;
 
       let trSum = 0;
-      const atrLen = Math.min(14, state.candles.length);
-      for (let i = state.candles.length - atrLen; i < state.candles.length; i++) {
-        trSum += (state.candles[i].high - state.candles[i].low);
+      const atrLen = Math.min(14, candles.length);
+      for (let i = candles.length - atrLen; i < candles.length; i++) {
+        trSum += (candles[i].high - candles[i].low);
       }
       const atr = trSum / atrLen;
       const isBull = emaFast >= emaSlow;
@@ -1132,11 +1169,12 @@
       if (isBull ? emaFast > emaSlow : emaFast < emaSlow) score += 30;
       if (isBull ? last >= vwap : last <= vwap) score += 25;
       if (isBull ? (rsi >= 45 && rsi <= 72) : (rsi >= 28 && rsi <= 55)) score += 20;
-      if (isBull ? state.bidAskImbalance >= 50 : state.bidAskImbalance <= 50) score += 15;
+      if (isBull ? imbalancePct >= 50 : imbalancePct <= 50) score += 15;
       if (atr > 0 && last > 0) score += 10;
 
       const minScore = parseInt(document.getElementById('minScoreSelect').value, 10) || 75;
-      const isQualified = score >= minScore && atr > 0;
+      const sizing = computeDynamicSizingForSymbol(symbol, last);
+      const isQualified = score >= minScore && atr > 0 && sizing.valid;
       const dec = last < 10 ? 4 : 2;
       const dir = isBull ? 1 : -1;
 
@@ -1145,38 +1183,123 @@
       const tp3 = +(last + dir * atr * 3.5).toFixed(dec);
       const sl  = +(last - dir * atr * 1.0).toFixed(dec);
 
-      state.currentSetup = { symbol: state.activeSymbol, side, entry: last, tp1, tp2, tp3, sl, atr, score, isQualified };
+      return { symbol, side, entry: last, tp1, tp2, tp3, sl, atr, rsi, score, minScore, isQualified, sizing, dec };
+    }
 
-      document.getElementById('rsiHeader').textContent = `RSI(14): ${rsi}`;
-      document.getElementById('kpiAtr').textContent = atr.toFixed(dec);
-      document.getElementById('kpiScore').textContent = `${score} / 100`;
+    function applySetupObjectToStateAndTicket(setup) {
+      state.currentSetup = setup;
+      const dec = setup.dec;
+      document.getElementById('rsiHeader').textContent = `RSI(14): ${setup.rsi}`;
+      document.getElementById('kpiAtr').textContent = setup.atr.toFixed(dec);
+      document.getElementById('kpiScore').textContent = `${setup.score} / 100`;
 
       const badge = document.getElementById('signalBadge');
-      badge.style.background = isQualified ? (isBull ? 'var(--green)' : 'var(--red)') : 'var(--gold)';
+      badge.style.background = setup.isQualified ? (setup.side === 'LONG' ? 'var(--green)' : 'var(--red)') : 'var(--gold)';
       badge.style.color = '#ffffff';
-      badge.textContent = isQualified ? `${side} PRONTO (${score}/100)` : `SCORE ${score}/${minScore}`;
+      badge.textContent = setup.isQualified ? `${setup.side} PRONTO (${setup.score}/100)` : `SCORE ${setup.score}/${setup.minScore}`;
 
       document.getElementById('signalHeadline').textContent =
-        `${state.activeSymbol} | ATR: ${atr.toFixed(dec)} | TP1: ${tp1} | TP2: ${tp2} | TP3: ${tp3} | SL: ${sl}`;
+        `${setup.symbol} | ATR: ${setup.atr.toFixed(dec)} | TP1: ${setup.tp1} | TP2: ${setup.tp2} | TP3: ${setup.tp3} | SL: ${setup.sl}`;
 
       document.getElementById('signalTargets').innerHTML = `
-        <div class="target-box"><div class="red">SL (1.0x ATR)</div><strong class="red">${sl}</strong></div>
-        <div class="target-box"><div class="green">TP 1 (1.5x ATR)</div><strong class="green">${tp1}</strong></div>
-        <div class="target-box"><div class="green">TP 2 (2.5x ATR)</div><strong class="green">${tp2}</strong></div>
-        <div class="target-box"><div class="green">TP 3 (3.5x ATR)</div><strong class="green">${tp3}</strong></div>
+        <div class="target-box"><div class="red">SL (1.0x ATR)</div><strong class="red">${setup.sl}</strong></div>
+        <div class="target-box"><div class="green">TP 1 (1.5x ATR)</div><strong class="green">${setup.tp1}</strong></div>
+        <div class="target-box"><div class="green">TP 2 (2.5x ATR)</div><strong class="green">${setup.tp2}</strong></div>
+        <div class="target-box"><div class="green">TP 3 (3.5x ATR)</div><strong class="green">${setup.tp3}</strong></div>
       `;
 
-      if (state.autoTrade && isQualified && !state.killSwitch && !state.isExecutingOrder) {
-        const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 2;
-        const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 60;
-        const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
-        if (state.autoExecCount < maxTrades && elapsedSec >= cooldownSec) {
-          applySetupToTicket();
-          executeOrderWithAllTpSl(true);
-        }
+      setOrderSide(setup.side);
+      document.getElementById('slInput').value  = String(setup.sl);
+      document.getElementById('tp1Input').value = String(setup.tp1);
+      document.getElementById('tp2Input').value = String(setup.tp2);
+      document.getElementById('tp3Input').value = String(setup.tp3);
+      if (document.getElementById('orderType').value === 'LIMIT') {
+        document.getElementById('entryInput').value = String(setup.entry);
       }
-
+      computeQtyFromCapital();
       updateSignalProgressBar();
+      drawChart4K();
+    }
+
+    function recomputeAnalysis() {
+      const setup = evaluateSetupFromCandles(state.activeSymbol, state.candles, state.bidAskImbalance);
+      if (!setup) return;
+      applySetupObjectToStateAndTicket(setup);
+    }
+
+    async function scanCategoryMarkets(allowAutoExecute = false) {
+      if (state.isScanningCategory) return;
+      state.isScanningCategory = true;
+
+      try {
+        const cat = state.activeCat;
+        const tf = document.getElementById('timeframeSelect').value;
+        let candidates = getCategorySymbols(cat).filter(s => (state.tickers[s]?.price || 0) > 0);
+
+        if (cat === 'ALL') {
+          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'DOGE-USDT', 'PEPE-USDT'];
+          candidates = [
+            ...priority.filter(s => candidates.includes(s)),
+            ...candidates.filter(s => !priority.includes(s))
+          ];
+        }
+
+        const batch = candidates.slice(0, 12);
+        document.getElementById('scannerStatus').textContent =
+          `Scanner ${cat}: analisi di ${batch.length} coppie (${tf})...`;
+
+        let bestSetup = null;
+
+        for (const sym of batch) {
+          try {
+            const rows = sym === state.activeSymbol && state.candles.length > 15
+              ? state.candles
+              : await fetchKlinesForSymbol(sym, tf, 50);
+            const setup = evaluateSetupFromCandles(sym, rows, sym === state.activeSymbol ? state.bidAskImbalance : 50);
+            if (!setup) continue;
+            if (!bestSetup || setup.score > bestSetup.score) {
+              bestSetup = setup;
+            }
+            if (setup.isQualified && (!bestSetup || setup.score >= bestSetup.score)) {
+              bestSetup = setup;
+            }
+          } catch (_) {}
+        }
+
+        if (bestSetup) {
+          document.getElementById('scannerStatus').textContent =
+            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.side} ${bestSetup.score}/100 • lev ${bestSetup.sizing.leverage}x)`;
+
+          if (bestSetup.isQualified && bestSetup.symbol !== state.activeSymbol) {
+            state.activeSymbol = bestSetup.symbol;
+            document.getElementById('activeSymbolTitle').textContent = bestSetup.symbol;
+            renderMarketList();
+            updateActiveHeader();
+            await loadRealKlines();
+          } else {
+            applySetupObjectToStateAndTicket(bestSetup);
+          }
+
+          if (allowAutoExecute && state.autoTrade && bestSetup.isQualified && !state.killSwitch && !state.isExecutingOrder) {
+            const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 2;
+            const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 60;
+            const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
+            if (state.autoExecCount < maxTrades && elapsedSec >= cooldownSec) {
+              await executeOrderWithAllTpSl(true);
+            }
+          }
+        } else {
+          document.getElementById('scannerStatus').textContent = `Scanner ${cat}: nessun setup valido al momento.`;
+        }
+      } finally {
+        state.isScanningCategory = false;
+      }
+    }
+
+    function toggleIndicator(key) {
+      state.indicators[key] = !state.indicators[key];
+      document.getElementById(key === 'vwap' ? 'btnIndVwap' : 'btnIndBb')
+        .classList.toggle('active-toggle', state.indicators[key]);
       drawChart4K();
     }
 
@@ -1298,7 +1421,7 @@
     function updateActiveHeader() {
       const t = state.tickers[state.activeSymbol];
       if (!t || Number.isNaN(t.price)) return;
-      document.getElementById('activePriceHeader').textContent = t.price;
+      document.getElementById('activePriceHeader').textContent = String(t.price);
       const ch = document.getElementById('activeChangeHeader');
       ch.textContent = `${t.change >= 0 ? '+' : ''}${t.change}%`;
       ch.className = `mono ${t.change >= 0 ? 'green' : 'red'}`;
@@ -1309,7 +1432,7 @@
       const inp = document.getElementById('entryInput');
       inp.disabled = !isLimit;
       if (isLimit && !inp.value && state.tickers[state.activeSymbol]?.price) {
-        inp.value = state.tickers[state.activeSymbol].price;
+        inp.value = String(state.tickers[state.activeSymbol].price);
       }
     }
 
@@ -1326,34 +1449,30 @@
 
     function applySetupToTicket() {
       if (!state.currentSetup) return;
-      setOrderSide(state.currentSetup.side);
-      document.getElementById('slInput').value  = state.currentSetup.sl;
-      document.getElementById('tp1Input').value = state.currentSetup.tp1;
-      document.getElementById('tp2Input').value = state.currentSetup.tp2;
-      document.getElementById('tp3Input').value = state.currentSetup.tp3;
-      if (document.getElementById('orderType').value === 'LIMIT') {
-        document.getElementById('entryInput').value = state.currentSetup.entry;
-      }
-      computeQtyFromCapital();
-      updateTicketSummary();
+      applySetupObjectToStateAndTicket(state.currentSetup);
     }
 
     function updateTicketSummary() {
-      const lev = parseInt(document.getElementById('leverageRange').value, 10) || 10;
-      document.getElementById('levDisplay').textContent = lev;
-      const price = parseFloat(document.getElementById('entryInput').value) || state.tickers[state.activeSymbol]?.price || 0;
-      const qty = parseFloat(document.getElementById('orderQty').value) || 0;
-      const tp1 = parseFloat(document.getElementById('tp1Input').value) || 0;
-      const sl  = parseFloat(document.getElementById('slInput').value) || 0;
+      const lev = Math.max(1, state.computedLeverage || parseInt(document.getElementById('leverageRange')?.value, 10) || 25);
+      const levDisp = document.getElementById('levDisplay');
+      if (levDisp) levDisp.textContent = String(lev);
 
-      const notional = price * qty;
+      const entryVal = parseLocaleNumber(document.getElementById('entryInput')?.value);
+      const tickerPrice = parseLocaleNumber(state.tickers[state.activeSymbol]?.price);
+      const price = Number.isFinite(entryVal) && entryVal > 0 ? entryVal : (Number.isFinite(tickerPrice) ? tickerPrice : 0);
+      const qty = parseLocaleNumber(document.getElementById('orderQty')?.value);
+      const tp1 = parseLocaleNumber(document.getElementById('tp1Input')?.value);
+      const sl  = parseLocaleNumber(document.getElementById('slInput')?.value);
+
+      const validQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
+      const notional = price * validQty;
       const margin = notional / lev;
-      const riskUsd = sl && price ? Math.abs(price - sl) * qty : 0;
-      const rewardUsd = tp1 && price ? Math.abs(tp1 - price) * qty : 0;
+      const riskUsd = Number.isFinite(sl) && sl > 0 && price > 0 ? Math.abs(price - sl) * validQty : 0;
+      const rewardUsd = Number.isFinite(tp1) && tp1 > 0 && price > 0 ? Math.abs(tp1 - price) * validQty : 0;
 
       document.getElementById('calcNotionalMargin').textContent = `${notional.toFixed(2)} / ${margin.toFixed(2)} USDT`;
-      document.getElementById('calcRiskUsd').textContent = riskUsd ? `-${riskUsd.toFixed(2)}` : '--';
-      document.getElementById('calcRewardUsd').textContent = rewardUsd ? `+${rewardUsd.toFixed(2)}` : '--';
+      document.getElementById('calcRiskUsd').textContent = riskUsd > 0 ? `-${riskUsd.toFixed(2)}` : '--';
+      document.getElementById('calcRewardUsd').textContent = rewardUsd > 0 ? `+${rewardUsd.toFixed(2)}` : '--';
     }
 
     async function executeOrderWithAllTpSl(isAutomatic = false) {
@@ -1363,23 +1482,35 @@
       }
       if (state.isExecutingOrder) return;
 
-      computeQtyFromCapital();
-
       const symbol = state.activeSymbol;
+      const sizing = computeDynamicSizingForSymbol(symbol);
+      const leverage = sizing.leverage || Math.max(1, parseInt(document.getElementById('leverageRange').value, 10) || 25);
+      state.computedLeverage = leverage;
+
+      const qtyInput = document.getElementById('orderQty');
+      if (qtyInput && sizing.qty > 0) {
+        qtyInput.value = sizing.dec > 0 ? sizing.qty.toFixed(sizing.dec) : String(sizing.qty);
+      }
+      updateTicketSummary();
+
       const positionSide = state.orderSide;
       const side = positionSide === 'LONG' ? 'BUY' : 'SELL';
       const closeSide = positionSide === 'LONG' ? 'SELL' : 'BUY';
       const type = document.getElementById('orderType').value;
-      const quantity = parseFloat(document.getElementById('orderQty').value);
-      const price = parseFloat(document.getElementById('entryInput').value);
-      const sl  = parseFloat(document.getElementById('slInput').value) || undefined;
-      const tp1 = parseFloat(document.getElementById('tp1Input').value) || undefined;
-      const tp2 = parseFloat(document.getElementById('tp2Input').value) || undefined;
-      const tp3 = parseFloat(document.getElementById('tp3Input').value) || undefined;
-      const leverage = parseInt(document.getElementById('leverageRange').value, 10);
+      const quantity = parseLocaleNumber(document.getElementById('orderQty').value);
+      const price = parseLocaleNumber(document.getElementById('entryInput').value);
+      const slRaw  = parseLocaleNumber(document.getElementById('slInput').value);
+      const tp1Raw = parseLocaleNumber(document.getElementById('tp1Input').value);
+      const tp2Raw = parseLocaleNumber(document.getElementById('tp2Input').value);
+      const tp3Raw = parseLocaleNumber(document.getElementById('tp3Input').value);
 
-      if (!quantity || quantity <= 0) {
-        logMsg('Quantità calcolata pari a 0: verifica margine disponibile, leva o nozionale minimo del contratto.');
+      const sl  = Number.isFinite(slRaw) && slRaw > 0 ? slRaw : undefined;
+      const tp1 = Number.isFinite(tp1Raw) && tp1Raw > 0 ? tp1Raw : undefined;
+      const tp2 = Number.isFinite(tp2Raw) && tp2Raw > 0 ? tp2Raw : undefined;
+      const tp3 = Number.isFinite(tp3Raw) && tp3Raw > 0 ? tp3Raw : undefined;
+
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        logMsg(`Quantità non valida per ${symbol} con capitale=${state.accountBalanceUsdt || 'min 2'} USDT e leva=${leverage}x.`);
         return;
       }
 
@@ -1401,7 +1532,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             symbol, side, positionSide, type, quantity,
-            price: type === 'LIMIT' ? price : undefined,
+            price: type === 'LIMIT' && Number.isFinite(price) && price > 0 ? price : undefined,
             takeProfitPrice: tp1,
             stopLossPrice: sl,
             apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
@@ -1513,26 +1644,27 @@
 
         const balJson = await safeJson(balRes);
         if (balJson.ok && balJson.data?.balance) {
-          const bal = parseFloat(balJson.data.balance.balance || 0);
-          const upnl = parseFloat(balJson.data.balance.unrealizedProfit || 0);
-          state.accountBalanceUsdt = bal;
-          document.getElementById('kpiBalance').textContent = bal.toLocaleString('en-US', { minimumFractionDigits: 2 });
+          const bal = parseLocaleNumber(balJson.data.balance.balance || 0);
+          const upnl = parseLocaleNumber(balJson.data.balance.unrealizedProfit || 0);
+          state.accountBalanceUsdt = Number.isFinite(bal) ? bal : 0;
+          document.getElementById('kpiBalance').textContent = state.accountBalanceUsdt.toLocaleString('en-US', { minimumFractionDigits: 2 });
           const uEl = document.getElementById('kpiUnrealized');
-          uEl.textContent = `${upnl >= 0 ? '+' : ''}${upnl.toFixed(2)}`;
-          uEl.className = `kpi-val ${upnl >= 0 ? 'green' : 'red'}`;
+          const safeUpnl = Number.isFinite(upnl) ? upnl : 0;
+          uEl.textContent = `${safeUpnl >= 0 ? '+' : ''}${safeUpnl.toFixed(2)}`;
+          uEl.className = `kpi-val ${safeUpnl >= 0 ? 'green' : 'red'}`;
           computeQtyFromCapital();
         }
 
         const posJson = await safeJson(posRes);
         if (posJson.ok && Array.isArray(posJson.data)) {
-          const openPos = posJson.data.filter(p => Math.abs(parseFloat(p.positionAmt || 0)) > 0);
+          const openPos = posJson.data.filter(p => Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
           document.getElementById('tabPosCount').textContent = String(openPos.length);
           if (!openPos.length) {
             document.getElementById('positionsBody').innerHTML =
               `<tr><td colspan="7" class="muted">Nessuna posizione aperta sul conto BingX.</td></tr>`;
           } else {
             document.getElementById('positionsBody').innerHTML = openPos.map(p => {
-              const pnl = parseFloat(p.unrealizedProfit || 0);
+              const pnl = parseLocaleNumber(p.unrealizedProfit || 0);
               return `<tr>
                 <td><strong>${p.symbol}</strong></td>
                 <td class="${p.positionSide === 'LONG' ? 'green' : 'red'}">${p.positionSide}</td>
@@ -1549,7 +1681,7 @@
         const incJson = await safeJson(incRes);
         if (incJson.ok && Array.isArray(incJson.data)) {
           document.getElementById('historyBody').innerHTML = incJson.data.slice(0, 25).map(r => {
-            const val = parseFloat(r.income || 0);
+            const val = parseLocaleNumber(r.income || 0);
             const dt = r.time ? new Date(Number(r.time)).toLocaleString('it-IT') : '--';
             return `<tr>
               <td>${dt}</td>
@@ -1614,6 +1746,7 @@
         btn.classList.add('active');
         state.activeCat = btn.dataset.cat;
         renderMarketList();
+        scanCategoryMarkets(state.autoTrade);
       });
     });
 
@@ -1628,10 +1761,12 @@
       await fetchLiveTickers();
       await Promise.all([loadRealKlines(), fetchOrderbook(), fetchFunding()]);
       applySetupToTicket();
-      setInterval(fetchLiveTickers, 2000);
-      setInterval(fetchOrderbook, 4000);
+      await scanCategoryMarkets(false);
+      setInterval(fetchLiveTickers, 2500);
+      setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
-      logMsg('Terminale BingX Quant 4K White Neon avviato.');
+      setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
+      logMsg('Terminale BingX Quant 4K White Neon avviato (Scanner Categoria + Auto-Leva attivi).');
     })();
   </script>
 </body>
