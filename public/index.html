@@ -639,7 +639,7 @@
         <div class="form-row">
           <div>
             <label class="label-sm">Quantità Totale</label>
-            <input type="number" id="orderQty" class="field-input" value="0.001" step="0.001" min="0.0001" oninput="updateTicketSummary()" />
+            <input type="number" id="orderQty" class="field-input" value="1" step="1" min="0.0001" oninput="updateTicketSummary()" />
           </div>
           <div>
             <label class="label-sm">Prezzo Limit (se LIMIT)</label>
@@ -775,13 +775,15 @@
 
     function normalizeStepValue(val, step) {
       const dec = Math.max(decimalsFromStep(step), 0);
-      return Number(Number(val).toFixed(dec));
+      if (dec === 0) return Math.floor(Number(val));
+      const factor = Math.pow(10, dec);
+      return Math.floor(Number(val) * factor + 1e-9) / factor;
     }
 
     function floorToStep(val, step) {
-      if (!step || step <= 0) return +val.toFixed(3);
-      const floored = Math.floor((val + 1e-12) / step) * step;
-      return normalizeStepValue(floored, step);
+      const validStep = step && step > 0 ? step : 1;
+      const stepsCount = Math.floor((val + 1e-12) / validStep);
+      return normalizeStepValue(stepsCount * validStep, validStep);
     }
 
     function computeQtyFromCapital() {
@@ -800,9 +802,9 @@
       }
       targetMargin = Math.max(0, Math.min(targetMargin, available * 0.98));
 
-      const spec = state.contractSpecs[sym] || { stepSize: 0.001, minTradeNum: 0.001, size: 1 };
+      const spec = state.contractSpecs[sym] || { stepSize: 1, minTradeNum: 1, size: 1 };
       const contractSize = spec.size > 0 ? spec.size : 1;
-      const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
+      const step = spec.stepSize > 0 ? spec.stepSize : 1;
 
       const notional = targetMargin * lev;
       const rawUnits = notional / (price * contractSize);
@@ -1385,8 +1387,8 @@
           });
         }
 
-        const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001 };
-        const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
+        const spec = state.contractSpecs[symbol] || { stepSize: 1, minTradeNum: 1 };
+        const step = spec.stepSize > 0 ? spec.stepSize : 1;
         const extraTargets = [
           { tpPrice: tp2, label: 'TP2', frac: 0.35 },
           { tpPrice: tp3, label: 'TP3', frac: 0.35 }
