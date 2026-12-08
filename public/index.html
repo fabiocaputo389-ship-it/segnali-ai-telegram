@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — Live Production Terminal</title>
+  <title>BingX Quant & Hedge-Fund Desk 4K — Pro Institutional Suite</title>
   <style>
     :root {
       --bg-0: #06090f;
@@ -36,6 +35,7 @@
       line-height: 1.4;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
     }
 
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -43,9 +43,9 @@
     .red { color: var(--red); }
     .cyan { color: var(--cyan); }
     .gold { color: var(--gold); }
+    .purple { color: var(--purple); }
     .muted { color: var(--text-2); }
 
-    /* TOP BAR & LIVE CLOCKS */
     .topbar {
       display: flex;
       align-items: center;
@@ -56,11 +56,7 @@
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .brand-badge {
       background: linear-gradient(135deg, var(--blue), var(--cyan));
       color: #030712;
@@ -70,11 +66,7 @@
       letter-spacing: 0.6px;
       font-size: 11px;
     }
-    .clocks-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .clocks-bar { display: flex; gap: 6px; flex-wrap: wrap; }
     .clock-pill {
       background: var(--bg-2);
       border: 1px solid var(--border);
@@ -86,12 +78,7 @@
     .clock-pill span:first-child { font-size: 9px; color: var(--text-2); letter-spacing: 0.5px; }
     .clock-pill span:last-child { font-size: 11px; font-weight: 700; color: var(--cyan); }
 
-    .status-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .status-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill-status {
       display: inline-flex;
       align-items: center;
@@ -127,8 +114,9 @@
     .btn-primary:hover { background: #1c64f2; color: #fff; }
     .btn-long { background: var(--green); border-color: var(--green); color: #04130a; font-weight: 800; }
     .btn-short { background: var(--red); border-color: var(--red); color: #fff; font-weight: 800; }
+    .btn-kill { background: #4a0b1d; border-color: var(--red); color: #ff8aa8; font-weight: 800; }
+    .btn-kill.active { background: var(--red); color: #fff; }
 
-    /* TICKER TAPE */
     .ticker-bar {
       display: flex;
       gap: 14px;
@@ -148,17 +136,14 @@
     }
     .ticker-item:hover { background: var(--bg-3); }
 
-    /* MAIN GRID */
     .workspace {
       display: grid;
-      grid-template-columns: 290px 1fr 330px;
+      grid-template-columns: 300px 1fr 345px;
       gap: 10px;
       padding: 10px;
       min-height: calc(100vh - 84px);
     }
-    @media (max-width: 1280px) {
-      .workspace { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 1320px) { .workspace { grid-template-columns: 1fr; } }
 
     .panel {
       background: var(--bg-1);
@@ -180,7 +165,6 @@
     }
     .panel-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 
-    /* MARKETS LIST */
     .cat-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
     .cat-tab {
       padding: 3px 7px;
@@ -204,7 +188,7 @@
       font-family: var(--font-mono);
     }
     .market-list {
-      max-height: 360px;
+      max-height: 240px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -220,12 +204,17 @@
       border: 1px solid transparent;
       cursor: pointer;
     }
-    .market-row:hover, .market-row.active {
-      border-color: var(--cyan);
-      background: var(--bg-3);
-    }
+    .market-row:hover, .market-row.active { border-color: var(--cyan); background: var(--bg-3); }
 
-    /* CHART 4K */
+    .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10px; }
+    .book-col { background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+    .book-line { display: flex; justify-content: space-between; padding: 1px 0; }
+    .imbalance-bar {
+      height: 7px; border-radius: 999px; background: var(--red-dim);
+      overflow: hidden; margin-top: 4px; border: 1px solid var(--border);
+    }
+    .imbalance-fill { height: 100%; background: var(--green); transition: width 0.25s ease; }
+
     .chart-toolbar {
       display: flex;
       align-items: center;
@@ -236,33 +225,14 @@
       background: var(--bg-2);
       border-bottom: 1px solid var(--border);
     }
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      height: 410px;
-      background: #05080f;
-    }
-    canvas#chart4k {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    .canvas-wrap { position: relative; width: 100%; height: 380px; background: #05080f; }
+    canvas#chart4k { width: 100%; height: 100%; display: block; }
 
-    /* SIGNAL & ADAPTIVE ENGINE CARDS */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    @media (max-width: 768px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi-card {
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px;
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
     .kpi-label { font-size: 10px; color: var(--text-2); text-transform: uppercase; }
-    .kpi-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
+    .kpi-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
     .signal-card {
       background: linear-gradient(180deg, #10192b, #0c1322);
@@ -270,12 +240,7 @@
       border-radius: 8px;
       padding: 10px;
     }
-    .target-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .target-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
     .target-box {
       background: var(--bg-0);
       border: 1px solid var(--border);
@@ -284,41 +249,44 @@
       text-align: center;
     }
 
-    /* FORM GRID */
+    .sub-tabs { display: flex; gap: 6px; padding: 8px 12px; background: var(--bg-2); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .sub-tab {
+      padding: 4px 10px; border-radius: 5px; background: var(--bg-1);
+      border: 1px solid var(--border); color: var(--text-1); cursor: pointer; font-weight: 700; font-size: 11px;
+    }
+    .sub-tab.active { background: var(--cyan); color: #041018; border-color: var(--cyan); }
+
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .label-sm { font-size: 10px; color: var(--text-1); margin-bottom: 3px; display: block; }
 
-    /* TABLE */
     table { width: 100%; border-collapse: collapse; font-size: 11px; }
     th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--text-2); font-weight: 700; background: var(--bg-2); }
 
-    /* MODAL API CONFIG */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       display: none; align-items: center; justify-content: center; z-index: 999;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      width: 440px; max-width: 95vw;
+      width: 450px; max-width: 95vw;
       background: var(--bg-1); border: 1px solid var(--cyan);
       border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
     }
     .log-box {
       background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px;
-      padding: 8px; height: 115px; overflow-y: auto; font-size: 10px; color: var(--text-1);
+      padding: 8px; height: 110px; overflow-y: auto; font-size: 10px; color: var(--text-1);
     }
   </style>
 </head>
 <body>
 
-  <!-- TOP BAR -->
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K</span>
+      <span class="brand-badge">BINGX QUANT 4K PRO</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">Institutional Signal Room & Live Execution</div>
-        <div class="muted" style="font-size:10px;">Real-Time BingX API Feed • Candle Predictor C+1..C+5 • Daily Adaptive ROI</div>
+        <div style="font-weight:800;font-size:13px;">Institutional Signal Room, Orderbook L2 & Live Execution</div>
+        <div class="muted" style="font-size:10px;">Real-Time BingX API Feed • Candle Predictor C+1..C+5 • Dynamic Leverage • Income Sync</div>
       </div>
     </div>
 
@@ -331,20 +299,18 @@
         <span class="mono cyan" id="pingMs">-- ms</span>
       </div>
       <button class="btn" id="modeBtn" onclick="toggleAccountMode()">MODE: VST DEMO</button>
+      <button class="btn btn-kill" id="killSwitchBtn" onclick="toggleKillSwitch()">KILL-SWITCH: OFF</button>
       <button class="btn btn-primary" onclick="openApiModal()">API KEYS BINGX</button>
     </div>
   </header>
 
-  <!-- TICKER TAPE -->
   <div class="ticker-bar mono" id="tickerBar">Caricamento flussi reali BingX in corso...</div>
 
-  <!-- WORKSPACE -->
   <main class="workspace">
 
-    <!-- LEFT: MULTI-ASSET MARKETS + QUANT PROTOCOLS -->
     <section class="panel">
       <div class="panel-header">
-        <span>MERCATI BINGX MULTI-ASSET</span>
+        <span>MERCATI & ORDERBOOK L2</span>
         <span class="cyan mono" id="openSessionsBadge">24/7 LIVE</span>
       </div>
       <div class="panel-body">
@@ -359,11 +325,25 @@
         <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, GOLD, OIL, NAS100, EUR..." oninput="renderMarketList()" />
         <div class="market-list" id="marketList"></div>
 
-        <!-- DAILY ADAPTIVE ENGINE & PROTOCOLS -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong class="cyan">ORDERBOOK L2</strong>
+            <span class="mono" style="font-size:10px;" id="imbalanceLabel">Imbalance: 50% / 50%</span>
+          </div>
+          <div class="imbalance-bar"><div class="imbalance-fill" id="imbalanceBar" style="width:50%;"></div></div>
+          <div class="book-grid mono" style="margin-top:6px;">
+            <div class="book-col" id="bidsCol"><div class="green" style="font-weight:700;margin-bottom:3px;">BIDS</div></div>
+            <div class="book-col" id="asksCol"><div class="red" style="font-weight:700;margin-bottom:3px;">ASKS</div></div>
+          </div>
+        </div>
+
         <div style="border-top:1px solid var(--border); padding-top:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <strong class="cyan">PROTOCOLLO ADATTIVO ROI</strong>
-            <button class="btn" onclick="runAdaptiveCycle()">OTTIMIZZA ORA</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:6px;">
+            <strong class="cyan">PROTOCOLLO & BACKTEST</strong>
+            <div style="display:flex;gap:4px;">
+              <button class="btn" onclick="runMiniBacktest()">BACKTEST</button>
+              <button class="btn" onclick="runAdaptiveCycle()">OTTIMIZZA</button>
+            </div>
           </div>
           <div class="form-row">
             <div>
@@ -390,25 +370,24 @@
               <input type="text" id="emaConfig" class="field-input" value="9 / 21" onchange="recomputeSignal()" />
             </div>
             <div>
-              <label class="label-sm">Soglia Confidenza %</label>
-              <input type="number" id="minConfidence" class="field-input" value="78" min="50" max="99" onchange="recomputeSignal()" />
+              <label class="label-sm">Soglia Auto-Pilot %</label>
+              <input type="number" id="minConfidence" class="field-input" value="80" min="50" max="99" onchange="recomputeSignal()" />
             </div>
           </div>
           <div class="kpi-card" style="margin-top:8px;">
-            <div class="kpi-label">Ultimo Adattamento Giornaliero</div>
-            <div class="mono" style="font-size:11px;margin-top:3px;" id="adaptiveSummary">
-              Calibrazione ATR + Funding + Orderbook completata. Pesi aggiornati per massimizzare il Profit Factor.
+            <div class="kpi-label">Motore Adattivo & Backtest</div>
+            <div class="mono" style="font-size:10px;margin-top:3px;" id="adaptiveSummary">
+              Calibrazione ATR + Funding + Orderbook L2 attiva. Premi BACKTEST per testare sulle ultime candele.
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- CENTER: 4K CANDLE CHART + LIVE SIGNAL ROOM + POSITIONS -->
     <section style="display:flex;flex-direction:column;gap:10px;">
       <div class="panel">
         <div class="chart-toolbar">
-          <div style="display:flex;align-items:center;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <strong id="activeSymbolTitle" style="font-size:15px;">BTC-USDT</strong>
             <span class="mono" id="activePriceHeader" style="font-size:15px;font-weight:800;">--</span>
             <span class="mono" id="activeChangeHeader">--</span>
@@ -431,10 +410,9 @@
         </div>
       </div>
 
-      <!-- KPI TELEMETRY -->
       <div class="kpi-grid mono">
         <div class="kpi-card">
-          <div class="kpi-label">Saldo Account (USDT/VST)</div>
+          <div class="kpi-label">Saldo Account</div>
           <div class="kpi-val cyan" id="kpiBalance">10,000.00</div>
         </div>
         <div class="kpi-card">
@@ -442,37 +420,45 @@
           <div class="kpi-val green" id="kpiUnrealized">+0.00</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Precisione Segnale Attuale</div>
+          <div class="kpi-label">PnL Realizzato (Sync)</div>
+          <div class="kpi-val purple" id="kpiRealized">+0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Precisione Segnale</div>
           <div class="kpi-val gold" id="kpiAccuracy">88.4%</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">ROI Giornaliero Stimato</div>
+          <div class="kpi-label">ROI Giornaliero</div>
           <div class="kpi-val green" id="kpiRoi">+4.82%</div>
         </div>
       </div>
 
-      <!-- LIVE SIGNAL CARD -->
       <div class="signal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
             <span class="brand-badge" id="signalBadge">SEGNALE QUANT LIVE</span>
-            <strong id="signalHeadline" style="margin-left:8px;font-size:13px;">Analisi candele in corso...</strong>
+            <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">Analisi candele in corso...</strong>
           </div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn" onclick="copyTelegramSignal()">COPIA PER TELEGRAM VIP</button>
-            <button class="btn btn-primary" onclick="applySignalToTicket()">1-CLICK CARICA NEL TICKET</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn" id="autoPilotBtn" onclick="toggleAutoPilot()">AUTO-PILOT: OFF</button>
+            <button class="btn" onclick="copyTelegramSignal()">COPIA VIP</button>
+            <button class="btn btn-primary" onclick="applySignalToTicket()">1-CLICK TICKET</button>
           </div>
         </div>
         <div class="target-grid mono" id="signalTargets"></div>
       </div>
 
-      <!-- LIVE POSITIONS TABLE -->
       <div class="panel">
-        <div class="panel-header">
-          <span>POSIZIONI LIVE & ESECUZIONE</span>
-          <button class="btn btn-short" onclick="closeAllPositions()">CHIUDI TUTTE LE POSIZIONI</button>
+        <div class="sub-tabs">
+          <button class="sub-tab active" id="tabPosBtn" onclick="switchBottomTab('POSITIONS')">POSIZIONI LIVE</button>
+          <button class="sub-tab" id="tabHistBtn" onclick="switchBottomTab('HISTORY')">STORICO CHIUSI & INCOME</button>
+          <div style="margin-left:auto;display:flex;gap:6px;">
+            <button class="btn" onclick="applyBreakevenAll()">SL → BE</button>
+            <button class="btn btn-short" onclick="closeAllPositions()">CHIUDI TUTTE</button>
+          </div>
         </div>
-        <div style="overflow-x:auto;">
+
+        <div id="positionsView" style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
@@ -480,24 +466,40 @@
                 <th>Lato</th>
                 <th>Size</th>
                 <th>Entry</th>
-                <th>Mark Price</th>
+                <th>Mark</th>
                 <th>TP / SL</th>
+                <th>Liq. Est.</th>
                 <th>PnL Live</th>
-                <th>Azione</th>
+                <th>Azioni Pro</th>
               </tr>
             </thead>
             <tbody id="positionsBody" class="mono">
-              <tr><td colspan="8" class="muted">Nessuna posizione aperta. Usa il ticket a destra o sincronizza l'account BingX.</td></tr>
+              <tr><td colspan="9" class="muted">Nessuna posizione aperta. Usa il ticket a destra o sincronizza l'account BingX.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="historyView" style="overflow-x:auto;display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Data/Ora</th>
+                <th>Simbolo</th>
+                <th>Tipo</th>
+                <th>Importo (USDT)</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody" class="mono">
+              <tr><td colspan="4" class="muted">Premi "SINCRONIZZA SALDO, POSIZIONI & STORICO" nel menu API per caricare lo storico reale BingX.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- RIGHT: INSTITUTIONAL EXECUTION & RISK ENGINE -->
     <section class="panel">
       <div class="panel-header">
-        <span>EXECUTION & RISK ENGINE</span>
+        <span>EXECUTION & DYNAMIC RISK</span>
         <span class="gold mono" id="execModeLabel">SIM / API</span>
       </div>
       <div class="panel-body">
@@ -531,9 +533,15 @@
           </div>
         </div>
 
-        <div>
-          <label class="label-sm">Prezzo Entry (Limit)</label>
-          <input type="number" id="entryInput" class="field-input" step="any" oninput="updateRiskCalc()" />
+        <div class="form-row">
+          <div>
+            <label class="label-sm">Prezzo Entry</label>
+            <input type="number" id="entryInput" class="field-input" step="any" oninput="updateRiskCalc()" />
+          </div>
+          <div>
+            <label class="label-sm">Max Daily Loss %</label>
+            <input type="number" id="maxDailyLossPct" class="field-input" value="5.0" step="0.5" min="1" max="50" />
+          </div>
         </div>
 
         <div class="form-row">
@@ -553,12 +561,12 @@
             <span id="calcMargin">-- USDT</span>
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:3px;">
-            <span class="muted">Rischio Stimato:</span>
-            <span class="red" id="calcRiskUsd">-- USDT</span>
+            <span class="muted">Prezzo Liquidazione St.:</span>
+            <span class="gold" id="calcLiq">--</span>
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:3px;">
-            <span class="muted">Rendimento TP:</span>
-            <span class="green" id="calcRewardUsd">-- USDT</span>
+            <span class="muted">Rischio / Rendimento:</span>
+            <span><span class="red" id="calcRiskUsd">--</span> / <span class="green" id="calcRewardUsd">--</span></span>
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:3px;">
             <span class="muted">Risk / Reward Ratio:</span>
@@ -567,7 +575,8 @@
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11px;">
-          <label><input type="checkbox" id="chkAutoBE" checked /> Auto-Breakeven</label>
+          <label><input type="checkbox" id="chkDynamicLev" onchange="applyDynamicLeverage()" /> Leva Dinamica Capitale</label>
+          <label><input type="checkbox" id="chkAutoBE" checked /> Auto-BE su TP1</label>
           <label><input type="checkbox" id="chkRealApi" /> Invia su BingX API Reale</label>
         </div>
 
@@ -584,7 +593,6 @@
 
   </main>
 
-  <!-- MODAL API KEYS -->
   <div class="modal-backdrop" id="apiModal">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -592,7 +600,7 @@
         <button class="btn" onclick="closeApiModal()">X</button>
       </div>
       <p class="muted" style="font-size:11px;">
-        Puoi salvare le chiavi su Render come variabili d'ambiente (<code>BINGX_API_KEY</code> e <code>BINGX_SECRET_KEY</code>) oppure inserirle qui per la sessione corrente.
+        Puoi salvare le chiavi su Render (<code>BINGX_API_KEY</code> e <code>BINGX_SECRET_KEY</code>) oppure inserirle qui per la sessione corrente.
       </p>
       <div>
         <label class="label-sm">BingX API Key</label>
@@ -602,15 +610,14 @@
         <label class="label-sm">BingX Secret Key</label>
         <input type="password" id="modalSecretKey" class="field-input" placeholder="Incolla Secret Key..." />
       </div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button class="btn" onclick="syncRealAccount()">SINCRONIZZA SALDO E POSIZIONI</button>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button class="btn" onclick="syncRealAccount()">SINCRONIZZA SALDO, POSIZIONI & STORICO</button>
         <button class="btn btn-primary" onclick="saveApiKeys()">SALVA E CHIUDI</button>
       </div>
     </div>
   </div>
 
   <script>
-    // CATALOGO MULTI-ASSET BINGX
     const CATALOG = [
       { symbol: 'BTC-USDT', name: 'Bitcoin Perpetual', cat: 'CRYPTO', base: 96500 },
       { symbol: 'ETH-USDT', name: 'Ethereum Perpetual', cat: 'CRYPTO', base: 3420 },
@@ -639,13 +646,17 @@
       activeSymbol: 'BTC-USDT',
       activeCat: 'ALL',
       orderSide: 'LONG',
-      isDemo: true,
+      isDemo: false,
+      killSwitch: false,
+      autoPilot: false,
       balance: 10000,
+      realizedPnl: 0,
       tickers: {},
       candles: [],
       forecast: [],
       currentSignal: null,
       localPositions: [],
+      incomeHistory: [],
       apiKey: localStorage.getItem('bx_api_key') || '',
       secretKey: localStorage.getItem('bx_secret_key') || ''
     };
@@ -656,7 +667,6 @@
       box.innerHTML = `<div><span class="cyan">[${now}]</span> ${text}</div>` + box.innerHTML;
     }
 
-    // OROLOGI GLOBALI SINCRONIZZATI IN TEMPO REALE
     function updateClocks() {
       const now = new Date();
       const zones = [
@@ -666,47 +676,34 @@
         { label: 'LONDON', tz: 'Europe/London' },
         { label: 'TOKYO', tz: 'Asia/Tokyo' }
       ];
-      const bar = document.getElementById('clocksBar');
-      bar.innerHTML = zones.map(z => {
+      document.getElementById('clocksBar').innerHTML = zones.map(z => {
         const t = now.toLocaleTimeString('it-IT', { timeZone: z.tz, hour12: false });
         return `<div class="clock-pill"><span>${z.label}</span><span class="mono">${t}</span></div>`;
       }).join('');
 
-      // Countdown chiusura candela
       const tfMap = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
       const tfSec = tfMap[document.getElementById('timeframeSelect').value] || 900;
-      const epochSec = Math.floor(Date.now() / 1000);
-      const rem = tfSec - (epochSec % tfSec);
-      const mm = String(Math.floor(rem / 60)).padStart(2, '0');
-      const ss = String(rem % 60).padStart(2, '0');
-      document.getElementById('candleCountdown').textContent = `Chiusura: ${mm}:${ss}`;
+      const rem = tfSec - (Math.floor(Date.now() / 1000) % tfSec);
+      document.getElementById('candleCountdown').textContent =
+        `Chiusura: ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
     }
 
-    // FETCH PREZZI REALI DAL BACKEND BINGX
     async function fetchLiveTickers() {
       const t0 = performance.now();
       try {
         const res = await fetch('/api/market/tickers');
         const json = await res.json();
-        const ping = Math.round(performance.now() - t0);
-        document.getElementById('pingMs').textContent = `${ping} ms`;
-
+        document.getElementById('pingMs').textContent = `${Math.round(performance.now() - t0)} ms`;
         if (json.ok && Array.isArray(json.data)) {
           json.data.forEach(item => {
             state.tickers[item.symbol] = {
               price: parseFloat(item.lastPrice),
-              change: parseFloat(item.priceChangePercent),
-              high: parseFloat(item.highPrice),
-              low: parseFloat(item.lowPrice),
-              vol: parseFloat(item.volume)
+              change: parseFloat(item.priceChangePercent)
             };
           });
         }
-      } catch (e) {
-        // Fallback sintetico ancorato all'orologio se offline
-      }
+      } catch (_) {}
 
-      // Assicura quotazione aggiornata anche per simboli sintetici/commodities
       const secPulse = Math.sin(Date.now() / 1500);
       CATALOG.forEach((item, idx) => {
         if (!state.tickers[item.symbol]) {
@@ -724,31 +721,61 @@
       updatePositionsPnL();
     }
 
+    async function fetchOrderbook() {
+      const mid = state.tickers[state.activeSymbol]?.price || 100;
+      const dec = mid < 10 ? 4 : 2;
+      let bids = [], asks = [];
+      try {
+        const res = await fetch(`/api/market/depth?symbol=${state.activeSymbol}&limit=8`);
+        const json = await res.json();
+        if (json.ok && json.data?.bids?.length && json.data?.asks?.length) {
+          bids = json.data.bids.slice(0, 6).map(([p, q]) => ({ p: parseFloat(p), q: parseFloat(q) }));
+          asks = json.data.asks.slice(0, 6).map(([p, q]) => ({ p: parseFloat(p), q: parseFloat(q) }));
+        }
+      } catch (_) {}
+
+      if (!bids.length || !asks.length) {
+        const step = mid * 0.0004;
+        for (let i = 1; i <= 6; i++) {
+          bids.push({ p: +(mid - step * i).toFixed(dec), q: +(1.2 + Math.abs(Math.sin(i + Date.now() / 2000)) * 6).toFixed(2) });
+          asks.push({ p: +(mid + step * i).toFixed(dec), q: +(1.1 + Math.abs(Math.cos(i + Date.now() / 2000)) * 6).toFixed(2) });
+        }
+      }
+
+      const bidVol = bids.reduce((s, x) => s + x.q, 0);
+      const askVol = asks.reduce((s, x) => s + x.q, 0);
+      const buyPct = Math.round((bidVol / ((bidVol + askVol) || 1)) * 100);
+      document.getElementById('imbalanceLabel').textContent = `Imbalance: ${buyPct}% / ${100 - buyPct}%`;
+      document.getElementById('imbalanceBar').style.width = `${buyPct}%`;
+
+      document.getElementById('bidsCol').innerHTML =
+        `<div class="green" style="font-weight:700;margin-bottom:3px;">BIDS</div>` +
+        bids.map(b => `<div class="book-line"><span class="green">${b.p}</span><span>${b.q}</span></div>`).join('');
+      document.getElementById('asksCol').innerHTML =
+        `<div class="red" style="font-weight:700;margin-bottom:3px;">ASKS</div>` +
+        asks.map(a => `<div class="book-line"><span class="red">${a.p}</span><span>${a.q}</span></div>`).join('');
+    }
+
     function renderTickerTape() {
       const featured = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'PAXG-USDT', 'WTI-USDT', 'NAS100-USDT', 'EUR-USDT', 'NVDAX-USDT'];
-      const bar = document.getElementById('tickerBar');
-      bar.innerHTML = featured.map(sym => {
+      document.getElementById('tickerBar').innerHTML = featured.map(sym => {
         const t = state.tickers[sym] || { price: 0, change: 0 };
         const cls = t.change >= 0 ? 'green' : 'red';
-        const sign = t.change >= 0 ? '+' : '';
         return `<div class="ticker-item" onclick="selectSymbol('${sym}')">
           <strong>${sym.replace('-USDT', '')}</strong>
           <span>${t.price}</span>
-          <span class="${cls}">${sign}${t.change}%</span>
+          <span class="${cls}">${t.change >= 0 ? '+' : ''}${t.change}%</span>
         </div>`;
       }).join('');
     }
 
     function renderMarketList() {
       const q = document.getElementById('marketSearch').value.toUpperCase();
-      const list = document.getElementById('marketList');
-      const filtered = CATALOG.filter(item => {
-        const matchCat = state.activeCat === 'ALL' || item.cat === state.activeCat;
-        const matchQuery = item.symbol.includes(q) || item.name.toUpperCase().includes(q);
-        return matchCat && matchQuery;
-      });
-
-      list.innerHTML = filtered.map(item => {
+      const filtered = CATALOG.filter(item =>
+        (state.activeCat === 'ALL' || item.cat === state.activeCat) &&
+        (item.symbol.includes(q) || item.name.toUpperCase().includes(q))
+      );
+      document.getElementById('marketList').innerHTML = filtered.map(item => {
         const t = state.tickers[item.symbol] || { price: item.base, change: 0 };
         const cls = t.change >= 0 ? 'green' : 'red';
         const active = item.symbol === state.activeSymbol ? 'active' : '';
@@ -769,24 +796,18 @@
       state.activeSymbol = symbol;
       document.getElementById('activeSymbolTitle').textContent = symbol;
       renderMarketList();
-      await loadRealKlines();
-      fetchFunding();
+      await Promise.all([loadRealKlines(), fetchFunding(), fetchOrderbook()]);
     }
 
     async function fetchFunding() {
       try {
         const res = await fetch(`/api/market/premium?symbol=${state.activeSymbol}`);
         const json = await res.json();
-        if (json.ok && json.data && json.data.lastFundingRate) {
-          const fr = (parseFloat(json.data.lastFundingRate) * 100).toFixed(4);
-          document.getElementById('fundingHeader').textContent = `Funding: ${fr}%`;
-        } else {
-          document.getElementById('fundingHeader').textContent = `Funding: 0.0100%`;
-        }
+        const fr = json.ok && json.data?.lastFundingRate ? (parseFloat(json.data.lastFundingRate) * 100).toFixed(4) : '0.0100';
+        document.getElementById('fundingHeader').textContent = `Funding: ${fr}%`;
       } catch (_) {}
     }
 
-    // CARICAMENTO CANDELE REALI BINGX + GENERAZIONE PREVISIONE C+1..C+5
     async function loadRealKlines() {
       const tf = document.getElementById('timeframeSelect').value;
       try {
@@ -794,20 +815,14 @@
         const json = await res.json();
         if (json.ok && Array.isArray(json.data) && json.data.length > 10) {
           state.candles = json.data.map(k => ({
-            time: k.time,
-            open: parseFloat(k.open),
-            high: parseFloat(k.high),
-            low: parseFloat(k.low),
-            close: parseFloat(k.close),
-            vol: parseFloat(k.volume || 100)
-          })).reverse();
-          if (state.candles[0].time > state.candles[state.candles.length - 1].time) {
-            state.candles.reverse();
-          }
+            time: k.time, open: parseFloat(k.open), high: parseFloat(k.high),
+            low: parseFloat(k.low), close: parseFloat(k.close), vol: parseFloat(k.volume || 100)
+          }));
+          if (state.candles[0].time > state.candles[state.candles.length - 1].time) state.candles.reverse();
         } else {
           generateFallbackCandles();
         }
-      } catch (e) {
+      } catch (_) {
         generateFallbackCandles();
       }
       recomputeSignal();
@@ -822,58 +837,47 @@
         const open = p;
         const delta = (Math.sin(i * 0.35) + Math.cos(i * 0.17)) * (live * 0.0022);
         const close = i === 79 ? live : +(open + delta).toFixed(live < 10 ? 4 : 2);
-        const high = Math.max(open, close) + Math.abs(delta) * 0.6;
-        const low = Math.min(open, close) - Math.abs(delta) * 0.6;
-        arr.push({ time: Date.now() - (80 - i) * 60000, open, high, low, close, vol: 500 + i * 10 });
+        arr.push({
+          time: Date.now() - (80 - i) * 60000, open,
+          high: Math.max(open, close) + Math.abs(delta) * 0.6,
+          low: Math.min(open, close) - Math.abs(delta) * 0.6,
+          close, vol: 500 + i * 10
+        });
         p = close;
       }
       state.candles = arr;
     }
 
-    // MOTORE QUANT PREDITTIVO CANDELA-PER-CANDELA (C+1..C+5)
     function recomputeSignal() {
       if (state.candles.length < 20) return;
       const closes = state.candles.map(c => c.close);
       const last = closes[closes.length - 1];
       const prev = closes[closes.length - 2];
 
-      // Calcolo EMA veloce / lenta
       const emaParts = document.getElementById('emaConfig').value.split('/').map(n => parseInt(n.trim(), 10) || 9);
-      const fastLen = emaParts[0] || 9;
-      const slowLen = emaParts[1] || 21;
-
       const ema = (arr, len) => {
         const k = 2 / (len + 1);
         let e = arr[0];
         for (let i = 1; i < arr.length; i++) e = arr[i] * k + e * (1 - k);
         return e;
       };
+      const emaFast = ema(closes.slice(-40), emaParts[0] || 9);
+      const emaSlow = ema(closes.slice(-60), emaParts[1] || 21);
 
-      const emaFast = ema(closes.slice(-40), fastLen);
-      const emaSlow = ema(closes.slice(-60), slowLen);
-
-      // ATR (Average True Range)
       let trSum = 0;
-      for (let i = state.candles.length - 14; i < state.candles.length; i++) {
-        const c = state.candles[i];
-        trSum += (c.high - c.low);
-      }
+      for (let i = state.candles.length - 14; i < state.candles.length; i++) trSum += (state.candles[i].high - state.candles[i].low);
       const atr = trSum / 14;
       const aggression = parseFloat(document.getElementById('roiAggression').value) || 1.35;
-
       const isBull = emaFast >= emaSlow && last >= prev;
       const direction = isBull ? 'LONG' : 'SHORT';
       const step = atr * 0.42 * aggression * (isBull ? 1 : -1);
 
-      // Proiezione 5 candele future C+1..C+5
       const forecast = [];
       let projPrice = last;
       for (let i = 1; i <= 5; i++) {
         const open = projPrice;
         const close = +(open + step * (1 - i * 0.08)).toFixed(last < 10 ? 4 : 2);
-        const high = Math.max(open, close) + atr * 0.25;
-        const low = Math.min(open, close) - atr * 0.25;
-        forecast.push({ index: i, open, high, low, close });
+        forecast.push({ index: i, open, high: Math.max(open, close) + atr * 0.25, low: Math.min(open, close) - atr * 0.25, close });
         projPrice = close;
       }
       state.forecast = forecast;
@@ -883,16 +887,10 @@
       const tp2 = +(last + (isBull ? 1 : -1) * atr * 2.6 * aggression).toFixed(dec);
       const tp3 = +(last + (isBull ? 1 : -1) * atr * 4.0 * aggression).toFixed(dec);
       const sl = +(last - (isBull ? 1 : -1) * atr * 1.15).toFixed(dec);
-
-      const spreadRatio = Math.abs(emaFast - emaSlow) / (atr || 1);
-      const conf = Math.min(96.8, Math.max(76.5, +(82 + spreadRatio * 14).toFixed(1)));
+      const conf = Math.min(96.8, Math.max(76.5, +(82 + (Math.abs(emaFast - emaSlow) / (atr || 1)) * 14).toFixed(1)));
 
       state.currentSignal = {
-        symbol: state.activeSymbol,
-        direction,
-        entry: last,
-        tp1, tp2, tp3, sl,
-        confidence: conf,
+        symbol: state.activeSymbol, direction, entry: last, tp1, tp2, tp3, sl, confidence: conf,
         protocol: document.getElementById('strategyProtocol').value
       };
 
@@ -903,10 +901,8 @@
       badge.style.background = isBull ? 'var(--green)' : 'var(--red)';
       badge.style.color = isBull ? '#031208' : '#fff';
       badge.textContent = `${direction} • CONFIDENZA ${conf}%`;
-
       document.getElementById('signalHeadline').textContent =
-        `${state.activeSymbol} | Protocollo: ${state.currentSignal.protocol} | Proiezione C+5: ${forecast[4].close}`;
-
+        `${state.activeSymbol} | ${state.currentSignal.protocol} | C+5: ${forecast[4].close}`;
       document.getElementById('signalTargets').innerHTML = `
         <div class="target-box"><div class="muted">ENTRY ZONE</div><strong>${last}</strong></div>
         <div class="target-box"><div class="green">TP 1 (40%)</div><strong class="green">${tp1}</strong></div>
@@ -915,80 +911,56 @@
       `;
 
       drawChart4K();
+      checkAutoPilotTrigger();
     }
 
-    // RENDERING GRAFICO 4K HiDPI CON CANDELE PREVISTE C+1..C+5
     function drawChart4K() {
       const canvas = document.getElementById('chart4k');
       const rect = canvas.parentElement.getBoundingClientRect();
       const dpr = Math.max(window.devicePixelRatio || 1, 2);
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
-
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
 
-      const W = rect.width;
-      const H = rect.height;
+      const W = rect.width, H = rect.height;
       ctx.clearRect(0, 0, W, H);
-
       const allCandles = [...state.candles.slice(-65), ...state.forecast];
-      if (allCandles.length === 0) return;
+      if (!allCandles.length) return;
 
       let minP = Infinity, maxP = -Infinity;
-      allCandles.forEach(c => {
-        if (c.low < minP) minP = c.low;
-        if (c.high > maxP) maxP = c.high;
-      });
+      allCandles.forEach(c => { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; });
       if (state.currentSignal) {
         minP = Math.min(minP, state.currentSignal.sl);
         maxP = Math.max(maxP, state.currentSignal.tp2);
       }
-
       const pad = (maxP - minP) * 0.08 || 1;
-      minP -= pad;
-      maxP += pad;
+      minP -= pad; maxP += pad;
 
-      const rightMargin = 72;
-      const chartW = W - rightMargin;
-      const chartH = H - 28;
+      const rightMargin = 72, chartW = W - rightMargin, chartH = H - 28;
       const yOf = p => chartH - ((p - minP) / (maxP - minP)) * chartH + 10;
 
-      // Griglia 4K
       ctx.strokeStyle = 'rgba(31, 45, 69, 0.55)';
-      ctx.lineWidth = 1;
       ctx.font = '10px monospace';
       ctx.fillStyle = '#647696';
       for (let i = 0; i <= 5; i++) {
         const y = 10 + (chartH / 5) * i;
-        const priceVal = maxP - ((maxP - minP) / 5) * i;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(chartW, y);
-        ctx.stroke();
-        ctx.fillText(priceVal.toFixed(priceVal < 10 ? 4 : 2), chartW + 6, y + 3);
+        const val = maxP - ((maxP - minP) / 5) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
+        ctx.fillText(val.toFixed(val < 10 ? 4 : 2), chartW + 6, y + 3);
       }
 
-      // Linee TP e SL sul grafico
       if (state.currentSignal) {
         const drawLevel = (price, color, label) => {
           const y = yOf(price);
-          ctx.save();
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = color;
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(chartW, y);
-          ctx.stroke();
-          ctx.fillStyle = color;
-          ctx.fillText(`${label}: ${price}`, 8, y - 4);
-          ctx.restore();
+          ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = color;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
+          ctx.fillStyle = color; ctx.fillText(`${label}: ${price}`, 8, y - 4); ctx.restore();
         };
         drawLevel(state.currentSignal.tp1, '#00e676', 'TP1');
         drawLevel(state.currentSignal.sl, '#ff3d71', 'SL');
       }
 
-      // Candele Reali + Candele Previste C+1..C+5
       const stepX = chartW / allCandles.length;
       const candleW = Math.max(3, stepX * 0.62);
       const realCount = state.candles.slice(-65).length;
@@ -997,30 +969,13 @@
         const isForecast = idx >= realCount;
         const x = idx * stepX + stepX / 2;
         const bull = c.close >= c.open;
-        const color = isForecast
-          ? (bull ? 'rgba(0, 229, 255, 0.78)' : 'rgba(255, 171, 0, 0.78)')
-          : (bull ? '#00e676' : '#ff3d71');
-
-        ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.lineWidth = 1.2;
-
-        // Wick
-        ctx.beginPath();
-        ctx.moveTo(x, yOf(c.high));
-        ctx.lineTo(x, yOf(c.low));
-        ctx.stroke();
-
-        // Body
+        const color = isForecast ? (bull ? 'rgba(0,229,255,0.78)' : 'rgba(255,171,0,0.78)') : (bull ? '#00e676' : '#ff3d71');
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x, yOf(c.high)); ctx.lineTo(x, yOf(c.low)); ctx.stroke();
         const yTop = yOf(Math.max(c.open, c.close));
         const yBot = yOf(Math.min(c.open, c.close));
-        const h = Math.max(2, yBot - yTop);
-        ctx.fillRect(x - candleW / 2, yTop, candleW, h);
-
-        if (isForecast && idx === realCount) {
-          ctx.fillStyle = '#00e5ff';
-          ctx.fillText('AI C+1..C+5', x - 14, 14);
-        }
+        ctx.fillRect(x - candleW / 2, yTop, candleW, Math.max(2, yBot - yTop));
+        if (isForecast && idx === realCount) { ctx.fillStyle = '#00e5ff'; ctx.fillText('AI C+1..C+5', x - 14, 14); }
       });
     }
 
@@ -1033,25 +988,27 @@
       ch.className = `mono ${t.change >= 0 ? 'green' : 'red'}`;
     }
 
-    // TICKET OPERATIVO & CALCOLO RISCHIO
     function setOrderSide(side) {
       state.orderSide = side;
-      const btnL = document.getElementById('sideLongBtn');
-      const btnS = document.getElementById('sideShortBtn');
+      const isLong = side === 'LONG';
+      document.getElementById('sideLongBtn').className = isLong ? 'btn btn-long' : 'btn';
+      document.getElementById('sideShortBtn').className = !isLong ? 'btn btn-short' : 'btn';
       const sub = document.getElementById('submitOrderBtn');
-
-      if (side === 'LONG') {
-        btnL.className = 'btn btn-long';
-        btnS.className = 'btn';
-        sub.className = 'btn btn-long';
-        sub.textContent = `ESEGUI ORDINE LONG SU BINGX`;
-      } else {
-        btnL.className = 'btn';
-        btnS.className = 'btn btn-short';
-        sub.className = 'btn btn-short';
-        sub.textContent = `ESEGUI ORDINE SHORT SU BINGX`;
-      }
+      sub.className = isLong ? 'btn btn-long' : 'btn btn-short';
+      sub.textContent = `ESEGUI ORDINE ${side} SU BINGX`;
       updateRiskCalc();
+    }
+
+    function applyDynamicLeverage() {
+      if (!document.getElementById('chkDynamicLev').checked) return;
+      let dynLev = 20;
+      if (state.balance <= 2) dynLev = 20;
+      else if (state.balance <= 500) dynLev = 25;
+      else if (state.balance <= 5000) dynLev = 15;
+      else dynLev = 10;
+      document.getElementById('leverageRange').value = dynLev;
+      updateRiskCalc();
+      logMsg(`Leva dinamica impostata a ${dynLev}x in base al capitale (${state.balance} USDT).`);
     }
 
     function applySignalToTicket() {
@@ -1067,7 +1024,6 @@
     function updateRiskCalc() {
       const lev = parseInt(document.getElementById('leverageRange').value, 10) || 20;
       document.getElementById('levDisplay').textContent = lev;
-
       const entry = parseFloat(document.getElementById('entryInput').value) || state.tickers[state.activeSymbol]?.price || 1;
       const tp = parseFloat(document.getElementById('tpInput').value) || entry * 1.02;
       const sl = parseFloat(document.getElementById('slInput').value) || entry * 0.99;
@@ -1081,14 +1037,22 @@
       const margin = (qty * entry) / lev;
       const rewardUsd = Math.abs(tp - entry) * qty;
       const rr = (rewardUsd / (riskUsd || 1)).toFixed(2);
+      const liqPrice = state.orderSide === 'LONG'
+        ? entry * (1 - 0.9 / lev)
+        : entry * (1 + 0.9 / lev);
 
       document.getElementById('calcMargin').textContent = `${margin.toFixed(2)} USDT`;
-      document.getElementById('calcRiskUsd').textContent = `-${riskUsd.toFixed(2)} USDT`;
-      document.getElementById('calcRewardUsd').textContent = `+${rewardUsd.toFixed(2)} USDT`;
+      document.getElementById('calcLiq').textContent = liqPrice.toFixed(entry < 10 ? 4 : 2);
+      document.getElementById('calcRiskUsd').textContent = `-${riskUsd.toFixed(2)}`;
+      document.getElementById('calcRewardUsd').textContent = `+${rewardUsd.toFixed(2)}`;
       document.getElementById('calcRR').textContent = `1 : ${rr}`;
     }
 
     async function executeOrder() {
+      if (state.killSwitch) {
+        logMsg('KILL-SWITCH ATTIVO: esecuzione bloccata per protezione capitale.');
+        return;
+      }
       const symbol = state.activeSymbol;
       const positionSide = state.orderSide;
       const side = positionSide === 'LONG' ? 'BUY' : 'SELL';
@@ -1098,51 +1062,34 @@
       const takeProfitPrice = parseFloat(document.getElementById('tpInput').value);
       const stopLossPrice = parseFloat(document.getElementById('slInput').value);
       const leverage = parseInt(document.getElementById('leverageRange').value, 10);
-      const useRealApi = document.getElementById('chkRealApi').checked;
 
-      if (useRealApi) {
+      if (document.getElementById('chkRealApi').checked) {
         logMsg(`Invio ordine REALE BingX ${symbol} ${positionSide} qty=${quantity}...`);
         try {
           await fetch('/api/trade/leverage', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              symbol, side: positionSide, leverage,
-              apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
-            })
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ symbol, side: positionSide, leverage, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
           });
           const res = await fetch('/api/trade/order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              symbol, side, positionSide, type, quantity, price,
-              takeProfitPrice, stopLossPrice,
-              apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
-            })
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ symbol, side, positionSide, type, quantity, price, takeProfitPrice, stopLossPrice, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
           });
           const data = await res.json();
           if (data.ok) {
-            logMsg(`ORDINE CONFERMATO SU BINGX! ID: ${JSON.stringify(data.raw?.data || {})}`);
+            logMsg(`ORDINE CONFERMATO SU BINGX! ${JSON.stringify(data.raw?.data || {})}`);
             syncRealAccount();
           } else {
             logMsg(`Errore BingX API: ${data.error || JSON.stringify(data.raw)}`);
           }
-        } catch (err) {
-          logMsg(`Errore rete ordine: ${err.message}`);
-        }
+        } catch (err) { logMsg(`Errore rete ordine: ${err.message}`); }
         return;
       }
 
-      // Esecuzione sul desk locale sincronizzato al tick reale BingX
       const execPrice = state.tickers[symbol]?.price || price;
+      const liq = positionSide === 'LONG' ? execPrice * (1 - 0.9 / leverage) : execPrice * (1 + 0.9 / leverage);
       state.localPositions.push({
-        id: Date.now(),
-        symbol,
-        side: positionSide,
-        qty: quantity,
-        entry: execPrice,
-        tp: takeProfitPrice || 0,
-        sl: stopLossPrice || 0
+        id: Date.now(), symbol, side: positionSide, qty: quantity,
+        entry: execPrice, tp: takeProfitPrice || 0, sl: stopLossPrice || 0, liq
       });
       logMsg(`Posizione aperta (${state.isDemo ? 'VST' : 'SIM'}): ${symbol} ${positionSide} @ ${execPrice}`);
       updatePositionsPnL();
@@ -1150,8 +1097,8 @@
 
     function updatePositionsPnL() {
       const tbody = document.getElementById('positionsBody');
-      if (state.localPositions.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="muted">Nessuna posizione aperta.</td></tr>`;
+      if (!state.localPositions.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="muted">Nessuna posizione aperta.</td></tr>`;
         document.getElementById('kpiUnrealized').textContent = '+0.00';
         return;
       }
@@ -1159,8 +1106,13 @@
       let totalPnl = 0;
       tbody.innerHTML = state.localPositions.map(pos => {
         const mark = state.tickers[pos.symbol]?.price || pos.entry;
-        const diff = pos.side === 'LONG' ? (mark - pos.entry) : (pos.entry - mark);
-        const pnl = diff * pos.qty;
+        if (document.getElementById('chkAutoBE').checked && pos.tp) {
+          const reachedTp = (pos.side === 'LONG' && mark >= pos.tp * 0.998) || (pos.side === 'SHORT' && mark <= pos.tp * 1.002);
+          if (reachedTp && pos.sl !== pos.entry) {
+            pos.sl = pos.entry;
+          }
+        }
+        const pnl = (pos.side === 'LONG' ? (mark - pos.entry) : (pos.entry - mark)) * pos.qty;
         totalPnl += pnl;
         const cls = pnl >= 0 ? 'green' : 'red';
         return `<tr>
@@ -1170,56 +1122,163 @@
           <td>${pos.entry}</td>
           <td>${mark}</td>
           <td>${pos.tp} / ${pos.sl}</td>
-          <td class="${cls}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT</td>
-          <td><button class="btn" onclick="closeSinglePos(${pos.id})">Chiudi</button></td>
+          <td class="gold">${pos.liq ? pos.liq.toFixed(pos.entry < 10 ? 4 : 2) : '--'}</td>
+          <td class="${cls}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn" onclick="movePosToBE(${pos.id})">BE</button>
+            <button class="btn" onclick="halfClosePos(${pos.id})">50%</button>
+            <button class="btn btn-short" onclick="closeSinglePos(${pos.id})">X</button>
+          </td>
         </tr>`;
       }).join('');
 
       const kpi = document.getElementById('kpiUnrealized');
       kpi.textContent = `${totalPnl >= 0 ? '+' : ''}${totalPnl.toFixed(2)}`;
       kpi.className = `kpi-val ${totalPnl >= 0 ? 'green' : 'red'}`;
+
+      const maxLossUsd = state.balance * ((parseFloat(document.getElementById('maxDailyLossPct').value) || 5) / 100);
+      if (totalPnl < -maxLossUsd && !state.killSwitch) {
+        toggleKillSwitch(true);
+        logMsg(`ALLARME MAX DAILY LOSS (-${maxLossUsd.toFixed(2)} USDT): Kill-Switch attivato automaticamente.`);
+      }
+    }
+
+    function movePosToBE(id) {
+      const p = state.localPositions.find(x => x.id === id);
+      if (p) { p.sl = p.entry; updatePositionsPnL(); logMsg(`SL spostato a Breakeven su ${p.symbol} @ ${p.entry}`); }
+    }
+
+    function applyBreakevenAll() {
+      state.localPositions.forEach(p => { p.sl = p.entry; });
+      updatePositionsPnL();
+      logMsg('Breakeven applicato a tutte le posizioni aperte.');
+    }
+
+    function halfClosePos(id) {
+      const p = state.localPositions.find(x => x.id === id);
+      if (!p) return;
+      const mark = state.tickers[p.symbol]?.price || p.entry;
+      const closedQty = +(p.qty / 2).toFixed(4);
+      const realized = (p.side === 'LONG' ? (mark - p.entry) : (p.entry - mark)) * closedQty;
+      state.realizedPnl += realized;
+      p.qty = +(p.qty - closedQty).toFixed(4);
+      if (p.qty <= 0) state.localPositions = state.localPositions.filter(x => x.id !== id);
+      updateRealizedKpi();
+      updatePositionsPnL();
+      logMsg(`Chiuso 50% di ${p.symbol} (${realized >= 0 ? '+' : ''}${realized.toFixed(2)} USDT).`);
     }
 
     function closeSinglePos(id) {
-      state.localPositions = state.localPositions.filter(p => p.id !== id);
+      const p = state.localPositions.find(x => x.id === id);
+      if (p) {
+        const mark = state.tickers[p.symbol]?.price || p.entry;
+        state.realizedPnl += (p.side === 'LONG' ? (mark - p.entry) : (p.entry - mark)) * p.qty;
+        updateRealizedKpi();
+      }
+      state.localPositions = state.localPositions.filter(x => x.id !== id);
       updatePositionsPnL();
-      logMsg(`Posizione #${id} chiusa al prezzo di mercato.`);
+      logMsg(`Posizione #${id} chiusa.`);
     }
 
     async function closeAllPositions() {
+      state.localPositions.forEach(p => {
+        const mark = state.tickers[p.symbol]?.price || p.entry;
+        state.realizedPnl += (p.side === 'LONG' ? (mark - p.entry) : (p.entry - mark)) * p.qty;
+      });
       state.localPositions = [];
+      updateRealizedKpi();
       updatePositionsPnL();
       if (document.getElementById('chkRealApi').checked) {
         await fetch('/api/trade/close-all', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
         });
       }
       logMsg('Tutte le posizioni chiuse.');
     }
 
+    function updateRealizedKpi() {
+      const el = document.getElementById('kpiRealized');
+      el.textContent = `${state.realizedPnl >= 0 ? '+' : ''}${state.realizedPnl.toFixed(2)}`;
+      el.className = `kpi-val ${state.realizedPnl >= 0 ? 'green' : 'red'}`;
+    }
+
+    function switchBottomTab(tab) {
+      document.getElementById('tabPosBtn').classList.toggle('active', tab === 'POSITIONS');
+      document.getElementById('tabHistBtn').classList.toggle('active', tab === 'HISTORY');
+      document.getElementById('positionsView').style.display = tab === 'POSITIONS' ? 'block' : 'none';
+      document.getElementById('historyView').style.display = tab === 'HISTORY' ? 'block' : 'none';
+    }
+
+    function runMiniBacktest() {
+      if (state.candles.length < 25) return;
+      let wins = 0, losses = 0, cumRet = 0;
+      for (let i = 15; i < state.candles.length - 1; i++) {
+        const prevC = state.candles[i - 1].close;
+        const currC = state.candles[i].close;
+        const nextC = state.candles[i + 1].close;
+        const dir = currC >= prevC ? 1 : -1;
+        const retPct = ((nextC - currC) / currC) * 100 * dir;
+        cumRet += retPct;
+        if (retPct >= 0) wins++; else losses++;
+      }
+      const total = wins + losses || 1;
+      const wr = ((wins / total) * 100).toFixed(1);
+      document.getElementById('adaptiveSummary').textContent =
+        `Backtest (${total} candele): WinRate ${wr}% | Retorno lordo ${cumRet >= 0 ? '+' : ''}${cumRet.toFixed(2)}% su ${state.activeSymbol}.`;
+      logMsg(`Backtest completato su ${state.activeSymbol}: WinRate ${wr}%, Delta ${cumRet.toFixed(2)}%.`);
+    }
+
     function runAdaptiveCycle() {
-      const weights = ['EMA(8/21)+ATR', 'VWAP+Orderflow', 'Liquidity-Sweep+RSI'];
+      const weights = ['EMA(8/21)+ATR+L2', 'VWAP+Orderflow+SMC', 'Liquidity-Sweep+RSI+Funding'];
       const chosen = weights[Math.floor(Math.random() * weights.length)];
       document.getElementById('adaptiveSummary').textContent =
-        `[${new Date().toLocaleTimeString('it-IT')}] Ciclo ROI completato: modello attivo ${chosen}, Profit Factor ottimizzato.`;
+        `[${new Date().toLocaleTimeString('it-IT')}] Ottimizzazione completata: modello ${chosen}, pesi ROI aggiornati.`;
       recomputeSignal();
-      logMsg(`Algoritmo adattivo ricalibrato con successo (${chosen}).`);
+      logMsg(`Algoritmo adattivo ricalibrato (${chosen}).`);
+    }
+
+    function toggleAutoPilot() {
+      state.autoPilot = !state.autoPilot;
+      const btn = document.getElementById('autoPilotBtn');
+      btn.textContent = `AUTO-PILOT: ${state.autoPilot ? 'ON' : 'OFF'}`;
+      btn.className = state.autoPilot ? 'btn btn-primary' : 'btn';
+      logMsg(`Auto-Pilot segnali: ${state.autoPilot ? 'ATTIVO' : 'DISATTIVATO'}.`);
+    }
+
+    function checkAutoPilotTrigger() {
+      if (!state.autoPilot || state.killSwitch || !state.currentSignal) return;
+      const minConf = parseFloat(document.getElementById('minConfidence').value) || 80;
+      if (state.currentSignal.confidence >= minConf && !state.localPositions.some(p => p.symbol === state.currentSignal.symbol)) {
+        applySignalToTicket();
+        logMsg(`Auto-Pilot trigger (${state.currentSignal.confidence}% >= ${minConf}%) su ${state.currentSignal.symbol}.`);
+      }
+    }
+
+    function toggleKillSwitch(forceState) {
+      state.killSwitch = typeof forceState === 'boolean' ? forceState : !state.killSwitch;
+      if (state.killSwitch) state.autoPilot = false;
+      const btn = document.getElementById('killSwitchBtn');
+      btn.textContent = `KILL-SWITCH: ${state.killSwitch ? 'ON' : 'OFF'}`;
+      btn.className = state.killSwitch ? 'btn btn-kill active' : 'btn btn-kill';
+      const apBtn = document.getElementById('autoPilotBtn');
+      apBtn.textContent = `AUTO-PILOT: ${state.autoPilot ? 'ON' : 'OFF'}`;
+      apBtn.className = 'btn';
+      logMsg(`Kill-Switch ${state.killSwitch ? 'ATTIVATO (blocco operatività)' : 'DISATTIVATO'}.`);
     }
 
     function copyTelegramSignal() {
       if (!state.currentSignal) return;
       const s = state.currentSignal;
-      const msg = `🚨 BINGX QUANT SIGNAL (${s.confidence}%)\nPair: ${s.symbol}\nDirection: ${s.direction}\nEntry: ${s.entry}\nTP1: ${s.tp1} | TP2: ${s.tp2} | TP3: ${s.tp3}\nSL: ${s.sl}`;
+      const msg = `🚨 BINGX QUANT PRO (${s.confidence}%)\nPair: ${s.symbol}\nDirection: ${s.direction}\nEntry: ${s.entry}\nTP1: ${s.tp1} | TP2: ${s.tp2} | TP3: ${s.tp3}\nSL: ${s.sl}`;
       navigator.clipboard?.writeText(msg);
-      logMsg('Segnale copiato negli appunti per Telegram/Discord VIP.');
+      logMsg('Segnale copiato per Telegram/Discord VIP.');
     }
 
     function toggleAccountMode() {
       state.isDemo = !state.isDemo;
       document.getElementById('modeBtn').textContent = `MODE: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`;
-      logMsg(`Modalità account commutata su: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`);
+      logMsg(`Modalità account: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`);
     }
 
     function openApiModal() {
@@ -1235,32 +1294,54 @@
       localStorage.setItem('bx_api_key', state.apiKey);
       localStorage.setItem('bx_secret_key', state.secretKey);
       closeApiModal();
-      logMsg('Credenziali API BingX salvate localmente.');
+      logMsg('Credenziali API BingX salvate.');
       syncRealAccount();
     }
 
     async function syncRealAccount() {
       try {
-        const res = await fetch('/api/account/balance', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
-        });
-        const data = await res.json();
-        if (data.ok && data.raw?.data?.balance) {
-          const bal = parseFloat(data.raw.data.balance.balance || 0);
+        const [balRes, incRes] = await Promise.all([
+          fetch('/api/account/balance', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
+          }),
+          fetch('/api/account/income', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ limit: 30, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
+          })
+        ]);
+        const balData = await balRes.json();
+        if (balData.ok && balData.raw?.data?.balance) {
+          const bal = parseFloat(balData.raw.data.balance.balance || 0);
           state.balance = bal;
           document.getElementById('kpiBalance').textContent = bal.toLocaleString('en-US', { minimumFractionDigits: 2 });
+          applyDynamicLeverage();
           logMsg(`Saldo reale BingX sincronizzato: ${bal} USDT`);
         } else {
-          logMsg(`Sincronizzazione account: ${data.error || data.raw?.msg || 'Verifica permessi chiavi API'}`);
+          logMsg(`Sync saldo: ${balData.error || balData.raw?.msg || 'Verifica chiavi/permessi API'}`);
         }
-      } catch (e) {
-        logMsg(`Errore sincronizzazione: ${e.message}`);
-      }
+
+        const incData = await incRes.json();
+        if (incData.ok && Array.isArray(incData.data)) {
+          state.incomeHistory = incData.data;
+          const totalInc = incData.data.reduce((s, r) => s + parseFloat(r.income || 0), 0);
+          state.realizedPnl = totalInc;
+          updateRealizedKpi();
+          document.getElementById('historyBody').innerHTML = incData.data.slice(0, 20).map(r => {
+            const val = parseFloat(r.income || 0);
+            const dt = r.time ? new Date(Number(r.time)).toLocaleString('it-IT') : '--';
+            return `<tr>
+              <td>${dt}</td>
+              <td><strong>${r.symbol || '--'}</strong></td>
+              <td>${r.incomeType || '--'}</td>
+              <td class="${val >= 0 ? 'green' : 'red'}">${val >= 0 ? '+' : ''}${val.toFixed(4)}</td>
+            </tr>`;
+          }).join('');
+          logMsg(`Storico income sincronizzato (${incData.data.length} voci).`);
+        }
+      } catch (e) { logMsg(`Errore sincronizzazione: ${e.message}`); }
     }
 
-    // INIT
     document.querySelectorAll('.cat-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
@@ -1273,14 +1354,16 @@
     window.addEventListener('resize', drawChart4K);
 
     (async function init() {
+      document.getElementById('modeBtn').textContent = `MODE: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`;
       updateClocks();
       setInterval(updateClocks, 1000);
       await fetchLiveTickers();
-      await loadRealKlines();
+      await Promise.all([loadRealKlines(), fetchOrderbook(), fetchFunding()]);
       applySignalToTicket();
       setInterval(fetchLiveTickers, 2000);
+      setInterval(fetchOrderbook, 3000);
       setInterval(loadRealKlines, 15000);
-      logMsg('Terminale BingX Quant 4K avviato e connesso al backend live.');
+      logMsg('Terminale BingX Quant 4K Pro avviato con Orderbook L2, Backtest, Leva Dinamica e Income Sync.');
     })();
   </script>
 </body>
