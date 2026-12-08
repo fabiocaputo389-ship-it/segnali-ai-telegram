@@ -55,7 +55,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/3.1'
+    'User-Agent': 'BingX-Quant-Desk-4K/3.2'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -63,6 +63,24 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
   const rawText = await response.text();
 
   if (!rawText || !rawText.trim()) {
+    console.error('[BingX Empty Response]', {
+      method,
+      endpoint,
+      status: response.status,
+      contentType: response.headers.get('content-type'),
+      requestId: response.headers.get('x-request-id') || response.headers.get('bx-request-id') || response.headers.get('x-bingx-traceid'),
+      paramsSummary: {
+        symbol: queryParams.symbol,
+        side: queryParams.side,
+        positionSide: queryParams.positionSide,
+        type: queryParams.type,
+        quantity: queryParams.quantity,
+        hasTakeProfit: Boolean(queryParams.takeProfit),
+        hasStopLoss: Boolean(queryParams.stopLoss),
+        hasStopPrice: queryParams.stopPrice !== undefined,
+        hasApiKey: Boolean(key)
+      }
+    });
     throw new Error(`Risposta vuota da BingX (${method} ${endpoint}, HTTP ${response.status})`);
   }
 
