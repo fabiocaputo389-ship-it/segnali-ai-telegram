@@ -773,19 +773,27 @@
       return parts[1] ? parts[1].replace(/0+$/, '').length : 0;
     }
 
-    function normalizeStepValue(val, step) {
+    function getEffectiveDecimals(spec) {
+      const stepDec = decimalsFromStep(spec?.stepSize);
+      const hasPrec = spec && Number.isInteger(spec.quantityPrecision) && spec.quantityPrecision >= 0;
+      if (hasPrec && stepDec > 0) return Math.min(stepDec, spec.quantityPrecision);
+      if (hasPrec) return spec.quantityPrecision;
+      return stepDec;
+    }
+
+    function normalizeStepValue(val, step, maxDec = null) {
       const validStep = step && step > 0 ? step : 0.001;
-      const dec = Math.max(decimalsFromStep(validStep), 0);
+      const dec = maxDec !== null && maxDec >= 0 ? maxDec : Math.max(decimalsFromStep(validStep), 0);
       if (dec === 0) return Math.max(0, Math.floor(Number(val)));
       const factor = Math.pow(10, dec);
       const rounded = Math.floor(Number(val) * factor + 1e-9) / factor;
       return Number(rounded.toFixed(dec));
     }
 
-    function floorToStep(val, step) {
+    function floorToStep(val, step, maxDec = null) {
       const validStep = step && step > 0 ? step : 0.001;
       const stepsCount = Math.floor((val + 1e-12) / validStep);
-      return normalizeStepValue(stepsCount * validStep, validStep);
+      return normalizeStepValue(stepsCount * validStep, validStep, maxDec);
     }
 
     function computeQtyFromCapital() {
@@ -804,10 +812,11 @@
       }
       targetMargin = Math.max(0, Math.min(targetMargin, available > 0 ? available * 0.98 : minUsdt));
 
-      const spec = state.contractSpecs[sym] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1 };
+      const spec = state.contractSpecs[sym] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
       const contractSize = spec.size > 0 ? spec.size : 1;
       const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
       const minQty = spec.minTradeNum > 0 ? spec.minTradeNum : step;
+      const dec = getEffectiveDecimals(spec);
 
       let notional = targetMargin * lev;
       const minNotionalByQty = minQty * price * contractSize;
@@ -821,15 +830,15 @@
       }
 
       const rawUnits = notional / (price * contractSize);
-      let qty = floorToStep(rawUnits, step);
+      let qty = floorToStep(rawUnits, step, dec);
       if (qty < minQty) {
-        qty = normalizeStepValue(minQty, step);
+        qty = normalizeStepValue(minQty, step, dec);
       }
 
       const qtyInput = document.getElementById('orderQty');
       if (qtyInput && qty > 0) {
         qtyInput.step = String(step);
-        qtyInput.value = String(qty);
+        qtyInput.value = dec > 0 ? qty.toFixed(dec) : String(qty);
       }
       updateTicketSummary();
     }
@@ -1400,8 +1409,9 @@
           });
         }
 
-        const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001 };
+        const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, quantityPrecision: 3 };
         const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
+        const dec = getEffectiveDecimals(spec);
         const extraTargets = [
           { tpPrice: tp2, label: 'TP2', frac: 0.35 },
           { tpPrice: tp3, label: 'TP3', frac: 0.35 }
@@ -1409,8 +1419,8 @@
 
         for (const t of extraTargets) {
           const rawPart = quantity * t.frac;
-          let partQty = floorToStep(rawPart, step);
-          if (partQty <= 0) partQty = step;
+          let partQty = floorToStep(rawPart, step, dec);
+          if (partQty <= 0) partQty = normalizeStepValue(step, step, dec);
           const finalPartQty = Math.min(quantity, partQty);
           try {
             const tpRes = await fetch('/api/trade/order', {
