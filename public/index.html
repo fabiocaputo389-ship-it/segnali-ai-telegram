@@ -613,6 +613,17 @@
 
         <div class="form-row">
           <div>
+            <label class="label-sm">% Capitale</label>
+            <input type="number" id="capitalPctInput" class="field-input" value="40" min="5" max="95" step="5" oninput="computeQtyFromCapital()" />
+          </div>
+          <div>
+            <label class="label-sm">Min Margine (USDT)</label>
+            <input type="number" id="minOrderUsdtInput" class="field-input" value="2" min="2" step="0.5" oninput="computeQtyFromCapital()" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
             <label class="label-sm">Tipo Ordine</label>
             <select id="orderType" onchange="togglePriceInput()">
               <option value="MARKET">MARKET</option>
@@ -621,14 +632,14 @@
           </div>
           <div>
             <label class="label-sm">Leva (<span id="levDisplay">10</span>x)</label>
-            <input type="range" id="leverageRange" min="1" max="125" value="10" oninput="updateTicketSummary()" />
+            <input type="range" id="leverageRange" min="1" max="125" value="10" oninput="onLeverageInput()" />
           </div>
         </div>
 
         <div class="form-row">
           <div>
             <label class="label-sm">Quantità Totale</label>
-            <input type="number" id="orderQty" class="field-input" value="0.003" step="0.001" min="0.0003" oninput="updateTicketSummary()" />
+            <input type="number" id="orderQty" class="field-input" value="0.001" step="0.001" min="0.0001" oninput="updateTicketSummary()" />
           </div>
           <div>
             <label class="label-sm">Prezzo Limit (se LIMIT)</label>
@@ -721,7 +732,9 @@
       lastAutoExecTs: 0,
       isExecutingOrder: false,
       bidAskImbalance: 50,
+      accountBalanceUsdt: 0,
       contracts: [],
+      contractSpecs: {},
       tickers: {},
       candles: [],
       currentSetup: null,
@@ -750,6 +763,60 @@
       } catch (_) {
         return { ok: false, error: `JSON non valido (HTTP ${res.status}): ${rawText.slice(0, 200)}` };
       }
+    }
+
+    function decimalsFromStep(step) {
+      if (!step || Number.isNaN(step) || step >= 1) return 0;
+      const s = String(step);
+      if (s.includes('e-')) return parseInt(s.split('e-')[1], 10) || 0;
+      const parts = s.split('.');
+      return parts[1] ? parts[1].replace(/0+$/, '').length : 0;
+    }
+
+    function floorToStep(val, step) {
+      if (!step || step <= 0) return +val.toFixed(3);
+      const floored = Math.floor((val + 1e-12) / step) * step;
+      const dec = Math.max(decimalsFromStep(step), 0);
+      return +floored.toFixed(dec);
+    }
+
+    function computeQtyFromCapital() {
+      const sym = state.activeSymbol;
+      const price = state.tickers[sym]?.price || state.candles[state.candles.length - 1]?.close || 0;
+      if (!price || price <= 0) return;
+
+      const lev = parseInt(document.getElementById('leverageRange').value, 10) || 10;
+      const capPct = parseFloat(document.getElementById('capitalPctInput')?.value) || 40;
+      const minUsdt = Math.max(2, parseFloat(document.getElementById('minOrderUsdtInput')?.value) || 2);
+
+      const available = state.accountBalanceUsdt > 0 ? state.accountBalanceUsdt : minUsdt;
+      let targetMargin = available * (capPct / 100);
+      if (targetMargin < minUsdt) {
+        targetMargin = Math.min(minUsdt, available);
+      }
+      targetMargin = Math.max(0, Math.min(targetMargin, available * 0.98));
+
+      const spec = state.contractSpecs[sym] || { stepSize: 0.001, minTradeNum: 0.001, size: 1 };
+      const contractSize = spec.size > 0 ? spec.size : 1;
+      const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
+
+      const notional = targetMargin * lev;
+      const rawUnits = notional / (price * contractSize);
+      let qty = floorToStep(rawUnits, step);
+      if (qty <= 0 && spec.minTradeNum > 0) {
+        qty = spec.minTradeNum;
+      }
+
+      const qtyInput = document.getElementById('orderQty');
+      if (qtyInput && qty > 0) {
+        qtyInput.step = String(step);
+        qtyInput.value = String(qty);
+      }
+      updateTicketSummary();
+    }
+
+    function onLeverageInput() {
+      computeQtyFromCapital();
     }
 
     function setFeedOnline(online, label) {
@@ -802,10 +869,15 @@
         const res = await fetch('/api/market/contracts');
         const json = await safeJson(res);
         if (json.ok && Array.isArray(json.data) && json.data.length) {
-          state.contracts = json.data
-            .filter(c => c.symbol && c.symbol.endsWith('-USDT'))
-            .map(c => c.symbol);
+          state.contracts = [];
+          state.contractSpecs = {};
+          json.data.forEach(c => {
+            if (!c.symbol) return;
+            state.contracts.push(c.symbol);
+            state.contractSpecs[c.symbol] = c;
+          });
           document.getElementById('contractCountBadge').textContent = `${state.contracts.length} PAIRS`;
+          computeQtyFromCapital();
         }
       } catch (err) {
         logMsg(`Errore elenco contratti BingX: ${err.message}`);
@@ -920,6 +992,7 @@
       renderMarketList();
       updateActiveHeader();
       await Promise.all([loadRealKlines(), fetchFunding(), fetchOrderbook()]);
+      computeQtyFromCapital();
     }
 
     async function fetchFunding() {
@@ -1221,6 +1294,7 @@
       if (document.getElementById('orderType').value === 'LIMIT') {
         document.getElementById('entryInput').value = state.currentSetup.entry;
       }
+      computeQtyFromCapital();
       updateTicketSummary();
     }
 
@@ -1249,6 +1323,8 @@
       }
       if (state.isExecutingOrder) return;
 
+      computeQtyFromCapital();
+
       const symbol = state.activeSymbol;
       const positionSide = state.orderSide;
       const side = positionSide === 'LONG' ? 'BUY' : 'SELL';
@@ -1268,7 +1344,7 @@
       }
 
       state.isExecutingOrder = true;
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} con SL=${sl ?? '--'} e TP1/TP2/TP3=${tp1 ?? '--'}/${tp2 ?? '--'}/${tp3 ?? '--'}...`);
+      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (cap=${state.accountBalanceUsdt || 'min 2'} USDT, lev=${leverage}x) con SL=${sl ?? '--'} e TP1/TP2/TP3=${tp1 ?? '--'}/${tp2 ?? '--'}/${tp3 ?? '--'}...`);
 
       try {
         await fetch('/api/trade/leverage', {
@@ -1305,6 +1381,8 @@
           });
         }
 
+        const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001 };
+        const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
         const extraTargets = [
           { tpPrice: tp2, label: 'TP2', frac: 0.35 },
           { tpPrice: tp3, label: 'TP3', frac: 0.35 }
@@ -1312,8 +1390,9 @@
 
         for (const t of extraTargets) {
           const rawPart = quantity * t.frac;
-          const partQty = Math.max(0.001, Math.round(rawPart / 0.001) * 0.001);
-          const finalPartQty = +Math.min(quantity, partQty).toFixed(4);
+          let partQty = floorToStep(rawPart, step);
+          if (partQty <= 0) partQty = step;
+          const finalPartQty = Math.min(quantity, partQty);
           try {
             const tpRes = await fetch('/api/trade/order', {
               method: 'POST',
@@ -1395,10 +1474,12 @@
         if (balJson.ok && balJson.data?.balance) {
           const bal = parseFloat(balJson.data.balance.balance || 0);
           const upnl = parseFloat(balJson.data.balance.unrealizedProfit || 0);
+          state.accountBalanceUsdt = bal;
           document.getElementById('kpiBalance').textContent = bal.toLocaleString('en-US', { minimumFractionDigits: 2 });
           const uEl = document.getElementById('kpiUnrealized');
           uEl.textContent = `${upnl >= 0 ? '+' : ''}${upnl.toFixed(2)}`;
           uEl.className = `kpi-val ${upnl >= 0 ? 'green' : 'red'}`;
+          computeQtyFromCapital();
         }
 
         const posJson = await safeJson(posRes);
