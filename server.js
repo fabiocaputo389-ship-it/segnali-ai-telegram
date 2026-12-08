@@ -73,7 +73,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/3.8'
+    'User-Agent': 'BingX-Quant-Desk-4K/3.9'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -329,11 +329,10 @@ async function placeBingxOrderWithModeFallback(baseParams, auth) {
         ...auth
       });
       lastRes = data;
-      console.log(`[BingX Order Attempt ${i + 1}/${attempts.length}]`, {
-        payload,
-        code: data?.code,
-        msg: data?.msg
-      });
+      console.log(
+        `[BingX Order Attempt ${i + 1}/${attempts.length}] ` +
+        JSON.stringify({ payload, code: data?.code, msg: data?.msg })
+      );
       if (data && data.code === 0) {
         return data;
       }
@@ -343,10 +342,10 @@ async function placeBingxOrderWithModeFallback(baseParams, auth) {
       }
     } catch (err) {
       lastErr = err;
-      console.error(`[BingX Order Attempt ${i + 1}/${attempts.length} Error]`, {
-        payload,
-        error: err.message
-      });
+      console.error(
+        `[BingX Order Attempt ${i + 1}/${attempts.length} Error] ` +
+        JSON.stringify({ payload, error: err.message })
+      );
     }
   }
 
