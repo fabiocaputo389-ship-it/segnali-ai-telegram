@@ -3,23 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — Auto-Order Multi-TP & SL</title>
+  <title>BingX Quant & Hedge-Fund Desk 4K — White Neon Edition</title>
   <style>
     :root {
-      --bg-0: #06090f;
-      --bg-1: #0b101b;
-      --bg-2: #111827;
-      --bg-3: #182235;
-      --border: #1f2d45;
-      --text-0: #f3f6fc;
-      --text-1: #9fb0cc;
-      --text-2: #647696;
-      --cyan: #00e5ff;
-      --blue: #2979ff;
-      --green: #00e676;
-      --red: #ff3d71;
-      --gold: #ffab00;
-      --purple: #b388ff;
+      --bg-0: #ffffff;
+      --bg-1: #f8fafc;
+      --bg-2: #f1f5f9;
+      --bg-3: #e2e8f0;
+      --border: #cbd5e1;
+      --text-0: #090d16;
+      --text-1: #334155;
+      --text-2: #64748b;
+
+      --cyan: #00b8d4;
+      --blue: #0066ff;
+      --green: #00c853;
+      --red: #ff1744;
+      --gold: #ff8f00;
+      --purple: #9c27b0;
+
+      --neon-cyan: 0 0 8px rgba(0, 184, 212, 0.45);
+      --neon-green: 0 0 8px rgba(0, 200, 83, 0.45);
+      --neon-red: 0 0 8px rgba(255, 23, 68, 0.42);
+      --neon-gold: 0 0 8px rgba(255, 143, 0, 0.42);
+      --neon-purple: 0 0 8px rgba(156, 39, 176, 0.40);
+
       --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
@@ -33,15 +41,16 @@
       line-height: 1.4;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
       touch-action: manipulation;
     }
 
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .green { color: var(--green); }
-    .red { color: var(--red); }
-    .cyan { color: var(--cyan); }
-    .gold { color: var(--gold); }
-    .purple { color: var(--purple); }
+    .green { color: var(--green); text-shadow: var(--neon-green); }
+    .red { color: var(--red); text-shadow: var(--neon-red); }
+    .cyan { color: var(--cyan); text-shadow: var(--neon-cyan); }
+    .gold { color: var(--gold); text-shadow: var(--neon-gold); }
+    .purple { color: var(--purple); text-shadow: var(--neon-purple); }
     .muted { color: var(--text-2); }
 
     .topbar {
@@ -50,23 +59,25 @@
       justify-content: space-between;
       gap: 10px;
       padding: 8px 14px;
-      background: linear-gradient(90deg, #070b14, #0d1526);
-      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, #ffffff, #f1f7ff 55%, #f5faff);
+      border-bottom: 2px solid var(--cyan);
+      box-shadow: 0 2px 12px rgba(0, 184, 212, 0.12);
       flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-badge {
       background: linear-gradient(135deg, var(--blue), var(--cyan));
-      color: #030712;
+      color: #ffffff;
       font-weight: 900;
-      padding: 4px 8px;
+      padding: 4px 9px;
       border-radius: 5px;
       letter-spacing: 0.6px;
       font-size: 11px;
+      box-shadow: var(--neon-cyan);
     }
     .clocks-bar { display: flex; gap: 6px; flex-wrap: wrap; }
     .clock-pill {
-      background: var(--bg-2);
+      background: var(--bg-0);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 3px 8px;
@@ -83,38 +94,77 @@
       gap: 6px;
       padding: 4px 10px;
       border-radius: 999px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      font-weight: 600;
+      background: var(--bg-0);
+      border: 1px solid var(--cyan);
+      box-shadow: var(--neon-cyan);
+      font-weight: 700;
       font-size: 11px;
     }
     .dot {
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--green);
-      box-shadow: 0 0 8px var(--green);
+      box-shadow: 0 0 10px var(--green);
       animation: pulse 1.6s infinite;
     }
-    .dot.offline { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .dot.offline { background: var(--red); box-shadow: 0 0 10px var(--red); }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
 
     .btn {
-      background: var(--bg-3);
+      background: var(--bg-0);
       color: var(--text-0);
       border: 1px solid var(--border);
       padding: 5px 10px;
       border-radius: 6px;
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 11px;
+      transition: all 0.15s ease;
     }
-    .btn:hover { border-color: var(--cyan); color: var(--cyan); }
-    .btn.active-toggle { border-color: var(--cyan); color: var(--cyan); background: rgba(0,229,255,0.12); }
-    .btn.auto-armed { border-color: var(--gold); color: #080b12; background: var(--gold); font-weight: 800; }
-    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-    .btn-long { background: var(--green); border-color: var(--green); color: #04130a; font-weight: 800; }
-    .btn-short { background: var(--red); border-color: var(--red); color: #fff; font-weight: 800; }
-    .btn-kill { background: #4a0b1d; border-color: var(--red); color: #ff8aa8; font-weight: 800; }
-    .btn-kill.active { background: var(--red); color: #fff; }
+    .btn:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--neon-cyan); }
+    .btn.active-toggle {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 184, 212, 0.10);
+      box-shadow: var(--neon-cyan);
+    }
+    .btn.auto-armed {
+      border-color: var(--gold);
+      color: #ffffff;
+      background: var(--gold);
+      box-shadow: var(--neon-gold);
+      font-weight: 800;
+    }
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 102, 255, 0.35);
+    }
+    .btn-long {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: var(--neon-green);
+    }
+    .btn-short {
+      background: var(--red);
+      border-color: var(--red);
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: var(--neon-red);
+    }
+    .btn-kill {
+      background: #fff0f3;
+      border-color: var(--red);
+      color: var(--red);
+      font-weight: 800;
+    }
+    .btn-kill.active {
+      background: var(--red);
+      color: #ffffff;
+      box-shadow: var(--neon-red);
+    }
 
     .ticker-bar {
       display: flex;
@@ -130,10 +180,12 @@
       align-items: center;
       gap: 6px;
       cursor: pointer;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 4px;
+      background: var(--bg-0);
+      border: 1px solid transparent;
     }
-    .ticker-item:hover { background: var(--bg-3); }
+    .ticker-item:hover { border-color: var(--cyan); box-shadow: var(--neon-cyan); }
 
     .workspace {
       display: grid;
@@ -145,36 +197,42 @@
     @media (max-width: 1340px) { .workspace { grid-template-columns: 1fr; } }
 
     .panel {
-      background: var(--bg-1);
+      background: var(--bg-0);
       border: 1px solid var(--border);
       border-radius: 8px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
     .panel-header {
       padding: 8px 12px;
-      background: var(--bg-2);
+      background: var(--bg-1);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-weight: 700;
+      font-weight: 800;
     }
     .panel-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 
     .cat-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
     .cat-tab {
-      padding: 3px 7px;
+      padding: 3px 8px;
       border-radius: 4px;
-      background: var(--bg-2);
+      background: var(--bg-1);
       border: 1px solid var(--border);
       color: var(--text-1);
       cursor: pointer;
       font-size: 10px;
       font-weight: 700;
     }
-    .cat-tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .cat-tab.active {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: var(--neon-cyan);
+    }
     .search-input, .field-input, select {
       width: 100%;
       background: var(--bg-0);
@@ -184,6 +242,11 @@
       border-radius: 6px;
       font-size: 12px;
       font-family: var(--font-mono);
+    }
+    .search-input:focus, .field-input:focus, select:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: var(--neon-cyan);
     }
     .market-list {
       max-height: 185px;
@@ -198,20 +261,29 @@
       align-items: center;
       padding: 6px 8px;
       border-radius: 6px;
-      background: var(--bg-2);
-      border: 1px solid transparent;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
       cursor: pointer;
     }
-    .market-row:hover, .market-row.active { border-color: var(--cyan); background: var(--bg-3); }
+    .market-row:hover, .market-row.active {
+      border-color: var(--cyan);
+      background: #e9fbff;
+      box-shadow: var(--neon-cyan);
+    }
 
     .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10px; }
-    .book-col { background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+    .book-col { background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
     .book-line { display: flex; justify-content: space-between; padding: 1px 0; }
     .imbalance-bar {
-      height: 7px; border-radius: 999px; background: rgba(255,61,113,0.16);
+      height: 8px; border-radius: 999px; background: rgba(255, 23, 68, 0.16);
       overflow: hidden; margin-top: 4px; border: 1px solid var(--border);
     }
-    .imbalance-fill { height: 100%; background: var(--green); transition: width 0.25s ease; }
+    .imbalance-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      box-shadow: var(--neon-green);
+      transition: width 0.25s ease;
+    }
 
     .chart-toolbar {
       display: flex;
@@ -220,42 +292,56 @@
       flex-wrap: wrap;
       gap: 8px;
       padding: 8px 12px;
-      background: var(--bg-2);
+      background: var(--bg-1);
       border-bottom: 1px solid var(--border);
     }
-    .canvas-wrap { position: relative; width: 100%; height: 330px; background: #05080f; }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
     canvas#chart4k { width: 100%; height: 100%; display: block; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
     @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi-card { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
-    .kpi-label { font-size: 10px; color: var(--text-2); text-transform: uppercase; }
+    .kpi-card {
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-label { font-size: 10px; color: var(--text-2); text-transform: uppercase; font-weight: 700; }
     .kpi-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
     .signal-card {
-      background: linear-gradient(180deg, #10192b, #0c1322);
-      border: 1px solid var(--cyan);
+      background: linear-gradient(180deg, #f4fcff 0%, #ffffff 100%);
+      border: 1.5px solid var(--cyan);
+      box-shadow: var(--neon-cyan);
       border-radius: 8px;
       padding: 10px;
     }
     .progress-wrap {
       margin-top: 8px;
-      background: var(--bg-0);
+      background: var(--bg-2);
       border: 1px solid var(--border);
       border-radius: 999px;
-      height: 12px;
+      height: 13px;
       overflow: hidden;
     }
     .progress-bar {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--blue), var(--cyan), var(--green));
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      box-shadow: var(--neon-green);
       transition: width 0.3s ease;
     }
     .progress-meta {
       display: flex;
       justify-content: space-between;
       font-size: 10px;
+      font-weight: 700;
       margin-top: 4px;
     }
     .target-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
@@ -267,33 +353,43 @@
       text-align: center;
     }
 
-    .sub-tabs { display: flex; gap: 6px; padding: 8px 12px; background: var(--bg-2); border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center; }
+    .sub-tabs {
+      display: flex; gap: 6px; padding: 8px 12px; background: var(--bg-1);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center;
+    }
     .sub-tab {
-      padding: 4px 10px; border-radius: 5px; background: var(--bg-1);
+      padding: 4px 10px; border-radius: 5px; background: var(--bg-0);
       border: 1px solid var(--border); color: var(--text-1); cursor: pointer; font-weight: 700; font-size: 11px;
     }
-    .sub-tab.active { background: var(--cyan); color: #041018; border-color: var(--cyan); }
+    .sub-tab.active {
+      background: var(--cyan);
+      color: #ffffff;
+      border-color: var(--cyan);
+      box-shadow: var(--neon-cyan);
+    }
 
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-    .label-sm { font-size: 10px; color: var(--text-1); margin-bottom: 3px; display: block; }
+    .label-sm { font-size: 10px; color: var(--text-1); font-weight: 700; margin-bottom: 3px; display: block; }
 
     table { width: 100%; border-collapse: collapse; font-size: 11px; }
     th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--text-2); font-weight: 700; background: var(--bg-2); }
+    th { color: var(--text-1); font-weight: 800; background: var(--bg-1); }
 
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      position: fixed; inset: 0; background: rgba(9, 13, 22, 0.45);
+      backdrop-filter: blur(2px);
       display: none; align-items: center; justify-content: center; z-index: 999;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
       width: 450px; max-width: 95vw;
-      background: var(--bg-1); border: 1px solid var(--cyan);
+      background: var(--bg-0); border: 1.5px solid var(--cyan);
+      box-shadow: var(--neon-cyan);
       border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
     }
     .log-box {
-      background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px;
+      background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px;
       padding: 8px; height: 95px; overflow-y: auto; font-size: 10px; color: var(--text-1);
     }
   </style>
@@ -302,10 +398,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K AUTO-ORDER</span>
+      <span class="brand-badge">BINGX QUANT 4K • WHITE NEON</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">Automatic Order Execution with Full Multi-TP & SL on BingX</div>
-        <div class="muted" style="font-size:10px;">Real BingX API • Auto-Open on Confluence • TP1 / TP2 / TP3 + SL • Anti-Burst Guard</div>
+        <div style="font-weight:800;font-size:13px;">High-Contrast White Neon Terminal • 4K Chart • Multi-TP & SL Auto-Order</div>
+        <div class="muted" style="font-size:10px;">Real BingX API • Crisp White Surface • Neon Accents • Retina/4K Canvas</div>
       </div>
     </div>
 
@@ -328,7 +424,6 @@
 
   <main class="workspace">
 
-    <!-- LEFT: MERCATI REALI + ORDERBOOK L2 -->
     <section class="panel">
       <div class="panel-header">
         <span>MERCATI REALI BINGX</span>
@@ -351,14 +446,13 @@
           </div>
           <div class="imbalance-bar"><div class="imbalance-fill" id="imbalanceBar" style="width:50%;"></div></div>
           <div class="book-grid mono" style="margin-top:6px;">
-            <div class="book-col" id="bidsCol"><div class="green" style="font-weight:700;margin-bottom:3px;">BIDS</div></div>
-            <div class="book-col" id="asksCol"><div class="red" style="font-weight:700;margin-bottom:3px;">ASKS</div></div>
+            <div class="book-col" id="bidsCol"><div class="green" style="font-weight:800;margin-bottom:3px;">BIDS</div></div>
+            <div class="book-col" id="asksCol"><div class="red" style="font-weight:800;margin-bottom:3px;">ASKS</div></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- CENTER: 4K CHART + KPI + SIGNAL PROGRESS + OPEN POSITIONS -->
     <section style="display:flex;flex-direction:column;gap:10px;">
       <div class="panel">
         <div class="chart-toolbar">
@@ -411,7 +505,6 @@
         </div>
       </div>
 
-      <!-- SEGNALE CON BARRA AVANZATRICE & MULTI-TP / SL -->
       <div class="signal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
@@ -436,7 +529,6 @@
         <div class="target-grid mono" id="signalTargets"></div>
       </div>
 
-      <!-- POSIZIONI APERTE & STORICO -->
       <div class="panel">
         <div class="sub-tabs">
           <button class="sub-tab active" id="tabPosBtn" onclick="switchBottomTab('POSITIONS')">POSIZIONI APERTE (<span id="tabPosCount">0</span>)</button>
@@ -484,7 +576,6 @@
       </div>
     </section>
 
-    <!-- RIGHT: AUTO-ORDER TICKET WITH ALL TP & SL -->
     <section class="panel">
       <div class="panel-header">
         <span>AUTO-ORDER TICKET (ALL TP & SL)</span>
@@ -645,6 +736,22 @@
       box.innerHTML = `<div><span class="cyan">[${now}]</span> ${text}</div>` + box.innerHTML;
     }
 
+    async function safeJson(res) {
+      const rawText = await res.text();
+      if (!rawText || !rawText.trim()) {
+        return { ok: false, error: `Risposta vuota dal server (HTTP ${res.status})` };
+      }
+      try {
+        const parsed = JSON.parse(rawText);
+        if (!res.ok && parsed && parsed.ok === undefined) {
+          return { ok: false, error: `HTTP ${res.status}: ${rawText.slice(0, 200)}`, raw: parsed };
+        }
+        return parsed;
+      } catch (_) {
+        return { ok: false, error: `JSON non valido (HTTP ${res.status}): ${rawText.slice(0, 200)}` };
+      }
+    }
+
     function setFeedOnline(online, label) {
       const dot = document.getElementById('feedDot');
       const st = document.getElementById('feedStatus');
@@ -693,7 +800,7 @@
     async function fetchContracts() {
       try {
         const res = await fetch('/api/market/contracts');
-        const json = await res.json();
+        const json = await safeJson(res);
         if (json.ok && Array.isArray(json.data) && json.data.length) {
           state.contracts = json.data
             .filter(c => c.symbol && c.symbol.endsWith('-USDT'))
@@ -709,7 +816,7 @@
       const t0 = performance.now();
       try {
         const res = await fetch('/api/market/tickers');
-        const json = await res.json();
+        const json = await safeJson(res);
         document.getElementById('pingMs').textContent = `${Math.round(performance.now() - t0)} ms`;
 
         if (json.ok && Array.isArray(json.data) && json.data.length) {
@@ -741,7 +848,7 @@
     async function fetchOrderbook() {
       try {
         const res = await fetch(`/api/market/depth?symbol=${state.activeSymbol}&limit=8`);
-        const json = await res.json();
+        const json = await safeJson(res);
         if (json.ok && json.data?.bids?.length && json.data?.asks?.length) {
           const bids = json.data.bids.slice(0, 6).map(([p, q]) => ({ p: parseFloat(p), q: parseFloat(q) }));
           const asks = json.data.asks.slice(0, 6).map(([p, q]) => ({ p: parseFloat(p), q: parseFloat(q) }));
@@ -752,10 +859,10 @@
           document.getElementById('imbalanceLabel').textContent = `Imbalance: ${buyPct}% / ${100 - buyPct}%`;
           document.getElementById('imbalanceBar').style.width = `${buyPct}%`;
           document.getElementById('bidsCol').innerHTML =
-            `<div class="green" style="font-weight:700;margin-bottom:3px;">BIDS</div>` +
+            `<div class="green" style="font-weight:800;margin-bottom:3px;">BIDS</div>` +
             bids.map(b => `<div class="book-line"><span class="green">${b.p}</span><span>${b.q}</span></div>`).join('');
           document.getElementById('asksCol').innerHTML =
-            `<div class="red" style="font-weight:700;margin-bottom:3px;">ASKS</div>` +
+            `<div class="red" style="font-weight:800;margin-bottom:3px;">ASKS</div>` +
             asks.map(a => `<div class="book-line"><span class="red">${a.p}</span><span>${a.q}</span></div>`).join('');
           recomputeAnalysis();
         }
@@ -818,7 +925,7 @@
     async function fetchFunding() {
       try {
         const res = await fetch(`/api/market/premium?symbol=${state.activeSymbol}`);
-        const json = await res.json();
+        const json = await safeJson(res);
         if (json.ok && json.data?.lastFundingRate !== undefined) {
           const fr = (parseFloat(json.data.lastFundingRate) * 100).toFixed(4);
           document.getElementById('fundingHeader').textContent = `Funding: ${fr}%`;
@@ -832,7 +939,7 @@
       const tf = document.getElementById('timeframeSelect').value;
       try {
         const res = await fetch(`/api/market/klines?symbol=${state.activeSymbol}&interval=${tf}&limit=100`);
-        const json = await res.json();
+        const json = await safeJson(res);
         if (json.ok && Array.isArray(json.data) && json.data.length > 5) {
           state.candles = json.data.map(k => ({
             time: Number(k.time),
@@ -933,7 +1040,7 @@
 
       const badge = document.getElementById('signalBadge');
       badge.style.background = isQualified ? (isBull ? 'var(--green)' : 'var(--red)') : 'var(--gold)';
-      badge.style.color = isQualified && isBull ? '#031208' : '#080b12';
+      badge.style.color = '#ffffff';
       badge.textContent = isQualified ? `${side} PRONTO (${score}/100)` : `SCORE ${score}/${minScore}`;
 
       document.getElementById('signalHeadline').textContent =
@@ -946,7 +1053,6 @@
         <div class="target-box"><div class="green">TP 3 (3.5x ATR)</div><strong class="green">${tp3}</strong></div>
       `;
 
-      // Apertura automatica controllata se AUTO-TRADE è attivo
       if (state.autoTrade && isQualified && !state.killSwitch && !state.isExecutingOrder) {
         const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 2;
         const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 60;
@@ -980,27 +1086,29 @@
       const canvas = document.getElementById('chart4k');
       const rect = canvas.parentElement.getBoundingClientRect();
       const dpr = Math.max(window.devicePixelRatio || 1, 2);
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
       const ctx = canvas.getContext('2d');
+      ctx.save();
       ctx.scale(dpr, dpr);
 
       const W = rect.width, H = rect.height;
       ctx.clearRect(0, 0, W, H);
-      const sliceReal = state.candles.slice(-75);
-      if (!sliceReal.length) return;
+      const sliceReal = state.candles.slice(-80);
+      if (!sliceReal.length) { ctx.restore(); return; }
 
       let minP = Infinity, maxP = -Infinity;
       sliceReal.forEach(c => { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; });
       const pad = (maxP - minP) * 0.08 || 1;
       minP -= pad; maxP += pad;
 
-      const rightMargin = 74, chartW = W - rightMargin, chartH = H - 28;
+      const rightMargin = 76, chartW = W - rightMargin, chartH = H - 28;
       const yOf = p => chartH - ((p - minP) / (maxP - minP)) * chartH + 10;
 
-      ctx.strokeStyle = 'rgba(31, 45, 69, 0.55)';
-      ctx.font = '10px monospace';
-      ctx.fillStyle = '#647696';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.font = '700 10px monospace';
+      ctx.fillStyle = '#334155';
       for (let i = 0; i <= 5; i++) {
         const y = 10 + (chartH / 5) * i;
         const val = maxP - ((maxP - minP) / 5) * i;
@@ -1013,8 +1121,10 @@
       if (state.indicators.vwap && sliceReal.length > 2) {
         let pv = 0, vv = 0;
         ctx.save();
-        ctx.strokeStyle = 'rgba(179, 136, 255, 0.85)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = '#9c27b0';
+        ctx.shadowColor = 'rgba(156, 39, 176, 0.45)';
+        ctx.shadowBlur = 6;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         sliceReal.forEach((c, idx) => {
           const typ = (c.high + c.low + c.close) / 3;
@@ -1030,8 +1140,10 @@
 
       if (state.indicators.bb && sliceReal.length >= 20) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#00b8d4';
+        ctx.shadowColor = 'rgba(0, 184, 212, 0.40)';
+        ctx.shadowBlur = 5;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         sliceReal.forEach((c, idx) => {
           if (idx < 19) return;
@@ -1050,13 +1162,24 @@
       sliceReal.forEach((c, idx) => {
         const x = idx * stepX + stepX / 2;
         const bull = c.close >= c.open;
-        const color = bull ? '#00e676' : '#ff3d71';
-        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(x, yOf(c.high)); ctx.lineTo(x, yOf(c.low)); ctx.stroke();
+        const color = bull ? '#00c853' : '#ff1744';
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.shadowColor = bull ? 'rgba(0, 200, 83, 0.35)' : 'rgba(255, 23, 68, 0.35)';
+        ctx.shadowBlur = 5;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, yOf(c.high));
+        ctx.lineTo(x, yOf(c.low));
+        ctx.stroke();
         const yTop = yOf(Math.max(c.open, c.close));
         const yBot = yOf(Math.min(c.open, c.close));
         ctx.fillRect(x - candleW / 2, yTop, candleW, Math.max(2, yBot - yTop));
+        ctx.restore();
       });
+
+      ctx.restore();
     }
 
     function updateActiveHeader() {
@@ -1119,7 +1242,6 @@
       document.getElementById('calcRewardUsd').textContent = rewardUsd ? `+${rewardUsd.toFixed(2)}` : '--';
     }
 
-    // Apre l'ordine su BingX con SL + TP1/TP2/TP3
     async function executeOrderWithAllTpSl(isAutomatic = false) {
       if (state.killSwitch) {
         logMsg('KILL-SWITCH ATTIVO: apertura ordine bloccata.');
@@ -1158,7 +1280,6 @@
           })
         });
 
-        // Ordine principale con SL e TP1 integrati
         const mainRes = await fetch('/api/trade/order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1170,7 +1291,7 @@
             apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
           })
         });
-        const mainJson = await mainRes.json();
+        const mainJson = await safeJson(mainRes);
 
         if (!mainJson.ok) {
           logMsg(`Errore apertura ordine BingX: ${mainJson.error || mainJson.raw?.msg || JSON.stringify(mainJson.raw)}`);
@@ -1179,7 +1300,6 @@
 
         logMsg(`Ordine principale eseguito su BingX (SL=${sl ?? 'no'}, TP1=${tp1 ?? 'no'}).`);
 
-        // Invia ordini condizionali aggiuntivi per TP2 e TP3 su frazioni della quantità
         const extraTargets = [
           { tpPrice: tp2, label: 'TP2', frac: 0.35 },
           { tpPrice: tp3, label: 'TP3', frac: 0.35 }
@@ -1204,7 +1324,7 @@
                 isDemo: state.isDemo
               })
             });
-            const tpJson = await tpRes.json();
+            const tpJson = await safeJson(tpRes);
             if (tpJson.ok) {
               logMsg(`${t.label} impostato su BingX a ${t.tpPrice} (qty=${partQty}).`);
             } else {
@@ -1236,7 +1356,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (data.ok) {
           logMsg('Posizioni chiuse su BingX.');
           syncRealAccount();
@@ -1265,7 +1385,7 @@
           })
         ]);
 
-        const balJson = await balRes.json();
+        const balJson = await safeJson(balRes);
         if (balJson.ok && balJson.data?.balance) {
           const bal = parseFloat(balJson.data.balance.balance || 0);
           const upnl = parseFloat(balJson.data.balance.unrealizedProfit || 0);
@@ -1275,7 +1395,7 @@
           uEl.className = `kpi-val ${upnl >= 0 ? 'green' : 'red'}`;
         }
 
-        const posJson = await posRes.json();
+        const posJson = await safeJson(posRes);
         if (posJson.ok && Array.isArray(posJson.data)) {
           const openPos = posJson.data.filter(p => Math.abs(parseFloat(p.positionAmt || 0)) > 0);
           document.getElementById('tabPosCount').textContent = String(openPos.length);
@@ -1298,7 +1418,7 @@
           }
         }
 
-        const incJson = await incRes.json();
+        const incJson = await safeJson(incRes);
         if (incJson.ok && Array.isArray(incJson.data)) {
           document.getElementById('historyBody').innerHTML = incJson.data.slice(0, 25).map(r => {
             const val = parseFloat(r.income || 0);
@@ -1383,7 +1503,7 @@
       setInterval(fetchLiveTickers, 2000);
       setInterval(fetchOrderbook, 4000);
       setInterval(loadRealKlines, 15000);
-      logMsg('Motore Auto-Order Multi-TP/SL avviato (AUTO-TRADE: OFF di sicurezza).');
+      logMsg('Terminale BingX Quant 4K White Neon avviato.');
     })();
   </script>
 </body>
