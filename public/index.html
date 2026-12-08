@@ -618,8 +618,8 @@
             <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="50" oninput="computeQtyFromCapital()" />
           </div>
           <div>
-            <label class="label-sm">Min Margine (USDT)</label>
-            <input type="text" inputmode="decimal" id="minOrderUsdtInput" class="field-input" value="2" oninput="computeQtyFromCapital()" />
+            <label class="label-sm">Capitale Investito (USDT)</label>
+            <input type="text" inputmode="decimal" id="minOrderUsdtInput" class="field-input" value="3.50" oninput="onInvestedCapitalInput()" />
           </div>
         </div>
 
@@ -632,8 +632,8 @@
             </select>
           </div>
           <div>
-            <label class="label-sm">Max Leva (<span id="levDisplay">25</span>x • Auto)</label>
-            <input type="range" id="leverageRange" min="1" max="125" value="25" oninput="onLeverageInput()" />
+            <label class="label-sm">Leva Attiva (<span id="levDisplay">20</span>x)</label>
+            <input type="range" id="leverageRange" min="1" max="125" value="20" oninput="onLeverageInput()" />
           </div>
         </div>
 
@@ -740,7 +740,7 @@
       tickers: {},
       candles: [],
       currentSetup: null,
-      computedLeverage: 25,
+      computedLeverage: 20,
       indicators: { vwap: true, bb: true },
       apiKey: localStorage.getItem('bx_api_key') || '',
       secretKey: localStorage.getItem('bx_secret_key') || ''
@@ -832,6 +832,7 @@
       });
     }
 
+    // Calcola leva dinamica e capitale investito coerenti con saldo reale e vincoli del contratto
     function computeDynamicSizingForSymbol(symbol, overridePrice = null) {
       const rawPrice = overridePrice ?? state.tickers[symbol]?.price ?? state.candles[state.candles.length - 1]?.close ?? 0;
       const price = parseLocaleNumber(rawPrice);
@@ -841,18 +842,19 @@
       const capPctRaw = parseLocaleNumber(document.getElementById('capitalPctInput')?.value);
       const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? Math.min(capPctRaw, 100) : 50;
 
-      const minUsdtRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
-      const minUsdt = Math.max(2, Number.isFinite(minUsdtRaw) && minUsdtRaw >= 2 ? minUsdtRaw : 2);
+      const investedInputRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
+      const desiredMargin = Number.isFinite(investedInputRaw) && investedInputRaw > 0 ? investedInputRaw : 2;
 
       const hasRealBalance = state.accountBalanceUsdt > 0;
-      const available = hasRealBalance ? state.accountBalanceUsdt : minUsdt;
-      const maxAllowedMargin = hasRealBalance ? available * 0.90 : minUsdt;
+      const available = hasRealBalance ? state.accountBalanceUsdt : desiredMargin;
+      const maxAllowedMargin = hasRealBalance ? available * 0.90 : desiredMargin;
 
-      let margin = available * (capPct / 100);
-      if (margin < minUsdt) {
-        margin = Math.min(minUsdt, maxAllowedMargin);
+      // Imposta il capitale investito (margine) partendo dal valore inserito o dalla % del saldo, senza superare il margine reale
+      const pctMargin = available * (capPct / 100);
+      let margin = investedInputRaw > 0 ? Math.min(desiredMargin, maxAllowedMargin) : Math.min(pctMargin, maxAllowedMargin);
+      if (margin <= 0) {
+        margin = Math.min(Math.max(2, desiredMargin), maxAllowedMargin);
       }
-      margin = Math.max(0, Math.min(margin, maxAllowedMargin));
 
       const spec = state.contractSpecs[symbol] || {
         stepSize: 0.001,
@@ -879,10 +881,15 @@
         return { qty: 0, leverage: maxLev, margin: 0, notional: 0, dec, step, valid: false };
       }
 
+      // Adatta la leva in base al capitale investito e al nozionale minimo richiesto dal contratto
       const neededLev = Math.ceil(requiredMinNotional / Math.max(margin, 0.01));
-      const autoLev = Math.max(1, Math.min(maxLev, Math.max(neededLev, Math.min(maxLev, 10))));
+      const dynamicLev = Math.max(1, Math.min(maxLev, neededLev));
 
-      let notional = Math.min(maxPossibleNotional, Math.max(margin * autoLev, requiredMinNotional));
+      let notional = Math.min(maxPossibleNotional, margin * dynamicLev);
+      if (notional < requiredMinNotional) {
+        notional = Math.min(maxPossibleNotional, requiredMinNotional);
+      }
+
       const rawUnits = notional / (price * contractSize);
       let qty = floorToStep(rawUnits, step, dec);
 
@@ -896,7 +903,7 @@
       }
 
       const actualNotional = qty * price * contractSize;
-      const usedMargin = actualNotional / autoLev;
+      const usedMargin = actualNotional / dynamicLev;
       const valid =
         qty > 0 &&
         actualNotional >= requiredMinNotional * 0.97 &&
@@ -905,7 +912,7 @@
 
       return {
         qty,
-        leverage: autoLev,
+        leverage: dynamicLev,
         margin: valid ? usedMargin : 0,
         notional: valid ? actualNotional : 0,
         dec,
@@ -922,6 +929,11 @@
       const levDisp = document.getElementById('levDisplay');
       if (levDisp) levDisp.textContent = String(sizing.leverage);
 
+      const levRange = document.getElementById('leverageRange');
+      if (levRange && sizing.valid) {
+        levRange.value = String(Math.min(sizing.leverage, 125));
+      }
+
       const qtyInput = document.getElementById('orderQty');
       if (qtyInput) {
         qtyInput.type = 'text';
@@ -929,6 +941,10 @@
         qtyInput.value = sizing.dec > 0 ? sizing.qty.toFixed(sizing.dec) : String(sizing.qty);
       }
       updateTicketSummary();
+    }
+
+    function onInvestedCapitalInput() {
+      computeQtyFromCapital();
     }
 
     function onLeverageInput() {
@@ -1495,7 +1511,7 @@
     }
 
     function updateTicketSummary() {
-      const lev = Math.max(1, state.computedLeverage || parseInt(document.getElementById('leverageRange')?.value, 10) || 25);
+      const lev = Math.max(1, state.computedLeverage || parseInt(document.getElementById('leverageRange')?.value, 10) || 20);
       const levDisp = document.getElementById('levDisplay');
       if (levDisp) levDisp.textContent = String(lev);
 
@@ -1527,7 +1543,7 @@
       const symbol = state.activeSymbol;
       const sizing = computeDynamicSizingForSymbol(symbol);
       if (!sizing.valid || sizing.qty <= 0) {
-        logMsg(`Salto ${symbol}: nozionale minimo o quantità non copribili con capitale=${state.accountBalanceUsdt || 'min 2'} USDT e leva max.`);
+        logMsg(`Salto ${symbol}: nozionale minimo o quantità non copribili con saldo=${state.accountBalanceUsdt || 'n/d'} USDT, margine e leva max.`);
         return;
       }
 
@@ -1564,10 +1580,10 @@
       const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, quantityPrecision: 3 };
       const refPrice = state.tickers[symbol]?.price || price;
       state.isExecutingOrder = true;
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (cap=${state.accountBalanceUsdt || 'min 2'} USDT, lev=${leverage}x) con SL=${sl ?? '--'} e TP1/TP2/TP3=${tp1 ?? '--'}/${tp2 ?? '--'}/${tp3 ?? '--'}...`);
+      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Imposto leva ${leverage}x e margine ~${sizing.margin.toFixed(2)} USDT su ${symbol} ${positionSide} (qty=${quantity})...`);
 
       try {
-        await fetch('/api/trade/leverage', {
+        const levRes = await fetch('/api/trade/leverage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1575,6 +1591,11 @@
             apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
           })
         });
+        const levJson = await safeJson(levRes);
+        if (!levJson.ok) {
+          logMsg(`Errore impostazione leva ${leverage}x su ${symbol}: ${levJson.error || levJson.raw?.msg || 'controlla margine/leva'}`);
+          return;
+        }
 
         const mainRes = await fetch('/api/trade/order', {
           method: 'POST',
@@ -1598,7 +1619,7 @@
           return;
         }
 
-        logMsg(`Ordine principale eseguito su BingX.`);
+        logMsg(`Ordine principale eseguito su BingX (leva ${leverage}x, qty=${quantity}).`);
         if (Array.isArray(mainJson.conditionals)) {
           mainJson.conditionals.forEach(c => {
             logMsg(c.ok ? `${c.label} piazzato su BingX.` : `Nota ${c.label}: ${c.error || c.raw?.msg || 'controlla parametri'}`);
@@ -1822,7 +1843,7 @@
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K White Neon avviato (Scanner Categoria + Auto-Leva attivi).');
+      logMsg('Terminale BingX Quant 4K White Neon avviato (Leva & Capitale Investito dinamici attivi).');
     })();
   </script>
 </body>
