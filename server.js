@@ -63,7 +63,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/3.3'
+    'User-Agent': 'BingX-Quant-Desk-4K/3.4'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -262,26 +262,52 @@ app.post('/api/trade/leverage', async (req, res) => {
 });
 
 async function placeBingxOrderWithModeFallback(baseParams, auth) {
-  try {
-    return await bingxRequest({
-      method: 'POST',
-      endpoint: '/openApi/swap/v2/trade/order',
-      params: baseParams,
-      signed: true,
-      ...auth
-    });
-  } catch (err) {
-    if (!baseParams.positionSide) throw err;
-    const oneWayParams = { ...baseParams };
-    delete oneWayParams.positionSide;
-    return await bingxRequest({
-      method: 'POST',
-      endpoint: '/openApi/swap/v2/trade/order',
-      params: oneWayParams,
-      signed: true,
-      ...auth
-    });
+  const attempts = [baseParams];
+
+  if (baseParams.workingType) {
+    const withoutWorkingType = { ...baseParams };
+    delete withoutWorkingType.workingType;
+    attempts.push(withoutWorkingType);
   }
+
+  if (baseParams.positionSide) {
+    const withoutPosSide = { ...baseParams };
+    delete withoutPosSide.positionSide;
+    attempts.push(withoutPosSide);
+    if (withoutPosSide.workingType) {
+      const cleanOneWay = { ...withoutPosSide };
+      delete cleanOneWay.workingType;
+      attempts.push(cleanOneWay);
+    }
+  }
+
+  let lastRes = null;
+  let lastErr = null;
+
+  for (const payload of attempts) {
+    try {
+      const data = await bingxRequest({
+        method: 'POST',
+        endpoint: '/openApi/swap/v2/trade/order',
+        params: payload,
+        signed: true,
+        ...auth
+      });
+      lastRes = data;
+      if (data && data.code === 0) {
+        return data;
+      }
+      const msg = String(data?.msg || '');
+      if (!msg.toLowerCase().includes('parameter') && !msg.toLowerCase().includes('position')) {
+        return data;
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  if (lastRes) return lastRes;
+  throw lastErr || new Error('Errore sconosciuto invio ordine BingX');
 }
 
 app.post('/api/trade/order', async (req, res) => {
@@ -294,7 +320,6 @@ app.post('/api/trade/order', async (req, res) => {
       quantity,
       price,
       stopPrice,
-      reduceOnly,
       takeProfitPrice,
       stopLossPrice,
       apiKey,
@@ -303,22 +328,24 @@ app.post('/api/trade/order', async (req, res) => {
     } = req.body || {};
 
     const auth = { apiKey, secretKey, isDemo };
+    const qtyNum = Number(quantity);
+    if (!symbol || !side || !qtyNum || qtyNum <= 0) {
+      return res.status(400).json({ ok: false, error: 'Parametri ordine non validi (symbol, side, quantity).' });
+    }
+
     const mainParams = {
       symbol,
       side,
       positionSide,
       type,
-      quantity: Number(quantity)
+      quantity: qtyNum
     };
 
-    if (type === 'LIMIT' && price) {
+    if (type === 'LIMIT' && price !== undefined && price !== null && price !== '') {
       mainParams.price = Number(price);
     }
     if (stopPrice !== undefined && stopPrice !== null && stopPrice !== '') {
       mainParams.stopPrice = Number(stopPrice);
-    }
-    if (reduceOnly !== undefined) {
-      mainParams.reduceOnly = Boolean(reduceOnly);
     }
 
     const mainData = await placeBingxOrderWithModeFallback(mainParams, auth);
@@ -329,7 +356,7 @@ app.post('/api/trade/order', async (req, res) => {
     const closeSide = side === 'BUY' ? 'SELL' : 'BUY';
     const conditionalOrders = [];
 
-    if (stopLossPrice && !Number.isNaN(Number(stopLossPrice))) {
+    if (stopLossPrice !== undefined && stopLossPrice !== null && stopLossPrice !== '' && !Number.isNaN(Number(stopLossPrice))) {
       conditionalOrders.push({
         label: 'SL',
         params: {
@@ -337,14 +364,14 @@ app.post('/api/trade/order', async (req, res) => {
           side: closeSide,
           positionSide,
           type: 'STOP_MARKET',
-          quantity: Number(quantity),
+          quantity: qtyNum,
           stopPrice: Number(stopLossPrice),
           workingType: 'MARK_PRICE'
         }
       });
     }
 
-    if (takeProfitPrice && !Number.isNaN(Number(takeProfitPrice))) {
+    if (takeProfitPrice !== undefined && takeProfitPrice !== null && takeProfitPrice !== '' && !Number.isNaN(Number(takeProfitPrice))) {
       conditionalOrders.push({
         label: 'TP1',
         params: {
@@ -352,7 +379,7 @@ app.post('/api/trade/order', async (req, res) => {
           side: closeSide,
           positionSide,
           type: 'TAKE_PROFIT_MARKET',
-          quantity: Number(quantity),
+          quantity: qtyNum,
           stopPrice: Number(takeProfitPrice),
           workingType: 'MARK_PRICE'
         }
