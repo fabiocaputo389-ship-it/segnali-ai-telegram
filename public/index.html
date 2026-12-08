@@ -773,11 +773,15 @@
       return parts[1] ? parts[1].replace(/0+$/, '').length : 0;
     }
 
+    function normalizeStepValue(val, step) {
+      const dec = Math.max(decimalsFromStep(step), 0);
+      return Number(Number(val).toFixed(dec));
+    }
+
     function floorToStep(val, step) {
       if (!step || step <= 0) return +val.toFixed(3);
       const floored = Math.floor((val + 1e-12) / step) * step;
-      const dec = Math.max(decimalsFromStep(step), 0);
-      return +floored.toFixed(dec);
+      return normalizeStepValue(floored, step);
     }
 
     function computeQtyFromCapital() {
@@ -804,7 +808,7 @@
       const rawUnits = notional / (price * contractSize);
       let qty = floorToStep(rawUnits, step);
       if (qty <= 0 && spec.minTradeNum > 0) {
-        qty = spec.minTradeNum;
+        qty = normalizeStepValue(spec.minTradeNum, step);
       }
 
       const qtyInput = document.getElementById('orderQty');
