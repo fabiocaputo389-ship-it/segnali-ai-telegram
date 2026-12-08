@@ -51,7 +51,7 @@ const MEME_SET = new Set([
   'FLOKI-USDT', 'BOME-USDT', 'MEME-USDT', 'POPCAT-USDT', 'TURBO-USDT'
 ]);
 
-// Stato protocolli & adattamento giornaliero ROI
+// Stato protocolli, certezza TP & adattamento giornaliero ROI
 const protocolState = {
   updatedAt: new Date().toISOString(),
   dailyCycleDay: new Date().toISOString().slice(0, 10),
@@ -59,9 +59,12 @@ const protocolState = {
   roiTargetPct: 4.5,
   maxDailyDrawdownPct: 3.0,
   atrMultiplierSl: 1.0,
-  atrMultiplierTp1: 1.5,
-  atrMultiplierTp2: 2.5,
-  atrMultiplierTp3: 3.5,
+  atrMultiplierTp1: 1.6,
+  atrMultiplierTp2: 2.6,
+  atrMultiplierTp3: 3.8,
+  minCertaintyPct: 72,
+  requireMtfAlignment: true,
+  minRiskReward: 1.4,
   weights: {
     trend: 30,
     vwap: 25,
@@ -73,8 +76,8 @@ const protocolState = {
   changelog: [
     {
       ts: new Date().toISOString(),
-      title: 'Protocollo ROI-Max v4.4 Attivo',
-      detail: 'Taratura dinamica ATR + adattamento giornaliero al regime di mercato.'
+      title: 'Protocollo ROI-Max + Certainty Filter Attivo',
+      detail: 'Filtro MTF + Orderbook Imbalance + R:R minimo per alta probabilità TP.'
     }
   ]
 };
@@ -95,17 +98,19 @@ function runDailyAdaptation(metrics = {}) {
 
   let regime = 'TREND_EXPANSION';
   let slMult = 1.0;
-  let tp1Mult = 1.5;
-  let tp2Mult = 2.5;
-  let tp3Mult = 3.5;
+  let tp1Mult = 1.6;
+  let tp2Mult = 2.6;
+  let tp3Mult = 3.8;
+  let minCertaintyPct = 72;
   const w = { trend: 30, vwap: 25, rsi: 20, orderbook: 15, volatility: 10 };
 
   if (volRatio > 1.4 || avgChangeAbs > 6.0) {
     regime = 'HIGH_VOLATILITY_BREAKOUT';
     slMult = 1.25;
-    tp1Mult = 1.85;
-    tp2Mult = 3.1;
-    tp3Mult = 4.5;
+    tp1Mult = 2.0;
+    tp2Mult = 3.2;
+    tp3Mult = 4.6;
+    minCertaintyPct = 76;
     w.volatility = 18;
     w.trend = 32;
     w.rsi = 15;
@@ -114,9 +119,10 @@ function runDailyAdaptation(metrics = {}) {
   } else if (volRatio < 0.72 || avgChangeAbs < 1.35) {
     regime = 'RANGE_MEAN_REVERSION';
     slMult = 0.85;
-    tp1Mult = 1.25;
-    tp2Mult = 1.95;
-    tp3Mult = 2.75;
+    tp1Mult = 1.35;
+    tp2Mult = 2.05;
+    tp3Mult = 2.85;
+    minCertaintyPct = 74;
     w.vwap = 32;
     w.rsi = 28;
     w.orderbook = 18;
@@ -131,13 +137,14 @@ function runDailyAdaptation(metrics = {}) {
   protocolState.atrMultiplierTp1 = tp1Mult;
   protocolState.atrMultiplierTp2 = tp2Mult;
   protocolState.atrMultiplierTp3 = tp3Mult;
+  protocolState.minCertaintyPct = minCertaintyPct;
   protocolState.weights = w;
   protocolState.roiTargetPct = Number((4.5 * roiMultiplier).toFixed(2));
   protocolState.updatedAt = new Date().toISOString();
   protocolState.changelog.unshift({
     ts: protocolState.updatedAt,
     title: `Adattamento Giornaliero (${today}) • ${regime}`,
-    detail: `SL ${slMult}x / TP1 ${tp1Mult}x / TP2 ${tp2Mult}x / TP3 ${tp3Mult}x ATR • ROI Target +${protocolState.roiTargetPct}%`
+    detail: `SL ${slMult}x / TP1 ${tp1Mult}x ATR • Certezza min ${minCertaintyPct}% • ROI +${protocolState.roiTargetPct}%`
   });
   protocolState.changelog = protocolState.changelog.slice(0, 20);
 }
@@ -207,7 +214,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
   const key = apiKey || process.env.BINGX_API_KEY || '';
   const secret = secretKey || process.env.BINGX_SECRET_KEY || '';
 
-  const headers = { 'User-Agent': 'BingX-Quant-Desk-4K/4.4' };
+  const headers = { 'User-Agent': 'BingX-Quant-Desk-4K/4.5' };
   if (key) headers['X-BX-APIKEY'] = key;
 
   let url = `${getBaseUrl(isDemo)}${endpoint}`;
@@ -219,7 +226,6 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
     }
     const signedQuery = buildSignedQuery({ ...params, timestamp: Date.now(), recvWindow: 10000 }, secret);
     if (method === 'POST') {
-      // CORREZIONE 109400: nelle POST i parametri vanno nel body come form
       headers['Content-Type'] = 'application/x-www-form-urlencoded';
       body = signedQuery;
     } else {
@@ -250,7 +256,8 @@ app.get('/api/health', (req, res) => {
     isoTime: new Date().toISOString(),
     liveOrders: LIVE_ORDERS,
     hasServerKeys: Boolean(process.env.BINGX_API_KEY && process.env.BINGX_SECRET_KEY),
-    regime: protocolState.regime
+    regime: protocolState.regime,
+    minCertaintyPct: protocolState.minCertaintyPct
   });
 });
 
@@ -268,6 +275,15 @@ app.post('/api/protocol/update', (req, res) => {
     if (Number.isFinite(Number(body.atrMultiplierTp1))) protocolState.atrMultiplierTp1 = Number(body.atrMultiplierTp1);
     if (Number.isFinite(Number(body.atrMultiplierTp2))) protocolState.atrMultiplierTp2 = Number(body.atrMultiplierTp2);
     if (Number.isFinite(Number(body.atrMultiplierTp3))) protocolState.atrMultiplierTp3 = Number(body.atrMultiplierTp3);
+    if (Number.isFinite(Number(body.minCertaintyPct))) {
+      protocolState.minCertaintyPct = Math.max(40, Math.min(98, Number(body.minCertaintyPct)));
+    }
+    if (Number.isFinite(Number(body.minRiskReward))) {
+      protocolState.minRiskReward = Math.max(0.8, Math.min(5.0, Number(body.minRiskReward)));
+    }
+    if (typeof body.requireMtfAlignment === 'boolean') {
+      protocolState.requireMtfAlignment = body.requireMtfAlignment;
+    }
     if (typeof body.autoAdaptDaily === 'boolean') protocolState.autoAdaptDaily = body.autoAdaptDaily;
 
     if (body.weights && typeof body.weights === 'object') {
@@ -289,8 +305,8 @@ app.post('/api/protocol/update', (req, res) => {
     protocolState.updatedAt = new Date().toISOString();
     protocolState.changelog.unshift({
       ts: protocolState.updatedAt,
-      title: 'Aggiornamento Protocollo Operativo',
-      detail: `Regime ${protocolState.regime} • SL ${protocolState.atrMultiplierSl}x • TP1/2/3 ${protocolState.atrMultiplierTp1}/${protocolState.atrMultiplierTp2}/${protocolState.atrMultiplierTp3}x • ROI +${protocolState.roiTargetPct}%`
+      title: 'Aggiornamento Protocollo & Certezza TP',
+      detail: `Regime ${protocolState.regime} • Cert. min ${protocolState.minCertaintyPct}% • R:R min ${protocolState.minRiskReward} • SL ${protocolState.atrMultiplierSl}x / TP1 ${protocolState.atrMultiplierTp1}x`
     });
     protocolState.changelog = protocolState.changelog.slice(0, 20);
     res.json({ ok: true, data: protocolState });
@@ -492,7 +508,6 @@ app.post('/api/account/income', async (req, res) => {
   }
 });
 
-// Hedge (LONG/SHORT) oppure One-way (BOTH): lo chiediamo a BingX invece di tentare a caso
 async function isHedgeMode(auth) {
   const data = await bingxRequest({
     endpoint: '/openApi/swap/v1/positionSide/dual',
@@ -549,7 +564,6 @@ async function sendOrder(params, auth, hedge) {
   return data;
 }
 
-// Quota parziale arrotondata per difetto agli stessi decimali della quantità totale
 function partialQty(qty, fraction) {
   const decimals = (String(qty).split('.')[1] || '').length;
   const factor = 10 ** decimals;
