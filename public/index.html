@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — Daily Adaptive ROI Engine</title>
+  <title>BingX Quant & Hedge-Fund Desk 4K — Expectancy & Kelly Engine</title>
   <style>
     :root {
       --bg-0: #06090f;
@@ -136,7 +136,7 @@
 
     .workspace {
       display: grid;
-      grid-template-columns: 320px 1fr 355px;
+      grid-template-columns: 325px 1fr 360px;
       gap: 10px;
       padding: 10px;
       min-height: calc(100vh - 84px);
@@ -185,7 +185,7 @@
       font-family: var(--font-mono);
     }
     .market-list {
-      max-height: 200px;
+      max-height: 195px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -222,7 +222,7 @@
       background: var(--bg-2);
       border-bottom: 1px solid var(--border);
     }
-    .canvas-wrap { position: relative; width: 100%; height: 375px; background: #05080f; }
+    .canvas-wrap { position: relative; width: 100%; height: 365px; background: #05080f; }
     canvas#chart4k { width: 100%; height: 100%; display: block; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -272,7 +272,7 @@
     }
     .log-box {
       background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px;
-      padding: 8px; height: 110px; overflow-y: auto; font-size: 10px; color: var(--text-1);
+      padding: 8px; height: 105px; overflow-y: auto; font-size: 10px; color: var(--text-1);
     }
   </style>
 </head>
@@ -280,10 +280,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K ADAPTIVE</span>
+      <span class="brand-badge">BINGX QUANT 4K EXPECTANCY</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">Daily Adaptive Protocol & ROI Engine • Real BingX API</div>
-        <div class="muted" style="font-size:10px;">Auto Regime Detection • Daily Protocol Calibration • Real Orderbook L2 & Account Execution</div>
+        <div style="font-weight:800;font-size:13px;">Expectancy (+E), Confluence Filter, Fractional Kelly & Real BingX Execution</div>
+        <div class="muted" style="font-size:10px;">Live BingX API Feed • Trend Strength Guard • Orderbook L2 Confluence • Real Account Sync</div>
       </div>
     </div>
 
@@ -305,10 +305,10 @@
 
   <main class="workspace">
 
-    <!-- LEFT: MERCATI REALI + MOTORE ADATTIVO GIORNALIERO ROI + ORDERBOOK L2 -->
+    <!-- LEFT: MERCATI REALI + EXPECTANCY & CONFLUENCE ENGINE + ORDERBOOK L2 -->
     <section class="panel">
       <div class="panel-header">
-        <span>MERCATI & DAILY ROI ENGINE</span>
+        <span>MERCATI & EXPECTANCY ENGINE</span>
         <span class="cyan mono" id="contractCountBadge">0 PAIRS</span>
       </div>
       <div class="panel-body">
@@ -321,42 +321,41 @@
         <input type="text" id="marketSearch" class="search-input" placeholder="Filtra coppia BingX (es. BTC, ETH, SOL, XRP)..." oninput="renderMarketList()" />
         <div class="market-list" id="marketList"></div>
 
-        <!-- DAILY ADAPTIVE ROI PROTOCOL -->
+        <!-- EXPECTANCY & QUALITY FILTER -->
         <div style="border-top:1px solid var(--border); padding-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:6px;">
-            <strong class="gold">ALGORITMO ADATTIVO GIORNALIERO</strong>
-            <button class="btn" onclick="runDailyAdaptiveEngine(true)">RICALIBRA ORA</button>
+            <strong class="gold">FILTRO CONFLUENZA & +E</strong>
+            <button class="btn" onclick="runDailyAdaptiveEngine(true)">RICALIBRA</button>
           </div>
 
           <div class="form-row">
             <div>
-              <label class="label-sm">Modalità Protocollo</label>
-              <select id="protocolModeSelect" onchange="runDailyAdaptiveEngine(true)">
-                <option value="AUTO_ROI" selected>Auto-Adattivo ROI (Giornaliero)</option>
-                <option value="TREND_EXPANSION">Trend Expansion (EMA + ATR)</option>
-                <option value="MEAN_REVERSION">Mean Reversion (RSI + VWAP)</option>
-                <option value="VOLATILITY_SQUEEZE">Volatility Guard (Cautela)</option>
+              <label class="label-sm">Frazione Kelly</label>
+              <select id="kellyFractionSelect" onchange="updateTicketSummary()">
+                <option value="0.25">Quarter Kelly (0.25x - Prudente)</option>
+                <option value="0.5" selected>Half Kelly (0.50x - Bilanciato)</option>
+                <option value="1.0">Full Kelly (1.00x - Massimo)</option>
               </select>
             </div>
             <div>
-              <label class="label-sm">Profilo Spinta ROI</label>
-              <select id="roiProfileSelect" onchange="runDailyAdaptiveEngine(true)">
-                <option value="CONSERVATIVE">Conservativo (0.85x)</option>
-                <option value="BALANCED" selected>Bilanciato ROI (1.15x)</option>
-                <option value="AGGRESSIVE">Spinta ROI (1.45x)</option>
+              <label class="label-sm">R:R Minimo Richiesto</label>
+              <select id="minRrSelect" onchange="runDailyAdaptiveEngine(false)">
+                <option value="1.2">1 : 1.20</option>
+                <option value="1.5" selected>1 : 1.50</option>
+                <option value="2.0">1 : 2.00</option>
               </select>
             </div>
           </div>
 
-          <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;font-size:11px;">
-            <label><input type="checkbox" id="chkAutoDaily" checked /> Aggiornamento automatico giornaliero (24h)</label>
-            <span class="cyan mono" id="dailyCycleStamp">--</span>
+          <div style="margin-top:6px;font-size:11px;display:flex;justify-content:space-between;align-items:center;">
+            <label><input type="checkbox" id="chkStrictConfluence" checked onchange="runDailyAdaptiveEngine(false)" /> Blocca setup senza confluenza L2/Trend</label>
+            <span class="cyan mono" id="confluenceScoreBadge">--/100</span>
           </div>
 
           <div class="kpi-card" style="margin-top:6px;">
-            <div class="kpi-label">Regime & Parametri Attivi</div>
-            <div class="mono" style="font-size:10px;margin-top:3px;" id="adaptiveProtocolSummary">
-              In attesa dei dati reali di mercato per il calcolo del protocollo giornaliero...
+            <div class="kpi-label">Valutazione Matematica Setup</div>
+            <div class="mono" style="font-size:10px;margin-top:3px;" id="expectancySummary">
+              In attesa dei dati reali BingX...
             </div>
           </div>
         </div>
@@ -376,7 +375,7 @@
       </div>
     </section>
 
-    <!-- CENTER: 4K CHART + KPI + SETUP + POSITIONS/HISTORY/PROTOCOL LOG -->
+    <!-- CENTER: 4K CHART + KPI + SETUP + POSITIONS/HISTORY -->
     <section style="display:flex;flex-direction:column;gap:10px;">
       <div class="panel">
         <div class="chart-toolbar">
@@ -416,23 +415,23 @@
           <div class="kpi-val green" id="kpiUnrealized">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Income Storico (USDT)</div>
-          <div class="kpi-val purple" id="kpiRealized">--</div>
+          <div class="kpi-label">Win Rate Storico</div>
+          <div class="kpi-val purple" id="kpiWinRate">--%</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Regime Giornaliero</div>
-          <div class="kpi-val gold" id="kpiRegime">--</div>
+          <div class="kpi-label">Expectancy (+E)</div>
+          <div class="kpi-val gold" id="kpiExpectancy">-- R</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">R:R Target (TP1/SL)</div>
-          <div class="kpi-val green" id="kpiRrTarget">--</div>
+          <div class="kpi-label">Kelly Risk Sugg.</div>
+          <div class="kpi-val green" id="kpiKellyRisk">--%</div>
         </div>
       </div>
 
       <div class="signal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <span class="brand-badge" id="signalBadge">PROTOCOLLO ADATTIVO</span>
+            <span class="brand-badge" id="signalBadge">SETUP QUALITATIVO</span>
             <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa dati reali...</strong>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -447,7 +446,6 @@
         <div class="sub-tabs">
           <button class="sub-tab active" id="tabPosBtn" onclick="switchBottomTab('POSITIONS')">POSIZIONI REALI BINGX</button>
           <button class="sub-tab" id="tabHistBtn" onclick="switchBottomTab('HISTORY')">STORICO INCOME</button>
-          <button class="sub-tab" id="tabProtoBtn" onclick="switchBottomTab('PROTOCOLS')">LOG PROTOCOLLI GIORNALIERI</button>
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="syncRealAccount()">SINCRONIZZA ORA</button>
             <button class="btn btn-short" onclick="closeAllRealPositions()">CHIUDI TUTTE SU BINGX</button>
@@ -485,22 +483,6 @@
             </thead>
             <tbody id="historyBody" class="mono">
               <tr><td colspan="4" class="muted">Nessuno storico caricato. Premi "SINCRONIZZA ORA".</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div id="protocolsView" style="overflow-x:auto;display:none;">
-          <table>
-            <thead>
-              <tr>
-                <th>Data/Ora</th>
-                <th>Coppia</th>
-                <th>Regime Rilevato</th>
-                <th>EMA & Moltiplicatori</th>
-              </tr>
-            </thead>
-            <tbody id="protocolsBody" class="mono">
-              <tr><td colspan="4" class="muted">Nessun ciclo giornaliero registrato finora.</td></tr>
             </tbody>
           </table>
         </div>
@@ -610,7 +592,6 @@
   <script>
     const MAJORS = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT'];
     const MEME = ['DOGE-USDT', 'SHIB-USDT', 'PEPE-USDT', 'BONK-USDT', 'WIF-USDT'];
-    const DAY_MS = 24 * 60 * 60 * 1000;
 
     const state = {
       activeSymbol: 'BTC-USDT',
@@ -621,18 +602,8 @@
       contracts: [],
       tickers: {},
       candles: [],
-      fundingRatePct: null,
       bookImbalancePct: null,
-      activeProtocol: {
-        regime: 'TREND_EXPANSION',
-        emaFast: 9,
-        emaSlow: 21,
-        tp1Mult: 1.6,
-        tp2Mult: 2.8,
-        slMult: 1.1,
-        lastRunTs: 0
-      },
-      protocolHistory: JSON.parse(localStorage.getItem('bx_daily_protocols') || '[]'),
+      balanceUsd: 0,
       currentSetup: null,
       indicators: { vwap: true, bb: true },
       apiKey: localStorage.getItem('bx_api_key') || '',
@@ -671,12 +642,6 @@
       const rem = tfSec - (Math.floor(Date.now() / 1000) % tfSec);
       document.getElementById('candleCountdown').textContent =
         `Chiusura: ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
-
-      if (document.getElementById('chkAutoDaily').checked && state.activeProtocol.lastRunTs > 0) {
-        if (Date.now() - state.activeProtocol.lastRunTs >= DAY_MS) {
-          runDailyAdaptiveEngine(true);
-        }
-      }
     }
 
     async function fetchContracts() {
@@ -706,10 +671,7 @@
           json.data.forEach(item => {
             state.tickers[item.symbol] = {
               price: parseFloat(item.lastPrice),
-              change: parseFloat(item.priceChangePercent),
-              high: parseFloat(item.highPrice),
-              low: parseFloat(item.lowPrice),
-              volume: parseFloat(item.volume)
+              change: parseFloat(item.priceChangePercent)
             };
           });
           if (!state.contracts.length) {
@@ -748,6 +710,7 @@
           document.getElementById('asksCol').innerHTML =
             `<div class="red" style="font-weight:700;margin-bottom:3px;">ASKS</div>` +
             asks.map(a => `<div class="book-line"><span class="red">${a.p}</span><span>${a.q}</span></div>`).join('');
+          runDailyAdaptiveEngine(false);
         }
       } catch (_) {}
     }
@@ -803,7 +766,6 @@
       renderMarketList();
       updateActiveHeader();
       await Promise.all([loadRealKlines(), fetchFunding(), fetchOrderbook()]);
-      runDailyAdaptiveEngine(true);
     }
 
     async function fetchFunding() {
@@ -811,11 +773,9 @@
         const res = await fetch(`/api/market/premium?symbol=${state.activeSymbol}`);
         const json = await res.json();
         if (json.ok && json.data?.lastFundingRate !== undefined) {
-          const frPct = parseFloat(json.data.lastFundingRate) * 100;
-          state.fundingRatePct = frPct;
-          document.getElementById('fundingHeader').textContent = `Funding: ${frPct.toFixed(4)}%`;
+          const frPct = (parseFloat(json.data.lastFundingRate) * 100).toFixed(4);
+          document.getElementById('fundingHeader').textContent = `Funding: ${frPct}%`;
         } else {
-          state.fundingRatePct = null;
           document.getElementById('fundingHeader').textContent = 'Funding: --';
         }
       } catch (_) {}
@@ -839,8 +799,6 @@
             state.candles.reverse();
           }
           runDailyAdaptiveEngine(false);
-        } else {
-          logMsg(`Candele non disponibili per ${state.activeSymbol} (${tf}).`);
         }
       } catch (err) {
         logMsg(`Errore caricamento candele reali: ${err.message}`);
@@ -874,131 +832,94 @@
       drawChart4K();
     }
 
-    function runDailyAdaptiveEngine(recordHistory) {
-      if (state.candles.length < 15) return;
+    function runDailyAdaptiveEngine(notify) {
+      if (state.candles.length < 20) return;
       const closes = state.candles.map(c => c.close);
       const last = closes[closes.length - 1];
       const rsi = computeRSI(closes, 14) ?? 50;
 
+      const emaFast = computeEMA(closes.slice(-30), 8);
+      const emaSlow = computeEMA(closes.slice(-60), 21);
+      const trendBull = emaFast >= emaSlow;
+
       let trSum = 0;
-      const atrLen = Math.min(14, state.candles.length);
-      for (let i = state.candles.length - atrLen; i < state.candles.length; i++) {
+      for (let i = state.candles.length - 14; i < state.candles.length; i++) {
         trSum += (state.candles[i].high - state.candles[i].low);
       }
-      const atr = trSum / atrLen;
-      const atrPct = last > 0 ? (atr / last) * 100 : 0;
+      const atr = trSum / 14;
 
-      const modeSelect = document.getElementById('protocolModeSelect').value;
-      const profile = document.getElementById('roiProfileSelect').value;
-      const boost = profile === 'AGGRESSIVE' ? 1.45 : (profile === 'CONSERVATIVE' ? 0.85 : 1.15);
+      // Calcolo forza del trend (proxy ADX normalizzato su EMA spread / ATR)
+      const trendStrength = Math.min(100, Math.round((Math.abs(emaFast - emaSlow) / (atr || 1)) * 35));
+      const side = trendBull ? 'LONG' : 'SHORT';
 
-      let detectedRegime = 'TREND_EXPANSION';
-      if (atrPct >= 2.2) {
-        detectedRegime = 'VOLATILITY_SQUEEZE';
-      } else if (rsi >= 70 || rsi <= 30) {
-        detectedRegime = 'MEAN_REVERSION';
-      }
+      // Confluenza con Orderbook L2 e RSI
+      const imb = state.bookImbalancePct ?? 50;
+      const bookAligned = side === 'LONG' ? imb >= 50 : imb <= 50;
+      const rsiAligned = side === 'LONG' ? rsi < 75 : rsi > 25;
+      const minRr = parseFloat(document.getElementById('minRrSelect').value) || 1.5;
 
-      const activeRegime = modeSelect === 'AUTO_ROI' ? detectedRegime : modeSelect;
+      let score = 50 + (trendStrength > 20 ? 15 : 0) + (bookAligned ? 20 : -10) + (rsiAligned ? 15 : -10);
+      score = Math.max(20, Math.min(98, score));
 
-      let emaFast = 9, emaSlow = 21, tp1Mult = 1.6, tp2Mult = 2.8, slMult = 1.1, side = 'LONG';
-      const rawFast = computeEMA(closes.slice(-30), 9);
-      const rawSlow = computeEMA(closes.slice(-60), 21);
+      const slMult = 1.1;
+      const tp1Mult = Math.max(minRr * slMult, 1.65);
+      const tp2Mult = Math.max(tp1Mult * 1.65, 2.8);
+      const rr = +(tp1Mult / slMult).toFixed(2);
 
-      if (activeRegime === 'TREND_EXPANSION') {
-        emaFast = 8; emaSlow = 21;
-        tp1Mult = +(1.6 * boost).toFixed(2);
-        tp2Mult = +(2.9 * boost).toFixed(2);
-        slMult = 1.1;
-        side = rawFast >= rawSlow ? 'LONG' : 'SHORT';
-      } else if (activeRegime === 'MEAN_REVERSION') {
-        emaFast = 12; emaSlow = 34;
-        tp1Mult = +(1.15 * boost).toFixed(2);
-        tp2Mult = +(1.85 * boost).toFixed(2);
-        slMult = 0.9;
-        side = rsi >= 70 ? 'SHORT' : (rsi <= 30 ? 'LONG' : (rawFast >= rawSlow ? 'LONG' : 'SHORT'));
-      } else {
-        emaFast = 14; emaSlow = 28;
-        tp1Mult = +(1.25 * Math.min(boost, 1.1)).toFixed(2);
-        tp2Mult = +(2.1 * Math.min(boost, 1.15)).toFixed(2);
-        slMult = 1.35;
-        side = rawFast >= rawSlow ? 'LONG' : 'SHORT';
-      }
+      // Probabilità stimata conservativa (tra 52% e 68%) per calcolo Expectancy e Kelly
+      const pWin = Math.min(0.68, Math.max(0.52, 0.48 + score / 450));
+      const pLoss = 1 - pWin;
+      const expectancyR = +(pWin * rr - pLoss * 1).toFixed(2);
+      const rawKelly = Math.max(0, pWin - (pLoss / rr));
+      const kellyFrac = parseFloat(document.getElementById('kellyFractionSelect').value) || 0.5;
+      const suggestedRiskPct = Math.min(5.0, +(rawKelly * kellyFrac * 100).toFixed(2));
 
-      const nowTs = Date.now();
-      state.activeProtocol = {
-        regime: activeRegime, emaFast, emaSlow, tp1Mult, tp2Mult, slMult, lastRunTs: nowTs
-      };
+      const strictConfluence = document.getElementById('chkStrictConfluence').checked;
+      const isQualified = !strictConfluence || (score >= 65 && expectancyR > 0);
 
-      const effFast = computeEMA(closes.slice(-Math.max(emaFast * 3, 30)), emaFast);
-      const effSlow = computeEMA(closes.slice(-Math.max(emaSlow * 3, 60)), emaSlow);
-      const isBull = side === 'LONG';
       const dec = last < 10 ? 4 : 2;
-
-      const tp1 = +(last + (isBull ? 1 : -1) * atr * tp1Mult).toFixed(dec);
-      const tp2 = +(last + (isBull ? 1 : -1) * atr * tp2Mult).toFixed(dec);
-      const sl = +(last - (isBull ? 1 : -1) * atr * slMult).toFixed(dec);
-      const rrRatio = (tp1Mult / slMult).toFixed(2);
+      const tp1 = +(last + (side === 'LONG' ? 1 : -1) * atr * tp1Mult).toFixed(dec);
+      const tp2 = +(last + (side === 'LONG' ? 1 : -1) * atr * tp2Mult).toFixed(dec);
+      const sl = +(last - (side === 'LONG' ? 1 : -1) * atr * slMult).toFixed(dec);
 
       state.currentSetup = {
-        symbol: state.activeSymbol, regime: activeRegime, side, entry: last, tp1, tp2, sl, atr, rrRatio
+        symbol: state.activeSymbol, side, entry: last, tp1, tp2, sl, atr, rr, score, expectancyR, suggestedRiskPct, isQualified
       };
 
-      document.getElementById('dailyCycleStamp').textContent =
-        `Sync: ${new Date(nowTs).toLocaleTimeString('it-IT')}`;
       document.getElementById('rsiHeader').textContent = `RSI(14): ${rsi}`;
-      document.getElementById('kpiRegime').textContent = activeRegime;
-      document.getElementById('kpiRrTarget').textContent = `1 : ${rrRatio}`;
+      document.getElementById('confluenceScoreBadge').textContent = `${score}/100`;
+      document.getElementById('kpiExpectancy').textContent = `${expectancyR >= 0 ? '+' : ''}${expectancyR} R`;
+      document.getElementById('kpiKellyRisk').textContent = `${suggestedRiskPct}%`;
 
-      document.getElementById('adaptiveProtocolSummary').textContent =
-        `Regime: ${activeRegime} (${profile}) • EMA(${emaFast}/${emaSlow}) • ATR%=${atrPct.toFixed(2)}% • TP1=${tp1Mult}x / SL=${slMult}x ATR`;
+      document.getElementById('expectancySummary').textContent =
+        `Score Confluenza: ${score}/100 • Trend Strength: ${trendStrength}% • R:R 1:${rr} • Expectancy: ${expectancyR}R`;
 
       const badge = document.getElementById('signalBadge');
-      badge.style.background = isBull ? 'var(--green)' : 'var(--red)';
-      badge.style.color = isBull ? '#031208' : '#fff';
-      badge.textContent = `${activeRegime} • ${side}`;
+      if (!isQualified) {
+        badge.style.background = 'var(--gold)';
+        badge.style.color = '#090909';
+        badge.textContent = `FILTRO CAUTELA (${score}/100)`;
+      } else {
+        badge.style.background = side === 'LONG' ? 'var(--green)' : 'var(--red)';
+        badge.style.color = side === 'LONG' ? '#031208' : '#fff';
+        badge.textContent = `QUALIFICATO ${side} (${score}/100)`;
+      }
 
       document.getElementById('signalHeadline').textContent =
-        `${state.activeSymbol} | EMA(${emaFast})=${effFast.toFixed(dec)} vs EMA(${emaSlow})=${effSlow.toFixed(dec)} | RSI=${rsi}`;
+        `${state.activeSymbol} | pWin ~${(pWin * 100).toFixed(1)}% | Expectancy ${expectancyR >= 0 ? '+' : ''}${expectancyR}R | Kelly Risk ${suggestedRiskPct}%`;
 
       document.getElementById('signalTargets').innerHTML = `
         <div class="target-box"><div class="muted">LAST CLOSE</div><strong>${last}</strong></div>
-        <div class="target-box"><div class="green">TP 1 (${tp1Mult}x ATR)</div><strong class="green">${tp1}</strong></div>
-        <div class="target-box"><div class="green">TP 2 (${tp2Mult}x ATR)</div><strong class="green">${tp2}</strong></div>
-        <div class="target-box"><div class="red">SL (${slMult}x ATR)</div><strong class="red">${sl}</strong></div>
+        <div class="target-box"><div class="green">TP 1 (${tp1Mult.toFixed(2)}x ATR)</div><strong class="green">${tp1}</strong></div>
+        <div class="target-box"><div class="green">TP 2 (${tp2Mult.toFixed(2)}x ATR)</div><strong class="green">${tp2}</strong></div>
+        <div class="target-box"><div class="red">SL (${slMult.toFixed(2)}x ATR)</div><strong class="red">${sl}</strong></div>
       `;
 
-      if (recordHistory) {
-        const entry = {
-          ts: new Date(nowTs).toLocaleString('it-IT'),
-          symbol: state.activeSymbol,
-          regime: activeRegime,
-          detail: `EMA(${emaFast}/${emaSlow}) TP1:${tp1Mult}x SL:${slMult}x (${profile})`
-        };
-        state.protocolHistory.unshift(entry);
-        state.protocolHistory = state.protocolHistory.slice(0, 30);
-        localStorage.setItem('bx_daily_protocols', JSON.stringify(state.protocolHistory));
-        renderProtocolHistory();
-        logMsg(`Protocollo aggiornato per ${state.activeSymbol}: ${activeRegime} (TP1 ${tp1Mult}x / SL ${slMult}x ATR).`);
+      if (notify) {
+        logMsg(`Motore Expectancy aggiornato su ${state.activeSymbol}: Score ${score}/100, +E ${expectancyR}R, Kelly Risk ${suggestedRiskPct}%.`);
       }
 
       drawChart4K();
-    }
-
-    function renderProtocolHistory() {
-      const tbody = document.getElementById('protocolsBody');
-      if (!state.protocolHistory.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="muted">Nessun ciclo giornaliero registrato finora.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = state.protocolHistory.slice(0, 20).map(r => `
-        <tr>
-          <td>${r.ts}</td>
-          <td><strong>${r.symbol}</strong></td>
-          <td class="gold">${r.regime}</td>
-          <td>${r.detail}</td>
-        </tr>
-      `).join('');
     }
 
     function drawChart4K() {
@@ -1115,14 +1036,29 @@
 
     function applySetupToTicket() {
       if (!state.currentSetup) return;
+      if (!state.currentSetup.isQualified) {
+        logMsg(`Attenzione: setup ${state.currentSetup.symbol} sotto soglia di confluenza (${state.currentSetup.score}/100). Disattiva il filtro stretto se vuoi forzarlo.`);
+        return;
+      }
       setOrderSide(state.currentSetup.side);
       document.getElementById('tpInput').value = state.currentSetup.tp1;
       document.getElementById('slInput').value = state.currentSetup.sl;
+
+      if (state.balanceUsd > 0 && state.currentSetup.suggestedRiskPct > 0) {
+        const price = state.tickers[state.activeSymbol]?.price || state.currentSetup.entry;
+        const slDist = Math.abs(price - state.currentSetup.sl);
+        if (slDist > 0) {
+          const riskUsd = state.balanceUsd * (state.currentSetup.suggestedRiskPct / 100);
+          const kellyQty = Math.max(0.001, +(riskUsd / slDist).toFixed(4));
+          document.getElementById('orderQty').value = kellyQty;
+        }
+      }
+
       if (document.getElementById('orderType').value === 'LIMIT') {
         document.getElementById('entryInput').value = state.currentSetup.entry;
       }
       updateTicketSummary();
-      logMsg(`Setup (${state.currentSetup.regime}) caricato nel ticket per ${state.currentSetup.symbol}.`);
+      logMsg(`Setup qualificato (${state.currentSetup.score}/100) caricato nel ticket per ${state.currentSetup.symbol}.`);
     }
 
     function updateTicketSummary() {
@@ -1230,13 +1166,14 @@
           }),
           fetch('/api/account/income', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ limit: 30, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
+            body: JSON.stringify({ limit: 50, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
           })
         ]);
 
         const balJson = await balRes.json();
         if (balJson.ok && balJson.data?.balance) {
           const bal = parseFloat(balJson.data.balance.balance || 0);
+          state.balanceUsd = bal;
           const upnl = parseFloat(balJson.data.balance.unrealizedProfit || 0);
           document.getElementById('kpiBalance').textContent = bal.toLocaleString('en-US', { minimumFractionDigits: 2 });
           const uEl = document.getElementById('kpiUnrealized');
@@ -1271,10 +1208,11 @@
 
         const incJson = await incRes.json();
         if (incJson.ok && Array.isArray(incJson.data)) {
-          const totalInc = incJson.data.reduce((s, r) => s + parseFloat(r.income || 0), 0);
-          const rEl = document.getElementById('kpiRealized');
-          rEl.textContent = `${totalInc >= 0 ? '+' : ''}${totalInc.toFixed(2)}`;
-          rEl.className = `kpi-val ${totalInc >= 0 ? 'green' : 'red'}`;
+          const pnlItems = incJson.data.filter(r => r.incomeType === 'REALIZED_PNL');
+          const wins = pnlItems.filter(r => parseFloat(r.income || 0) > 0).length;
+          const wr = pnlItems.length ? ((wins / pnlItems.length) * 100).toFixed(1) : '--';
+          document.getElementById('kpiWinRate').textContent = pnlItems.length ? `${wr}%` : '--%';
+
           document.getElementById('historyBody').innerHTML = incJson.data.slice(0, 25).map(r => {
             const val = parseFloat(r.income || 0);
             const dt = r.time ? new Date(Number(r.time)).toLocaleString('it-IT') : '--';
@@ -1294,10 +1232,8 @@
     function switchBottomTab(tab) {
       document.getElementById('tabPosBtn').classList.toggle('active', tab === 'POSITIONS');
       document.getElementById('tabHistBtn').classList.toggle('active', tab === 'HISTORY');
-      document.getElementById('tabProtoBtn').classList.toggle('active', tab === 'PROTOCOLS');
       document.getElementById('positionsView').style.display = tab === 'POSITIONS' ? 'block' : 'none';
       document.getElementById('historyView').style.display = tab === 'HISTORY' ? 'block' : 'none';
-      document.getElementById('protocolsView').style.display = tab === 'PROTOCOLS' ? 'block' : 'none';
     }
 
     function toggleKillSwitch() {
@@ -1317,7 +1253,7 @@
     function copyTelegramSignal() {
       if (!state.currentSetup) return;
       const s = state.currentSetup;
-      const msg = `BINGX DAILY ROI SETUP (${s.symbol})\nRegime: ${s.regime}\nSide: ${s.side}\nLast: ${s.entry}\nTP1: ${s.tp1} | TP2: ${s.tp2}\nSL: ${s.sl}`;
+      const msg = `BINGX EXPECTANCY SETUP (${s.symbol})\nSide: ${s.side}\nScore: ${s.score}/100 | +E: ${s.expectancyR}R\nLast: ${s.entry}\nTP1: ${s.tp1} | TP2: ${s.tp2}\nSL: ${s.sl}`;
       navigator.clipboard?.writeText(msg);
       logMsg('Setup copiato negli appunti.');
     }
@@ -1352,18 +1288,16 @@
 
     (async function init() {
       document.getElementById('modeBtn').textContent = `MODE: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`;
-      renderProtocolHistory();
       updateClocks();
       setInterval(updateClocks, 1000);
       await fetchContracts();
       await fetchLiveTickers();
       await Promise.all([loadRealKlines(), fetchOrderbook(), fetchFunding()]);
-      runDailyAdaptiveEngine(true);
       applySetupToTicket();
       setInterval(fetchLiveTickers, 2000);
       setInterval(fetchOrderbook, 3000);
       setInterval(loadRealKlines, 15000);
-      logMsg('Terminale BingX Quant 4K Adaptive avviato con calibrazione giornaliera del protocollo ROI.');
+      logMsg('Terminale BingX Quant 4K Expectancy avviato sui dati reali di BingX.');
     })();
   </script>
 </body>
