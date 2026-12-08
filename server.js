@@ -73,7 +73,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/3.5'
+    'User-Agent': 'BingX-Quant-Desk-4K/3.6'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -124,7 +124,18 @@ app.get('/api/health', (req, res) => {
 app.get('/api/market/contracts', async (req, res) => {
   try {
     const data = await bingxRequest({ endpoint: '/openApi/swap/v2/quote/contracts', signed: false, isDemo: false });
-    res.json({ ok: data.code === 0, serverTime: Date.now(), data: data.data || [], raw: data });
+    const list = Array.isArray(data.data) ? data.data : [];
+    const normalized = list
+      .filter((c) => c.symbol && c.symbol.endsWith('-USDT'))
+      .map((c) => ({
+        symbol: c.symbol,
+        size: Number(c.size || 1),
+        stepSize: Number(c.stepSize || c.tradeMinQuantity || 0.001),
+        minTradeNum: Number(c.minTradeNum || c.tradeMinQuantity || 0.001),
+        quantityPrecision: c.quantityPrecision !== undefined ? Number(c.quantityPrecision) : 3,
+        pricePrecision: c.pricePrecision !== undefined ? Number(c.pricePrecision) : 2
+      }));
+    res.json({ ok: data.code === 0, serverTime: Date.now(), data: normalized, raw: data });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
   }
@@ -355,20 +366,15 @@ app.post('/api/trade/order', async (req, res) => {
       return res.status(400).json({ ok: false, error: 'Parametri ordine non validi (symbol, side, quantity).' });
     }
 
-    const mainParams = {
+    const mainParams = sanitizeParams({
       symbol,
       side,
       positionSide,
       type,
-      quantity: qtyNum
-    };
-
-    if (type === 'LIMIT' && price !== undefined && price !== null && price !== '') {
-      mainParams.price = Number(price);
-    }
-    if (stopPrice !== undefined && stopPrice !== null && stopPrice !== '') {
-      mainParams.stopPrice = Number(stopPrice);
-    }
+      quantity: qtyNum,
+      price: type === 'LIMIT' ? Number(price) : undefined,
+      stopPrice: stopPrice !== undefined && stopPrice !== '' ? Number(stopPrice) : undefined
+    });
 
     const mainData = await placeBingxOrderWithModeFallback(mainParams, auth);
     if (mainData.code !== 0) {
