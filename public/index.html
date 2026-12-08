@@ -1565,6 +1565,7 @@
         return;
       }
 
+      const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, quantityPrecision: 3 };
       state.isExecutingOrder = true;
       logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (cap=${state.accountBalanceUsdt || 'min 2'} USDT, lev=${leverage}x) con SL=${sl ?? '--'} e TP1/TP2/TP3=${tp1 ?? '--'}/${tp2 ?? '--'}/${tp3 ?? '--'}...`);
 
@@ -1586,6 +1587,7 @@
             price: type === 'LIMIT' && Number.isFinite(price) && price > 0 ? price : undefined,
             takeProfitPrice: tp1,
             stopLossPrice: sl,
+            contractSpec: spec,
             apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
           })
         });
@@ -1603,7 +1605,6 @@
           });
         }
 
-        const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, quantityPrecision: 3 };
         const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
         const dec = getEffectiveDecimals(spec);
         const extraTargets = [
@@ -1627,6 +1628,7 @@
                 type: 'TAKE_PROFIT_MARKET',
                 quantity: finalPartQty,
                 stopPrice: t.tpPrice,
+                contractSpec: spec,
                 apiKey: state.apiKey,
                 secretKey: state.secretKey,
                 isDemo: state.isDemo
