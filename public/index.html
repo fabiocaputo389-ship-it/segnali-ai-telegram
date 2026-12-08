@@ -774,10 +774,12 @@
     }
 
     function normalizeStepValue(val, step) {
-      const dec = Math.max(decimalsFromStep(step), 0);
-      if (dec === 0) return Math.floor(Number(val));
+      const validStep = step && step > 0 ? step : 1;
+      const dec = Math.max(decimalsFromStep(validStep), 0);
+      if (dec === 0) return Math.max(0, Math.floor(Number(val)));
       const factor = Math.pow(10, dec);
-      return Math.floor(Number(val) * factor + 1e-9) / factor;
+      const rounded = Math.floor(Number(val) * factor + 1e-9) / factor;
+      return Number(rounded.toFixed(dec));
     }
 
     function floorToStep(val, step) {
