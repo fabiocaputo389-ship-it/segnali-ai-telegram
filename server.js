@@ -19,6 +19,16 @@ const getBaseUrl = (useDemoOverride) => {
   return isDemo ? 'https://open-api-vst.bingx.com' : 'https://open-api.bingx.com';
 };
 
+function sanitizeParams(obj) {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined && v !== null && v !== '' && !(typeof v === 'number' && Number.isNaN(v))) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 function buildSignedQuery(params, secretKey) {
   const cleanEntries = Object.entries(params)
     .filter(([, v]) => v !== undefined && v !== null && v !== '');
@@ -63,7 +73,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/3.4'
+    'User-Agent': 'BingX-Quant-Desk-4K/3.5'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -262,18 +272,20 @@ app.post('/api/trade/leverage', async (req, res) => {
 });
 
 async function placeBingxOrderWithModeFallback(baseParams, auth) {
-  const attempts = [baseParams];
+  const cleanBase = sanitizeParams(baseParams);
+  const attempts = [cleanBase];
 
-  if (baseParams.workingType) {
-    const withoutWorkingType = { ...baseParams };
+  if (cleanBase.workingType) {
+    const withoutWorkingType = { ...cleanBase };
     delete withoutWorkingType.workingType;
     attempts.push(withoutWorkingType);
   }
 
-  if (baseParams.positionSide) {
-    const withoutPosSide = { ...baseParams };
+  if (cleanBase.positionSide) {
+    const withoutPosSide = { ...cleanBase };
     delete withoutPosSide.positionSide;
     attempts.push(withoutPosSide);
+
     if (withoutPosSide.workingType) {
       const cleanOneWay = { ...withoutPosSide };
       delete cleanOneWay.workingType;
@@ -284,7 +296,8 @@ async function placeBingxOrderWithModeFallback(baseParams, auth) {
   let lastRes = null;
   let lastErr = null;
 
-  for (const payload of attempts) {
+  for (let i = 0; i < attempts.length; i++) {
+    const payload = attempts[i];
     try {
       const data = await bingxRequest({
         method: 'POST',
@@ -294,6 +307,11 @@ async function placeBingxOrderWithModeFallback(baseParams, auth) {
         ...auth
       });
       lastRes = data;
+      console.log(`[BingX Order Attempt ${i + 1}/${attempts.length}]`, {
+        keys: Object.keys(payload),
+        code: data?.code,
+        msg: data?.msg
+      });
       if (data && data.code === 0) {
         return data;
       }
@@ -303,6 +321,10 @@ async function placeBingxOrderWithModeFallback(baseParams, auth) {
       }
     } catch (err) {
       lastErr = err;
+      console.error(`[BingX Order Attempt ${i + 1}/${attempts.length} Error]`, {
+        keys: Object.keys(payload),
+        error: err.message
+      });
     }
   }
 
