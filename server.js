@@ -29,6 +29,25 @@ function sanitizeParams(obj) {
   return out;
 }
 
+function normalizeOrderQuantity(rawQty, spec = {}) {
+  const qty = Number(rawQty);
+  if (!Number.isFinite(qty) || qty <= 0) return null;
+
+  const step = Number(spec.stepSize) > 0 ? Number(spec.stepSize) : 0.001;
+  const minQty = Number(spec.minTradeNum) > 0 ? Number(spec.minTradeNum) : step;
+  const prec = Number.isInteger(spec.quantityPrecision) && spec.quantityPrecision >= 0
+    ? Math.min(spec.quantityPrecision, 4)
+    : 3;
+
+  const steps = Math.floor((qty + 1e-12) / step);
+  const factor = Math.pow(10, prec);
+  const floored = Number((Math.floor(steps * step * factor + 1e-9) / factor).toFixed(prec));
+
+  if (!Number.isFinite(floored) || floored <= 0) return null;
+  if (floored < minQty) return null;
+  return floored;
+}
+
 function buildSignedQuery(params, secretKey) {
   const cleanEntries = Object.entries(params)
     .filter(([, v]) => v !== undefined && v !== null && v !== '');
@@ -73,7 +92,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/4.4'
+    'User-Agent': 'BingX-Quant-Desk-4K/4.5'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -367,15 +386,19 @@ app.post('/api/trade/order', async (req, res) => {
       stopPrice,
       takeProfitPrice,
       stopLossPrice,
+      contractSpec,
       apiKey,
       secretKey,
       isDemo
     } = req.body || {};
 
     const auth = { apiKey, secretKey, isDemo };
-    const qtyNum = Number(quantity);
-    if (!symbol || !side || !qtyNum || qtyNum <= 0) {
-      return res.status(400).json({ ok: false, error: 'Parametri ordine non validi (symbol, side, quantity).' });
+    const safeQty = normalizeOrderQuantity(quantity, contractSpec || {});
+    if (!symbol || !side || !safeQty) {
+      return res.status(400).json({
+        ok: false,
+        error: `Parametri ordine non validi per ${symbol || 'sconosciuto'} (quantity=${quantity}).`
+      });
     }
 
     const mainParams = sanitizeParams({
@@ -383,7 +406,7 @@ app.post('/api/trade/order', async (req, res) => {
       side,
       positionSide,
       type,
-      quantity: qtyNum,
+      quantity: safeQty,
       price: type === 'LIMIT' ? Number(price) : undefined,
       stopPrice: stopPrice !== undefined && stopPrice !== '' ? Number(stopPrice) : undefined
     });
@@ -404,7 +427,7 @@ app.post('/api/trade/order', async (req, res) => {
           side: closeSide,
           positionSide,
           type: 'STOP_MARKET',
-          quantity: qtyNum,
+          quantity: safeQty,
           stopPrice: Number(stopLossPrice),
           workingType: 'MARK_PRICE'
         }
@@ -419,7 +442,7 @@ app.post('/api/trade/order', async (req, res) => {
           side: closeSide,
           positionSide,
           type: 'TAKE_PROFIT_MARKET',
-          quantity: qtyNum,
+          quantity: safeQty,
           stopPrice: Number(takeProfitPrice),
           workingType: 'MARK_PRICE'
         }
