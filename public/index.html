@@ -322,36 +322,6 @@
       border-radius: 8px;
       padding: 10px;
     }
-    .progress-wrap {
-      margin-top: 8px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      height: 13px;
-      overflow: hidden;
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--cyan), var(--green));
-      box-shadow: var(--neon-green);
-      transition: width 0.3s ease;
-    }
-    .progress-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      font-weight: 700;
-      margin-top: 4px;
-    }
-    .target-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-    .target-box {
-      background: var(--bg-0);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 5px;
-      text-align: center;
-    }
 
     .sub-tabs {
       display: flex; gap: 6px; padding: 8px 12px; background: var(--bg-1);
@@ -390,7 +360,7 @@
     }
     .log-box {
       background: var(--bg-1); border: 1px solid var(--border); border-radius: 6px;
-      padding: 8px; height: 95px; overflow-y: auto; font-size: 10px; color: var(--text-1);
+      padding: 8px; height: 115px; overflow-y: auto; font-size: 10px; color: var(--text-1);
     }
   </style>
 </head>
@@ -398,9 +368,9 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K • WHITE NEON</span>
+      <span class="brand-badge">BINGX QUANT 4K • DIRECT ORDERS</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">High-Contrast White Neon Terminal • 4K Chart • Multi-TP & SL Auto-Order</div>
+        <div style="font-weight:800;font-size:13px;">BingX Direct Order Executor • No TP / No SL</div>
         <div class="muted" style="font-size:10px;">Real BingX API • Category Scanner • Dynamic Capital & Leverage Sizing</div>
       </div>
     </div>
@@ -509,25 +479,11 @@
       <div class="signal-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <span class="brand-badge" id="signalBadge">MULTI-TP / SL ENGINE</span>
+            <span class="brand-badge" id="signalBadge">DIRECT ORDER ENGINE</span>
             <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa dati reali BingX...</strong>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn" onclick="applySetupToTicket()">CARICA TP1..TP3 & SL</button>
-            <button class="btn btn-primary" onclick="executeOrderWithAllTpSl(false)">APRI ORDINE + TP/SL</button>
-          </div>
+          <button class="btn btn-primary" onclick="executeOrderWithAllTpSl(false)">INVIA ORDINE DIRETTO</button>
         </div>
-
-        <div class="progress-wrap">
-          <div class="progress-bar" id="signalProgressBar"></div>
-        </div>
-        <div class="progress-meta mono">
-          <span class="red" id="progressLeftLabel">SL: --</span>
-          <span class="cyan" id="progressCenterLabel">Avanzamento verso TP1: --%</span>
-          <span class="green" id="progressRightLabel">TP1: --</span>
-        </div>
-
-        <div class="target-grid mono" id="signalTargets"></div>
       </div>
 
       <div class="panel">
@@ -579,7 +535,7 @@
 
     <section class="panel">
       <div class="panel-header">
-        <span>AUTO-ORDER TICKET (ALL TP & SL)</span>
+        <span>DIRECT ORDER TICKET (NO TP / NO SL)</span>
         <span class="gold mono" id="execModeLabel">AUTO-LEV + CAP</span>
       </div>
       <div class="panel-body">
@@ -648,41 +604,19 @@
           </div>
         </div>
 
-        <div class="form-row">
-          <div>
-            <label class="label-sm red">Stop Loss (1.0x ATR)</label>
-            <input type="text" inputmode="decimal" id="slInput" class="field-input" oninput="updateTicketSummary()" />
-          </div>
-          <div>
-            <label class="label-sm green">TP 1 (1.5x ATR)</label>
-            <input type="text" inputmode="decimal" id="tp1Input" class="field-input" oninput="updateTicketSummary()" />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
-            <label class="label-sm green">TP 2 (2.5x ATR)</label>
-            <input type="text" inputmode="decimal" id="tp2Input" class="field-input" />
-          </div>
-          <div>
-            <label class="label-sm green">TP 3 (3.5x ATR)</label>
-            <input type="text" inputmode="decimal" id="tp3Input" class="field-input" />
-          </div>
-        </div>
-
         <div class="kpi-card mono" style="font-size:11px;">
           <div style="display:flex;justify-content:space-between;">
             <span class="muted">Nozione / Margine:</span>
             <span id="calcNotionalMargin">--</span>
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:3px;">
-            <span class="muted">Rischio SL / Target TP1:</span>
-            <span><span class="red" id="calcRiskUsd">--</span> / <span class="green" id="calcRewardUsd">--</span></span>
+            <span class="muted">Protezioni TP / SL:</span>
+            <span class="gold">DISATTIVATE (SOLO ORDINE)</span>
           </div>
         </div>
 
         <button class="btn btn-long" style="padding:10px;font-size:12px;" id="submitOrderBtn" onclick="executeOrderWithAllTpSl(false)">
-          APRI ORDINE LONG + TP1/TP2/TP3 & SL SU BINGX
+          INVIA ORDINE LONG SU BINGX (SENZA TP/SL)
         </button>
 
         <div>
@@ -832,7 +766,6 @@
       });
     }
 
-    // Calcola leva dinamica e capitale investito coerenti con saldo reale e vincoli del contratto
     function computeDynamicSizingForSymbol(symbol, overridePrice = null) {
       const rawPrice = overridePrice ?? state.tickers[symbol]?.price ?? state.candles[state.candles.length - 1]?.close ?? 0;
       const price = parseLocaleNumber(rawPrice);
@@ -849,7 +782,6 @@
       const available = hasRealBalance ? state.accountBalanceUsdt : desiredMargin;
       const maxAllowedMargin = hasRealBalance ? available * 0.90 : desiredMargin;
 
-      // Imposta il capitale investito (margine) partendo dal valore inserito o dalla % del saldo, senza superare il margine reale
       const pctMargin = available * (capPct / 100);
       let margin = investedInputRaw > 0 ? Math.min(desiredMargin, maxAllowedMargin) : Math.min(pctMargin, maxAllowedMargin);
       if (margin <= 0) {
@@ -881,7 +813,6 @@
         return { qty: 0, leverage: maxLev, margin: 0, notional: 0, dec, step, valid: false };
       }
 
-      // Adatta la leva in base al capitale investito e al nozionale minimo richiesto dal contratto
       const neededLev = Math.ceil(requiredMinNotional / Math.max(margin, 0.01));
       const dynamicLev = Math.max(1, Math.min(maxLev, neededLev));
 
@@ -972,7 +903,7 @@
       const btn = document.getElementById('autoTradeBtn');
       btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
       btn.classList.toggle('auto-armed', state.autoTrade);
-      logMsg(`Apertura automatica ordini su BingX: ${state.autoTrade ? 'ARMATA (ATTIVA)' : 'DISATTIVATA'}.`);
+      logMsg(`Apertura automatica ordini su BingX (senza TP/SL): ${state.autoTrade ? 'ARMATA (ATTIVA)' : 'DISATTIVATA'}.`);
       if (state.autoTrade) {
         scanCategoryMarkets(true);
       }
@@ -1041,7 +972,6 @@
           renderTickerTape();
           renderMarketList();
           updateActiveHeader();
-          updateSignalProgressBar();
           updateTicketSummary();
         } else {
           setFeedOnline(false, 'BINGX FEED ERRORE');
@@ -1229,17 +1159,10 @@
       const minScore = parseInt(document.getElementById('minScoreSelect').value, 10) || 60;
       const sizing = computeDynamicSizingForSymbol(symbol, last);
       const isQualified = score >= minScore && atr > 0 && sizing.valid;
-
       const spec = state.contractSpecs[symbol];
       const dec = getPriceDecimals(spec, last);
-      const dir = isBull ? 1 : -1;
 
-      const tp1 = Number((last + dir * atr * 1.5).toFixed(dec));
-      const tp2 = Number((last + dir * atr * 2.5).toFixed(dec));
-      const tp3 = Number((last + dir * atr * 3.5).toFixed(dec));
-      const sl  = Number((last - dir * atr * 1.0).toFixed(dec));
-
-      return { symbol, side, entry: last, tp1, tp2, tp3, sl, atr, rsi, score, minScore, isQualified, sizing, dec };
+      return { symbol, side, entry: last, atr, rsi, score, minScore, isQualified, sizing, dec };
     }
 
     function applySetupObjectToStateAndTicket(setup) {
@@ -1255,25 +1178,13 @@
       badge.textContent = setup.isQualified ? `${setup.side} PRONTO (${setup.score}/100)` : `SCORE ${setup.score}/${setup.minScore}`;
 
       document.getElementById('signalHeadline').textContent =
-        `${setup.symbol} | ATR: ${setup.atr.toFixed(dec)} | TP1: ${setup.tp1} | TP2: ${setup.tp2} | TP3: ${setup.tp3} | SL: ${setup.sl}`;
-
-      document.getElementById('signalTargets').innerHTML = `
-        <div class="target-box"><div class="red">SL (1.0x ATR)</div><strong class="red">${setup.sl}</strong></div>
-        <div class="target-box"><div class="green">TP 1 (1.5x ATR)</div><strong class="green">${setup.tp1}</strong></div>
-        <div class="target-box"><div class="green">TP 2 (2.5x ATR)</div><strong class="green">${setup.tp2}</strong></div>
-        <div class="target-box"><div class="green">TP 3 (3.5x ATR)</div><strong class="green">${setup.tp3}</strong></div>
-      `;
+        `${setup.symbol} | Prezzo: ${setup.entry} | Leva Auto: ${setup.sizing.leverage}x | Qty: ${setup.sizing.qty}`;
 
       setOrderSide(setup.side);
-      document.getElementById('slInput').value  = String(setup.sl);
-      document.getElementById('tp1Input').value = String(setup.tp1);
-      document.getElementById('tp2Input').value = String(setup.tp2);
-      document.getElementById('tp3Input').value = String(setup.tp3);
       if (document.getElementById('orderType').value === 'LIMIT') {
         document.getElementById('entryInput').value = String(setup.entry);
       }
       computeQtyFromCapital();
-      updateSignalProgressBar();
       drawChart4K();
     }
 
@@ -1359,21 +1270,6 @@
       document.getElementById(key === 'vwap' ? 'btnIndVwap' : 'btnIndBb')
         .classList.toggle('active-toggle', state.indicators[key]);
       drawChart4K();
-    }
-
-    function updateSignalProgressBar() {
-      const s = state.currentSetup;
-      if (!s) return;
-      const livePrice = state.tickers[s.symbol]?.price ?? s.entry;
-      const totalSpan = Math.abs(s.tp1 - s.sl) || 1;
-      const movedFromSl = s.side === 'LONG' ? (livePrice - s.sl) : (s.sl - livePrice);
-      const pct = Math.max(0, Math.min(100, (movedFromSl / totalSpan) * 100));
-
-      document.getElementById('signalProgressBar').style.width = `${pct.toFixed(1)}%`;
-      document.getElementById('progressLeftLabel').textContent = `SL: ${s.sl}`;
-      document.getElementById('progressRightLabel').textContent = `TP1: ${s.tp1}`;
-      document.getElementById('progressCenterLabel').textContent =
-        `Avanzamento TP1: ${pct.toFixed(1)}% • Live: ${livePrice}`;
     }
 
     function drawChart4K() {
@@ -1501,13 +1397,8 @@
       document.getElementById('sideShortBtn').className = !isLong ? 'btn btn-short' : 'btn';
       const sub = document.getElementById('submitOrderBtn');
       sub.className = isLong ? 'btn btn-long' : 'btn btn-short';
-      sub.textContent = `APRI ORDINE ${side} + TP1/TP2/TP3 & SL SU BINGX`;
+      sub.textContent = `INVIA ORDINE ${side} SU BINGX (SENZA TP/SL)`;
       updateTicketSummary();
-    }
-
-    function applySetupToTicket() {
-      if (!state.currentSetup) return;
-      applySetupObjectToStateAndTicket(state.currentSetup);
     }
 
     function updateTicketSummary() {
@@ -1519,20 +1410,15 @@
       const tickerPrice = parseLocaleNumber(state.tickers[state.activeSymbol]?.price);
       const price = Number.isFinite(entryVal) && entryVal > 0 ? entryVal : (Number.isFinite(tickerPrice) ? tickerPrice : 0);
       const qty = parseLocaleNumber(document.getElementById('orderQty')?.value);
-      const tp1 = parseLocaleNumber(document.getElementById('tp1Input')?.value);
-      const sl  = parseLocaleNumber(document.getElementById('slInput')?.value);
 
       const validQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
       const notional = price * validQty;
       const margin = notional / lev;
-      const riskUsd = Number.isFinite(sl) && sl > 0 && price > 0 ? Math.abs(price - sl) * validQty : 0;
-      const rewardUsd = Number.isFinite(tp1) && tp1 > 0 && price > 0 ? Math.abs(tp1 - price) * validQty : 0;
 
       document.getElementById('calcNotionalMargin').textContent = `${notional.toFixed(2)} / ${margin.toFixed(2)} USDT`;
-      document.getElementById('calcRiskUsd').textContent = riskUsd > 0 ? `-${riskUsd.toFixed(2)}` : '--';
-      document.getElementById('calcRewardUsd').textContent = rewardUsd > 0 ? `+${rewardUsd.toFixed(2)}` : '--';
     }
 
+    // Invia SOLO l'ordine principale su BingX, senza TP e senza SL
     async function executeOrderWithAllTpSl(isAutomatic = false) {
       if (state.killSwitch) {
         logMsg('KILL-SWITCH ATTIVO: apertura ordine bloccata.');
@@ -1558,19 +1444,9 @@
 
       const positionSide = state.orderSide;
       const side = positionSide === 'LONG' ? 'BUY' : 'SELL';
-      const closeSide = positionSide === 'LONG' ? 'SELL' : 'BUY';
       const type = document.getElementById('orderType').value;
       const quantity = parseLocaleNumber(document.getElementById('orderQty').value);
       const price = parseLocaleNumber(document.getElementById('entryInput').value);
-      const slRaw  = parseLocaleNumber(document.getElementById('slInput').value);
-      const tp1Raw = parseLocaleNumber(document.getElementById('tp1Input').value);
-      const tp2Raw = parseLocaleNumber(document.getElementById('tp2Input').value);
-      const tp3Raw = parseLocaleNumber(document.getElementById('tp3Input').value);
-
-      const sl  = Number.isFinite(slRaw) && slRaw > 0 ? slRaw : undefined;
-      const tp1 = Number.isFinite(tp1Raw) && tp1Raw > 0 ? tp1Raw : undefined;
-      const tp2 = Number.isFinite(tp2Raw) && tp2Raw > 0 ? tp2Raw : undefined;
-      const tp3 = Number.isFinite(tp3Raw) && tp3Raw > 0 ? tp3Raw : undefined;
 
       if (!Number.isFinite(quantity) || quantity <= 0) {
         logMsg(`Quantità non valida per ${symbol}.`);
@@ -1580,7 +1456,7 @@
       const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, quantityPrecision: 3 };
       const refPrice = state.tickers[symbol]?.price || price;
       state.isExecutingOrder = true;
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Imposto leva ${leverage}x e margine ~${sizing.margin.toFixed(2)} USDT su ${symbol} ${positionSide} (qty=${quantity})...`);
+      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Leva ${leverage}x • Capitale ~${sizing.margin.toFixed(2)} USDT • Invio ordine ${symbol} ${positionSide} qty=${quantity} (NO TP/SL)...`);
 
       try {
         const levRes = await fetch('/api/trade/leverage', {
@@ -1597,77 +1473,33 @@
           return;
         }
 
-        const mainRes = await fetch('/api/trade/order', {
+        const orderRes = await fetch('/api/trade/order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            symbol, side, positionSide, type, quantity,
+            symbol,
+            side,
+            positionSide,
+            type,
+            quantity,
             price: type === 'LIMIT' && Number.isFinite(price) && price > 0 ? price : undefined,
-            takeProfitPrice: tp1,
-            stopLossPrice: sl,
             contractSpec: spec,
             accountBalanceUsdt: state.accountBalanceUsdt,
             leverage,
             referencePrice: refPrice,
-            apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
+            apiKey: state.apiKey,
+            secretKey: state.secretKey,
+            isDemo: state.isDemo
           })
         });
-        const mainJson = await safeJson(mainRes);
+        const orderJson = await safeJson(orderRes);
 
-        if (!mainJson.ok) {
-          logMsg(`Errore apertura ordine BingX: ${mainJson.error || mainJson.raw?.msg || JSON.stringify(mainJson.raw)}`);
+        if (!orderJson.ok) {
+          logMsg(`Errore invio ordine BingX: ${orderJson.error || orderJson.raw?.msg || JSON.stringify(orderJson.raw)}`);
           return;
         }
 
-        logMsg(`Ordine principale eseguito su BingX (leva ${leverage}x, qty=${quantity}).`);
-        if (Array.isArray(mainJson.conditionals)) {
-          mainJson.conditionals.forEach(c => {
-            logMsg(c.ok ? `${c.label} piazzato su BingX.` : `Nota ${c.label}: ${c.error || c.raw?.msg || 'controlla parametri'}`);
-          });
-        }
-
-        const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
-        const dec = getEffectiveDecimals(spec);
-        const extraTargets = [
-          { tpPrice: tp2, label: 'TP2', frac: 0.35 },
-          { tpPrice: tp3, label: 'TP3', frac: 0.35 }
-        ].filter(t => t.tpPrice && !Number.isNaN(t.tpPrice));
-
-        for (const t of extraTargets) {
-          const rawPart = quantity * t.frac;
-          let partQty = floorToStep(rawPart, step, dec);
-          if (partQty <= 0) partQty = normalizeStepValue(step, step, dec);
-          const finalPartQty = Math.min(quantity, partQty);
-          try {
-            const tpRes = await fetch('/api/trade/order', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                symbol,
-                side: closeSide,
-                positionSide,
-                type: 'TAKE_PROFIT_MARKET',
-                quantity: finalPartQty,
-                stopPrice: t.tpPrice,
-                contractSpec: spec,
-                accountBalanceUsdt: state.accountBalanceUsdt,
-                leverage,
-                referencePrice: refPrice,
-                apiKey: state.apiKey,
-                secretKey: state.secretKey,
-                isDemo: state.isDemo
-              })
-            });
-            const tpJson = await safeJson(tpRes);
-            if (tpJson.ok) {
-              logMsg(`${t.label} impostato su BingX a ${t.tpPrice} (qty=${finalPartQty}).`);
-            } else {
-              logMsg(`Nota ${t.label} (${t.tpPrice}): ${tpJson.raw?.msg || tpJson.error || 'verifica parametri contratto'}`);
-            }
-          } catch (tpErr) {
-            logMsg(`Errore invio ${t.label}: ${tpErr.message}`);
-          }
-        }
+        logMsg(`Ordine inviato su BingX (${symbol} ${positionSide} qty=${quantity}, leva=${leverage}x, senza TP/SL).`);
 
         if (isAutomatic) {
           state.autoExecCount += 1;
@@ -1837,13 +1669,13 @@
       await fetchContracts();
       await fetchLiveTickers();
       await Promise.all([loadRealKlines(), fetchOrderbook(), fetchFunding()]);
-      applySetupToTicket();
+      recomputeAnalysis();
       await scanCategoryMarkets(false);
       setInterval(fetchLiveTickers, 2500);
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K White Neon avviato (Leva & Capitale Investito dinamici attivi).');
+      logMsg('Terminale BingX avviato in modalità SOLO ORDINI (senza TP e senza SL).');
     })();
   </script>
 </body>
