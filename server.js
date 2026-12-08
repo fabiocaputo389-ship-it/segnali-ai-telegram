@@ -50,22 +50,25 @@ const MEME_SET = new Set([
   'FLOKI-USDT', 'BOME-USDT', 'MEME-USDT', 'POPCAT-USDT', 'TURBO-USDT'
 ]);
 
-// Stato protocolli pro: RRR asimmetrico, ATR calibrato (TP ravvicinati), Exit Strategy, Pyramiding & HTF Trend Following
 const protocolState = {
   updatedAt: new Date().toISOString(),
+  lastStrategyChangeTs: Date.now(),
   dailyCycleDay: new Date().toISOString().slice(0, 10),
-  regime: 'TREND_FOLLOWING_PRO',
+  regime: 'AUTO_PLAYBOOK', // AUTO_PLAYBOOK | TREND_FOLLOWING | PULLBACK | BREAKOUT_RETEST | RANGE_TRADING | MOMENTUM
+  riskPerTradePct: 1.0, // 0.5% - 2.0% consigliato per singolo trade
+  maxSafeLeverage: 15,
   roiTargetPct: 4.5,
   maxDailyDrawdownPct: 3.0,
   atrMultiplierSl: 0.55,
-  atrMultiplierTp1: 0.85,
-  atrMultiplierTp2: 1.35,
-  atrMultiplierTp3: 1.95,
+  atrMultiplierTp1: 1.10,
+  atrMultiplierTp2: 1.65,
+  atrMultiplierTp3: 2.25,
   minCertaintyPct: 72,
   requireMtfAlignment: true,
   requireHtfTrend: true,
   patienceMode: true,
-  minRiskReward: 2.0, // Obiettivo asimmetrico minimo 1:2 (supporta fino a 1:3)
+  antiStrategyHopping: true,
+  minRiskReward: 2.0,
   scalingOut: {
     enabled: true,
     tp1ClosePct: 50,
@@ -95,8 +98,8 @@ const protocolState = {
   changelog: [
     {
       ts: new Date().toISOString(),
-      title: 'Protocollo Pro Attivo (RRR Asimmetrico + ATR + Exit + Pyramiding + HTF)',
-      detail: 'Target ravvicinati, filtro trend 4H/1D, scaling out 50/30/20, trailing stop e pyramiding in profitto.'
+      title: 'Playbook Quant Completo Attivo',
+      detail: 'Trend Following, Pullback, Breakout/Retest, Range, Momentum + Rischio per Trade % + Anti-Strategy Hopping.'
     }
   ]
 };
@@ -115,57 +118,41 @@ function runDailyAdaptation(metrics = {}) {
   const volRatio = Number(metrics.volRatio || 1.0);
   const winRate = Number(metrics.winRate || 0.55);
 
-  let regime = 'TREND_FOLLOWING_PRO';
   let slMult = 0.55;
-  let tp1Mult = 0.85;
-  let tp2Mult = 1.35;
-  let tp3Mult = 1.95;
+  let tp1Mult = 1.10;
+  let tp2Mult = 1.65;
+  let tp3Mult = 2.25;
   let minCertaintyPct = 72;
-  const w = { trend: 35, vwap: 20, rsi: 15, orderbook: 15, volatility: 15 };
 
   if (volRatio > 1.35 || avgChangeAbs > 5.5) {
-    regime = 'HIGH_VOLATILITY_BREAKOUT';
     slMult = 0.65;
-    tp1Mult = 1.05;
-    tp2Mult = 1.65;
-    tp3Mult = 2.35;
+    tp1Mult = 1.30;
+    tp2Mult = 1.95;
+    tp3Mult = 2.60;
     minCertaintyPct = 76;
-    w.volatility = 22;
-    w.trend = 35;
-    w.rsi = 13;
-    w.vwap = 15;
-    w.orderbook = 15;
   } else if (volRatio < 0.72 || avgChangeAbs < 1.35) {
-    regime = 'RANGE_MEAN_REVERSION';
     slMult = 0.45;
-    tp1Mult = 0.70;
-    tp2Mult = 1.10;
-    tp3Mult = 1.55;
+    tp1Mult = 0.90;
+    tp2Mult = 1.35;
+    tp3Mult = 1.85;
     minCertaintyPct = 75;
-    w.vwap = 28;
-    w.rsi = 22;
-    w.orderbook = 18;
-    w.trend = 20;
-    w.volatility = 12;
   }
 
   const roiMultiplier = winRate >= 0.55 ? 1.15 : 0.95;
   protocolState.dailyCycleDay = today;
-  protocolState.regime = regime;
   protocolState.atrMultiplierSl = slMult;
   protocolState.atrMultiplierTp1 = tp1Mult;
   protocolState.atrMultiplierTp2 = tp2Mult;
   protocolState.atrMultiplierTp3 = tp3Mult;
   protocolState.minCertaintyPct = minCertaintyPct;
-  protocolState.weights = w;
   protocolState.roiTargetPct = Number((4.5 * roiMultiplier).toFixed(2));
   protocolState.updatedAt = new Date().toISOString();
   protocolState.changelog.unshift({
     ts: protocolState.updatedAt,
-    title: `Adattamento Giornaliero (${today}) • ${regime}`,
-    detail: `SL ${slMult}x / TP1 ${tp1Mult}x / TP2 ${tp2Mult}x / TP3 ${tp3Mult}x ATR • RRR min ${protocolState.minRiskReward}`
+    title: `Adattamento Giornaliero (${today}) • ${protocolState.regime}`,
+    detail: `SL ${slMult}x / TP1 ${tp1Mult}x ATR • Rischio ${protocolState.riskPerTradePct}% • RRR min 1:${protocolState.minRiskReward}`
   });
-  protocolState.changelog = protocolState.changelog.slice(0, 20);
+  protocolState.changelog = protocolState.changelog.slice(0, 25);
 }
 
 app.use((req, res, next) => {
@@ -232,7 +219,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
   const key = apiKey || process.env.BINGX_API_KEY || '';
   const secret = secretKey || process.env.BINGX_SECRET_KEY || '';
 
-  const headers = { 'User-Agent': 'BingX-Quant-Desk-4K/5.0' };
+  const headers = { 'User-Agent': 'BingX-Quant-Desk-4K/6.0' };
   if (key) headers['X-BX-APIKEY'] = key;
 
   let url = `${getBaseUrl(isDemo)}${endpoint}`;
@@ -275,6 +262,7 @@ app.get('/api/health', (req, res) => {
     liveOrders: LIVE_ORDERS,
     hasServerKeys: Boolean(process.env.BINGX_API_KEY && process.env.BINGX_SECRET_KEY),
     regime: protocolState.regime,
+    riskPerTradePct: protocolState.riskPerTradePct,
     minRiskReward: protocolState.minRiskReward,
     minCertaintyPct: protocolState.minCertaintyPct
   });
@@ -287,7 +275,37 @@ app.get('/api/protocol/state', (req, res) => {
 app.post('/api/protocol/update', (req, res) => {
   try {
     const body = req.body || {};
-    if (body.regime) protocolState.regime = String(body.regime);
+    const prevRegime = protocolState.regime;
+
+    if (body.regime) {
+      const nextRegime = String(body.regime);
+      if (
+        nextRegime !== prevRegime &&
+        protocolState.antiStrategyHopping &&
+        !body.forceHopping &&
+        Date.now() - protocolState.lastStrategyChangeTs < 120000
+      ) {
+        return res.status(409).json({
+          ok: false,
+          code: 'STRATEGY_HOPPING_GUARD',
+          error: 'Anti-Strategy Hopping attivo: attendi almeno 2 minuti o conferma esplicitamente il cambio metodo per evitare cambi impulsivi.'
+        });
+      }
+      if (nextRegime !== prevRegime) {
+        protocolState.regime = nextRegime;
+        protocolState.lastStrategyChangeTs = Date.now();
+      }
+    }
+
+    if (typeof body.antiStrategyHopping === 'boolean') {
+      protocolState.antiStrategyHopping = body.antiStrategyHopping;
+    }
+    if (Number.isFinite(Number(body.riskPerTradePct))) {
+      protocolState.riskPerTradePct = Math.max(0.25, Math.min(5.0, Number(body.riskPerTradePct)));
+    }
+    if (Number.isFinite(Number(body.maxSafeLeverage))) {
+      protocolState.maxSafeLeverage = Math.max(1, Math.min(125, Number(body.maxSafeLeverage)));
+    }
     if (Number.isFinite(Number(body.roiTargetPct))) protocolState.roiTargetPct = Number(body.roiTargetPct);
     if (Number.isFinite(Number(body.maxDailyDrawdownPct))) protocolState.maxDailyDrawdownPct = Number(body.maxDailyDrawdownPct);
 
@@ -301,20 +319,15 @@ app.post('/api/protocol/update', (req, res) => {
     protocolState.atrMultiplierSl = nextSl;
     protocolState.minRiskReward = nextRr;
 
-    // Mantiene RRR asimmetrico coerente con TP ravvicinati
-    const tp1Mult = Number.isFinite(Number(body.atrMultiplierTp1))
+    protocolState.atrMultiplierTp1 = Number.isFinite(Number(body.atrMultiplierTp1))
       ? Number(body.atrMultiplierTp1)
       : Number((nextSl * nextRr).toFixed(2));
-    const tp2Mult = Number.isFinite(Number(body.atrMultiplierTp2))
+    protocolState.atrMultiplierTp2 = Number.isFinite(Number(body.atrMultiplierTp2))
       ? Number(body.atrMultiplierTp2)
       : Number((nextSl * Math.max(nextRr * 1.45, 2.5)).toFixed(2));
-    const tp3Mult = Number.isFinite(Number(body.atrMultiplierTp3))
+    protocolState.atrMultiplierTp3 = Number.isFinite(Number(body.atrMultiplierTp3))
       ? Number(body.atrMultiplierTp3)
-      : Number((nextSl * Math.max(nextRr * 1.95, 3.3)).toFixed(2));
-
-    protocolState.atrMultiplierTp1 = tp1Mult;
-    protocolState.atrMultiplierTp2 = tp2Mult;
-    protocolState.atrMultiplierTp3 = tp3Mult;
+      : Number((nextSl * Math.max(nextRr * 1.9, 3.2)).toFixed(2));
 
     if (Number.isFinite(Number(body.minCertaintyPct))) {
       protocolState.minCertaintyPct = Math.max(40, Math.min(98, Number(body.minCertaintyPct)));
@@ -325,60 +338,22 @@ app.post('/api/protocol/update', (req, res) => {
     if (typeof body.autoAdaptDaily === 'boolean') protocolState.autoAdaptDaily = body.autoAdaptDaily;
 
     if (body.scalingOut && typeof body.scalingOut === 'object') {
-      protocolState.scalingOut = {
-        ...protocolState.scalingOut,
-        enabled: typeof body.scalingOut.enabled === 'boolean' ? body.scalingOut.enabled : protocolState.scalingOut.enabled,
-        tp1ClosePct: Number.isFinite(Number(body.scalingOut.tp1ClosePct)) ? Number(body.scalingOut.tp1ClosePct) : protocolState.scalingOut.tp1ClosePct,
-        tp2ClosePct: Number.isFinite(Number(body.scalingOut.tp2ClosePct)) ? Number(body.scalingOut.tp2ClosePct) : protocolState.scalingOut.tp2ClosePct,
-        tp3ClosePct: Number.isFinite(Number(body.scalingOut.tp3ClosePct)) ? Number(body.scalingOut.tp3ClosePct) : protocolState.scalingOut.tp3ClosePct,
-        moveSlToBreakevenOnTp1: typeof body.scalingOut.moveSlToBreakevenOnTp1 === 'boolean'
-          ? body.scalingOut.moveSlToBreakevenOnTp1
-          : protocolState.scalingOut.moveSlToBreakevenOnTp1
-      };
+      protocolState.scalingOut = { ...protocolState.scalingOut, ...body.scalingOut };
     }
-
     if (body.trailingStop && typeof body.trailingStop === 'object') {
-      protocolState.trailingStop = {
-        ...protocolState.trailingStop,
-        enabled: typeof body.trailingStop.enabled === 'boolean' ? body.trailingStop.enabled : protocolState.trailingStop.enabled,
-        activateAfterPct: Number.isFinite(Number(body.trailingStop.activateAfterPct)) ? Number(body.trailingStop.activateAfterPct) : protocolState.trailingStop.activateAfterPct,
-        trailDistancePct: Number.isFinite(Number(body.trailingStop.trailDistancePct)) ? Number(body.trailingStop.trailDistancePct) : protocolState.trailingStop.trailDistancePct
-      };
+      protocolState.trailingStop = { ...protocolState.trailingStop, ...body.trailingStop };
     }
-
     if (body.pyramiding && typeof body.pyramiding === 'object') {
-      protocolState.pyramiding = {
-        ...protocolState.pyramiding,
-        enabled: typeof body.pyramiding.enabled === 'boolean' ? body.pyramiding.enabled : protocolState.pyramiding.enabled,
-        minProfitPctToAdd: Number.isFinite(Number(body.pyramiding.minProfitPctToAdd)) ? Number(body.pyramiding.minProfitPctToAdd) : protocolState.pyramiding.minProfitPctToAdd,
-        addSizePct: Number.isFinite(Number(body.pyramiding.addSizePct)) ? Number(body.pyramiding.addSizePct) : protocolState.pyramiding.addSizePct,
-        maxPyramidAdds: Number.isFinite(Number(body.pyramiding.maxPyramidAdds)) ? Number(body.pyramiding.maxPyramidAdds) : protocolState.pyramiding.maxPyramidAdds
-      };
-    }
-
-    if (body.weights && typeof body.weights === 'object') {
-      const keys = ['trend', 'vwap', 'rsi', 'orderbook', 'volatility'];
-      let sum = 0;
-      const nextW = {};
-      for (const k of keys) {
-        const v = Math.max(0, Number(body.weights[k] ?? protocolState.weights[k]));
-        nextW[k] = v;
-        sum += v;
-      }
-      if (sum > 0) {
-        for (const k of keys) {
-          protocolState.weights[k] = Math.round((nextW[k] / sum) * 100);
-        }
-      }
+      protocolState.pyramiding = { ...protocolState.pyramiding, ...body.pyramiding };
     }
 
     protocolState.updatedAt = new Date().toISOString();
     protocolState.changelog.unshift({
       ts: protocolState.updatedAt,
-      title: 'Aggiornamento Protocollo Pro',
-      detail: `RRR min 1:${protocolState.minRiskReward} • HTF ${protocolState.requireHtfTrend ? 'ON' : 'OFF'} • Pazienza ${protocolState.patienceMode ? 'ON' : 'OFF'}`
+      title: `Protocollo ${protocolState.regime}`,
+      detail: `Rischio ${protocolState.riskPerTradePct}% • RRR min 1:${protocolState.minRiskReward} • Leva max ${protocolState.maxSafeLeverage}x`
     });
-    protocolState.changelog = protocolState.changelog.slice(0, 20);
+    protocolState.changelog = protocolState.changelog.slice(0, 25);
     res.json({ ok: true, data: protocolState });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
@@ -593,18 +568,19 @@ async function isHedgeMode(auth) {
 app.post('/api/trade/leverage', async (req, res) => {
   try {
     const { symbol, side, leverage = 10, apiKey, secretKey, isDemo } = req.body || {};
-    if (!LIVE_ORDERS) return res.json({ ok: true, test: true });
+    const safeLev = Math.min(Number(leverage) || 10, protocolState.maxSafeLeverage || 15);
+    if (!LIVE_ORDERS) return res.json({ ok: true, test: true, leverage: safeLev });
 
     const auth = { apiKey, secretKey, isDemo };
     const hedge = await isHedgeMode(auth);
     const data = await bingxRequest({
       method: 'POST',
       endpoint: '/openApi/swap/v2/trade/leverage',
-      params: { symbol, side: hedge ? side : 'BOTH', leverage },
+      params: { symbol, side: hedge ? side : 'BOTH', leverage: safeLev },
       signed: true,
       ...auth
     });
-    console.log('[BingX Leverage] ' + JSON.stringify({ symbol, leverage, code: data?.code, msg: data?.msg }));
+    console.log('[BingX Leverage] ' + JSON.stringify({ symbol, leverage: safeLev, code: data?.code, msg: data?.msg }));
     res.json({ ok: data.code === 0, raw: data });
   } catch (err) {
     console.error('[BingX Leverage Error] ' + err.message);
@@ -635,7 +611,7 @@ async function sendOrder(params, auth, hedge) {
 }
 
 function partialQty(qty, pct) {
-  const fraction = Math.max(0.05, Math.min(1, Number(pct || 30) / 100));
+  const fraction = Math.max(0.05, Math.min(1, Number(pct || 50) / 100));
   const decimals = (String(qty).split('.')[1] || '').length;
   const factor = 10 ** decimals;
   return Math.floor(qty * fraction * factor + 1e-9) / factor;
@@ -659,7 +635,7 @@ app.post('/api/trade/order', async (req, res) => {
     const tp1 = Number(takeProfitPrice);
 
     if (!isProtective && !(sl > 0)) {
-      return res.status(400).json({ ok: false, error: 'Ordine bloccato: manca lo Stop Loss.' });
+      return res.status(400).json({ ok: false, error: 'Ordine bloccato: manca lo Stop Loss (invalidazione obbligatoria).' });
     }
     if (isProtective && !LIVE_ORDERS) {
       return res.json({ ok: false, error: 'Modalità TEST: nessun ordine inviato.' });
@@ -760,5 +736,5 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`[BingX Quant Desk 4K Pro] Server attivo sulla porta ${PORT} - ordini ${LIVE_ORDERS ? 'REALI' : 'in TEST'}`);
+  console.log(`[BingX Quant Desk 4K Playbook] Server attivo sulla porta ${PORT} - ordini ${LIVE_ORDERS ? 'REALI' : 'in TEST'}`);
 });
