@@ -73,7 +73,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/4.2'
+    'User-Agent': 'BingX-Quant-Desk-4K/4.4'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
