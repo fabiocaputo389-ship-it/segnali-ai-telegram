@@ -1,7 +1,7 @@
 {
   "name": "bingx-quant-desk-4k",
-  "version": "2.0.0",
-  "description": "BingX Institutional Quant & Hedge-Fund Desk 4K Pro - Live API & Market Terminal",
+  "version": "3.0.0",
+  "description": "BingX Institutional Quant & Hedge-Fund Desk 4K - Real BingX API Terminal",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
