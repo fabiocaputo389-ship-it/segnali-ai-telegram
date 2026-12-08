@@ -19,15 +19,20 @@ const getBaseUrl = (useDemoOverride) => {
   return isDemo ? 'https://open-api-vst.bingx.com' : 'https://open-api.bingx.com';
 };
 
-function signParams(params, secretKey) {
-  const sortedKeys = Object.keys(params).sort();
-  const queryString = sortedKeys
-    .map((key) => `${key}=${params[key]}`)
+function buildSignedQuery(params, secretKey) {
+  const cleanEntries = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '');
+  cleanEntries.sort(([a], [b]) => a.localeCompare(b));
+
+  const queryString = cleanEntries
+    .map(([key, val]) => `${key}=${encodeURIComponent(String(val))}`)
     .join('&');
+
   const signature = crypto
     .createHmac('sha256', secretKey)
     .update(queryString)
     .digest('hex');
+
   return `${queryString}&signature=${signature}`;
 }
 
@@ -42,20 +47,23 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
       throw new Error('Chiavi API BingX mancanti. Configura BINGX_API_KEY e BINGX_SECRET_KEY su Render o nel pannello API.');
     }
     queryParams.timestamp = Date.now();
-    queryParams.recvWindow = 5000;
+    queryParams.recvWindow = 10000;
   }
 
   let url = `${baseUrl}${endpoint}`;
   if (signed) {
-    url += `?${signParams(queryParams, secret)}`;
-  } else if (Object.keys(queryParams).length > 0) {
-    const qs = new URLSearchParams(queryParams).toString();
-    url += `?${qs}`;
+    url += `?${buildSignedQuery(queryParams, secret)}`;
+  } else {
+    const entries = Object.entries(queryParams).filter(([, v]) => v !== undefined && v !== null && v !== '');
+    if (entries.length > 0) {
+      const qs = new URLSearchParams(entries).toString();
+      url += `?${qs}`;
+    }
   }
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/3.2'
+    'User-Agent': 'BingX-Quant-Desk-4K/3.3'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -66,6 +74,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
     console.error('[BingX Empty Response]', {
       method,
       endpoint,
+      baseUrl,
       status: response.status,
       contentType: response.headers.get('content-type'),
       requestId: response.headers.get('x-request-id') || response.headers.get('bx-request-id') || response.headers.get('x-bingx-traceid'),
@@ -75,13 +84,15 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
         positionSide: queryParams.positionSide,
         type: queryParams.type,
         quantity: queryParams.quantity,
+        stopPrice: queryParams.stopPrice,
         hasTakeProfit: Boolean(queryParams.takeProfit),
         hasStopLoss: Boolean(queryParams.stopLoss),
-        hasStopPrice: queryParams.stopPrice !== undefined,
         hasApiKey: Boolean(key)
       }
     });
-    throw new Error(`Risposta vuota da BingX (${method} ${endpoint}, HTTP ${response.status})`);
+    const err = new Error(`Risposta vuota da BingX (${method} ${endpoint}, HTTP ${response.status})`);
+    err.statusCode = response.status;
+    throw err;
   }
 
   try {
@@ -100,35 +111,24 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Contratti reali disponibili su BingX Perpetual Swap
 app.get('/api/market/contracts', async (req, res) => {
   try {
-    const data = await bingxRequest({
-      endpoint: '/openApi/swap/v2/quote/contracts',
-      signed: false,
-      isDemo: false
-    });
+    const data = await bingxRequest({ endpoint: '/openApi/swap/v2/quote/contracts', signed: false, isDemo: false });
     res.json({ ok: data.code === 0, serverTime: Date.now(), data: data.data || [], raw: data });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
   }
 });
 
-// Ticker reali BingX
 app.get('/api/market/tickers', async (req, res) => {
   try {
-    const data = await bingxRequest({
-      endpoint: '/openApi/swap/v2/quote/ticker',
-      signed: false,
-      isDemo: false
-    });
+    const data = await bingxRequest({ endpoint: '/openApi/swap/v2/quote/ticker', signed: false, isDemo: false });
     res.json({ ok: data.code === 0, serverTime: Date.now(), data: data.data || [], raw: data });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
   }
 });
 
-// Candele reali OHLCV (Klines)
 app.get('/api/market/klines', async (req, res) => {
   try {
     const { symbol = 'BTC-USDT', interval = '15m', limit = 120 } = req.query;
@@ -144,7 +144,6 @@ app.get('/api/market/klines', async (req, res) => {
   }
 });
 
-// Funding Rate & Mark Price reale
 app.get('/api/market/premium', async (req, res) => {
   try {
     const { symbol = 'BTC-USDT' } = req.query;
@@ -160,7 +159,6 @@ app.get('/api/market/premium', async (req, res) => {
   }
 });
 
-// Orderbook L2 reale
 app.get('/api/market/depth', async (req, res) => {
   try {
     const { symbol = 'BTC-USDT', limit = 20 } = req.query;
@@ -176,7 +174,6 @@ app.get('/api/market/depth', async (req, res) => {
   }
 });
 
-// Saldo reale account BingX
 app.post('/api/account/balance', async (req, res) => {
   try {
     const { apiKey, secretKey, isDemo } = req.body || {};
@@ -194,7 +191,6 @@ app.post('/api/account/balance', async (req, res) => {
   }
 });
 
-// Posizioni aperte reali su BingX
 app.post('/api/account/positions', async (req, res) => {
   try {
     const { apiKey, secretKey, isDemo } = req.body || {};
@@ -212,7 +208,6 @@ app.post('/api/account/positions', async (req, res) => {
   }
 });
 
-// Storico reddito / operazioni chiuse reale su BingX
 app.post('/api/account/income', async (req, res) => {
   try {
     const { symbol, incomeType, limit = 50, apiKey, secretKey, isDemo } = req.body || {};
@@ -235,26 +230,60 @@ app.post('/api/account/income', async (req, res) => {
   }
 });
 
-// Imposta leva reale su BingX
 app.post('/api/trade/leverage', async (req, res) => {
   try {
-    const { symbol, side = 'BOTH', leverage = 20, apiKey, secretKey, isDemo } = req.body || {};
-    const data = await bingxRequest({
-      method: 'POST',
-      endpoint: '/openApi/swap/v2/trade/leverage',
-      params: { symbol, side, leverage },
-      signed: true,
-      apiKey,
-      secretKey,
-      isDemo
-    });
+    const { symbol, side = 'BOTH', leverage = 10, apiKey, secretKey, isDemo } = req.body || {};
+    let data;
+    try {
+      data = await bingxRequest({
+        method: 'POST',
+        endpoint: '/openApi/swap/v2/trade/leverage',
+        params: { symbol, side, leverage },
+        signed: true,
+        apiKey,
+        secretKey,
+        isDemo
+      });
+    } catch (_) {
+      data = await bingxRequest({
+        method: 'POST',
+        endpoint: '/openApi/swap/v2/trade/leverage',
+        params: { symbol, side: 'BOTH', leverage },
+        signed: true,
+        apiKey,
+        secretKey,
+        isDemo
+      });
+    }
     res.json({ ok: data.code === 0, raw: data });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }
 });
 
-// Esecuzione ordine reale su BingX con TP & SL (e supporto stopPrice / reduceOnly per TP2/TP3)
+async function placeBingxOrderWithModeFallback(baseParams, auth) {
+  try {
+    return await bingxRequest({
+      method: 'POST',
+      endpoint: '/openApi/swap/v2/trade/order',
+      params: baseParams,
+      signed: true,
+      ...auth
+    });
+  } catch (err) {
+    if (!baseParams.positionSide) throw err;
+    const oneWayParams = { ...baseParams };
+    delete oneWayParams.positionSide;
+    return await bingxRequest({
+      method: 'POST',
+      endpoint: '/openApi/swap/v2/trade/order',
+      params: oneWayParams,
+      signed: true,
+      ...auth
+    });
+  }
+}
+
 app.post('/api/trade/order', async (req, res) => {
   try {
     const {
@@ -273,61 +302,79 @@ app.post('/api/trade/order', async (req, res) => {
       isDemo
     } = req.body || {};
 
-    const orderParams = {
+    const auth = { apiKey, secretKey, isDemo };
+    const mainParams = {
       symbol,
       side,
       positionSide,
       type,
-      quantity
+      quantity: Number(quantity)
     };
 
     if (type === 'LIMIT' && price) {
-      orderParams.price = price;
+      mainParams.price = Number(price);
     }
-
-    if (stopPrice !== undefined && stopPrice !== null) {
-      orderParams.stopPrice = Number(stopPrice);
+    if (stopPrice !== undefined && stopPrice !== null && stopPrice !== '') {
+      mainParams.stopPrice = Number(stopPrice);
     }
-
     if (reduceOnly !== undefined) {
-      orderParams.reduceOnly = Boolean(reduceOnly);
+      mainParams.reduceOnly = Boolean(reduceOnly);
     }
 
-    if (takeProfitPrice) {
-      orderParams.takeProfit = JSON.stringify({
-        type: 'TAKE_PROFIT_MARKET',
-        stopPrice: Number(takeProfitPrice),
-        price: Number(takeProfitPrice),
-        workingType: 'MARK_PRICE'
+    const mainData = await placeBingxOrderWithModeFallback(mainParams, auth);
+    if (mainData.code !== 0) {
+      return res.json({ ok: false, raw: mainData });
+    }
+
+    const closeSide = side === 'BUY' ? 'SELL' : 'BUY';
+    const conditionalOrders = [];
+
+    if (stopLossPrice && !Number.isNaN(Number(stopLossPrice))) {
+      conditionalOrders.push({
+        label: 'SL',
+        params: {
+          symbol,
+          side: closeSide,
+          positionSide,
+          type: 'STOP_MARKET',
+          quantity: Number(quantity),
+          stopPrice: Number(stopLossPrice),
+          workingType: 'MARK_PRICE'
+        }
       });
     }
 
-    if (stopLossPrice) {
-      orderParams.stopLoss = JSON.stringify({
-        type: 'STOP_MARKET',
-        stopPrice: Number(stopLossPrice),
-        price: Number(stopLossPrice),
-        workingType: 'MARK_PRICE'
+    if (takeProfitPrice && !Number.isNaN(Number(takeProfitPrice))) {
+      conditionalOrders.push({
+        label: 'TP1',
+        params: {
+          symbol,
+          side: closeSide,
+          positionSide,
+          type: 'TAKE_PROFIT_MARKET',
+          quantity: Number(quantity),
+          stopPrice: Number(takeProfitPrice),
+          workingType: 'MARK_PRICE'
+        }
       });
     }
 
-    const data = await bingxRequest({
-      method: 'POST',
-      endpoint: '/openApi/swap/v2/trade/order',
-      params: orderParams,
-      signed: true,
-      apiKey,
-      secretKey,
-      isDemo
-    });
+    const condResults = [];
+    for (const item of conditionalOrders) {
+      try {
+        const r = await placeBingxOrderWithModeFallback(item.params, auth);
+        condResults.push({ label: item.label, ok: r.code === 0, raw: r });
+      } catch (cErr) {
+        condResults.push({ label: item.label, ok: false, error: cErr.message });
+      }
+    }
 
-    res.json({ ok: data.code === 0, raw: data });
+    res.json({ ok: true, raw: mainData, conditionals: condResults });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }
 });
 
-// Chiusura tutte le posizioni reali su BingX
 app.post('/api/trade/close-all', async (req, res) => {
   try {
     const { symbol, apiKey, secretKey, isDemo } = req.body || {};
