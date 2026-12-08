@@ -1298,7 +1298,12 @@
           return;
         }
 
-        logMsg(`Ordine principale eseguito su BingX (SL=${sl ?? 'no'}, TP1=${tp1 ?? 'no'}).`);
+        logMsg(`Ordine principale eseguito su BingX.`);
+        if (Array.isArray(mainJson.conditionals)) {
+          mainJson.conditionals.forEach(c => {
+            logMsg(c.ok ? `${c.label} piazzato su BingX.` : `Nota ${c.label}: ${c.error || c.raw?.msg || 'controlla parametri'}`);
+          });
+        }
 
         const extraTargets = [
           { tpPrice: tp2, label: 'TP2', frac: 0.35 },
@@ -1318,7 +1323,6 @@
                 type: 'TAKE_PROFIT_MARKET',
                 quantity: partQty,
                 stopPrice: t.tpPrice,
-                reduceOnly: true,
                 apiKey: state.apiKey,
                 secretKey: state.secretKey,
                 isDemo: state.isDemo
