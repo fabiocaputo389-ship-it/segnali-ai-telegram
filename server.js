@@ -73,7 +73,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/3.7'
+    'User-Agent': 'BingX-Quant-Desk-4K/3.8'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -127,14 +127,25 @@ app.get('/api/market/contracts', async (req, res) => {
     const list = Array.isArray(data.data) ? data.data : [];
     const normalized = list
       .filter((c) => c.symbol && c.symbol.endsWith('-USDT'))
-      .map((c) => ({
-        symbol: c.symbol,
-        size: Number(c.size || 1),
-        stepSize: Number(c.stepSize || c.tradeMinQuantity || 0.001),
-        minTradeNum: Number(c.minTradeNum || c.tradeMinQuantity || 0.001),
-        quantityPrecision: c.quantityPrecision !== undefined ? Number(c.quantityPrecision) : 3,
-        pricePrecision: c.pricePrecision !== undefined ? Number(c.pricePrecision) : 2
-      }));
+      .map((c) => {
+        const rawStep = Number(
+          c.stepSize ??
+          c.tradeMinQuantity ??
+          c.minTradeNum ??
+          c.minQty ??
+          1
+        );
+        const stepSize = Number.isFinite(rawStep) && rawStep > 0 ? rawStep : 1;
+        const minTradeNum = Number(c.minTradeNum ?? c.tradeMinQuantity ?? stepSize);
+        return {
+          symbol: c.symbol,
+          size: Number(c.size || 1),
+          stepSize,
+          minTradeNum: Number.isFinite(minTradeNum) && minTradeNum > 0 ? minTradeNum : stepSize,
+          quantityPrecision: c.quantityPrecision !== undefined ? Number(c.quantityPrecision) : 0,
+          pricePrecision: c.pricePrecision !== undefined ? Number(c.pricePrecision) : 4
+        };
+      });
     res.json({ ok: data.code === 0, serverTime: Date.now(), data: normalized, raw: data });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
