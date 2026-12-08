@@ -29,14 +29,14 @@ function sanitizeParams(obj) {
   return out;
 }
 
-function normalizeOrderQuantity(rawQty, spec = {}) {
+function normalizeOrderQuantity(rawQty, spec = {}, options = {}) {
   const qty = Number(rawQty);
   if (!Number.isFinite(qty) || qty <= 0) return null;
 
   const step = Number(spec.stepSize) > 0 ? Number(spec.stepSize) : 0.001;
   const minQty = Number(spec.minTradeNum) > 0 ? Number(spec.minTradeNum) : step;
   const prec = Number.isInteger(spec.quantityPrecision) && spec.quantityPrecision >= 0
-    ? Math.min(spec.quantityPrecision, 4)
+    ? Math.min(spec.quantityPrecision, 3)
     : 3;
 
   const steps = Math.floor((qty + 1e-12) / step);
@@ -45,6 +45,20 @@ function normalizeOrderQuantity(rawQty, spec = {}) {
 
   if (!Number.isFinite(floored) || floored <= 0) return null;
   if (floored < minQty) return null;
+
+  const balanceUsdt = Number(options.accountBalanceUsdt);
+  const leverage = Number(options.leverage) > 0 ? Math.min(Number(options.leverage), 50) : 20;
+  const referencePrice = Number(options.referencePrice);
+  const contractSize = Number(spec.size) > 0 ? Number(spec.size) : 1;
+
+  if (Number.isFinite(balanceUsdt) && balanceUsdt > 0 && Number.isFinite(referencePrice) && referencePrice > 0) {
+    const maxNotional = balanceUsdt * 0.95 * leverage;
+    const maxUnits = maxNotional / (referencePrice * contractSize);
+    if (floored > maxUnits * 1.02) {
+      return null;
+    }
+  }
+
   return floored;
 }
 
@@ -92,7 +106,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/4.5'
+    'User-Agent': 'BingX-Quant-Desk-4K/4.6'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -387,17 +401,25 @@ app.post('/api/trade/order', async (req, res) => {
       takeProfitPrice,
       stopLossPrice,
       contractSpec,
+      accountBalanceUsdt,
+      leverage,
+      referencePrice,
       apiKey,
       secretKey,
       isDemo
     } = req.body || {};
 
     const auth = { apiKey, secretKey, isDemo };
-    const safeQty = normalizeOrderQuantity(quantity, contractSpec || {});
+    const safeQty = normalizeOrderQuantity(quantity, contractSpec || {}, {
+      accountBalanceUsdt,
+      leverage,
+      referencePrice: referencePrice || price
+    });
+
     if (!symbol || !side || !safeQty) {
       return res.status(400).json({
         ok: false,
-        error: `Parametri ordine non validi per ${symbol || 'sconosciuto'} (quantity=${quantity}).`
+        error: `Quantità ${quantity} non valida o eccessiva rispetto al capitale/contratto per ${symbol || 'sconosciuto'}.`
       });
     }
 
