@@ -106,7 +106,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   const headers = {
     'Content-Type': 'application/json',
-    'User-Agent': 'BingX-Quant-Desk-4K/4.7'
+    'User-Agent': 'BingX-Quant-Desk-4K/4.8-OrdersOnly'
   };
   if (key) headers['X-BX-APIKEY'] = key;
 
@@ -114,25 +114,6 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
   const rawText = await response.text();
 
   if (!rawText || !rawText.trim()) {
-    console.error('[BingX Empty Response]', {
-      method,
-      endpoint,
-      baseUrl,
-      status: response.status,
-      contentType: response.headers.get('content-type'),
-      requestId: response.headers.get('x-request-id') || response.headers.get('bx-request-id') || response.headers.get('x-bingx-traceid'),
-      paramsSummary: {
-        symbol: queryParams.symbol,
-        side: queryParams.side,
-        positionSide: queryParams.positionSide,
-        type: queryParams.type,
-        quantity: queryParams.quantity,
-        stopPrice: queryParams.stopPrice,
-        hasTakeProfit: Boolean(queryParams.takeProfit),
-        hasStopLoss: Boolean(queryParams.stopLoss),
-        hasApiKey: Boolean(key)
-      }
-    });
     const err = new Error(`Risposta vuota da BingX (${method} ${endpoint}, HTTP ${response.status})`);
     err.statusCode = response.status;
     throw err;
@@ -333,22 +314,10 @@ async function placeBingxOrderWithModeFallback(baseParams, auth) {
   const cleanBase = sanitizeParams(baseParams);
   const attempts = [cleanBase];
 
-  if (cleanBase.workingType) {
-    const withoutWorkingType = { ...cleanBase };
-    delete withoutWorkingType.workingType;
-    attempts.push(withoutWorkingType);
-  }
-
   if (cleanBase.positionSide) {
     const withoutPosSide = { ...cleanBase };
     delete withoutPosSide.positionSide;
     attempts.push(withoutPosSide);
-
-    if (withoutPosSide.workingType) {
-      const cleanOneWay = { ...withoutPosSide };
-      delete cleanOneWay.workingType;
-      attempts.push(cleanOneWay);
-    }
   }
 
   let lastRes = null;
@@ -389,6 +358,7 @@ async function placeBingxOrderWithModeFallback(baseParams, auth) {
   throw lastErr || new Error('Errore sconosciuto invio ordine BingX');
 }
 
+// Invia ESCLUSIVAMENTE l'ordine principale su BingX, senza TP e senza SL
 app.post('/api/trade/order', async (req, res) => {
   try {
     const {
@@ -399,8 +369,6 @@ app.post('/api/trade/order', async (req, res) => {
       quantity,
       price,
       stopPrice,
-      takeProfitPrice,
-      stopLossPrice,
       contractSpec,
       accountBalanceUsdt,
       leverage,
@@ -439,50 +407,7 @@ app.post('/api/trade/order', async (req, res) => {
       return res.json({ ok: false, raw: mainData });
     }
 
-    const closeSide = side === 'BUY' ? 'SELL' : 'BUY';
-    const conditionalOrders = [];
-
-    if (stopLossPrice !== undefined && stopLossPrice !== null && stopLossPrice !== '' && !Number.isNaN(Number(stopLossPrice))) {
-      conditionalOrders.push({
-        label: 'SL',
-        params: {
-          symbol,
-          side: closeSide,
-          positionSide,
-          type: 'STOP_MARKET',
-          quantity: safeQty,
-          stopPrice: Number(stopLossPrice),
-          workingType: 'MARK_PRICE'
-        }
-      });
-    }
-
-    if (takeProfitPrice !== undefined && takeProfitPrice !== null && takeProfitPrice !== '' && !Number.isNaN(Number(takeProfitPrice))) {
-      conditionalOrders.push({
-        label: 'TP1',
-        params: {
-          symbol,
-          side: closeSide,
-          positionSide,
-          type: 'TAKE_PROFIT_MARKET',
-          quantity: safeQty,
-          stopPrice: Number(takeProfitPrice),
-          workingType: 'MARK_PRICE'
-        }
-      });
-    }
-
-    const condResults = [];
-    for (const item of conditionalOrders) {
-      try {
-        const r = await placeBingxOrderWithModeFallback(item.params, auth);
-        condResults.push({ label: item.label, ok: r.code === 0, raw: r });
-      } catch (cErr) {
-        condResults.push({ label: item.label, ok: false, error: cErr.message });
-      }
-    }
-
-    res.json({ ok: true, raw: mainData, conditionals: condResults });
+    res.json({ ok: true, raw: mainData, conditionals: [] });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }
@@ -524,5 +449,5 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`[BingX Quant Desk 4K] Server attivo sulla porta ${PORT}`);
+  console.log(`[BingX Quant Desk 4K] Server attivo sulla porta ${PORT} (Orders Only - No TP/SL)`);
 });
