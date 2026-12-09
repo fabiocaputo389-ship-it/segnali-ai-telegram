@@ -364,6 +364,10 @@
       border-color: var(--green);
       box-shadow: var(--neon-green);
     }
+    .signal-card.flat {
+      border-color: var(--gold);
+      box-shadow: var(--neon-gold);
+    }
     .certainty-pills {
       display: flex;
       gap: 6px;
@@ -483,10 +487,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K • PLAYBOOK</span>
+      <span class="brand-badge">BINGX QUANT 4K • SELECTIVE</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">Trend · Pullback · Breakout & Retest · Range · Momentum</div>
-        <div class="muted" style="font-size:10px;">Qty Automatica per Valuta · Risk % per Trade · RRR Asimmetrico · Anti-Strategy Hopping</div>
+        <div style="font-weight:800;font-size:13px;">Candele Chiuse · Filtro Anti-Inseguimento · Stato FLAT/ATTESA</div>
+        <div class="muted" style="font-size:10px;">Nessun Segnale Forzato · Conferma MTF 1H/4H · Stop Strutturale</div>
       </div>
     </div>
 
@@ -525,8 +529,8 @@
           <button class="cat-tab" data-cat="STOCKS">AZIONI</button>
           <button class="cat-tab" data-cat="INDICES">INDICI</button>
         </div>
-        <div class="muted mono" style="font-size:10px;" id="scannerStatus">Scanner categoria: in attesa...</div>
-        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, ETH, XAU, EURUSD, TSLA, SP500..." oninput="renderMarketList()" />
+        <div class="muted mono" style="font-size:10px;" id="scannerStatus">Scanner selettivo: in attesa...</div>
+        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, ETH, SOL, XAU, EURUSD, NVDA..." oninput="renderMarketList()" />
         <div class="market-list" id="marketList"></div>
 
         <div>
@@ -546,8 +550,8 @@
     <section style="display:flex;flex-direction:column;gap:10px;">
       <div class="radar-banner scanning" id="radarBanner">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="radar-badge" id="radarBadge">MONITORAGGIO MERCATO</span>
-          <strong class="mono" id="radarDetailText" style="font-size:11px;">Scansione coppie in corso...</strong>
+          <span class="radar-badge" id="radarBadge">ANALISI SELETTIVA</span>
+          <strong class="mono" id="radarDetailText" style="font-size:11px;">Verifica candele chiuse e trend 1H/4H...</strong>
           <span class="muted mono" id="radarCycleMeta" style="font-size:10px;">Ciclo #0 • Ultimo: --</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -564,13 +568,12 @@
             <span class="mono" id="activeChangeHeader">--</span>
             <span class="muted mono" id="fundingHeader">Funding: --</span>
             <span class="cyan mono" id="rsiHeader">RSI(14): --</span>
-            <span class="purple mono" id="certaintyHeader">SETUP: --</span>
+            <span class="purple mono" id="certaintyHeader">STATO: --</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <button class="btn active-toggle" id="btnIndVwap" onclick="toggleIndicator('vwap')">VWAP</button>
             <button class="btn active-toggle" id="btnIndBb" onclick="toggleIndicator('bb')">BB</button>
             <select id="timeframeSelect" style="width:auto;" onchange="loadRealKlines()">
-              <option value="1m">1m</option>
               <option value="5m">5m</option>
               <option value="15m" selected>15m</option>
               <option value="1h">1H</option>
@@ -595,24 +598,24 @@
           <div class="kpi-val green" id="kpiUnrealized">--</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Certezza / RRR</div>
+          <div class="kpi-label">Qualità / RRR</div>
           <div class="kpi-val gold" id="kpiScore">0% • 1:2.0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Rischio / Trade</div>
-          <div class="kpi-val purple" id="kpiRiskPerTrade">1.00%</div>
+          <div class="kpi-val purple" id="kpiRiskPerTrade">0.50%</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Struttura / ATR</div>
+          <div class="kpi-label">Regime / ATR</div>
           <div class="kpi-val" id="kpiAtr">--</div>
         </div>
       </div>
 
-      <div class="signal-card" id="signalCard">
+      <div class="signal-card flat" id="signalCard">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <span class="brand-badge" id="signalBadge">PLAYBOOK ENGINE</span>
-            <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa dati reali BingX...</strong>
+            <span class="brand-badge" id="signalBadge">ATTENDERE</span>
+            <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa di un setup ad alta probabilità su candela chiusa...</strong>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="applySetupToTicket()">CARICA TP1..TP3 & SL</button>
@@ -622,9 +625,9 @@
 
         <div class="certainty-pills mono" id="certaintyBreakdown">
           <span class="cert-tag">SETUP: --</span>
-          <span class="cert-tag">STRUTTURA: --</span>
-          <span class="cert-tag">RRR: --</span>
-          <span class="cert-tag">VOLUMI/RSI: --</span>
+          <span class="cert-tag">MTF 1H/4H: --</span>
+          <span class="cert-tag">TIMING: --</span>
+          <span class="cert-tag">FILTRO: --</span>
         </div>
 
         <div class="progress-wrap">
@@ -642,10 +645,10 @@
       <div class="capital-guide-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
           <div>
-            <strong class="cyan">PARAMETRI CONSIGLIATI PER FARE PARTIRE GLI ORDINI IN BASE AL CAPITALE</strong>
-            <span class="muted mono" style="margin-left:8px;font-size:10px;">La quantità viene calcolata in automatico per ogni valuta agganciata</span>
+            <strong class="cyan">PROFILI DI RISCHIO PER PROTEGGERE IL CONTO REALE</strong>
+            <span class="muted mono" style="margin-left:8px;font-size:10px;">Margine limitato + stop strutturale per evitare perdite pesanti</span>
           </div>
-          <button class="btn" onclick="applyCapitalPreset(25, 2, 80, '1.0')">APPLICA FASCIA 5–10 USDT</button>
+          <button class="btn" onclick="applyCapitalPreset(3, 2, 15, '0.5')">APPLICA PROFILO CONSERVATIVO (3x)</button>
         </div>
         <div style="overflow-x:auto;">
           <table class="mono">
@@ -662,40 +665,40 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>5 – 10 USDT</strong></td>
-                <td class="cyan">25x</td>
+                <td><strong>5 – 20 USDT</strong></td>
+                <td class="cyan">3x</td>
                 <td>2</td>
-                <td>80%</td>
-                <td>1.0%</td>
-                <td>Auto su valuta</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(25, 2, 80, '1.0')">APPLICA</button></td>
-              </tr>
-              <tr>
-                <td><strong>15 – 50 USDT</strong></td>
-                <td class="cyan">20x</td>
-                <td>2</td>
-                <td>75%</td>
-                <td>1.0%</td>
-                <td>Auto su valuta</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(20, 2, 75, '1.0')">APPLICA</button></td>
-              </tr>
-              <tr>
-                <td><strong>50 – 200 USDT</strong></td>
-                <td class="cyan">15x</td>
-                <td>5</td>
-                <td>60%</td>
-                <td>1.0%</td>
-                <td>Auto su valuta</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(15, 5, 60, '1.0')">APPLICA</button></td>
-              </tr>
-              <tr>
-                <td><strong>200+ USDT</strong></td>
-                <td class="cyan">10x</td>
-                <td>5</td>
-                <td>50%</td>
+                <td>25%</td>
                 <td>0.5%</td>
-                <td>Auto su valuta</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(10, 5, 50, '0.5')">APPLICA</button></td>
+                <td>Calibrata su SL</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(3, 2, 25, '0.5')">APPLICA</button></td>
+              </tr>
+              <tr>
+                <td><strong>20 – 100 USDT</strong></td>
+                <td class="cyan">3x</td>
+                <td>2</td>
+                <td>20%</td>
+                <td>0.5%</td>
+                <td>Calibrata su SL</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(3, 2, 20, '0.5')">APPLICA</button></td>
+              </tr>
+              <tr>
+                <td><strong>100 – 500 USDT</strong></td>
+                <td class="cyan">3x</td>
+                <td>3</td>
+                <td>15%</td>
+                <td>0.5%</td>
+                <td>Calibrata su SL</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(3, 3, 15, '0.5')">APPLICA</button></td>
+              </tr>
+              <tr>
+                <td><strong>500+ USDT</strong></td>
+                <td class="cyan">2x</td>
+                <td>5</td>
+                <td>10%</td>
+                <td>0.5%</td>
+                <td>Calibrata su SL</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(2, 5, 10, '0.5')">APPLICA</button></td>
               </tr>
             </tbody>
           </table>
@@ -705,8 +708,8 @@
       <div class="protocol-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <strong class="purple">PLAYBOOK OPERATIVO, RISCHIO % & ANTI-STRATEGY HOPPING</strong>
-            <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">METODO: AUTO_PLAYBOOK</span>
+            <strong class="purple">PLAYBOOK SELETTIVO, RISCHIO % & ANTI-FOMO</strong>
+            <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">METODO: PULLBACK_AND_TREND</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="adaptProtocolDaily()">ADATTA ALGORITMO OGGI</button>
@@ -718,30 +721,29 @@
           <div>
             <label class="label-sm">Metodo / Setup Attivo</label>
             <select id="protoRegimeSelect">
-              <option value="AUTO_PLAYBOOK" selected>AUTO PLAYBOOK (TUTTI)</option>
-              <option value="TREND_FOLLOWING">TREND FOLLOWING (EMA + HH/HL)</option>
-              <option value="PULLBACK">PULLBACK / RITRACCIAMENTO</option>
-              <option value="BREAKOUT_RETEST">BREAKOUT & BREAK & RETEST</option>
-              <option value="RANGE_TRADING">RANGE TRADING (S/R)</option>
-              <option value="MOMENTUM">MOMENTUM (SPINTA + VOL)</option>
+              <option value="AUTO_PLAYBOOK" selected>SELETTIVO (PULLBACK + TREND + RETEST)</option>
+              <option value="PULLBACK">SOLO PULLBACK SU EMA / VWAP</option>
+              <option value="TREND_FOLLOWING">SOLO TREND STRUTTURATO (HH/HL)</option>
+              <option value="BREAKOUT_RETEST">SOLO BREAK & RETEST CONFERMATO</option>
+              <option value="RANGE_TRADING">SOLO RANGE SUI BORDI (S/R)</option>
             </select>
           </div>
           <div>
             <label class="label-sm">Rischio / Trade (% Capitale)</label>
             <select id="protoRiskPct" onchange="computeQtyFromCapital(true)">
-              <option value="0.5">0.5% (Conservativo)</option>
-              <option value="1.0" selected>1.0% (Professionale)</option>
-              <option value="1.5">1.5% (Bilanciato)</option>
-              <option value="2.0">2.0% (Max Rischio)</option>
+              <option value="0.25">0.25% (Ultra Prudente)</option>
+              <option value="0.5" selected>0.5% (Conservativo)</option>
+              <option value="1.0">1.0% (Standard)</option>
+              <option value="1.5">1.5% (Max)</option>
             </select>
           </div>
           <div>
             <label class="label-sm">RRR Minimo Asimmetrico</label>
             <select id="protoMinRr">
               <option value="1.5">1:1.5</option>
-              <option value="2.0" selected>1:2.0 (Pro Base)</option>
+              <option value="2.0" selected>1:2.0 (Consigliato)</option>
               <option value="2.5">1:2.5</option>
-              <option value="3.0">1:3.0 (Asimmetrico Alto)</option>
+              <option value="3.0">1:3.0</option>
             </select>
           </div>
         </div>
@@ -749,21 +751,21 @@
         <div class="form-row-3">
           <div>
             <label class="label-sm">Leva Default (x)</label>
-            <input type="text" inputmode="numeric" id="protoMaxLev" class="field-input" value="15" oninput="onDesiredLevChange(this.value)" />
+            <input type="text" inputmode="numeric" id="protoMaxLev" class="field-input" value="3" oninput="onDesiredLevChange(this.value)" />
           </div>
           <div>
-            <label class="label-sm">SL ATR Mult (Ravvicinato)</label>
-            <input type="text" inputmode="decimal" id="protoSlMult" class="field-input" value="0.55" />
+            <label class="label-sm">SL ATR Mult (Strutturale)</label>
+            <input type="text" inputmode="decimal" id="protoSlMult" class="field-input" value="1.20" />
           </div>
           <div>
-            <label class="label-sm">Certezza Minima (%)</label>
-            <input type="text" inputmode="numeric" id="protoMinCert" class="field-input" value="72" />
+            <label class="label-sm">Soglia Qualità Minima (%)</label>
+            <input type="text" inputmode="numeric" id="protoMinCert" class="field-input" value="82" />
           </div>
         </div>
 
         <div class="strategy-strip mono">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <strong class="cyan" style="font-size:10px;">EXIT STRATEGY, PYRAMIDING & DISCIPLINA</strong>
+            <strong class="cyan" style="font-size:10px;">GESTIONE POSIZIONE & PROTEZIONE CAPITALE</strong>
             <span class="muted" style="font-size:10px;" id="proEdgeSummary">Win-rate breakeven RRR 1:2.0 = 33.3%</span>
           </div>
           <div class="form-row-3">
@@ -773,21 +775,21 @@
             </div>
             <div>
               <label class="label-sm">Trailing Attivazione (+%)</label>
-              <input type="text" inputmode="decimal" id="trailActivatePct" class="field-input" value="0.35" />
+              <input type="text" inputmode="decimal" id="trailActivatePct" class="field-input" value="0.60" />
             </div>
             <div>
-              <label class="label-sm">Pyramiding Add (+% Profitto)</label>
-              <input type="text" inputmode="decimal" id="pyramidProfitPct" class="field-input" value="0.45" />
+              <label class="label-sm">Max Margine/Trade (USDT)</label>
+              <input type="text" inputmode="decimal" id="maxSingleMarginUsdt" class="field-input" value="15" oninput="computeQtyFromCapital(true)" />
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <label style="font-size:10px;display:inline-flex;align-items:center;gap:4px;">
-              <input type="checkbox" id="chkAntiHopping" checked /> Anti-"Strategy Hopping" (blocco cambi metodo impulsivi)
+              <input type="checkbox" id="chkAntiHopping" checked /> Anti-"Strategy Hopping"
             </label>
             <label style="font-size:10px;display:inline-flex;align-items:center;gap:4px;">
-              <input type="checkbox" id="chkAutoPyramid" checked /> Auto-Pyramiding in profitto (max +2)
+              <input type="checkbox" id="chkRequireHtf" checked /> Richiedi allineamento trend 1H + 4H
             </label>
-            <button class="btn" onclick="runLiveExitAndPyramidCycle(false)">VALUTA EXIT / PYRAMID ORA</button>
+            <button class="btn" onclick="runLiveExitAndPyramidCycle(false)">AGGIORNA TRAILING ORA</button>
           </div>
         </div>
       </div>
@@ -818,7 +820,7 @@
               </tr>
             </thead>
             <tbody id="positionsBody" class="mono">
-              <tr><td colspan="8" class="muted">Collega le API Key di BingX (o impostale su Render) per il monitoraggio live automatico di PnL e movimenti.</td></tr>
+              <tr><td colspan="8" class="muted">Collega le API Key di BingX per visualizzare e proteggere le posizioni reali.</td></tr>
             </tbody>
           </table>
         </div>
@@ -843,8 +845,8 @@
 
     <section class="panel">
       <div class="panel-header">
-        <span>AUTO-ORDER TICKET (QTY AUTO PER VALUTA)</span>
-        <span class="gold mono" id="execModeLabel">QTY AUTO + TP/SL</span>
+        <span>TICKET ORDINE (SOLO SEGNALI CONFERMATI)</span>
+        <span class="gold mono" id="execModeLabel">SL OBBLIGATORIO + TETTO MARGINE</span>
       </div>
       <div class="panel-body">
         <div class="form-row">
@@ -854,32 +856,32 @@
 
         <div class="form-row-3">
           <div>
-            <label class="label-sm">Soglia Certezza</label>
+            <label class="label-sm">Soglia Qualità</label>
             <select id="minScoreSelect" onchange="recomputeAnalysis()">
-              <option value="65">65%</option>
-              <option value="72" selected>72%</option>
-              <option value="82">82%</option>
+              <option value="78">78%</option>
+              <option value="82" selected>82%</option>
+              <option value="86">86%</option>
+              <option value="90">90%</option>
             </select>
           </div>
           <div>
             <label class="label-sm">Max Auto/Sess.</label>
             <select id="maxAutoTradesSelect" onchange="updateAutoCounterLabel()">
-              <option value="1">1 Ordine</option>
-              <option value="2" selected>2 Ordini</option>
+              <option value="1" selected>1 Ordine</option>
+              <option value="2">2 Ordini</option>
               <option value="3">3 Ordini</option>
-              <option value="5">5 Ordini</option>
             </select>
           </div>
           <div>
             <label class="label-sm">Cooldown (s)</label>
-            <input type="text" inputmode="numeric" id="cooldownSecInput" class="field-input" value="45" />
+            <input type="text" inputmode="numeric" id="cooldownSecInput" class="field-input" value="300" />
           </div>
         </div>
 
         <div class="form-row">
           <div>
             <label class="label-sm">Cap Margine (%)</label>
-            <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="80" oninput="computeQtyFromCapital(true)" />
+            <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="20" oninput="computeQtyFromCapital(true)" />
           </div>
           <div>
             <label class="label-sm">Min Margine (USDT)</label>
@@ -896,17 +898,17 @@
             </select>
           </div>
           <div>
-            <label class="label-sm cyan">Leva Desiderata (<span id="levDisplay">15</span>x)</label>
+            <label class="label-sm cyan">Leva Desiderata (<span id="levDisplay">3</span>x)</label>
             <div style="display:flex;gap:6px;align-items:center;">
-              <input type="text" inputmode="numeric" id="desiredLevInput" class="field-input" style="width:68px;" value="15" oninput="onDesiredLevChange(this.value)" />
-              <input type="range" id="leverageRange" min="1" max="125" value="15" oninput="onDesiredLevChange(this.value)" />
+              <input type="text" inputmode="numeric" id="desiredLevInput" class="field-input" style="width:68px;" value="3" oninput="onDesiredLevChange(this.value)" />
+              <input type="range" id="leverageRange" min="1" max="20" value="3" oninput="onDesiredLevChange(this.value)" />
             </div>
           </div>
         </div>
 
         <div class="form-row">
           <div>
-            <label class="label-sm cyan">Quantità Auto (Per Valuta)</label>
+            <label class="label-sm cyan">Quantità Auto (Calibrata su SL)</label>
             <input type="text" inputmode="decimal" id="orderQty" class="field-input" value="0.001" oninput="updateTicketSummary()" />
           </div>
           <div>
@@ -943,12 +945,12 @@
             <span id="calcNotionalMargin">--</span>
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:3px;">
-            <span class="muted">Rischio SL / Target TP1:</span>
+            <span class="muted">Perdita Max SL / Target TP1:</span>
             <span><span class="red" id="calcRiskUsd">--</span> / <span class="green" id="calcRewardUsd">--</span></span>
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:3px;">
             <span class="muted">RRR Stimato / Auto-Trades:</span>
-            <span><span class="cyan" id="calcRrrRatio">--</span> • <span class="purple" id="kpiAutoCount">0 / 2</span></span>
+            <span><span class="cyan" id="calcRrrRatio">--</span> • <span class="purple" id="kpiAutoCount">0 / 1</span></span>
           </div>
         </div>
 
@@ -957,7 +959,7 @@
         </button>
 
         <div>
-          <div class="label-sm">LOG LIVE PNL, PLAYBOOK, EXIT & ESECUZIONE</div>
+          <div class="label-sm">LOG ANALISI, FILTRI & ESECUZIONE REALE</div>
           <div class="log-box mono" id="systemLog"></div>
         </div>
       </div>
@@ -1018,25 +1020,24 @@
       lastPositionsSnapshot: new Map(),
       mtfBiasBySymbol: {},
       htfTrendBySymbol: {},
-      pyramidCountByKey: new Map(),
       trailingStateByKey: new Map(),
       contracts: [],
       contractSpecs: {},
       tickers: {},
       candles: [],
       currentSetup: null,
-      computedLeverage: 15,
+      computedLeverage: 3,
       indicators: { vwap: true, bb: true },
       protocol: {
         regime: 'AUTO_PLAYBOOK',
-        riskPerTradePct: 1.0,
-        maxSafeLeverage: 50,
+        riskPerTradePct: 0.5,
+        maxSafeLeverage: 10,
         roiTargetPct: 4.5,
-        atrMultiplierSl: 0.55,
-        atrMultiplierTp1: 1.10,
-        atrMultiplierTp2: 1.65,
-        atrMultiplierTp3: 2.25,
-        minCertaintyPct: 72,
+        atrMultiplierSl: 1.20,
+        atrMultiplierTp1: 2.40,
+        atrMultiplierTp2: 3.60,
+        atrMultiplierTp3: 4.80,
+        minCertaintyPct: 82,
         minRiskReward: 2.0,
         requireMtfAlignment: true,
         requireHtfTrend: true,
@@ -1051,14 +1052,14 @@
         },
         trailingStop: {
           enabled: true,
-          activateAfterPct: 0.35,
-          trailDistancePct: 0.22
+          activateAfterPct: 0.60,
+          trailDistancePct: 0.30
         },
         pyramiding: {
-          enabled: true,
-          minProfitPctToAdd: 0.45,
+          enabled: false,
+          minProfitPctToAdd: 1.0,
           addSizePct: 50,
-          maxPyramidAdds: 2
+          maxPyramidAdds: 0
         },
         weights: { trend: 35, vwap: 20, rsi: 15, orderbook: 15, volatility: 15 }
       },
@@ -1077,19 +1078,19 @@
       if (riskEl) riskEl.value = String(riskPctStr);
       computeQtyFromCapital(true);
       updateTicketSummary();
-      logMsg(`Preset capitale applicato (${state.activeSymbol}): leva ${lev}x, min margine ${minMargin} USDT, cap ${capPct}%, rischio ${riskPctStr}%.`);
+      logMsg(`Profilo conservativo applicato (${state.activeSymbol}): leva ${lev}x, min margine ${minMargin} USDT, cap ${capPct}%, rischio ${riskPctStr}%.`);
     }
 
     function getDesiredLeverageValue() {
       const inpVal = parseLocaleNumber(document.getElementById('desiredLevInput')?.value);
       const rngVal = parseLocaleNumber(document.getElementById('leverageRange')?.value);
-      const raw = Number.isFinite(inpVal) && inpVal >= 1 ? inpVal : (Number.isFinite(rngVal) && rngVal >= 1 ? rngVal : 15);
-      return Math.max(1, Math.min(125, Math.round(raw)));
+      const raw = Number.isFinite(inpVal) && inpVal >= 1 ? inpVal : (Number.isFinite(rngVal) && rngVal >= 1 ? rngVal : 3);
+      return Math.max(1, Math.min(20, Math.round(raw)));
     }
 
     function onDesiredLevChange(val) {
       const cleaned = String(val ?? '').replace(/[^\d]/g, '');
-      const num = Math.max(1, Math.min(125, parseInt(cleaned, 10) || 1));
+      const num = Math.max(1, Math.min(20, parseInt(cleaned, 10) || 1));
       const inp = document.getElementById('desiredLevInput');
       const rng = document.getElementById('leverageRange');
       const protoLev = document.getElementById('protoMaxLev');
@@ -1097,8 +1098,8 @@
 
       if (inp && document.activeElement !== inp) inp.value = String(num);
       if (rng) {
-        if (num > Number(rng.max || 125)) rng.max = String(num);
-        rng.value = String(Math.min(num, Number(rng.max || 125)));
+        if (num > Number(rng.max || 20)) rng.max = String(num);
+        rng.value = String(Math.min(num, Number(rng.max || 20)));
       }
       if (protoLev && document.activeElement !== protoLev) protoLev.value = String(num);
       if (disp) disp.textContent = String(num);
@@ -1115,36 +1116,39 @@
       const card = document.getElementById('signalCard');
       if (!banner || !badge || !detail || !cycleMeta) return;
 
-      const isLocked = Boolean(state.lockedSignal);
+      const isLocked = Boolean(state.lockedSignal && state.lockedSignal.isQualified);
       banner.classList.toggle('locked', isLocked);
       banner.classList.toggle('scanning', !isLocked && state.isScanningCategory);
-      if (card) card.classList.toggle('locked', isLocked);
+      if (card) {
+        card.classList.toggle('locked', isLocked);
+        card.classList.toggle('flat', !isLocked);
+      }
 
       cycleMeta.textContent = `Ciclo #${state.scanCycleCount} • Ultimo: ${state.lastScannedSymbol}`;
 
       if (isLocked) {
         const ls = state.lockedSignal;
         const qStr = ls.sizing?.qty > 0 ? (ls.sizing.dec > 0 ? ls.sizing.qty.toFixed(ls.sizing.dec) : String(ls.sizing.qty)) : '--';
-        badge.textContent = `${ls.playbookLabel} • ${ls.side}`;
+        badge.textContent = `SETUP VALIDO ${ls.side}`;
         badge.className = 'radar-badge locked';
-        detail.innerHTML = `<span class="green">${ls.symbol}</span> • Qty Auto <strong>${qStr}</strong> • Cert <strong>${ls.certainty}%</strong> • RRR <strong>1:${ls.rrRatio}</strong> • TP1 ${ls.tp1} • SL ${ls.sl}`;
+        detail.innerHTML = `<span class="green">${ls.symbol}</span> • <strong>${ls.side}</strong> (${ls.playbookLabel}) • Qty <strong>${qStr}</strong> • Qualità <strong>${ls.certainty}%</strong> • TP1 ${ls.tp1} • SL ${ls.sl}`;
       } else {
-        badge.textContent = state.protocol.patienceMode ? 'PAZIENZA / PLAYBOOK' : 'MONITORAGGIO LIVE';
+        badge.textContent = 'ATTENDERE • NESSUN SETUP';
         badge.className = 'radar-badge';
-        detail.textContent = phaseText || `Monitoraggio ${state.activeCat} — selezione setup ${state.protocol.regime} con RRR >= 1:${state.protocol.minRiskReward}.`;
+        detail.textContent = phaseText || `Mercato non allineato: nessuna operazione consigliata finché 15m/1H/4H e pullback/breakout non coincidono.`;
       }
     }
 
     function lockCurrentSignalForOrder() {
       const setup = state.currentSetup;
-      if (!setup) {
-        logMsg('Nessun setup disponibile da agganciare al momento.');
+      if (!setup || !setup.isQualified || setup.side === 'FLAT') {
+        logMsg(`Segnale non valido su ${state.activeSymbol}: ${setup?.rejectReason || 'condizioni non soddisfatte'}. Resta FLAT.`);
         return;
       }
       state.lockedSignal = { ...setup, lockedAt: Date.now() };
       applySetupObjectToStateAndTicket(setup);
       updateRadarVisibility();
-      logMsg(`[LOCK] ${setup.playbookLabel} su ${setup.symbol} ${setup.side} (Qty Auto ${formatQtyBySpec(setup.sizing?.qty, setup.sizing)}) agganciato.`);
+      logMsg(`[SETUP AGGANCIATO] ${setup.symbol} ${setup.side} (${setup.playbookLabel}) • SL ${setup.sl} • TP1 ${setup.tp1}.`);
     }
 
     function formatQtyBySpec(qty, sizing) {
@@ -1249,16 +1253,17 @@
       const slPrice = overrideSl ?? (symbol === state.activeSymbol ? parseLocaleNumber(document.getElementById('slInput')?.value) : NaN);
 
       const desiredLev = getDesiredLeverageValue();
-      const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 1.0;
+      const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 0.5;
       const capPctRaw = parseLocaleNumber(document.getElementById('capitalPctInput')?.value);
-      const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? capPctRaw : 80;
+      const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? Math.min(capPctRaw, 30) : 20;
       const minUsdtRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
       const minUsdt = Math.max(0.5, Number.isFinite(minUsdtRaw) && minUsdtRaw > 0 ? minUsdtRaw : 2);
+      const maxSingleMarginRaw = parseLocaleNumber(document.getElementById('maxSingleMarginUsdt')?.value);
+      const maxSingleMargin = Number.isFinite(maxSingleMarginRaw) && maxSingleMarginRaw > 0 ? maxSingleMarginRaw : 15;
 
       const hasRealBalance = state.accountBalanceUsdt > 0;
-      // Margine di sicurezza 0.94 sul saldo reale per evitare Insufficient margin da fee/variazioni di prezzo
       const safeBalance = hasRealBalance ? state.accountBalanceUsdt * 0.94 : minUsdt;
-      const maxAllowedMargin = safeBalance;
+      const maxAllowedMargin = Math.min(safeBalance, maxSingleMargin);
 
       const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
       const contractSize = spec.size > 0 ? spec.size : 1;
@@ -1273,7 +1278,7 @@
       const riskBudgetUsd = hasRealBalance ? safeBalance * (riskPct / 100) : Math.max(0.5, minUsdt * (riskPct / 2));
       const slDist = Number.isFinite(slPrice) && slPrice > 0 && Math.abs(price - slPrice) > 0
         ? Math.abs(price - slPrice)
-        : price * 0.005;
+        : price * 0.008;
 
       const riskUnits = riskBudgetUsd / (slDist * contractSize);
       const marginBudget = Math.min(maxAllowedMargin, Math.max(minUsdt, safeBalance * (capPct / 100)));
@@ -1315,7 +1320,7 @@
       const sizing = computeDynamicSizingForSymbol(sym);
       state.computedLeverage = sizing.leverage;
 
-      const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 1.0;
+      const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 0.5;
       const kpiR = document.getElementById('kpiRiskPerTrade');
       if (kpiR) kpiR.textContent = `${riskPct.toFixed(2)}%`;
 
@@ -1332,11 +1337,6 @@
       return sizing;
     }
 
-    function onLeverageInput() {
-      const rng = document.getElementById('leverageRange');
-      if (rng) onDesiredLevChange(rng.value);
-    }
-
     function setFeedOnline(online, label) {
       const dot = document.getElementById('feedDot');
       const st = document.getElementById('feedStatus');
@@ -1345,7 +1345,7 @@
     }
 
     function updateAutoCounterLabel() {
-      const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 2;
+      const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 1;
       document.getElementById('kpiAutoCount').textContent = `${state.autoExecCount} / ${maxTrades}`;
     }
 
@@ -1365,7 +1365,7 @@
       const btn = document.getElementById('autoTradeBtn');
       btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
       btn.classList.toggle('auto-armed', state.autoTrade);
-      logMsg(`Apertura automatica ordini su BingX: ${state.autoTrade ? 'ARMATA (ATTIVA)' : 'DISATTIVATA'}.`);
+      logMsg(`Apertura automatica ordini su BingX: ${state.autoTrade ? 'ARMATA (solo setup confermati)' : 'DISATTIVATA'}.`);
       if (state.autoTrade) {
         computeQtyFromCapital(true);
         scanCategoryMarkets(true);
@@ -1415,10 +1415,10 @@
 
       document.getElementById('protocolRegimeBadge').textContent = `METODO: ${state.protocol.regime}`;
       document.getElementById('protoRegimeSelect').value = state.protocol.regime;
-      document.getElementById('protoRiskPct').value = String(state.protocol.riskPerTradePct ?? 1.0);
-      document.getElementById('protoSlMult').value = String(state.protocol.atrMultiplierSl ?? 0.55);
-      document.getElementById('protoMinCert').value = String(state.protocol.minCertaintyPct ?? 72);
-      document.getElementById('kpiRiskPerTrade').textContent = `${Number(state.protocol.riskPerTradePct ?? 1.0).toFixed(2)}%`;
+      document.getElementById('protoRiskPct').value = String(state.protocol.riskPerTradePct ?? 0.5);
+      document.getElementById('protoSlMult').value = String(Math.max(1.0, state.protocol.atrMultiplierSl ?? 1.20));
+      document.getElementById('protoMinCert').value = String(Math.max(80, state.protocol.minCertaintyPct ?? 82));
+      document.getElementById('kpiRiskPerTrade').textContent = `${Number(state.protocol.riskPerTradePct ?? 0.5).toFixed(2)}%`;
 
       const rrSel = document.getElementById('protoMinRr');
       if (rrSel) {
@@ -1428,10 +1428,9 @@
       }
 
       document.getElementById('scaleTp1Pct').value = String(state.protocol.scalingOut.tp1ClosePct ?? 50);
-      document.getElementById('trailActivatePct').value = String(state.protocol.trailingStop.activateAfterPct ?? 0.35);
-      document.getElementById('pyramidProfitPct').value = String(state.protocol.pyramiding.minProfitPctToAdd ?? 0.45);
+      document.getElementById('trailActivatePct').value = String(state.protocol.trailingStop.activateAfterPct ?? 0.60);
       document.getElementById('chkAntiHopping').checked = state.protocol.antiStrategyHopping !== false;
-      document.getElementById('chkAutoPyramid').checked = state.protocol.pyramiding.enabled !== false;
+      document.getElementById('chkRequireHtf').checked = state.protocol.requireHtfTrend !== false;
 
       updateEdgeSummary();
       computeQtyFromCapital(true);
@@ -1440,21 +1439,20 @@
 
     async function saveProtocolSettings(forceHopping = false) {
       const regime = document.getElementById('protoRegimeSelect').value;
-      const riskPerTradePct = parseLocaleNumber(document.getElementById('protoRiskPct').value) || 1.0;
+      const riskPerTradePct = parseLocaleNumber(document.getElementById('protoRiskPct').value) || 0.5;
       const maxSafeLeverage = getDesiredLeverageValue();
-      const slMult = Math.max(0.2, parseLocaleNumber(document.getElementById('protoSlMult').value) || 0.55);
-      const minCertaintyPct = Math.max(40, Math.min(98, parseLocaleNumber(document.getElementById('protoMinCert').value) || 72));
+      const slMult = Math.max(1.0, parseLocaleNumber(document.getElementById('protoSlMult').value) || 1.20);
+      const minCertaintyPct = Math.max(75, Math.min(98, parseLocaleNumber(document.getElementById('protoMinCert').value) || 82));
       const minRiskReward = parseLocaleNumber(document.getElementById('protoMinRr').value) || 2.0;
 
       const tp1ClosePct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct').value) || 50));
-      const activateAfterPct = Math.max(0.1, parseLocaleNumber(document.getElementById('trailActivatePct').value) || 0.35);
-      const minProfitPctToAdd = Math.max(0.15, parseLocaleNumber(document.getElementById('pyramidProfitPct').value) || 0.45);
+      const activateAfterPct = Math.max(0.25, parseLocaleNumber(document.getElementById('trailActivatePct').value) || 0.60);
       const antiStrategyHopping = document.getElementById('chkAntiHopping').checked;
-      const pyramidEnabled = document.getElementById('chkAutoPyramid').checked;
+      const requireHtfTrend = document.getElementById('chkRequireHtf').checked;
 
       const tp1Mult = Number((slMult * minRiskReward).toFixed(2));
-      const tp2Mult = Number((slMult * Math.max(minRiskReward * 1.45, 2.5)).toFixed(2));
-      const tp3Mult = Number((slMult * Math.max(minRiskReward * 1.9, 3.2)).toFixed(2));
+      const tp2Mult = Number((slMult * Math.max(minRiskReward * 1.45, 2.8)).toFixed(2));
+      const tp3Mult = Number((slMult * Math.max(minRiskReward * 1.9, 3.6)).toFixed(2));
 
       const res = await fetch('/api/protocol/update', {
         method: 'POST',
@@ -1470,6 +1468,7 @@
           atrMultiplierTp3: tp3Mult,
           minCertaintyPct,
           minRiskReward,
+          requireHtfTrend,
           antiStrategyHopping,
           scalingOut: {
             ...state.protocol.scalingOut,
@@ -1480,11 +1479,6 @@
             ...state.protocol.trailingStop,
             enabled: true,
             activateAfterPct
-          },
-          pyramiding: {
-            ...state.protocol.pyramiding,
-            enabled: pyramidEnabled,
-            minProfitPctToAdd
           }
         })
       });
@@ -1651,48 +1645,6 @@
             }
           }
         }
-
-        const pyrCfg = state.protocol.pyramiding;
-        const htfBias = state.htfTrendBySymbol[p.symbol] || side;
-        const addsDone = state.pyramidCountByKey.get(key) || 0;
-
-        if (
-          pyrCfg.enabled &&
-          profitPct >= pyrCfg.minProfitPctToAdd &&
-          htfBias === side &&
-          addsDone < pyrCfg.maxPyramidAdds &&
-          state.autoTrade
-        ) {
-          const spec = state.contractSpecs[p.symbol] || { stepSize: 0.001, quantityPrecision: 3 };
-          const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
-          const dec = getEffectiveDecimals(spec);
-          const addQty = floorToStep(amt * (pyrCfg.addSizePct / 100), step, dec);
-
-          if (addQty > 0) {
-            state.pyramidCountByKey.set(key, addsDone + 1);
-            const slApprox = side === 'LONG'
-              ? +(mark * 0.995).toFixed(pDec)
-              : +(mark * 1.005).toFixed(pDec);
-            logMsg(`[PYRAMIDING #${addsDone + 1}] ${p.symbol} ${side} (+${profitPct.toFixed(2)}%, HTF ${htfBias}) -> +${addQty}.`);
-            try {
-              await fetch('/api/trade/order', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  symbol: p.symbol,
-                  side: side === 'LONG' ? 'BUY' : 'SELL',
-                  positionSide: side,
-                  type: 'MARKET',
-                  quantity: addQty,
-                  stopLossPrice: slApprox,
-                  apiKey: state.apiKey,
-                  secretKey: state.secretKey,
-                  isDemo: state.isDemo
-                })
-              });
-            } catch (_) {}
-          }
-        }
       }
     }
 
@@ -1797,6 +1749,7 @@
 
     async function selectSymbol(symbol) {
       state.activeSymbol = symbol;
+      state.lockedSignal = null;
       state.candles = [];
       document.getElementById('activeSymbolTitle').textContent = symbol;
       renderMarketList();
@@ -1819,10 +1772,10 @@
       } catch (_) {}
     }
 
-    async function fetchKlinesForSymbol(symbol, tf, limit = 60) {
+    async function fetchKlinesForSymbol(symbol, tf, limit = 70) {
       const res = await fetch(`/api/market/klines?symbol=${symbol}&interval=${tf}&limit=${limit}`);
       const json = await safeJson(res);
-      if (json.ok && Array.isArray(json.data) && json.data.length > 15) {
+      if (json.ok && Array.isArray(json.data) && json.data.length > 20) {
         const rows = json.data.map((k) => ({
           time: Number(k.time),
           open: parseLocaleNumber(k.open),
@@ -1842,16 +1795,23 @@
     async function refreshMtfAndHtfBias(symbol) {
       try {
         const [h1, h4] = await Promise.all([
-          fetchKlinesForSymbol(symbol, '1h', 35),
-          fetchKlinesForSymbol(symbol, '4h', 35)
+          fetchKlinesForSymbol(symbol, '1h', 40),
+          fetchKlinesForSymbol(symbol, '4h', 40)
         ]);
-        if (h1 && h1.length >= 21) {
-          const c1 = h1.map((c) => c.close);
-          state.mtfBiasBySymbol[symbol] = computeEMA(c1.slice(-25), 9) >= computeEMA(c1.slice(-35), 21) ? 'LONG' : 'SHORT';
+        // Usa solo candele chiuse (esclude l'ultima candela in formazione)
+        if (h1 && h1.length >= 25) {
+          const c1 = h1.slice(0, -1).map((c) => c.close);
+          const e9 = computeEMA(c1.slice(-25), 9);
+          const e21 = computeEMA(c1.slice(-35), 21);
+          const last1 = c1[c1.length - 1];
+          state.mtfBiasBySymbol[symbol] = (e9 > e21 && last1 > e21) ? 'LONG' : ((e9 < e21 && last1 < e21) ? 'SHORT' : 'FLAT');
         }
-        if (h4 && h4.length >= 21) {
-          const c4 = h4.map((c) => c.close);
-          state.htfTrendBySymbol[symbol] = computeEMA(c4.slice(-25), 9) >= computeEMA(c4.slice(-35), 21) ? 'LONG' : 'SHORT';
+        if (h4 && h4.length >= 25) {
+          const c4 = h4.slice(0, -1).map((c) => c.close);
+          const e9 = computeEMA(c4.slice(-25), 9);
+          const e21 = computeEMA(c4.slice(-35), 21);
+          const last4 = c4[c4.length - 1];
+          state.htfTrendBySymbol[symbol] = (e9 > e21 && last4 > e21) ? 'LONG' : ((e9 < e21 && last4 < e21) ? 'SHORT' : 'FLAT');
         }
       } catch (_) {}
     }
@@ -1904,197 +1864,268 @@
       return +(100 - (100 / (1 + rs))).toFixed(1);
     }
 
-    function detectMarketPlaybook(candles, emaFast, emaSlow, vwap, rsi, atr) {
-      const n = candles.length;
-      const lastC = candles[n - 1];
-      const prevC = candles[n - 2] || lastC;
-      const last = lastC.close;
+    function detectSelectiveSetup(closedCandles, ema9, ema21, ema50, vwap, rsi, atr) {
+      const n = closedCandles.length;
+      const c1 = closedCandles[n - 1]; // Ultima candela CHIUSA
+      const c2 = closedCandles[n - 2];
+      const c3 = closedCandles[n - 3];
+      const close = c1.close;
 
-      const recentHighs = candles.slice(-12, -1).map((c) => c.high);
-      const recentLows = candles.slice(-12, -1).map((c) => c.low);
-      const rangeHigh = Math.max(...recentHighs);
-      const rangeLow = Math.min(...recentLows);
-      const rangeWidth = Math.max(atr * 0.5, rangeHigh - rangeLow);
+      const emaSpreadPct = Math.abs(ema9 - ema21) / Math.max(1e-9, close) * 100;
+      const distFromEma21Atr = Math.abs(close - ema21) / Math.max(1e-9, atr);
 
-      const h1 = candles[n - 10]?.high ?? lastC.high;
-      const h2 = candles[n - 5]?.high ?? lastC.high;
-      const h3 = lastC.high;
-      const l1 = candles[n - 10]?.low ?? lastC.low;
-      const l2 = candles[n - 5]?.low ?? lastC.low;
-      const l3 = lastC.low;
-
-      const higherHighsLows = h3 > h2 && h2 > h1 && l3 > l2 && l2 > l1;
-      const lowerHighsLows = h3 < h2 && h2 < h1 && l3 < l2 && l2 < l1;
-
-      const vols = candles.slice(-20).map((c) => c.vol || 1);
-      const avgVol = vols.reduce((a, b) => a + b, 0) / vols.length || 1;
-      const volRatio = (lastC.vol || 1) / avgVol;
-      const bodyPct = Math.abs(lastC.close - lastC.open) / Math.max(1e-9, lastC.high - lastC.low);
-
-      const distToEmaFastPct = Math.abs(last - emaFast) / Math.max(1e-9, last) * 100;
-      const distToVwapPct = Math.abs(last - vwap) / Math.max(1e-9, last) * 100;
-      const emaSpreadPct = Math.abs(emaFast - emaSlow) / Math.max(1e-9, last) * 100;
-
-      if (volRatio >= 1.35 && bodyPct >= 0.55 && (rsi >= 58 || rsi <= 42)) {
-        const side = lastC.close >= lastC.open ? 'LONG' : 'SHORT';
+      // 1. Filtro Anti-Inseguimento (No FOMO): se il prezzo è già corso oltre 1.6 ATR da EMA21, non entrare sul picco
+      if (distFromEma21Atr > 1.6) {
         return {
-          code: 'MOMENTUM',
-          label: 'MOMENTUM',
-          side,
-          structureNote: `Vol ${volRatio.toFixed(1)}x • RSI ${rsi}`
+          side: 'FLAT',
+          code: 'WAIT_PULLBACK',
+          label: 'ATTENDERE • PREZZO ESTESO',
+          structureNote: `Distanza EMA21 ${distFromEma21Atr.toFixed(1)}x ATR (no FOMO)`,
+          rejectReason: 'Prezzo troppo lontano dalla media: rischio ritracciamento immediato'
         };
       }
 
-      if (last > rangeHigh && prevC.close <= rangeHigh * 1.003) {
-        const retested = lastC.low <= rangeHigh * 1.0025;
-        return {
-          code: 'BREAKOUT_RETEST',
-          label: retested ? 'BREAK & RETEST' : 'BREAKOUT',
-          side: 'LONG',
-          structureNote: retested ? `Retest su ${rangeHigh.toFixed(4)}` : `Rottura ${rangeHigh.toFixed(4)}`
-        };
-      }
-      if (last < rangeLow && prevC.close >= rangeLow * 0.997) {
-        const retested = lastC.high >= rangeLow * 0.9975;
-        return {
-          code: 'BREAKOUT_RETEST',
-          label: retested ? 'BREAK & RETEST' : 'BREAKOUT',
-          side: 'SHORT',
-          structureNote: retested ? `Retest su ${rangeLow.toFixed(4)}` : `Rottura ${rangeLow.toFixed(4)}`
-        };
-      }
+      // 2. Filtro mercato laterale stretto (choppy)
+      if (emaSpreadPct < 0.08) {
+        const highs = closedCandles.slice(-16).map((c) => c.high);
+        const lows = closedCandles.slice(-16).map((c) => c.low);
+        const rHigh = Math.max(...highs);
+        const rLow = Math.min(...lows);
+        const span = Math.max(atr, rHigh - rLow);
+        const pos = (close - rLow) / span;
 
-      if (emaFast > emaSlow && distToEmaFastPct <= 0.35 && last >= emaSlow && rsi >= 42 && rsi <= 65) {
-        return {
-          code: 'PULLBACK',
-          label: 'PULLBACK LONG',
-          side: 'LONG',
-          structureNote: `Ritracciamento su EMA/VWAP (${distToVwapPct.toFixed(2)}%)`
-        };
-      }
-      if (emaFast < emaSlow && distToEmaFastPct <= 0.35 && last <= emaSlow && rsi >= 35 && rsi <= 58) {
-        return {
-          code: 'PULLBACK',
-          label: 'PULLBACK SHORT',
-          side: 'SHORT',
-          structureNote: `Ritracciamento su EMA/VWAP (${distToVwapPct.toFixed(2)}%)`
-        };
-      }
-
-      if (emaSpreadPct < 0.25 && !higherHighsLows && !lowerHighsLows) {
-        const posInRange = (last - rangeLow) / rangeWidth;
-        if (posInRange <= 0.32) {
+        if (pos <= 0.22 && c1.close > c1.open && c1.low <= rLow * 1.002 && rsi >= 32 && rsi <= 48) {
           return {
-            code: 'RANGE_TRADING',
-            label: 'RANGE SUPPORT LONG',
             side: 'LONG',
-            structureNote: `Supporto range ${rangeLow.toFixed(4)}`
-          };
-        }
-        if (posInRange >= 0.68) {
-          return {
             code: 'RANGE_TRADING',
-            label: 'RANGE RESIST SHORT',
-            side: 'SHORT',
-            structureNote: `Resistenza range ${rangeHigh.toFixed(4)}`
+            label: 'RIMBALZO SUPPORTO RANGE',
+            structureNote: `Test supporto ${rLow.toFixed(4)} con candela rialzista`,
+            rejectReason: null
           };
         }
+        if (pos >= 0.78 && c1.close < c1.open && c1.high >= rHigh * 0.998 && rsi >= 52 && rsi <= 68) {
+          return {
+            side: 'SHORT',
+            code: 'RANGE_TRADING',
+            label: 'RESPINTO RESISTENZA RANGE',
+            structureNote: `Test resistenza ${rHigh.toFixed(4)} con candela ribassista`,
+            rejectReason: null
+          };
+        }
+        return {
+          side: 'FLAT',
+          code: 'CHOPPY_MARKET',
+          label: 'ATTENDERE • MERCATO LATERALE',
+          structureNote: 'Medie piatte senza direzionalità',
+          rejectReason: 'Mercato laterale nel mezzo del range: alta probabilità di falsi segnali'
+        };
       }
 
-      const side = emaFast >= emaSlow ? 'LONG' : 'SHORT';
-      const structLabel = side === 'LONG'
-        ? (higherHighsLows ? 'TREND LONG (HH/HL)' : 'TREND FOLLOWING LONG')
-        : (lowerHighsLows ? 'TREND SHORT (LH/LL)' : 'TREND FOLLOWING SHORT');
+      const bullTrend = ema9 > ema21 && ema21 > ema50 && close > ema21;
+      const bearTrend = ema9 < ema21 && ema21 < ema50 && close < ema21;
+
+      const recentHigh = Math.max(...closedCandles.slice(-15, -1).map((c) => c.high));
+      const recentLow = Math.min(...closedCandles.slice(-15, -1).map((c) => c.low));
+
+      // 3. Break & Retest confermato su candela chiusa
+      if (bullTrend && close > recentHigh && c2.close <= recentHigh * 1.002 && c1.close > c1.open && rsi >= 52 && rsi <= 68) {
+        return {
+          side: 'LONG',
+          code: 'BREAKOUT_RETEST',
+          label: 'BREAKOUT CONFERMATO LONG',
+          structureNote: `Chiusura sopra resistenza ${recentHigh.toFixed(4)}`,
+          rejectReason: null
+        };
+      }
+      if (bearTrend && close < recentLow && c2.close >= recentLow * 0.998 && c1.close < c1.open && rsi >= 32 && rsi <= 48) {
+        return {
+          side: 'SHORT',
+          code: 'BREAKOUT_RETEST',
+          label: 'BREAKDOWN CONFERMATO SHORT',
+          structureNote: `Chiusura sotto supporto ${recentLow.toFixed(4)}`,
+          rejectReason: null
+        };
+      }
+
+      // 4. Pullback ordinato su EMA9/EMA21/VWAP con ripartenza confermata dalla candela chiusa
+      const touchedPullbackZoneLong = Math.min(c1.low, c2.low) <= Math.max(ema9, vwap) * 1.002 && Math.min(c1.low, c2.low) >= ema50 * 0.997;
+      if (bullTrend && touchedPullbackZoneLong && c1.close > c1.open && c1.close > c2.high && rsi >= 46 && rsi <= 66) {
+        return {
+          side: 'LONG',
+          code: 'PULLBACK',
+          label: 'PULLBACK & RIPARTENZA LONG',
+          structureNote: 'Ritracciamento su EMA/VWAP e rottura massimo precedente',
+          rejectReason: null
+        };
+      }
+
+      const touchedPullbackZoneShort = Math.max(c1.high, c2.high) >= Math.min(ema9, vwap) * 0.998 && Math.max(c1.high, c2.high) <= ema50 * 1.003;
+      if (bearTrend && touchedPullbackZoneShort && c1.close < c1.open && c1.close < c2.low && rsi >= 34 && rsi <= 54) {
+        return {
+          side: 'SHORT',
+          code: 'PULLBACK',
+          label: 'PULLBACK & CONTINUAZIONE SHORT',
+          structureNote: 'Rimbalzo su EMA/VWAP e rottura minimo precedente',
+          rejectReason: null
+        };
+      }
+
+      // 5. Trend strutturato con massimi e minimi allineati (HH/HL o LH/LL)
+      const hhHl = c1.high > c2.high && c2.high > c3.high && c1.low > c2.low;
+      const lhLl = c1.low < c2.low && c2.low < c3.low && c1.high < c2.high;
+
+      if (bullTrend && hhHl && c1.close > c1.open && close >= vwap && rsi >= 50 && rsi <= 67) {
+        return {
+          side: 'LONG',
+          code: 'TREND_FOLLOWING',
+          label: 'TREND STRUTTURATO LONG',
+          structureNote: 'EMA 9>21>50 + VWAP + HH/HL su candele chiuse',
+          rejectReason: null
+        };
+      }
+      if (bearTrend && lhLl && c1.close < c1.open && close <= vwap && rsi >= 33 && rsi <= 50) {
+        return {
+          side: 'SHORT',
+          code: 'TREND_FOLLOWING',
+          label: 'TREND STRUTTURATO SHORT',
+          structureNote: 'EMA 9<21<50 + VWAP + LH/LL su candele chiuse',
+          rejectReason: null
+        };
+      }
 
       return {
-        code: 'TREND_FOLLOWING',
-        label: structLabel,
-        side,
-        structureNote: higherHighsLows ? 'Massimi/Minimi crescenti' : (lowerHighsLows ? 'Massimi/Minimi decrescenti' : 'EMA 9/21 direzionali')
+        side: 'FLAT',
+        code: 'NO_TRIGGER',
+        label: 'ATTENDERE • NESSUN TRIGGER',
+        structureNote: bullTrend ? 'Trend rialzista: attendi pullback su EMA' : (bearTrend ? 'Trend ribassista: attendi pullback su EMA' : 'Struttura mista: resta fuori'),
+        rejectReason: 'Nessun punto di ingresso pulito: evita entrate casuali'
       };
     }
 
     function evaluateSetupFromCandles(symbol, candles, imbalancePct = 50) {
-      if (!candles || candles.length < 15) return null;
-      const closes = candles.map((c) => c.close);
-      const last = parseLocaleNumber(state.tickers[symbol]?.price) || closes[closes.length - 1];
-      const emaFast = computeEMA(closes.slice(-30), 9);
-      const emaSlow = computeEMA(closes.slice(-60), 21);
-      const vwap = computeVWAP(candles.slice(-40));
+      if (!candles || candles.length < 30) return null;
+      // Usa solo candele chiuse per la decisione direzionale
+      const closed = candles.slice(0, -1);
+      if (closed.length < 25) return null;
+
+      const closes = closed.map((c) => c.close);
+      const lastClosed = closed[closed.length - 1];
+      const livePrice = parseLocaleNumber(state.tickers[symbol]?.price) || candles[candles.length - 1].close;
+
+      const ema9 = computeEMA(closes.slice(-30), 9);
+      const ema21 = computeEMA(closes.slice(-55), 21);
+      const ema50 = computeEMA(closes, Math.min(50, closes.length));
+      const vwap = computeVWAP(closed.slice(-40));
       const rsi = computeRSI(closes, 14) ?? 50;
 
       let trSum = 0;
-      const atrLen = Math.min(14, candles.length);
-      for (let i = candles.length - atrLen; i < candles.length; i++) {
-        trSum += (candles[i].high - candles[i].low);
+      const atrLen = Math.min(14, closed.length);
+      for (let i = closed.length - atrLen; i < closed.length; i++) {
+        trSum += (closed[i].high - closed[i].low);
       }
       const atr = trSum / atrLen;
-      const atrPct = last > 0 ? (atr / last) * 100 : 0;
+      const atrPct = livePrice > 0 ? (atr / livePrice) * 100 : 0;
 
-      const playbook = detectMarketPlaybook(candles, emaFast, emaSlow, vwap, rsi, atr);
+      const setup = detectSelectiveSetup(closed, ema9, ema21, ema50, vwap, rsi, atr);
       const selectedMode = document.getElementById('protoRegimeSelect')?.value || state.protocol.regime;
-      const modeMatches = selectedMode === 'AUTO_PLAYBOOK' || playbook.code === selectedMode;
-
-      const side = playbook.side;
-      const isBull = side === 'LONG';
+      const modeMatches = selectedMode === 'AUTO_PLAYBOOK' || setup.code === selectedMode;
 
       const pp = state.contractSpecs[symbol]?.pricePrecision;
-      const dec = Number.isInteger(pp) ? pp : (last < 10 ? 4 : 2);
+      const dec = Number.isInteger(pp) ? pp : (livePrice < 10 ? 4 : 2);
+
+      if (setup.side === 'FLAT') {
+        return {
+          symbol,
+          side: 'FLAT',
+          entry: livePrice,
+          tp1: 0, tp2: 0, tp3: 0, sl: 0,
+          atr, atrPct: +atrPct.toFixed(2), rsi,
+          playbookCode: setup.code,
+          playbookLabel: setup.label,
+          structureNote: setup.structureNote,
+          rejectReason: setup.rejectReason,
+          score: 0, certainty: 0, minScore: 82,
+          isQualified: false, slSideValid: false,
+          sizing: { qty: 0, leverage: getDesiredLeverageValue(), margin: 0, notional: 0, dec: 3, valid: false },
+          dec,
+          mtfAligned: false, mtfBias: state.mtfBiasBySymbol[symbol] || 'FLAT',
+          htfAligned: false, htfBias: state.htfTrendBySymbol[symbol] || 'FLAT',
+          bookAligned: false,
+          rrRatio: 0, rrOk: false
+        };
+      }
+
+      const side = setup.side;
+      const isBull = side === 'LONG';
       const dir = isBull ? 1 : -1;
 
-      const slMult = Math.min(parseLocaleNumber(document.getElementById('protoSlMult')?.value) || state.protocol.atrMultiplierSl || 0.55, 0.85);
+      const slMult = Math.max(1.0, Math.min(parseLocaleNumber(document.getElementById('protoSlMult')?.value) || state.protocol.atrMultiplierSl || 1.20, 2.0));
       const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || state.protocol.minRiskReward || 2.0;
 
-      const maxSlDist  = last * 0.0055;
-      const maxTp1Dist = last * 0.0110;
-      const maxTp2Dist = last * 0.0180;
-      const maxTp3Dist = last * 0.0260;
+      // Stop strutturale dietro lo swing recente delle ultime 5 candele chiuse (con cuscinetto ATR)
+      const swingLow = Math.min(...closed.slice(-5).map((c) => c.low));
+      const swingHigh = Math.max(...closed.slice(-5).map((c) => c.high));
+      const structuralSlDist = isBull
+        ? Math.max(atr * slMult, (livePrice - swingLow) + atr * 0.25)
+        : Math.max(atr * slMult, (swingHigh - livePrice) + atr * 0.25);
 
-      const dSl  = Math.max(last * 0.0012, Math.min(atr * slMult, maxSlDist));
-      const dTp1 = Math.max(dSl * minRr, Math.min(atr * (slMult * minRr), maxTp1Dist));
-      const dTp2 = Math.max(dTp1 * 1.35, Math.min(atr * (slMult * minRr * 1.45), maxTp2Dist));
-      const dTp3 = Math.max(dTp2 * 1.30, Math.min(atr * (slMult * minRr * 1.90), maxTp3Dist));
+      const dSl  = Math.max(livePrice * 0.0035, Math.min(structuralSlDist, livePrice * 0.018));
+      const dTp1 = dSl * minRr;
+      const dTp2 = dSl * (minRr * 1.45);
+      const dTp3 = dSl * (minRr * 1.90);
 
-      const sl  = +(last - dir * dSl).toFixed(dec);
-      const tp1 = +(last + dir * dTp1).toFixed(dec);
-      const tp2 = +(last + dir * dTp2).toFixed(dec);
-      const tp3 = +(last + dir * dTp3).toFixed(dec);
+      const sl  = +(livePrice - dir * dSl).toFixed(dec);
+      const tp1 = +(livePrice + dir * dTp1).toFixed(dec);
+      const tp2 = +(livePrice + dir * dTp2).toFixed(dec);
+      const tp3 = +(livePrice + dir * dTp3).toFixed(dec);
 
-      const mtfBias = state.mtfBiasBySymbol[symbol] || side;
-      const htfBias = state.htfTrendBySymbol[symbol] || side;
+      const slSideValid = isBull ? (sl < livePrice && tp1 > livePrice) : (sl > livePrice && tp1 < livePrice);
+
+      // Verifica che il prezzo live non sia già scappato oltre lo 0.35 ATR rispetto alla chiusura della candela segnale
+      const driftAtr = Math.abs(livePrice - lastClosed.close) / Math.max(1e-9, atr);
+      const timingFresh = driftAtr <= 0.45;
+
+      const mtfBias = state.mtfBiasBySymbol[symbol] || 'FLAT';
+      const htfBias = state.htfTrendBySymbol[symbol] || 'FLAT';
       const mtfAligned = mtfBias === side;
       const htfAligned = htfBias === side;
-      const bookAligned = isBull ? imbalancePct >= 52 : imbalancePct <= 48;
-      const rrRatio = Math.abs(tp1 - last) / (Math.abs(last - sl) || 1);
-      const rrOk = rrRatio >= minRr;
-      const rsiHealthy = isBull ? rsi < 75 : rsi > 25;
-      const noiseOk = !state.protocol.patienceMode || (atrPct >= 0.03 && atrPct <= 4.5);
+      const requireHtf = document.getElementById('chkRequireHtf')?.checked !== false;
 
-      let certainty = 58;
-      if (modeMatches) certainty += 10; else certainty -= 12;
-      if (playbook.code === 'RANGE_TRADING') {
+      const bookAligned = isBull ? imbalancePct >= 50 : imbalancePct <= 50;
+      const rrRatio = Math.abs(tp1 - livePrice) / (Math.abs(livePrice - sl) || 1);
+      const rrOk = rrRatio >= minRr * 0.98;
+
+      let certainty = 62;
+      if (modeMatches) certainty += 8; else certainty -= 20;
+      if (timingFresh) certainty += 8; else certainty -= 18;
+      if (setup.code === 'RANGE_TRADING') {
         certainty += 6;
       } else {
-        certainty += htfAligned ? 10 : -14;
-        certainty += mtfAligned ? 6 : -8;
+        certainty += htfAligned ? 10 : -20;
+        certainty += mtfAligned ? 8 : -12;
       }
-      certainty += bookAligned ? 5 : -4;
-      certainty += rrOk ? 6 : -10;
-      certainty += rsiHealthy ? 3 : -6;
-      certainty = Math.max(5, Math.min(99, Math.round(certainty)));
+      if (bookAligned) certainty += 4;
+      certainty = Math.max(5, Math.min(98, Math.round(certainty)));
 
       const minCert = Math.max(
-        parseInt(document.getElementById('minScoreSelect').value, 10) || 72,
-        state.protocol.minCertaintyPct || 72
+        parseInt(document.getElementById('minScoreSelect').value, 10) || 82,
+        state.protocol.minCertaintyPct || 82
       );
-      const sizing = computeDynamicSizingForSymbol(symbol, last, sl);
-      const trendGateOk = playbook.code === 'RANGE_TRADING' || (!state.protocol.requireHtfTrend || htfAligned);
-      const isQualified = certainty >= minCert && atr > 0 && sizing.valid && rrOk && trendGateOk && noiseOk && modeMatches;
+      const sizing = computeDynamicSizingForSymbol(symbol, livePrice, sl);
+      const htfGateOk = setup.code === 'RANGE_TRADING' || !requireHtf || (htfAligned && mtfAligned);
+      const isQualified = slSideValid && timingFresh && certainty >= minCert && atr > 0 && sizing.valid && rrOk && htfGateOk && modeMatches;
+
+      let rejectReason = null;
+      if (!htfGateOk) rejectReason = `Timeframe superiori discordanti (1H=${mtfBias}, 4H=${htfBias})`;
+      else if (!timingFresh) rejectReason = 'Prezzo già mosso rispetto alla chiusura candela';
+      else if (!sizing.valid) rejectReason = 'Saldo/margine insufficiente per rispettare il rischio impostato';
+      else if (certainty < minCert) rejectReason = `Qualità ${certainty}% inferiore alla soglia ${minCert}%`;
 
       return {
-        symbol, side, entry: last, tp1, tp2, tp3, sl, atr, atrPct: +atrPct.toFixed(2), rsi,
-        playbookCode: playbook.code, playbookLabel: playbook.label, structureNote: playbook.structureNote,
-        score: certainty, certainty, minScore: minCert, isQualified, sizing, dec,
+        symbol, side, entry: livePrice, tp1, tp2, tp3, sl, atr, atrPct: +atrPct.toFixed(2), rsi,
+        playbookCode: setup.code, playbookLabel: setup.label, structureNote: setup.structureNote,
+        rejectReason,
+        score: certainty, certainty, minScore: minCert, isQualified, slSideValid, sizing, dec,
         slMult, mtfAligned, mtfBias, htfAligned, htfBias, bookAligned,
         rrRatio: +rrRatio.toFixed(2), rrOk
       };
@@ -2103,28 +2134,61 @@
     function applySetupObjectToStateAndTicket(setup) {
       state.currentSetup = setup;
       document.getElementById('rsiHeader').textContent = `RSI(14): ${setup.rsi}`;
-      document.getElementById('certaintyHeader').textContent = `${setup.playbookLabel} • ${setup.certainty}%`;
-      document.getElementById('kpiAtr').textContent = `${setup.playbookCode} (${setup.atrPct}%)`;
-      document.getElementById('kpiScore').textContent = `${setup.certainty}% • 1:${setup.rrRatio}`;
+      document.getElementById('certaintyHeader').textContent = `${setup.playbookLabel}`;
+      document.getElementById('kpiAtr').textContent = `${setup.side} (${setup.atrPct}%)`;
+      document.getElementById('kpiScore').textContent = setup.side === 'FLAT' ? 'ATTESA' : `${setup.certainty}% • 1:${setup.rrRatio}`;
+
+      const badge = document.getElementById('signalBadge');
+      const card = document.getElementById('signalCard');
+
+      if (setup.side === 'FLAT' || !setup.isQualified) {
+        if (card) {
+          card.classList.remove('locked');
+          card.classList.add('flat');
+        }
+        badge.style.background = 'var(--gold)';
+        badge.style.color = '#000000';
+        badge.textContent = setup.side === 'FLAT' ? 'ATTENDERE (FLAT)' : `${setup.side} NON CONFERMATO`;
+
+        document.getElementById('certaintyBreakdown').innerHTML = `
+          <span class="cert-tag gold">STATO: ${setup.playbookLabel}</span>
+          <span class="cert-tag">1H: ${setup.mtfBias} • 4H: ${setup.htfBias}</span>
+          <span class="cert-tag red">MOTIVO: ${setup.rejectReason || setup.structureNote}</span>
+        `;
+        document.getElementById('signalHeadline').textContent =
+          `${setup.symbol}: ${setup.rejectReason || setup.structureNote}`;
+        document.getElementById('signalTargets').innerHTML = `
+          <div class="target-box"><div class="muted">Azione Consigliata</div><strong class="gold">NESSUN ORDINE</strong></div>
+          <div class="target-box"><div class="muted">Trend 1H</div><strong>${setup.mtfBias}</strong></div>
+          <div class="target-box"><div class="muted">Trend 4H</div><strong>${setup.htfBias}</strong></div>
+          <div class="target-box"><div class="muted">RSI(14)</div><strong>${setup.rsi}</strong></div>
+        `;
+        updateRadarVisibility();
+        drawChart4K();
+        return;
+      }
+
+      if (card) {
+        card.classList.remove('flat');
+        card.classList.add('locked');
+      }
+      badge.style.background = setup.side === 'LONG' ? 'var(--green)' : 'var(--red)';
+      badge.style.color = setup.side === 'SHORT' ? '#ffffff' : '#000000';
+      badge.textContent = `${setup.side} VALIDO • 1:${setup.rrRatio}`;
 
       document.getElementById('certaintyBreakdown').innerHTML = `
         <span class="cert-tag cyan">SETUP: ${setup.playbookLabel}</span>
-        <span class="cert-tag ${setup.htfAligned ? 'green' : 'gold'}">STRUTTURA: ${setup.structureNote}</span>
-        <span class="cert-tag ${setup.rrOk ? 'green' : 'red'}">RRR: 1:${setup.rrRatio}</span>
-        <span class="cert-tag ${setup.bookAligned ? 'green' : 'gold'}">BOOK L2: ${setup.bookAligned ? 'OK' : 'NEUTRO'}</span>
+        <span class="cert-tag green">MTF: 1H ${setup.mtfBias} + 4H ${setup.htfBias}</span>
+        <span class="cert-tag green">STRUTTURA: ${setup.structureNote}</span>
+        <span class="cert-tag green">RRR: 1:${setup.rrRatio}</span>
       `;
-
-      const badge = document.getElementById('signalBadge');
-      badge.style.background = setup.isQualified ? (setup.side === 'LONG' ? 'var(--green)' : 'var(--red)') : 'var(--gold)';
-      badge.style.color = setup.isQualified && setup.side === 'SHORT' ? '#ffffff' : '#000000';
-      badge.textContent = `${setup.playbookLabel} • RRR 1:${setup.rrRatio}`;
 
       const autoQtyStr = formatQtyBySpec(setup.sizing?.qty, setup.sizing);
       document.getElementById('signalHeadline').textContent =
-        `${setup.symbol} | Qty Auto: ${autoQtyStr} | Cert: ${setup.certainty}% | RRR 1:${setup.rrRatio} | TP1: ${setup.tp1} | SL: ${setup.sl}`;
+        `${setup.symbol} ${setup.side} | Qty: ${autoQtyStr} | Qualità: ${setup.certainty}% | TP1: ${setup.tp1} | SL: ${setup.sl}`;
 
       document.getElementById('signalTargets').innerHTML = `
-        <div class="target-box"><div class="red">SL (Invalidazione)</div><strong class="red">${setup.sl}</strong></div>
+        <div class="target-box"><div class="red">SL Strutturale</div><strong class="red">${setup.sl}</strong></div>
         <div class="target-box"><div class="green">TP1 • RRR 1:${setup.rrRatio}</div><strong class="green">${setup.tp1}</strong></div>
         <div class="target-box"><div class="green">TP2 • Scaling</div><strong class="green">${setup.tp2}</strong></div>
         <div class="target-box"><div class="green">TP3 • Runner</div><strong class="green">${setup.tp3}</strong></div>
@@ -2151,10 +2215,10 @@
     }
 
     async function scanCategoryMarkets(allowAutoExecute = false) {
-      if (state.isScanningCategory) return;
+      if (state.isScanningCategory || state.isExecutingOrder) return;
       state.isScanningCategory = true;
       state.scanCycleCount += 1;
-      updateRadarVisibility(`Monitoraggio ${state.activeCat} avviato...`);
+      updateRadarVisibility(`Verifica candele chiuse su ${state.activeCat}...`);
 
       try {
         const cat = state.activeCat;
@@ -2162,80 +2226,65 @@
         let candidates = getCategorySymbols(cat).filter((s) => (state.tickers[s]?.price || 0) > 0);
 
         if (cat === 'ALL') {
-          const priority = ['LINK-USDT', 'XRP-USDT', 'ADA-USDT', 'SOL-USDT', 'ETH-USDT', 'BTC-USDT', 'DOGE-USDT', 'XAU-USDT', 'EURUSD-USDT', 'NVDA-USDT'];
+          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'LINK-USDT', 'XAU-USDT', 'EURUSD-USDT'];
           candidates = [
             ...priority.filter((s) => candidates.includes(s)),
             ...candidates.filter((s) => !priority.includes(s))
           ];
         }
 
-        const batch = candidates.slice(0, 12);
+        const batch = candidates.slice(0, 8);
         document.getElementById('scannerStatus').textContent =
-          `Scanner ${cat}: analisi di ${batch.length} mercati (${tf})...`;
+          `Scanner ${cat}: controllo ${batch.length} coppie (${tf})...`;
 
-        let bestSetup = null;
+        let bestQualified = null;
 
         for (const sym of batch) {
           try {
             state.lastScannedSymbol = sym;
-            updateRadarVisibility(`Analisi ${sym} (${tf})...`);
-            if (!state.htfTrendBySymbol[sym]) {
-              await refreshMtfAndHtfBias(sym);
-            }
-            const rows = sym === state.activeSymbol && state.candles.length > 15
+            updateRadarVisibility(`Controllo ${sym} (${tf} + 1H + 4H)...`);
+            await refreshMtfAndHtfBias(sym);
+            const rows = sym === state.activeSymbol && state.candles.length > 25
               ? state.candles
-              : await fetchKlinesForSymbol(sym, tf, 50);
+              : await fetchKlinesForSymbol(sym, tf, 70);
             const setup = evaluateSetupFromCandles(sym, rows, sym === state.activeSymbol ? state.bidAskImbalance : 50);
-            if (!setup) continue;
-            if (!bestSetup || setup.certainty > bestSetup.certainty) {
-              bestSetup = setup;
+            if (!setup || !setup.isQualified || setup.side === 'FLAT') continue;
+            if (!bestQualified || setup.certainty > bestQualified.certainty) {
+              bestQualified = setup;
             }
           } catch (_) {}
         }
 
-        if (bestSetup) {
-          const bestQtyStr = formatQtyBySpec(bestSetup.sizing?.qty, bestSetup.sizing);
+        if (bestQualified) {
+          const chosenQtyStr = formatQtyBySpec(bestQualified.sizing?.qty, bestQualified.sizing);
           document.getElementById('scannerStatus').textContent =
-            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.playbookLabel} • Qty ${bestQtyStr} • Cert ${bestSetup.certainty}%)`;
+            `SETUP CONFERMATO: ${bestQualified.symbol} ${bestQualified.side} (${bestQualified.playbookLabel} • Qty ${chosenQtyStr})`;
 
-          if (bestSetup.isQualified) {
-            const changedLock = !state.lockedSignal ||
-              state.lockedSignal.symbol !== bestSetup.symbol ||
-              state.lockedSignal.side !== bestSetup.side;
-            state.lockedSignal = { ...bestSetup, lockedAt: Date.now() };
-            if (changedLock) {
-              logMsg(`[LOCK READY] ${bestSetup.playbookLabel} su ${bestSetup.symbol} ${bestSetup.side} • Qty Auto ${bestQtyStr} (Cert ${bestSetup.certainty}%, RRR 1:${bestSetup.rrRatio}).`);
-            }
-          } else if (state.lockedSignal && state.lockedSignal.symbol === bestSetup.symbol && !bestSetup.isQualified) {
-            state.lockedSignal = null;
-          }
-
-          if (bestSetup.isQualified && bestSetup.symbol !== state.activeSymbol) {
-            state.activeSymbol = bestSetup.symbol;
+          state.lockedSignal = { ...bestQualified, lockedAt: Date.now() };
+          if (bestQualified.symbol !== state.activeSymbol) {
+            state.activeSymbol = bestQualified.symbol;
             state.candles = [];
-            document.getElementById('activeSymbolTitle').textContent = bestSetup.symbol;
+            document.getElementById('activeSymbolTitle').textContent = bestQualified.symbol;
             renderMarketList();
             updateActiveHeader();
-            applySetupObjectToStateAndTicket(bestSetup);
+            applySetupObjectToStateAndTicket(bestQualified);
             await loadRealKlines();
           } else {
-            applySetupObjectToStateAndTicket(bestSetup);
+            applySetupObjectToStateAndTicket(bestQualified);
           }
 
-          if (allowAutoExecute && state.autoTrade && bestSetup.isQualified && !state.killSwitch && !state.isExecutingOrder) {
-            const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 2;
-            const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 45;
+          if (allowAutoExecute && state.autoTrade && !state.killSwitch && !state.isExecutingOrder) {
+            const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 1;
+            const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 300;
             const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
-            const t = state.currentSetup;
-            const sizingNow = computeQtyFromCapital(true);
-            const ticketOk = t && t.isQualified && t.symbol === bestSetup.symbol &&
-              t.side === bestSetup.side && state.activeSymbol === t.symbol && sizingNow.qty > 0;
-            if (ticketOk && state.autoExecCount < maxTrades && elapsedSec >= cooldownSec) {
-              await executeOrderWithAllTpSl(true);
+            if (bestQualified.symbol === state.activeSymbol && state.autoExecCount < maxTrades && elapsedSec >= cooldownSec) {
+              await executeOrderWithAllTpSl(true, bestQualified);
             }
           }
         } else {
-          document.getElementById('scannerStatus').textContent = `Scanner ${cat}: pazienza — attesa setup coerente con metodo e RRR.`;
+          state.lockedSignal = null;
+          document.getElementById('scannerStatus').textContent = `Scanner ${cat}: nessun setup valido — restare FLAT (zero operazioni forzate).`;
+          recomputeAnalysis();
         }
       } finally {
         state.isScanningCategory = false;
@@ -2252,7 +2301,13 @@
 
     function updateSignalProgressBar() {
       const s = state.currentSetup;
-      if (!s) return;
+      if (!s || s.side === 'FLAT' || !s.sl || !s.tp1) {
+        document.getElementById('signalProgressBar').style.width = '0%';
+        document.getElementById('progressLeftLabel').textContent = 'SL: --';
+        document.getElementById('progressRightLabel').textContent = 'TP1: --';
+        document.getElementById('progressCenterLabel').textContent = 'Nessun trade attivo consigliato (FLAT)';
+        return;
+      }
       const livePrice = state.tickers[s.symbol]?.price ?? s.entry;
       const totalSpan = Math.abs(s.tp1 - s.sl) || 1;
       const movedFromSl = s.side === 'LONG' ? (livePrice - s.sl) : (s.sl - livePrice);
@@ -2262,7 +2317,7 @@
       document.getElementById('progressLeftLabel').textContent = `SL: ${s.sl}`;
       document.getElementById('progressRightLabel').textContent = `TP1: ${s.tp1}`;
       document.getElementById('progressCenterLabel').textContent =
-        `Avanzamento TP1: ${pct.toFixed(1)}% • ${s.playbookLabel} • Live: ${livePrice}`;
+        `Avanzamento TP1: ${pct.toFixed(1)}% • ${s.side} • Live: ${livePrice}`;
     }
 
     function drawChart4K() {
@@ -2397,7 +2452,10 @@
     }
 
     function applySetupToTicket() {
-      if (!state.currentSetup) return;
+      if (!state.currentSetup || state.currentSetup.side === 'FLAT') {
+        logMsg(`Nessun setup valido da caricare su ${state.activeSymbol}.`);
+        return;
+      }
       applySetupObjectToStateAndTicket(state.currentSetup);
     }
 
@@ -2426,45 +2484,60 @@
       document.getElementById('calcRrrRatio').textContent = rrr !== '--' ? `1:${rrr}` : '--';
     }
 
-    async function executeOrderWithAllTpSl(isAutomatic = false) {
+    async function executeOrderWithAllTpSl(isAutomatic = false, snapshotSetup = null) {
       if (state.killSwitch) {
         logMsg('KILL-SWITCH ATTIVO: apertura ordine bloccata.');
         return;
       }
       if (state.isExecutingOrder) return;
 
-      const symbol = state.activeSymbol;
+      const snap = snapshotSetup || state.lockedSignal || state.currentSetup;
+      if (isAutomatic && (!snap || !snap.isQualified || snap.side === 'FLAT')) {
+        return;
+      }
+
+      const symbol = isAutomatic && snap?.symbol ? snap.symbol : state.activeSymbol;
+      const positionSide = isAutomatic && snap?.side ? snap.side : state.orderSide;
+      const side = positionSide === 'LONG' ? 'BUY' : 'SELL';
+      const closeSide = positionSide === 'LONG' ? 'SELL' : 'BUY';
       const leverage = getDesiredLeverageValue();
       state.computedLeverage = leverage;
 
-      const positionSide = state.orderSide;
-      const side = positionSide === 'LONG' ? 'BUY' : 'SELL';
-      const closeSide = positionSide === 'LONG' ? 'SELL' : 'BUY';
       const type = document.getElementById('orderType').value;
+      const livePrice = parseLocaleNumber(state.tickers[symbol]?.price) || parseLocaleNumber(snap?.entry) || 0;
 
-      const autoSizing = computeQtyFromCapital(true);
-      const manualQty = parseLocaleNumber(document.getElementById('orderQty')?.value);
-      let quantity = isAutomatic
-        ? (autoSizing.qty > 0 ? autoSizing.qty : manualQty)
-        : (Number.isFinite(manualQty) && manualQty > 0 ? manualQty : autoSizing.qty);
-
-      const price = parseLocaleNumber(document.getElementById('entryInput').value);
-      const slRaw  = parseLocaleNumber(document.getElementById('slInput').value);
-      const tp1Raw = parseLocaleNumber(document.getElementById('tp1Input').value);
-      const tp2Raw = parseLocaleNumber(document.getElementById('tp2Input').value);
-      const tp3Raw = parseLocaleNumber(document.getElementById('tp3Input').value);
+      const slRaw  = isAutomatic && snap?.sl ? snap.sl : parseLocaleNumber(document.getElementById('slInput').value);
+      const tp1Raw = isAutomatic && snap?.tp1 ? snap.tp1 : parseLocaleNumber(document.getElementById('tp1Input').value);
+      const tp2Raw = isAutomatic && snap?.tp2 ? snap.tp2 : parseLocaleNumber(document.getElementById('tp2Input').value);
+      const tp3Raw = isAutomatic && snap?.tp3 ? snap.tp3 : parseLocaleNumber(document.getElementById('tp3Input').value);
 
       const sl  = Number.isFinite(slRaw) && slRaw > 0 ? slRaw : undefined;
       const tp1 = Number.isFinite(tp1Raw) && tp1Raw > 0 ? tp1Raw : undefined;
       const tp2 = Number.isFinite(tp2Raw) && tp2Raw > 0 ? tp2Raw : undefined;
       const tp3 = Number.isFinite(tp3Raw) && tp3Raw > 0 ? tp3Raw : undefined;
 
-      if (!Number.isFinite(quantity) || quantity <= 0) {
-        logMsg(`Quantità non valida per ${symbol} (saldo=${state.accountBalanceUsdt || 0} USDT, leva=${leverage}x).`);
+      if (!sl) {
+        logMsg(`Ordine ${symbol} ${positionSide} bloccato: Stop Loss obbligatorio (> 0).`);
         return;
       }
-      if (!sl) {
-        logMsg('Ordine bloccato: Stop Loss non valido (> 0).');
+      if (livePrice > 0) {
+        const directionOk = positionSide === 'LONG' ? (sl < livePrice) : (sl > livePrice);
+        if (!directionOk) {
+          logMsg(`Ordine ${symbol} ${positionSide} bloccato: SL (${sl}) incoerente con prezzo ${livePrice} e lato ${positionSide}.`);
+          return;
+        }
+      }
+
+      const autoSizing = computeDynamicSizingForSymbol(symbol, livePrice, sl);
+      const manualQty = parseLocaleNumber(document.getElementById('orderQty')?.value);
+      let quantity = isAutomatic
+        ? (autoSizing.qty > 0 ? autoSizing.qty : 0)
+        : (Number.isFinite(manualQty) && manualQty > 0 ? manualQty : autoSizing.qty);
+
+      const price = parseLocaleNumber(document.getElementById('entryInput').value);
+
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        logMsg(`Quantità non valida per ${symbol} (saldo=${state.accountBalanceUsdt || 0} USDT, leva=${leverage}x).`);
         return;
       }
 
@@ -2478,7 +2551,7 @@
         state.lastAutoExecTs = Date.now();
         updateAutoCounterLabel();
       }
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Invio ordine ${symbol} ${positionSide} qty=${quantity} (lev=${leverage}x)...`);
+      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Invio ${symbol} ${positionSide} (${side}) qty=${quantity} lev=${leverage}x SL=${sl} TP1=${tp1 || '--'}...`);
 
       try {
         const levRes = await fetch('/api/trade/leverage', {
@@ -2513,7 +2586,7 @@
           return;
         }
 
-        logMsg(`Ordine principale eseguito su BingX.`);
+        logMsg(`Ordine ${symbol} ${positionSide} eseguito su BingX.`);
         if (Array.isArray(mainJson.conditionals)) {
           mainJson.conditionals.forEach((c) => {
             logMsg(c.ok ? `${c.label} piazzato su BingX.` : `Nota ${c.label}: ${c.error || c.raw?.msg || 'controlla parametri'}`);
@@ -2601,7 +2674,7 @@
 
         const prev = state.lastPositionsSnapshot.get(key);
         if (!prev) {
-          logMsg(`[POS] Nuova posizione aperta ${p.symbol} ${side} size=${amt} • PnL ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT.`);
+          logMsg(`[POS CONFERMATA] ${p.symbol} ${side} size=${amt} • PnL ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT.`);
         } else if (Math.abs(amt - prev.amt) > 1e-9) {
           logMsg(`[MOV] Movimento size ${p.symbol} ${side}: ${prev.amt} -> ${amt}.`);
         } else if (Math.abs(pnl - prev.pnl) >= 0.5) {
@@ -2612,7 +2685,6 @@
       for (const [key] of state.lastPositionsSnapshot.entries()) {
         if (!nextMap.has(key)) {
           logMsg(`[POS] Posizione chiusa / azzerata: ${key.replace('_', ' ')}.`);
-          state.pyramidCountByKey.delete(key);
           state.trailingStateByKey.delete(key);
         }
       }
@@ -2749,8 +2821,8 @@
       setInterval(() => syncRealAccount(true), 3000);
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
-      setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K Playbook avviato con calcolo quantità automatico per valuta.');
+      setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
+      logMsg('Terminale BingX Quant 4K avviato con motore selettivo (candele chiuse, stato FLAT/ATTESA e filtro anti-FOMO).');
     })();
   </script>
 </body>
