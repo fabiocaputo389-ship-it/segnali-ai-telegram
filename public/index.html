@@ -428,6 +428,16 @@
       gap: 6px;
     }
 
+    .capital-guide-box {
+      background: var(--bg-1);
+      border: 1px solid rgba(0, 240, 255, 0.32);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .sub-tabs {
       display: flex; gap: 6px; padding: 8px 12px; background: var(--bg-2);
       border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center;
@@ -627,6 +637,69 @@
         </div>
 
         <div class="target-grid mono" id="signalTargets"></div>
+      </div>
+
+      <div class="capital-guide-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <div>
+            <strong class="cyan">PARAMETRI CONSIGLIATI PER FARE PARTIRE GLI ORDINI IN BASE AL CAPITALE</strong>
+            <span class="muted mono" style="margin-left:8px;font-size:10px;">Clicca "APPLICA" per caricare la fascia nel ticket</span>
+          </div>
+          <button class="btn" onclick="applyCapitalPreset(25, 2, 80, '1.0', '1')">APPLICA FASCIA 5–10 USDT</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mono">
+            <thead>
+              <tr>
+                <th>Capitale</th>
+                <th>Leva</th>
+                <th>Min Marg.</th>
+                <th>Cap Marg.</th>
+                <th>Risk/Trade</th>
+                <th>Qty Esempio</th>
+                <th>Azione</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>5 – 10 USDT</strong></td>
+                <td class="cyan">25x</td>
+                <td>2</td>
+                <td>80%</td>
+                <td>1.0%</td>
+                <td>1 (LINK) · 0.01 (ETH)</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(25, 2, 80, '1.0', '1')">APPLICA</button></td>
+              </tr>
+              <tr>
+                <td><strong>15 – 50 USDT</strong></td>
+                <td class="cyan">20x</td>
+                <td>2</td>
+                <td>75%</td>
+                <td>1.0%</td>
+                <td>Qty entro ~75% saldo</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(20, 2, 75, '1.0', '')">APPLICA</button></td>
+              </tr>
+              <tr>
+                <td><strong>50 – 200 USDT</strong></td>
+                <td class="cyan">15x</td>
+                <td>5</td>
+                <td>60%</td>
+                <td>1.0%</td>
+                <td>Size su Risk % & SL</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(15, 5, 60, '1.0', '')">APPLICA</button></td>
+              </tr>
+              <tr>
+                <td><strong>200+ USDT</strong></td>
+                <td class="cyan">10x</td>
+                <td>5</td>
+                <td>50%</td>
+                <td>0.5%</td>
+                <td>Size su Risk % & ATR</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(10, 5, 50, '0.5', '')">APPLICA</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="protocol-box">
@@ -993,6 +1066,25 @@
       secretKey: localStorage.getItem('bx_secret_key') || ''
     };
 
+    function applyCapitalPreset(lev, minMargin, capPct, riskPctStr, manualQtyStr) {
+      onDesiredLevChange(lev);
+      const minEl = document.getElementById('minOrderUsdtInput');
+      const capEl = document.getElementById('capitalPctInput');
+      const riskEl = document.getElementById('protoRiskPct');
+      const qtyEl = document.getElementById('orderQty');
+
+      if (minEl) minEl.value = String(minMargin);
+      if (capEl) capEl.value = String(capPct);
+      if (riskEl) riskEl.value = String(riskPctStr);
+      if (qtyEl && manualQtyStr) {
+        qtyEl.value = String(manualQtyStr);
+      } else {
+        computeQtyFromCapital();
+      }
+      updateTicketSummary();
+      logMsg(`Preset capitale applicato: leva ${lev}x, min margine ${minMargin} USDT, cap margine ${capPct}%, rischio ${riskPctStr}%.`);
+    }
+
     function getDesiredLeverageValue() {
       const inpVal = parseLocaleNumber(document.getElementById('desiredLevInput')?.value);
       const rngVal = parseLocaleNumber(document.getElementById('leverageRange')?.value);
@@ -1226,12 +1318,17 @@
       if (levDisp) levDisp.textContent = String(sizing.leverage);
 
       const qtyInput = document.getElementById('orderQty');
-      if (qtyInput && document.activeElement !== qtyInput) {
+      if (qtyInput && document.activeElement !== qtyInput && sizing.qty > 0) {
         qtyInput.type = 'text';
         qtyInput.inputMode = 'decimal';
         qtyInput.value = sizing.dec > 0 ? sizing.qty.toFixed(sizing.dec) : String(sizing.qty);
       }
       updateTicketSummary();
+    }
+
+    function onLeverageInput() {
+      const rng = document.getElementById('leverageRange');
+      if (rng) onDesiredLevChange(rng.value);
     }
 
     function setFeedOnline(online, label) {
@@ -1997,7 +2094,6 @@
 
     function applySetupObjectToStateAndTicket(setup) {
       state.currentSetup = setup;
-      const dec = setup.dec;
       document.getElementById('rsiHeader').textContent = `RSI(14): ${setup.rsi}`;
       document.getElementById('certaintyHeader').textContent = `${setup.playbookLabel} • ${setup.certainty}%`;
       document.getElementById('kpiAtr').textContent = `${setup.playbookCode} (${setup.atrPct}%)`;
@@ -2334,12 +2430,15 @@
       const closeSide = positionSide === 'LONG' ? 'SELL' : 'BUY';
       const type = document.getElementById('orderType').value;
 
-      let quantity = parseLocaleNumber(document.getElementById('orderQty').value);
-      if (!Number.isFinite(quantity) || quantity <= 0) {
+      const manualQty = parseLocaleNumber(document.getElementById('orderQty')?.value);
+      let quantity = Number.isFinite(manualQty) && manualQty > 0 ? manualQty : 0;
+
+      if (quantity <= 0) {
         const sizing = computeDynamicSizingForSymbol(symbol);
-        quantity = sizing.qty;
-        if (quantity > 0) {
-          document.getElementById('orderQty').value = sizing.dec > 0 ? quantity.toFixed(sizing.dec) : String(quantity);
+        if (sizing.qty > 0) {
+          quantity = sizing.qty;
+          const qtyEl = document.getElementById('orderQty');
+          if (qtyEl) qtyEl.value = sizing.dec > 0 ? quantity.toFixed(sizing.dec) : String(quantity);
         }
       }
 
@@ -2355,11 +2454,11 @@
       const tp3 = Number.isFinite(tp3Raw) && tp3Raw > 0 ? tp3Raw : undefined;
 
       if (!Number.isFinite(quantity) || quantity <= 0) {
-        logMsg(`Quantità non valida per ${symbol} con saldo=${state.accountBalanceUsdt || 'min 2'} USDT e leva=${leverage}x. Inserisci una quantità manuale o aumenta la leva.`);
+        logMsg(`Inserisci una Quantità manuale > 0 per ${symbol} (saldo=${state.accountBalanceUsdt || 0} USDT, leva=${leverage}x).`);
         return;
       }
       if (!sl) {
-        logMsg('Ordine bloccato: lo Stop Loss è obbligatorio per definire il rischio e l\'invalidazione.');
+        logMsg('Ordine bloccato: inserisci uno Stop Loss valido (> 0).');
         return;
       }
 
@@ -2373,10 +2472,10 @@
         state.lastAutoExecTs = Date.now();
         updateAutoCounterLabel();
       }
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (lev=${leverage}x)...`);
+      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Invio ordine ${symbol} ${positionSide} qty=${quantity} (lev=${leverage}x)...`);
 
       try {
-        await fetch('/api/trade/leverage', {
+        const levRes = await fetch('/api/trade/leverage', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2384,6 +2483,10 @@
             apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
           })
         });
+        const levJson = await safeJson(levRes);
+        if (!levJson.ok) {
+          logMsg(`Avviso leva ${leverage}x: ${levJson.error || levJson.raw?.msg || 'controlla modalità posizione'}`);
+        }
 
         const mainRes = await fetch('/api/trade/order', {
           method: 'POST',
@@ -2641,7 +2744,7 @@
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K Playbook avviato con leva personalizzabile.');
+      logMsg('Terminale BingX Quant 4K Playbook avviato con tabella parametri per capitale.');
     })();
   </script>
 </body>
