@@ -486,7 +486,7 @@
       <span class="brand-badge">BINGX QUANT 4K • PLAYBOOK</span>
       <div>
         <div style="font-weight:800;font-size:13px;">Trend · Pullback · Breakout & Retest · Range · Momentum</div>
-        <div class="muted" style="font-size:10px;">Leva Libera · Risk % per Trade · RRR Asimmetrico · Anti-Strategy Hopping</div>
+        <div class="muted" style="font-size:10px;">Qty Automatica per Valuta · Risk % per Trade · RRR Asimmetrico · Anti-Strategy Hopping</div>
       </div>
     </div>
 
@@ -643,9 +643,9 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
           <div>
             <strong class="cyan">PARAMETRI CONSIGLIATI PER FARE PARTIRE GLI ORDINI IN BASE AL CAPITALE</strong>
-            <span class="muted mono" style="margin-left:8px;font-size:10px;">Clicca "APPLICA" per caricare la fascia nel ticket</span>
+            <span class="muted mono" style="margin-left:8px;font-size:10px;">La quantità viene calcolata in automatico per ogni valuta agganciata</span>
           </div>
-          <button class="btn" onclick="applyCapitalPreset(25, 2, 80, '1.0', '1')">APPLICA FASCIA 5–10 USDT</button>
+          <button class="btn" onclick="applyCapitalPreset(25, 2, 80, '1.0')">APPLICA FASCIA 5–10 USDT</button>
         </div>
         <div style="overflow-x:auto;">
           <table class="mono">
@@ -656,7 +656,7 @@
                 <th>Min Marg.</th>
                 <th>Cap Marg.</th>
                 <th>Risk/Trade</th>
-                <th>Qty Esempio</th>
+                <th>Qty Auto</th>
                 <th>Azione</th>
               </tr>
             </thead>
@@ -667,8 +667,8 @@
                 <td>2</td>
                 <td>80%</td>
                 <td>1.0%</td>
-                <td>1 (LINK) · 0.01 (ETH)</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(25, 2, 80, '1.0', '1')">APPLICA</button></td>
+                <td>Auto su valuta</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(25, 2, 80, '1.0')">APPLICA</button></td>
               </tr>
               <tr>
                 <td><strong>15 – 50 USDT</strong></td>
@@ -676,8 +676,8 @@
                 <td>2</td>
                 <td>75%</td>
                 <td>1.0%</td>
-                <td>Qty entro ~75% saldo</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(20, 2, 75, '1.0', '')">APPLICA</button></td>
+                <td>Auto su valuta</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(20, 2, 75, '1.0')">APPLICA</button></td>
               </tr>
               <tr>
                 <td><strong>50 – 200 USDT</strong></td>
@@ -685,8 +685,8 @@
                 <td>5</td>
                 <td>60%</td>
                 <td>1.0%</td>
-                <td>Size su Risk % & SL</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(15, 5, 60, '1.0', '')">APPLICA</button></td>
+                <td>Auto su valuta</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(15, 5, 60, '1.0')">APPLICA</button></td>
               </tr>
               <tr>
                 <td><strong>200+ USDT</strong></td>
@@ -694,8 +694,8 @@
                 <td>5</td>
                 <td>50%</td>
                 <td>0.5%</td>
-                <td>Size su Risk % & ATR</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(10, 5, 50, '0.5', '')">APPLICA</button></td>
+                <td>Auto su valuta</td>
+                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyCapitalPreset(10, 5, 50, '0.5')">APPLICA</button></td>
               </tr>
             </tbody>
           </table>
@@ -728,7 +728,7 @@
           </div>
           <div>
             <label class="label-sm">Rischio / Trade (% Capitale)</label>
-            <select id="protoRiskPct" onchange="computeQtyFromCapital()">
+            <select id="protoRiskPct" onchange="computeQtyFromCapital(true)">
               <option value="0.5">0.5% (Conservativo)</option>
               <option value="1.0" selected>1.0% (Professionale)</option>
               <option value="1.5">1.5% (Bilanciato)</option>
@@ -843,8 +843,8 @@
 
     <section class="panel">
       <div class="panel-header">
-        <span>AUTO-ORDER TICKET (LEVA + RRR)</span>
-        <span class="gold mono" id="execModeLabel">LEVA LIBERA + TP/SL</span>
+        <span>AUTO-ORDER TICKET (QTY AUTO PER VALUTA)</span>
+        <span class="gold mono" id="execModeLabel">QTY AUTO + TP/SL</span>
       </div>
       <div class="panel-body">
         <div class="form-row">
@@ -872,18 +872,18 @@
           </div>
           <div>
             <label class="label-sm">Cooldown (s)</label>
-            <input type="text" inputmode="numeric" id="cooldownSecInput" class="field-input" value="60" />
+            <input type="text" inputmode="numeric" id="cooldownSecInput" class="field-input" value="45" />
           </div>
         </div>
 
         <div class="form-row">
           <div>
             <label class="label-sm">Cap Margine (%)</label>
-            <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="80" oninput="computeQtyFromCapital()" />
+            <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="80" oninput="computeQtyFromCapital(true)" />
           </div>
           <div>
             <label class="label-sm">Min Margine (USDT)</label>
-            <input type="text" inputmode="decimal" id="minOrderUsdtInput" class="field-input" value="2" oninput="computeQtyFromCapital()" />
+            <input type="text" inputmode="decimal" id="minOrderUsdtInput" class="field-input" value="2" oninput="computeQtyFromCapital(true)" />
           </div>
         </div>
 
@@ -906,7 +906,7 @@
 
         <div class="form-row">
           <div>
-            <label class="label-sm">Quantità (Auto / Manuale)</label>
+            <label class="label-sm cyan">Quantità Auto (Per Valuta)</label>
             <input type="text" inputmode="decimal" id="orderQty" class="field-input" value="0.001" oninput="updateTicketSummary()" />
           </div>
           <div>
@@ -918,7 +918,7 @@
         <div class="form-row">
           <div>
             <label class="label-sm red">Stop Loss (Invalidazione)</label>
-            <input type="text" inputmode="decimal" id="slInput" class="field-input" oninput="computeQtyFromCapital()" />
+            <input type="text" inputmode="decimal" id="slInput" class="field-input" oninput="computeQtyFromCapital(true)" />
           </div>
           <div>
             <label class="label-sm green">TP 1 (RRR Asimmetrico)</label>
@@ -1066,23 +1066,18 @@
       secretKey: localStorage.getItem('bx_secret_key') || ''
     };
 
-    function applyCapitalPreset(lev, minMargin, capPct, riskPctStr, manualQtyStr) {
+    function applyCapitalPreset(lev, minMargin, capPct, riskPctStr) {
       onDesiredLevChange(lev);
       const minEl = document.getElementById('minOrderUsdtInput');
       const capEl = document.getElementById('capitalPctInput');
       const riskEl = document.getElementById('protoRiskPct');
-      const qtyEl = document.getElementById('orderQty');
 
       if (minEl) minEl.value = String(minMargin);
       if (capEl) capEl.value = String(capPct);
       if (riskEl) riskEl.value = String(riskPctStr);
-      if (qtyEl && manualQtyStr) {
-        qtyEl.value = String(manualQtyStr);
-      } else {
-        computeQtyFromCapital();
-      }
+      computeQtyFromCapital(true);
       updateTicketSummary();
-      logMsg(`Preset capitale applicato: leva ${lev}x, min margine ${minMargin} USDT, cap margine ${capPct}%, rischio ${riskPctStr}%.`);
+      logMsg(`Preset capitale applicato (${state.activeSymbol}): leva ${lev}x, min margine ${minMargin} USDT, cap ${capPct}%, rischio ${riskPctStr}%.`);
     }
 
     function getDesiredLeverageValue() {
@@ -1109,7 +1104,7 @@
       if (disp) disp.textContent = String(num);
 
       state.computedLeverage = num;
-      computeQtyFromCapital();
+      computeQtyFromCapital(true);
     }
 
     function updateRadarVisibility(phaseText = null) {
@@ -1129,9 +1124,10 @@
 
       if (isLocked) {
         const ls = state.lockedSignal;
+        const qStr = ls.sizing?.qty > 0 ? (ls.sizing.dec > 0 ? ls.sizing.qty.toFixed(ls.sizing.dec) : String(ls.sizing.qty)) : '--';
         badge.textContent = `${ls.playbookLabel} • ${ls.side}`;
         badge.className = 'radar-badge locked';
-        detail.innerHTML = `<span class="green">${ls.symbol}</span> • Cert <strong>${ls.certainty}%</strong> • RRR <strong>1:${ls.rrRatio}</strong> • Entry ${ls.entry} • TP1 ${ls.tp1} • SL ${ls.sl}`;
+        detail.innerHTML = `<span class="green">${ls.symbol}</span> • Qty Auto <strong>${qStr}</strong> • Cert <strong>${ls.certainty}%</strong> • RRR <strong>1:${ls.rrRatio}</strong> • TP1 ${ls.tp1} • SL ${ls.sl}`;
       } else {
         badge.textContent = state.protocol.patienceMode ? 'PAZIENZA / PLAYBOOK' : 'MONITORAGGIO LIVE';
         badge.className = 'radar-badge';
@@ -1148,7 +1144,13 @@
       state.lockedSignal = { ...setup, lockedAt: Date.now() };
       applySetupObjectToStateAndTicket(setup);
       updateRadarVisibility();
-      logMsg(`[LOCK] ${setup.playbookLabel} su ${setup.symbol} ${setup.side} (Cert ${setup.certainty}%, RRR 1:${setup.rrRatio}) agganciato.`);
+      logMsg(`[LOCK] ${setup.playbookLabel} su ${setup.symbol} ${setup.side} (Qty Auto ${formatQtyBySpec(setup.sizing?.qty, setup.sizing)}) agganciato.`);
+    }
+
+    function formatQtyBySpec(qty, sizing) {
+      if (!Number.isFinite(qty) || qty <= 0) return '0.001';
+      const dec = sizing && Number.isInteger(sizing.dec) ? sizing.dec : 3;
+      return dec > 0 ? Number(qty).toFixed(dec) : String(Math.floor(Number(qty)));
     }
 
     function logMsg(text) {
@@ -1194,14 +1196,14 @@
       const rawDec = hasPrec && stepDec > 0
         ? Math.min(stepDec, spec.quantityPrecision)
         : (hasPrec ? spec.quantityPrecision : stepDec);
-      return Math.max(0, Math.min(rawDec, 3));
+      return Math.max(0, Math.min(rawDec, 4));
     }
 
     function normalizeStepValue(val, step, maxDec = null) {
       const validStep = step && step > 0 ? step : 0.001;
       const dec = maxDec !== null && maxDec >= 0
-        ? Math.min(maxDec, 3)
-        : Math.min(Math.max(decimalsFromStep(validStep), 0), 3);
+        ? Math.min(maxDec, 4)
+        : Math.min(Math.max(decimalsFromStep(validStep), 0), 4);
       if (dec === 0) return Math.max(0, Math.floor(Number(val)));
       const factor = Math.pow(10, dec);
       const rounded = Math.floor(Number(val) * factor + 1e-9) / factor;
@@ -1241,20 +1243,22 @@
     }
 
     function computeDynamicSizingForSymbol(symbol, overridePrice = null, overrideSl = null) {
-      const rawPrice = overridePrice ?? parseLocaleNumber(document.getElementById('entryInput')?.value) ?? state.tickers[symbol]?.price ?? state.candles[state.candles.length - 1]?.close ?? 0;
+      const tickerPrice = state.tickers[symbol]?.price;
+      const rawPrice = overridePrice ?? tickerPrice ?? (symbol === state.activeSymbol ? (parseLocaleNumber(document.getElementById('entryInput')?.value) || state.candles[state.candles.length - 1]?.close) : 0);
       const price = parseLocaleNumber(rawPrice);
-      const slPrice = overrideSl ?? parseLocaleNumber(document.getElementById('slInput')?.value);
+      const slPrice = overrideSl ?? (symbol === state.activeSymbol ? parseLocaleNumber(document.getElementById('slInput')?.value) : NaN);
 
       const desiredLev = getDesiredLeverageValue();
       const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 1.0;
       const capPctRaw = parseLocaleNumber(document.getElementById('capitalPctInput')?.value);
       const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? capPctRaw : 80;
       const minUsdtRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
-      const minUsdt = Math.max(1, Number.isFinite(minUsdtRaw) && minUsdtRaw > 0 ? minUsdtRaw : 2);
+      const minUsdt = Math.max(0.5, Number.isFinite(minUsdtRaw) && minUsdtRaw > 0 ? minUsdtRaw : 2);
 
       const hasRealBalance = state.accountBalanceUsdt > 0;
-      const available = hasRealBalance ? state.accountBalanceUsdt : minUsdt;
-      const maxAllowedMargin = hasRealBalance ? available * 0.98 : minUsdt;
+      // Margine di sicurezza 0.94 sul saldo reale per evitare Insufficient margin da fee/variazioni di prezzo
+      const safeBalance = hasRealBalance ? state.accountBalanceUsdt * 0.94 : minUsdt;
+      const maxAllowedMargin = safeBalance;
 
       const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
       const contractSize = spec.size > 0 ? spec.size : 1;
@@ -1266,13 +1270,13 @@
         return { qty: 0, leverage: desiredLev, margin: 0, notional: 0, dec, step, valid: false };
       }
 
-      const riskBudgetUsd = hasRealBalance ? available * (riskPct / 100) : Math.max(0.5, minUsdt * (riskPct / 2));
+      const riskBudgetUsd = hasRealBalance ? safeBalance * (riskPct / 100) : Math.max(0.5, minUsdt * (riskPct / 2));
       const slDist = Number.isFinite(slPrice) && slPrice > 0 && Math.abs(price - slPrice) > 0
         ? Math.abs(price - slPrice)
         : price * 0.005;
 
       const riskUnits = riskBudgetUsd / (slDist * contractSize);
-      const marginBudget = Math.min(maxAllowedMargin, Math.max(minUsdt, available * (capPct / 100)));
+      const marginBudget = Math.min(maxAllowedMargin, Math.max(minUsdt, safeBalance * (capPct / 100)));
       const maxNotionalByLev = marginBudget * desiredLev;
       const minNotionalReq = Math.max(spec.minNotional || 5, minQty * price * contractSize);
 
@@ -1291,7 +1295,8 @@
 
       const actualNotional = qty * price * contractSize;
       const actualMargin = actualNotional / desiredLev;
-      const valid = qty > 0 && actualNotional >= (spec.minNotional || 5) * 0.95 && actualMargin <= maxAllowedMargin * 1.05;
+      const minNotionalThreshold = (spec.minNotional || 5) * 0.95;
+      const valid = qty > 0 && actualNotional >= minNotionalThreshold && actualMargin <= maxAllowedMargin * 1.02;
 
       return {
         qty,
@@ -1305,7 +1310,7 @@
       };
     }
 
-    function computeQtyFromCapital() {
+    function computeQtyFromCapital(forceOverwrite = false) {
       const sym = state.activeSymbol;
       const sizing = computeDynamicSizingForSymbol(sym);
       state.computedLeverage = sizing.leverage;
@@ -1318,12 +1323,13 @@
       if (levDisp) levDisp.textContent = String(sizing.leverage);
 
       const qtyInput = document.getElementById('orderQty');
-      if (qtyInput && document.activeElement !== qtyInput && sizing.qty > 0) {
+      if (qtyInput && sizing.qty > 0 && (forceOverwrite || document.activeElement !== qtyInput)) {
         qtyInput.type = 'text';
         qtyInput.inputMode = 'decimal';
-        qtyInput.value = sizing.dec > 0 ? sizing.qty.toFixed(sizing.dec) : String(sizing.qty);
+        qtyInput.value = formatQtyBySpec(sizing.qty, sizing);
       }
       updateTicketSummary();
+      return sizing;
     }
 
     function onLeverageInput() {
@@ -1361,6 +1367,7 @@
       btn.classList.toggle('auto-armed', state.autoTrade);
       logMsg(`Apertura automatica ordini su BingX: ${state.autoTrade ? 'ARMATA (ATTIVA)' : 'DISATTIVATA'}.`);
       if (state.autoTrade) {
+        computeQtyFromCapital(true);
         scanCategoryMarkets(true);
       }
     }
@@ -1427,7 +1434,7 @@
       document.getElementById('chkAutoPyramid').checked = state.protocol.pyramiding.enabled !== false;
 
       updateEdgeSummary();
-      computeQtyFromCapital();
+      computeQtyFromCapital(true);
       recomputeAnalysis();
     }
 
@@ -1530,7 +1537,7 @@
             state.contractSpecs[c.symbol] = c;
           });
           document.getElementById('contractCountBadge').textContent = `${state.contracts.length} PAIRS`;
-          computeQtyFromCapital();
+          computeQtyFromCapital(true);
         }
       } catch (err) {
         logMsg(`Errore elenco contratti BingX: ${err.message}`);
@@ -1794,8 +1801,9 @@
       document.getElementById('activeSymbolTitle').textContent = symbol;
       renderMarketList();
       updateActiveHeader();
+      computeQtyFromCapital(true);
       await Promise.all([loadRealKlines(), fetchFunding(), fetchOrderbook()]);
-      computeQtyFromCapital();
+      computeQtyFromCapital(true);
     }
 
     async function fetchFunding() {
@@ -2009,7 +2017,7 @@
     function evaluateSetupFromCandles(symbol, candles, imbalancePct = 50) {
       if (!candles || candles.length < 15) return null;
       const closes = candles.map((c) => c.close);
-      const last = closes[closes.length - 1];
+      const last = parseLocaleNumber(state.tickers[symbol]?.price) || closes[closes.length - 1];
       const emaFast = computeEMA(closes.slice(-30), 9);
       const emaSlow = computeEMA(closes.slice(-60), 21);
       const vwap = computeVWAP(candles.slice(-40));
@@ -2111,8 +2119,9 @@
       badge.style.color = setup.isQualified && setup.side === 'SHORT' ? '#ffffff' : '#000000';
       badge.textContent = `${setup.playbookLabel} • RRR 1:${setup.rrRatio}`;
 
+      const autoQtyStr = formatQtyBySpec(setup.sizing?.qty, setup.sizing);
       document.getElementById('signalHeadline').textContent =
-        `${setup.symbol} | ${setup.playbookLabel} | Cert: ${setup.certainty}% | RRR 1:${setup.rrRatio} | TP1: ${setup.tp1} | SL: ${setup.sl}`;
+        `${setup.symbol} | Qty Auto: ${autoQtyStr} | Cert: ${setup.certainty}% | RRR 1:${setup.rrRatio} | TP1: ${setup.tp1} | SL: ${setup.sl}`;
 
       document.getElementById('signalTargets').innerHTML = `
         <div class="target-box"><div class="red">SL (Invalidazione)</div><strong class="red">${setup.sl}</strong></div>
@@ -2129,7 +2138,7 @@
       if (document.getElementById('orderType').value === 'LIMIT') {
         document.getElementById('entryInput').value = String(setup.entry);
       }
-      computeQtyFromCapital();
+      computeQtyFromCapital(true);
       updateSignalProgressBar();
       updateRadarVisibility();
       drawChart4K();
@@ -2153,14 +2162,14 @@
         let candidates = getCategorySymbols(cat).filter((s) => (state.tickers[s]?.price || 0) > 0);
 
         if (cat === 'ALL') {
-          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XAU-USDT', 'EURUSD-USDT', 'NVDA-USDT', 'SP500-USDT', 'PEPE-USDT'];
+          const priority = ['LINK-USDT', 'XRP-USDT', 'ADA-USDT', 'SOL-USDT', 'ETH-USDT', 'BTC-USDT', 'DOGE-USDT', 'XAU-USDT', 'EURUSD-USDT', 'NVDA-USDT'];
           candidates = [
             ...priority.filter((s) => candidates.includes(s)),
             ...candidates.filter((s) => !priority.includes(s))
           ];
         }
 
-        const batch = candidates.slice(0, 10);
+        const batch = candidates.slice(0, 12);
         document.getElementById('scannerStatus').textContent =
           `Scanner ${cat}: analisi di ${batch.length} mercati (${tf})...`;
 
@@ -2185,8 +2194,9 @@
         }
 
         if (bestSetup) {
+          const bestQtyStr = formatQtyBySpec(bestSetup.sizing?.qty, bestSetup.sizing);
           document.getElementById('scannerStatus').textContent =
-            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.playbookLabel} • Cert ${bestSetup.certainty}% • RRR 1:${bestSetup.rrRatio})`;
+            `Scanner ${cat}: top ${bestSetup.symbol} (${bestSetup.playbookLabel} • Qty ${bestQtyStr} • Cert ${bestSetup.certainty}%)`;
 
           if (bestSetup.isQualified) {
             const changedLock = !state.lockedSignal ||
@@ -2194,7 +2204,7 @@
               state.lockedSignal.side !== bestSetup.side;
             state.lockedSignal = { ...bestSetup, lockedAt: Date.now() };
             if (changedLock) {
-              logMsg(`[LOCK READY] ${bestSetup.playbookLabel} su ${bestSetup.symbol} ${bestSetup.side} (Cert ${bestSetup.certainty}%, RRR 1:${bestSetup.rrRatio}).`);
+              logMsg(`[LOCK READY] ${bestSetup.playbookLabel} su ${bestSetup.symbol} ${bestSetup.side} • Qty Auto ${bestQtyStr} (Cert ${bestSetup.certainty}%, RRR 1:${bestSetup.rrRatio}).`);
             }
           } else if (state.lockedSignal && state.lockedSignal.symbol === bestSetup.symbol && !bestSetup.isQualified) {
             state.lockedSignal = null;
@@ -2206,6 +2216,7 @@
             document.getElementById('activeSymbolTitle').textContent = bestSetup.symbol;
             renderMarketList();
             updateActiveHeader();
+            applySetupObjectToStateAndTicket(bestSetup);
             await loadRealKlines();
           } else {
             applySetupObjectToStateAndTicket(bestSetup);
@@ -2213,11 +2224,12 @@
 
           if (allowAutoExecute && state.autoTrade && bestSetup.isQualified && !state.killSwitch && !state.isExecutingOrder) {
             const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 2;
-            const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 60;
+            const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 45;
             const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
             const t = state.currentSetup;
+            const sizingNow = computeQtyFromCapital(true);
             const ticketOk = t && t.isQualified && t.symbol === bestSetup.symbol &&
-              t.side === bestSetup.side && state.activeSymbol === t.symbol;
+              t.side === bestSetup.side && state.activeSymbol === t.symbol && sizingNow.qty > 0;
             if (ticketOk && state.autoExecCount < maxTrades && elapsedSec >= cooldownSec) {
               await executeOrderWithAllTpSl(true);
             }
@@ -2430,17 +2442,11 @@
       const closeSide = positionSide === 'LONG' ? 'SELL' : 'BUY';
       const type = document.getElementById('orderType').value;
 
+      const autoSizing = computeQtyFromCapital(true);
       const manualQty = parseLocaleNumber(document.getElementById('orderQty')?.value);
-      let quantity = Number.isFinite(manualQty) && manualQty > 0 ? manualQty : 0;
-
-      if (quantity <= 0) {
-        const sizing = computeDynamicSizingForSymbol(symbol);
-        if (sizing.qty > 0) {
-          quantity = sizing.qty;
-          const qtyEl = document.getElementById('orderQty');
-          if (qtyEl) qtyEl.value = sizing.dec > 0 ? quantity.toFixed(sizing.dec) : String(quantity);
-        }
-      }
+      let quantity = isAutomatic
+        ? (autoSizing.qty > 0 ? autoSizing.qty : manualQty)
+        : (Number.isFinite(manualQty) && manualQty > 0 ? manualQty : autoSizing.qty);
 
       const price = parseLocaleNumber(document.getElementById('entryInput').value);
       const slRaw  = parseLocaleNumber(document.getElementById('slInput').value);
@@ -2454,11 +2460,11 @@
       const tp3 = Number.isFinite(tp3Raw) && tp3Raw > 0 ? tp3Raw : undefined;
 
       if (!Number.isFinite(quantity) || quantity <= 0) {
-        logMsg(`Inserisci una Quantità manuale > 0 per ${symbol} (saldo=${state.accountBalanceUsdt || 0} USDT, leva=${leverage}x).`);
+        logMsg(`Quantità non valida per ${symbol} (saldo=${state.accountBalanceUsdt || 0} USDT, leva=${leverage}x).`);
         return;
       }
       if (!sl) {
-        logMsg('Ordine bloccato: inserisci uno Stop Loss valido (> 0).');
+        logMsg('Ordine bloccato: Stop Loss non valido (> 0).');
         return;
       }
 
@@ -2637,7 +2643,7 @@
           const bal = parseLocaleNumber(balJson.data.balance.balance || 0);
           state.accountBalanceUsdt = Number.isFinite(bal) ? bal : 0;
           document.getElementById('kpiBalance').textContent = state.accountBalanceUsdt.toLocaleString('en-US', { minimumFractionDigits: 2 });
-          computeQtyFromCapital();
+          computeQtyFromCapital(true);
         }
 
         const posJson = await safeJson(posRes);
@@ -2744,7 +2750,7 @@
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K Playbook avviato con tabella parametri per capitale.');
+      logMsg('Terminale BingX Quant 4K Playbook avviato con calcolo quantità automatico per valuta.');
     })();
   </script>
 </body>
