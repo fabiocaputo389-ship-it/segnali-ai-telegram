@@ -476,7 +476,7 @@
       <span class="brand-badge">BINGX QUANT 4K • PLAYBOOK</span>
       <div>
         <div style="font-weight:800;font-size:13px;">Trend · Pullback · Breakout & Retest · Range · Momentum</div>
-        <div class="muted" style="font-size:10px;">Risk % per Trade · RRR Asimmetrico · Anti-Strategy Hopping · Exit & Pyramiding</div>
+        <div class="muted" style="font-size:10px;">Leva Libera · Risk % per Trade · RRR Asimmetrico · Anti-Strategy Hopping</div>
       </div>
     </div>
 
@@ -675,8 +675,8 @@
 
         <div class="form-row-3">
           <div>
-            <label class="label-sm">Leva Massima Sicura (x)</label>
-            <input type="text" inputmode="numeric" id="protoMaxLev" class="field-input" value="15" oninput="computeQtyFromCapital()" />
+            <label class="label-sm">Leva Default (x)</label>
+            <input type="text" inputmode="numeric" id="protoMaxLev" class="field-input" value="15" oninput="onDesiredLevChange(this.value)" />
           </div>
           <div>
             <label class="label-sm">SL ATR Mult (Ravvicinato)</label>
@@ -770,8 +770,8 @@
 
     <section class="panel">
       <div class="panel-header">
-        <span>AUTO-ORDER TICKET (RISK % + RRR)</span>
-        <span class="gold mono" id="execModeLabel">RISK-SIZED + TP/SL</span>
+        <span>AUTO-ORDER TICKET (LEVA + RRR)</span>
+        <span class="gold mono" id="execModeLabel">LEVA LIBERA + TP/SL</span>
       </div>
       <div class="panel-body">
         <div class="form-row">
@@ -806,7 +806,7 @@
         <div class="form-row">
           <div>
             <label class="label-sm">Cap Margine (%)</label>
-            <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="50" oninput="computeQtyFromCapital()" />
+            <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="80" oninput="computeQtyFromCapital()" />
           </div>
           <div>
             <label class="label-sm">Min Margine (USDT)</label>
@@ -823,14 +823,17 @@
             </select>
           </div>
           <div>
-            <label class="label-sm">Leva Calcolata (<span id="levDisplay">10</span>x)</label>
-            <input type="range" id="leverageRange" min="1" max="50" value="15" oninput="onLeverageInput()" />
+            <label class="label-sm cyan">Leva Desiderata (<span id="levDisplay">15</span>x)</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" inputmode="numeric" id="desiredLevInput" class="field-input" style="width:68px;" value="15" oninput="onDesiredLevChange(this.value)" />
+              <input type="range" id="leverageRange" min="1" max="125" value="15" oninput="onDesiredLevChange(this.value)" />
+            </div>
           </div>
         </div>
 
         <div class="form-row">
           <div>
-            <label class="label-sm">Quantità (Risk-Sized)</label>
+            <label class="label-sm">Quantità (Auto / Manuale)</label>
             <input type="text" inputmode="decimal" id="orderQty" class="field-input" value="0.001" oninput="updateTicketSummary()" />
           </div>
           <div>
@@ -949,12 +952,12 @@
       tickers: {},
       candles: [],
       currentSetup: null,
-      computedLeverage: 10,
+      computedLeverage: 15,
       indicators: { vwap: true, bb: true },
       protocol: {
         regime: 'AUTO_PLAYBOOK',
         riskPerTradePct: 1.0,
-        maxSafeLeverage: 15,
+        maxSafeLeverage: 50,
         roiTargetPct: 4.5,
         atrMultiplierSl: 0.55,
         atrMultiplierTp1: 1.10,
@@ -989,6 +992,33 @@
       apiKey: localStorage.getItem('bx_api_key') || '',
       secretKey: localStorage.getItem('bx_secret_key') || ''
     };
+
+    function getDesiredLeverageValue() {
+      const inpVal = parseLocaleNumber(document.getElementById('desiredLevInput')?.value);
+      const rngVal = parseLocaleNumber(document.getElementById('leverageRange')?.value);
+      const raw = Number.isFinite(inpVal) && inpVal >= 1 ? inpVal : (Number.isFinite(rngVal) && rngVal >= 1 ? rngVal : 15);
+      return Math.max(1, Math.min(125, Math.round(raw)));
+    }
+
+    function onDesiredLevChange(val) {
+      const cleaned = String(val ?? '').replace(/[^\d]/g, '');
+      const num = Math.max(1, Math.min(125, parseInt(cleaned, 10) || 1));
+      const inp = document.getElementById('desiredLevInput');
+      const rng = document.getElementById('leverageRange');
+      const protoLev = document.getElementById('protoMaxLev');
+      const disp = document.getElementById('levDisplay');
+
+      if (inp && document.activeElement !== inp) inp.value = String(num);
+      if (rng) {
+        if (num > Number(rng.max || 125)) rng.max = String(num);
+        rng.value = String(Math.min(num, Number(rng.max || 125)));
+      }
+      if (protoLev && document.activeElement !== protoLev) protoLev.value = String(num);
+      if (disp) disp.textContent = String(num);
+
+      state.computedLeverage = num;
+      computeQtyFromCapital();
+    }
 
     function updateRadarVisibility(phaseText = null) {
       const banner = document.getElementById('radarBanner');
@@ -1118,25 +1148,21 @@
       });
     }
 
-    // Position sizing basato sul Rischio % per trade e sulla distanza Stop Loss, con leva contenuta
     function computeDynamicSizingForSymbol(symbol, overridePrice = null, overrideSl = null) {
       const rawPrice = overridePrice ?? parseLocaleNumber(document.getElementById('entryInput')?.value) ?? state.tickers[symbol]?.price ?? state.candles[state.candles.length - 1]?.close ?? 0;
       const price = parseLocaleNumber(rawPrice);
       const slPrice = overrideSl ?? parseLocaleNumber(document.getElementById('slInput')?.value);
 
-      const maxLevCap = Math.max(1, parseInt(document.getElementById('protoMaxLev')?.value, 10) || state.protocol.maxSafeLeverage || 15);
-      const sliderLev = Math.max(1, parseInt(document.getElementById('leverageRange')?.value, 10) || maxLevCap);
-      const maxLev = Math.min(maxLevCap, sliderLev);
-
+      const desiredLev = getDesiredLeverageValue();
       const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 1.0;
       const capPctRaw = parseLocaleNumber(document.getElementById('capitalPctInput')?.value);
-      const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? capPctRaw : 50;
+      const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? capPctRaw : 80;
       const minUsdtRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
-      const minUsdt = Math.max(2, Number.isFinite(minUsdtRaw) && minUsdtRaw >= 2 ? minUsdtRaw : 2);
+      const minUsdt = Math.max(1, Number.isFinite(minUsdtRaw) && minUsdtRaw > 0 ? minUsdtRaw : 2);
 
       const hasRealBalance = state.accountBalanceUsdt > 0;
       const available = hasRealBalance ? state.accountBalanceUsdt : minUsdt;
-      const maxAllowedMargin = hasRealBalance ? available * 0.95 : minUsdt;
+      const maxAllowedMargin = hasRealBalance ? available * 0.98 : minUsdt;
 
       const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
       const contractSize = spec.size > 0 ? spec.size : 1;
@@ -1145,7 +1171,7 @@
       const dec = getEffectiveDecimals(spec);
 
       if (!Number.isFinite(price) || price <= 0) {
-        return { qty: 0, leverage: Math.min(maxLev, 5), margin: 0, notional: 0, dec, step, valid: false };
+        return { qty: 0, leverage: desiredLev, margin: 0, notional: 0, dec, step, valid: false };
       }
 
       const riskBudgetUsd = hasRealBalance ? available * (riskPct / 100) : Math.max(0.5, minUsdt * (riskPct / 2));
@@ -1153,31 +1179,31 @@
         ? Math.abs(price - slPrice)
         : price * 0.005;
 
-      // Quantità teorica da rischio per trade: RiskUSD / (SL_Dist * contractSize)
-      let targetUnits = riskBudgetUsd / (slDist * contractSize);
-      const maxMarginBudget = Math.min(maxAllowedMargin, Math.max(minUsdt, available * (capPct / 100)));
-      const maxNotionalAllowed = maxMarginBudget * maxLev;
+      const riskUnits = riskBudgetUsd / (slDist * contractSize);
+      const marginBudget = Math.min(maxAllowedMargin, Math.max(minUsdt, available * (capPct / 100)));
+      const maxNotionalByLev = marginBudget * desiredLev;
       const minNotionalReq = Math.max(spec.minNotional || 5, minQty * price * contractSize);
 
-      let desiredNotional = targetUnits * price * contractSize;
-      if (desiredNotional < minNotionalReq) desiredNotional = minNotionalReq;
-      if (desiredNotional > maxNotionalAllowed) desiredNotional = maxNotionalAllowed;
+      let desiredNotional = riskUnits * price * contractSize;
+      if (desiredNotional < minNotionalReq && minNotionalReq <= maxNotionalByLev) {
+        desiredNotional = minNotionalReq;
+      }
+      if (desiredNotional > maxNotionalByLev) {
+        desiredNotional = maxNotionalByLev;
+      }
 
       let qty = floorToStep(desiredNotional / (price * contractSize), step, dec);
-      if (qty <= 0 && desiredNotional >= minQty * price * contractSize) {
+      if (qty <= 0 && minQty * price * contractSize <= maxNotionalByLev) {
         qty = normalizeStepValue(minQty, step, dec);
       }
 
       const actualNotional = qty * price * contractSize;
-      const levNeeded = Math.ceil(actualNotional / Math.max(0.5, maxMarginBudget));
-      const autoLev = Math.max(1, Math.min(maxLev, Math.max(levNeeded, Math.min(maxLev, 5))));
-      const actualMargin = actualNotional / autoLev;
-
-      const valid = qty > 0 && actualNotional >= (spec.minNotional || 5) * 0.98 && actualMargin <= maxAllowedMargin * 1.02;
+      const actualMargin = actualNotional / desiredLev;
+      const valid = qty > 0 && actualNotional >= (spec.minNotional || 5) * 0.95 && actualMargin <= maxAllowedMargin * 1.05;
 
       return {
         qty,
-        leverage: autoLev,
+        leverage: desiredLev,
         margin: actualMargin,
         notional: actualNotional,
         riskBudgetUsd,
@@ -1200,16 +1226,12 @@
       if (levDisp) levDisp.textContent = String(sizing.leverage);
 
       const qtyInput = document.getElementById('orderQty');
-      if (qtyInput) {
+      if (qtyInput && document.activeElement !== qtyInput) {
         qtyInput.type = 'text';
         qtyInput.inputMode = 'decimal';
         qtyInput.value = sizing.dec > 0 ? sizing.qty.toFixed(sizing.dec) : String(sizing.qty);
       }
       updateTicketSummary();
-    }
-
-    function onLeverageInput() {
-      computeQtyFromCapital();
     }
 
     function setFeedOnline(online, label) {
@@ -1290,7 +1312,6 @@
       document.getElementById('protocolRegimeBadge').textContent = `METODO: ${state.protocol.regime}`;
       document.getElementById('protoRegimeSelect').value = state.protocol.regime;
       document.getElementById('protoRiskPct').value = String(state.protocol.riskPerTradePct ?? 1.0);
-      document.getElementById('protoMaxLev').value = String(state.protocol.maxSafeLeverage ?? 15);
       document.getElementById('protoSlMult').value = String(state.protocol.atrMultiplierSl ?? 0.55);
       document.getElementById('protoMinCert').value = String(state.protocol.minCertaintyPct ?? 72);
       document.getElementById('kpiRiskPerTrade').textContent = `${Number(state.protocol.riskPerTradePct ?? 1.0).toFixed(2)}%`;
@@ -1316,7 +1337,7 @@
     async function saveProtocolSettings(forceHopping = false) {
       const regime = document.getElementById('protoRegimeSelect').value;
       const riskPerTradePct = parseLocaleNumber(document.getElementById('protoRiskPct').value) || 1.0;
-      const maxSafeLeverage = Math.max(1, Math.min(125, parseLocaleNumber(document.getElementById('protoMaxLev').value) || 15));
+      const maxSafeLeverage = getDesiredLeverageValue();
       const slMult = Math.max(0.2, parseLocaleNumber(document.getElementById('protoSlMult').value) || 0.55);
       const minCertaintyPct = Math.max(40, Math.min(98, parseLocaleNumber(document.getElementById('protoMinCert').value) || 72));
       const minRiskReward = parseLocaleNumber(document.getElementById('protoMinRr').value) || 2.0;
@@ -1376,7 +1397,7 @@
       }
       if (json.ok && json.data) {
         applyProtocolToUI(json.data);
-        logMsg(`Protocollo salvato: ${json.data.regime} • Rischio ${json.data.riskPerTradePct}% • RRR min 1:${json.data.minRiskReward}.`);
+        logMsg(`Protocollo salvato: ${json.data.regime} • Leva ${maxSafeLeverage}x • RRR min 1:${json.data.minRiskReward}.`);
       }
     }
 
@@ -1778,7 +1799,6 @@
       return +(100 - (100 / (1 + rs))).toFixed(1);
     }
 
-    // Classificazione tecnica di: Trend Following, Pullback, Breakout/Retest, Range e Momentum
     function detectMarketPlaybook(candles, emaFast, emaSlow, vwap, rsi, atr) {
       const n = candles.length;
       const lastC = candles[n - 1];
@@ -1810,7 +1830,6 @@
       const distToVwapPct = Math.abs(last - vwap) / Math.max(1e-9, last) * 100;
       const emaSpreadPct = Math.abs(emaFast - emaSlow) / Math.max(1e-9, last) * 100;
 
-      // 1. Momentum: forte spinta direzionale + volumi sopra media + RSI deciso
       if (volRatio >= 1.35 && bodyPct >= 0.55 && (rsi >= 58 || rsi <= 42)) {
         const side = lastC.close >= lastC.open ? 'LONG' : 'SHORT';
         return {
@@ -1821,7 +1840,6 @@
         };
       }
 
-      // 2. Breakout & Break & Retest
       if (last > rangeHigh && prevC.close <= rangeHigh * 1.003) {
         const retested = lastC.low <= rangeHigh * 1.0025;
         return {
@@ -1841,7 +1859,6 @@
         };
       }
 
-      // 3. Pullback / Ritracciamento su trend attivo
       if (emaFast > emaSlow && distToEmaFastPct <= 0.35 && last >= emaSlow && rsi >= 42 && rsi <= 65) {
         return {
           code: 'PULLBACK',
@@ -1859,7 +1876,6 @@
         };
       }
 
-      // 4. Range Trading quando le medie sono compresse / laterali
       if (emaSpreadPct < 0.25 && !higherHighsLows && !lowerHighsLows) {
         const posInRange = (last - rangeLow) / rangeWidth;
         if (posInRange <= 0.32) {
@@ -1880,7 +1896,6 @@
         }
       }
 
-      // 5. Trend Following (EMA + HH/HL o LH/LL)
       const side = emaFast >= emaSlow ? 'LONG' : 'SHORT';
       const structLabel = side === 'LONG'
         ? (higherHighsLows ? 'TREND LONG (HH/HL)' : 'TREND FOLLOWING LONG')
@@ -2279,7 +2294,7 @@
     }
 
     function updateTicketSummary() {
-      const lev = Math.max(1, state.computedLeverage || parseInt(document.getElementById('leverageRange')?.value, 10) || 10);
+      const lev = getDesiredLeverageValue();
       const levDisp = document.getElementById('levDisplay');
       if (levDisp) levDisp.textContent = String(lev);
 
@@ -2311,21 +2326,23 @@
       if (state.isExecutingOrder) return;
 
       const symbol = state.activeSymbol;
-      const sizing = computeDynamicSizingForSymbol(symbol);
-      const leverage = sizing.leverage || Math.max(1, parseInt(document.getElementById('leverageRange').value, 10) || 10);
+      const leverage = getDesiredLeverageValue();
       state.computedLeverage = leverage;
-
-      const qtyInput = document.getElementById('orderQty');
-      if (qtyInput && sizing.qty > 0) {
-        qtyInput.value = sizing.dec > 0 ? sizing.qty.toFixed(sizing.dec) : String(sizing.qty);
-      }
-      updateTicketSummary();
 
       const positionSide = state.orderSide;
       const side = positionSide === 'LONG' ? 'BUY' : 'SELL';
       const closeSide = positionSide === 'LONG' ? 'SELL' : 'BUY';
       const type = document.getElementById('orderType').value;
-      const quantity = parseLocaleNumber(document.getElementById('orderQty').value);
+
+      let quantity = parseLocaleNumber(document.getElementById('orderQty').value);
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        const sizing = computeDynamicSizingForSymbol(symbol);
+        quantity = sizing.qty;
+        if (quantity > 0) {
+          document.getElementById('orderQty').value = sizing.dec > 0 ? quantity.toFixed(sizing.dec) : String(quantity);
+        }
+      }
+
       const price = parseLocaleNumber(document.getElementById('entryInput').value);
       const slRaw  = parseLocaleNumber(document.getElementById('slInput').value);
       const tp1Raw = parseLocaleNumber(document.getElementById('tp1Input').value);
@@ -2338,7 +2355,7 @@
       const tp3 = Number.isFinite(tp3Raw) && tp3Raw > 0 ? tp3Raw : undefined;
 
       if (!Number.isFinite(quantity) || quantity <= 0) {
-        logMsg(`Quantità non valida per ${symbol} con capitale=${state.accountBalanceUsdt || 'min 2'} USDT e leva=${leverage}x.`);
+        logMsg(`Quantità non valida per ${symbol} con saldo=${state.accountBalanceUsdt || 'min 2'} USDT e leva=${leverage}x. Inserisci una quantità manuale o aumenta la leva.`);
         return;
       }
       if (!sl) {
@@ -2356,7 +2373,7 @@
         state.lastAutoExecTs = Date.now();
         updateAutoCounterLabel();
       }
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (lev=${leverage}x, risk ${state.protocol.riskPerTradePct}%)...`);
+      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Apertura ${symbol} ${positionSide} qty=${quantity} (lev=${leverage}x)...`);
 
       try {
         await fetch('/api/trade/leverage', {
@@ -2624,7 +2641,7 @@
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 12000);
-      logMsg('Terminale BingX Quant 4K Playbook avviato (Trend, Pullback, Breakout/Retest, Range, Momentum + Risk % + Anti-Hopping).');
+      logMsg('Terminale BingX Quant 4K Playbook avviato con leva personalizzabile.');
     })();
   </script>
 </body>
