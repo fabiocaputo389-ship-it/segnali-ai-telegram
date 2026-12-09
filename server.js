@@ -54,9 +54,9 @@ const protocolState = {
   updatedAt: new Date().toISOString(),
   lastStrategyChangeTs: Date.now(),
   dailyCycleDay: new Date().toISOString().slice(0, 10),
-  regime: 'AUTO_PLAYBOOK', // AUTO_PLAYBOOK | TREND_FOLLOWING | PULLBACK | BREAKOUT_RETEST | RANGE_TRADING | MOMENTUM
-  riskPerTradePct: 1.0, // 0.5% - 2.0% consigliato per singolo trade
-  maxSafeLeverage: 15,
+  regime: 'AUTO_PLAYBOOK',
+  riskPerTradePct: 1.0,
+  maxSafeLeverage: 50,
   roiTargetPct: 4.5,
   maxDailyDrawdownPct: 3.0,
   atrMultiplierSl: 0.55,
@@ -99,7 +99,7 @@ const protocolState = {
     {
       ts: new Date().toISOString(),
       title: 'Playbook Quant Completo Attivo',
-      detail: 'Trend Following, Pullback, Breakout/Retest, Range, Momentum + Rischio per Trade % + Anti-Strategy Hopping.'
+      detail: 'Trend Following, Pullback, Breakout/Retest, Range, Momentum + Leva Libera + Risk % + Anti-Hopping.'
     }
   ]
 };
@@ -219,7 +219,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
   const key = apiKey || process.env.BINGX_API_KEY || '';
   const secret = secretKey || process.env.BINGX_SECRET_KEY || '';
 
-  const headers = { 'User-Agent': 'BingX-Quant-Desk-4K/6.0' };
+  const headers = { 'User-Agent': 'BingX-Quant-Desk-4K/6.1' };
   if (key) headers['X-BX-APIKEY'] = key;
 
   let url = `${getBaseUrl(isDemo)}${endpoint}`;
@@ -567,20 +567,20 @@ async function isHedgeMode(auth) {
 
 app.post('/api/trade/leverage', async (req, res) => {
   try {
-    const { symbol, side, leverage = 10, apiKey, secretKey, isDemo } = req.body || {};
-    const safeLev = Math.min(Number(leverage) || 10, protocolState.maxSafeLeverage || 15);
-    if (!LIVE_ORDERS) return res.json({ ok: true, test: true, leverage: safeLev });
+    const { symbol, side, leverage = 15, apiKey, secretKey, isDemo } = req.body || {};
+    const levNum = Math.max(1, Math.min(125, Math.round(Number(leverage) || 15)));
+    if (!LIVE_ORDERS) return res.json({ ok: true, test: true, leverage: levNum });
 
     const auth = { apiKey, secretKey, isDemo };
     const hedge = await isHedgeMode(auth);
     const data = await bingxRequest({
       method: 'POST',
       endpoint: '/openApi/swap/v2/trade/leverage',
-      params: { symbol, side: hedge ? side : 'BOTH', leverage: safeLev },
+      params: { symbol, side: hedge ? side : 'BOTH', leverage: levNum },
       signed: true,
       ...auth
     });
-    console.log('[BingX Leverage] ' + JSON.stringify({ symbol, leverage: safeLev, code: data?.code, msg: data?.msg }));
+    console.log('[BingX Leverage] ' + JSON.stringify({ symbol, leverage: levNum, code: data?.code, msg: data?.msg }));
     res.json({ ok: data.code === 0, raw: data });
   } catch (err) {
     console.error('[BingX Leverage Error] ' + err.message);
