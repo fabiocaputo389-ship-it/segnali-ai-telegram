@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — AI Monitor Edition</title>
+  <title>BingX Quant & Hedge-Fund Desk 4K — AI Monitor & Grid Edition</title>
   <style>
     :root {
       --bg-0: #000000;
@@ -544,6 +544,16 @@
       gap: 6px;
     }
 
+    .grid-box {
+      background: var(--bg-1);
+      border: 1px solid rgba(0, 230, 118, 0.38);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .capital-guide-box {
       background: var(--bg-1);
       border: 1px solid rgba(0, 240, 255, 0.32);
@@ -599,10 +609,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K • AI MONITOR</span>
+      <span class="brand-badge">BINGX QUANT 4K • AI MONITOR &amp; GRID</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Auto-Profitto 1H</div>
-        <div class="muted" style="font-size:10px;">Filtro Trend 1H/4H · SL ATR 1.35x · Trailing 1H · Harvest +1.60% · Win Rate &amp; TP1/TP2/TP3</div>
+        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Grid Bot Multi-Mercato</div>
+        <div class="muted" style="font-size:10px;">Crypto · Materie Prime · Forex · Azioni · Indici · SL ATR 1.35x · Trailing 1H · Grid Levels</div>
       </div>
     </div>
 
@@ -646,7 +656,7 @@
           <button class="cat-tab" data-cat="INDICES">INDICI</button>
         </div>
         <div class="muted mono" style="font-size:10px;" id="scannerStatus">AI Monitor scanner: in attesa...</div>
-        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, ETH, SOL, XAU, EURUSD, TSLA, NVDA..." oninput="renderMarketList()" />
+        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, XAU, BRENT, EURUSD, TSLA, NVDA..." oninput="renderMarketList()" />
         <div class="market-list" id="marketList"></div>
 
         <div>
@@ -794,6 +804,75 @@
         </div>
 
         <div class="target-grid mono" id="signalTargets"></div>
+      </div>
+
+      <!-- GRID BOT MULTI-MERCATO -->
+      <div class="grid-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong class="green">GRID BOT MULTI-MERCATO (CRYPTO · MATERIE PRIME · FOREX · AZIONI · INDICI)</strong>
+            <span class="mono muted" id="gridStatusBadge" style="margin-left:8px;font-size:10px;">STATO: FERMO</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn" onclick="autoFillGridRangeFromChart()">AUTO RANGE ±2.5%</button>
+            <button class="btn btn-long" id="gridStartBtn" onclick="startGridBot()">AVVIA GRID</button>
+            <button class="btn" onclick="tickGridBot(false)">Esegui Tick</button>
+            <button class="btn btn-short" onclick="stopGridBot(false)">FERMA GRID</button>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div>
+            <label class="label-sm">Simbolo Grid</label>
+            <input type="text" id="gridSymbolInput" class="field-input" value="BTC-USDT" />
+          </div>
+          <div>
+            <label class="label-sm">Prezzo Min</label>
+            <input type="text" inputmode="decimal" id="gridLowerInput" class="field-input" placeholder="es. 90000" />
+          </div>
+          <div>
+            <label class="label-sm">Prezzo Max</label>
+            <input type="text" inputmode="decimal" id="gridUpperInput" class="field-input" placeholder="es. 96000" />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div>
+            <label class="label-sm">N° Griglie (2–30)</label>
+            <input type="text" inputmode="numeric" id="gridCountInput" class="field-input" value="6" />
+          </div>
+          <div>
+            <label class="label-sm">Margine Totale (USDT)</label>
+            <input type="text" inputmode="decimal" id="gridMarginInput" class="field-input" value="6" />
+          </div>
+          <div>
+            <label class="label-sm">Leva Grid (1–20x)</label>
+            <input type="text" inputmode="numeric" id="gridLevInput" class="field-input" value="3" />
+          </div>
+        </div>
+
+        <div class="mono" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px;">
+          <span>Profitto Grid Realizzato: <strong class="green" id="gridProfitVal">+0.0000 USDT</strong></span>
+          <span>Cicli Chiusi: <strong class="cyan" id="gridCyclesVal">0</strong></span>
+          <span>Livelli Attivi: <strong id="gridLevelsCountVal">0</strong></span>
+        </div>
+
+        <div style="overflow-x:auto;max-height:140px;overflow-y:auto;">
+          <table class="mono">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Prezzo Livello</th>
+                <th>Prossima Azione</th>
+                <th>Qty</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody id="gridLevelsBody">
+              <tr><td colspan="5" class="muted">Grid non attiva. Imposta Min, Max, N° Griglie e premi AVVIA GRID.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="capital-guide-box">
@@ -1139,7 +1218,7 @@
         </button>
 
         <div>
-          <div class="label-sm">LOG AI MONITOR, FILTRI &amp; ESECUZIONE REALE</div>
+          <div class="label-sm">LOG AI MONITOR, GRID BOT &amp; ESECUZIONE REALE</div>
           <div class="log-box mono" id="systemLog"></div>
         </div>
       </div>
@@ -1174,7 +1253,7 @@
   <script>
     const MAJORS = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'ADA-USDT', 'AVAX-USDT', 'LINK-USDT'];
     const MEME = ['DOGE-USDT', 'SHIB-USDT', 'PEPE-USDT', 'BONK-USDT', 'WIF-USDT', 'FLOKI-USDT'];
-    const COMMODITIES = ['XAU-USDT', 'XAG-USDT', 'BRENT-USDT', 'WTI-USDT', 'NATGAS-USDT'];
+    const COMMODITIES = ['XAU-USDT', 'XAG-USDT', 'BRENT-USDT', 'WTI-USDT', 'NATGAS-USDT', 'COPPER-USDT', 'XPT-USDT', 'XPD-USDT'];
     const FOREX = ['EURUSD-USDT', 'USDJPY-USDT', 'GBPUSD-USDT', 'AUDUSD-USDT', 'EURJPY-USDT'];
     const STOCKS = ['TSLA-USDT', 'AAPL-USDT', 'GOOGL-USDT', 'MSFT-USDT', 'META-USDT', 'NVDA-USDT', 'MU-USDT'];
     const INDICES = ['SP500-USDT', 'NASDAQ100-USDT', 'DOWJONES-USDT', 'NIKKEI225-USDT'];
@@ -2297,7 +2376,7 @@
       const btn = document.getElementById('autoTradeBtn');
       btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
       btn.classList.toggle('auto-armed', state.autoTrade);
-      logMsg(`Automazione Acquista/Vendi 1H su BingX: ${state.autoTrade ? 'ATTIVA (filtro 1H/4H, SL ATR 1.35x, trailing 1H, harvest +1.60% e chiusura su inversione)' : 'DISATTIVATA'}.`);
+      logMsg(`Automazione Acquista/Vendi 1H su BingX: ${state.autoTrade ? 'ATTIVA' : 'DISATTIVATA'}.`);
       if (state.autoTrade) {
         computeQtyFromCapital(true);
         scanCategoryMarkets(true);
@@ -2323,6 +2402,115 @@
       const rem = tfSec - (Math.floor(Date.now() / 1000) % tfSec);
       document.getElementById('candleCountdown').textContent =
         `Chiusura: ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+    }
+
+    // --- GRID BOT CLIENT FUNCTIONS ---
+    function autoFillGridRangeFromChart() {
+      const sym = document.getElementById('gridSymbolInput').value.trim().toUpperCase() || state.activeSymbol;
+      document.getElementById('gridSymbolInput').value = sym;
+      const px = parseLocaleNumber(state.tickers[sym]?.price) || state.candles[state.candles.length - 1]?.close || 100;
+      const dec = px < 10 ? 4 : 2;
+      document.getElementById('gridLowerInput').value = String((px * 0.975).toFixed(dec));
+      document.getElementById('gridUpperInput').value = String((px * 1.025).toFixed(dec));
+    }
+
+    function renderGridStatus(g) {
+      const badge = document.getElementById('gridStatusBadge');
+      const pEl = document.getElementById('gridProfitVal');
+      const cEl = document.getElementById('gridCyclesVal');
+      const lEl = document.getElementById('gridLevelsCountVal');
+      const body = document.getElementById('gridLevelsBody');
+      if (!g || !badge) return;
+
+      badge.textContent = g.active ? `ATTIVA • ${g.symbol} (${g.leverage}x)` : 'STATO: FERMO';
+      badge.className = `mono ${g.active ? 'green' : 'muted'}`;
+      pEl.textContent = `${g.realizedProfitUsdt >= 0 ? '+' : ''}${Number(g.realizedProfitUsdt || 0).toFixed(4)} USDT`;
+      cEl.textContent = String(g.completedCycles || 0);
+      lEl.textContent = String((g.levels || []).length);
+
+      if (!g.levels || !g.levels.length) {
+        body.innerHTML = `<tr><td colspan="5" class="muted">Grid non attiva.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = g.levels.map((lvl) => `
+        <tr>
+          <td>#${lvl.index}</td>
+          <td>${lvl.price}</td>
+          <td class="${lvl.side === 'BUY' ? 'green' : 'red'}">${lvl.side}</td>
+          <td>${lvl.qty}</td>
+          <td>${lvl.hasPosition ? `<span class="gold">IN POS @ ${lvl.entryPrice}</span>` : '<span class="muted">IN ATTESA</span>'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function startGridBot() {
+      const symbol = (document.getElementById('gridSymbolInput').value || state.activeSymbol).trim().toUpperCase();
+      const lowerPrice = parseLocaleNumber(document.getElementById('gridLowerInput').value);
+      const upperPrice = parseLocaleNumber(document.getElementById('gridUpperInput').value);
+      const gridCount = parseInt(document.getElementById('gridCountInput').value, 10) || 6;
+      const totalMarginUsdt = parseLocaleNumber(document.getElementById('gridMarginInput').value) || 6;
+      const leverage = parseInt(document.getElementById('gridLevInput').value, 10) || 3;
+      const currentPrice = parseLocaleNumber(state.tickers[symbol]?.price) || state.candles[state.candles.length - 1]?.close || ((lowerPrice + upperPrice) / 2);
+
+      const res = await fetch('/api/grid/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symbol, lowerPrice, upperPrice, gridCount, totalMarginUsdt, leverage, currentPrice })
+      });
+      const json = await safeJson(res);
+      if (!json.ok) {
+        logMsg(`[GRID BOT] Errore avvio: ${json.error}`);
+        return;
+      }
+      renderGridStatus(json.data);
+      logMsg(`[GRID BOT] Avviata su ${symbol} [${lowerPrice} - ${upperPrice}] (${gridCount} livelli, margine ${totalMarginUsdt} USDT, leva ${leverage}x).`);
+    }
+
+    async function tickGridBot(silent = true) {
+      const statusRes = await fetch('/api/grid/status');
+      const statusJson = await safeJson(statusRes);
+      if (!statusJson.ok || !statusJson.data?.active) {
+        if (statusJson.data) renderGridStatus(statusJson.data);
+        return;
+      }
+      const sym = statusJson.data.symbol;
+      const markPrice = parseLocaleNumber(state.tickers[sym]?.price);
+      if (!(markPrice > 0)) return;
+
+      const res = await fetch('/api/grid/tick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          markPrice,
+          apiKey: state.apiKey,
+          secretKey: state.secretKey,
+          isDemo: state.isDemo
+        })
+      });
+      const json = await safeJson(res);
+      if (json.ok && json.data) {
+        renderGridStatus(json.data);
+        if (!silent) logMsg(`[GRID BOT] Tick eseguito su ${sym} @ ${markPrice}.`);
+      }
+    }
+
+    async function stopGridBot(closePositions = false) {
+      const res = await fetch('/api/grid/stop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          closePositions,
+          apiKey: state.apiKey,
+          secretKey: state.secretKey,
+          isDemo: state.isDemo
+        })
+      });
+      const json = await safeJson(res);
+      if (json.ok && json.data) {
+        renderGridStatus(json.data);
+        logMsg(`[GRID BOT] Fermata su ${json.data.symbol}.`);
+      }
     }
 
     async function fetchProtocolState() {
@@ -2420,42 +2608,24 @@
           minRiskReward,
           requireHtfTrend,
           antiStrategyHopping,
-          scalingOut: {
-            ...state.protocol.scalingOut,
-            enabled: true,
-            tp1ClosePct
-          },
-          trailingStop: {
-            ...state.protocol.trailingStop,
-            enabled: true,
-            activateAfterPct,
-            trailDistancePct
-          }
+          scalingOut: { ...state.protocol.scalingOut, enabled: true, tp1ClosePct },
+          trailingStop: { ...state.protocol.trailingStop, enabled: true, activateAfterPct, trailDistancePct }
         })
       });
       const json = await safeJson(res);
       if (res.status === 409 && json.code === 'STRATEGY_HOPPING_GUARD') {
         const confirmHop = confirm(`${json.error}\n\nVuoi forzare comunque il cambio metodo?`);
-        if (confirmHop) {
-          await saveProtocolSettings(true);
-        } else {
-          logMsg('Cambio metodo annullato: regola anti-strategy hopping rispettata.');
-          document.getElementById('protoRegimeSelect').value = state.protocol.regime;
-        }
+        if (confirmHop) await saveProtocolSettings(true);
+        else document.getElementById('protoRegimeSelect').value = state.protocol.regime;
         return;
       }
       if (json.ok && json.data) {
         applyProtocolToUI({
           ...json.data,
           requireHtfTrend,
-          trailingStop: {
-            ...state.protocol.trailingStop,
-            ...(json.data.trailingStop || {}),
-            activateAfterPct,
-            trailDistancePct
-          }
+          trailingStop: { ...state.protocol.trailingStop, ...(json.data.trailingStop || {}), activateAfterPct, trailDistancePct }
         });
-        logMsg(`Protocollo 1H salvato: ${json.data.regime} • Leva ${maxSafeLeverage}x • SL ATR ${slMult}x • 1H/4H: ${requireHtfTrend ? 'ON' : 'OFF'}.`);
+        logMsg(`Protocollo 1H salvato: ${json.data.regime} • Leva ${maxSafeLeverage}x • SL ATR ${slMult}x.`);
       }
     }
 
@@ -2473,11 +2643,8 @@
       });
       const json = await safeJson(res);
       if (json.ok && json.data) {
-        applyProtocolToUI({
-          ...json.data,
-          atrMultiplierSl: Math.max(1.35, Number(json.data.atrMultiplierSl || 1.35))
-        });
-        logMsg(`Adattamento giornaliero ATR 1H: SL ${Math.max(1.35, Number(json.data.atrMultiplierSl || 1.35))}x, TP1 ${json.data.atrMultiplierTp1}x.`);
+        applyProtocolToUI({ ...json.data, atrMultiplierSl: Math.max(1.35, Number(json.data.atrMultiplierSl || 1.35)) });
+        logMsg(`Adattamento giornaliero ATR 1H: SL ${Math.max(1.35, Number(json.data.atrMultiplierSl || 1.35))}x.`);
       }
     }
 
@@ -2633,6 +2800,7 @@
           }
           drawChart4K();
           await runLiveExitAndPyramidCycle(true);
+          await tickGridBot(true);
         } else {
           setFeedOnline(false, 'BINGX FEED ERRORE');
         }
@@ -2667,7 +2835,7 @@
     }
 
     function renderTickerTape() {
-      const featured = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'TSLA-USDT', 'XAU-USDT', 'EURUSD-USDT', 'NVDA-USDT', 'SP500-USDT'];
+      const featured = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XAU-USDT', 'BRENT-USDT', 'EURUSD-USDT', 'TSLA-USDT', 'SP500-USDT'];
       document.getElementById('tickerBar').innerHTML = featured.map((sym) => {
         const t = state.tickers[sym];
         if (!t || Number.isNaN(t.price)) return '';
@@ -2683,7 +2851,7 @@
     function renderMarketList() {
       const q = document.getElementById('marketSearch').value.toUpperCase();
       const sourceList = getCategorySymbols(state.activeCat);
-      const filtered = sourceList.filter((sym) => sym.includes(q)).slice(0, 100);
+      const filtered = sourceList.filter((sym) => sym.includes(q)).slice(0, 120);
 
       document.getElementById('marketList').innerHTML = filtered.map((sym) => {
         const t = state.tickers[sym];
@@ -2710,6 +2878,9 @@
       state.activeSymbol = symbol;
       state.candles = [];
       document.getElementById('activeSymbolTitle').textContent = symbol;
+      if (document.getElementById('gridSymbolInput')) {
+        document.getElementById('gridSymbolInput').value = symbol;
+      }
       renderMarketList();
       updateActiveHeader();
       computeQtyFromCapital(true);
@@ -2959,25 +3130,16 @@
       if (setup.side === 'FLAT') {
         const estFlat = estimateSetupWinRate(null);
         return {
-          symbol,
-          side: 'FLAT',
-          entry: livePrice,
-          tp1: 0, tp2: 0, tp3: 0, sl: 0,
+          symbol, side: 'FLAT', entry: livePrice, tp1: 0, tp2: 0, tp3: 0, sl: 0,
           atr, atrPct: +atrPct.toFixed(2), rsi,
-          playbookCode: setup.code,
-          playbookLabel: setup.label,
-          structureNote: setup.structureNote,
-          rejectReason: setup.rejectReason,
-          score: 0, certainty: 0, minScore: 75,
-          winRateEst: estFlat.expectedWinRate,
-          breakevenWinRate: estFlat.breakevenWinRate,
+          playbookCode: setup.code, playbookLabel: setup.label, structureNote: setup.structureNote,
+          rejectReason: setup.rejectReason, score: 0, certainty: 0, minScore: 75,
+          winRateEst: estFlat.expectedWinRate, breakevenWinRate: estFlat.breakevenWinRate,
           isQualified: false, slSideValid: false,
           sizing: { qty: 0, leverage: getDesiredLeverageValue(), margin: 0, notional: 0, dec: 3, valid: false },
-          dec,
-          mtfAligned: false, mtfBias: state.mtfBiasBySymbol[symbol] || 'FLAT',
+          dec, mtfAligned: false, mtfBias: state.mtfBiasBySymbol[symbol] || 'FLAT',
           htfAligned: false, htfBias: state.htfTrendBySymbol[symbol] || 'FLAT',
-          bookAligned: false,
-          rrRatio: 0, rrOk: false
+          bookAligned: false, rrRatio: 0, rrOk: false
         };
       }
 
@@ -3014,10 +3176,8 @@
       const tp3 = +(livePrice + dir * dTp3).toFixed(dec);
 
       const slSideValid = isBull ? (sl < livePrice && tp1 > livePrice) : (sl > livePrice && tp1 < livePrice);
-
       const driftAtr = Math.abs(livePrice - lastClosed.close) / Math.max(1e-9, atr);
       const timingFresh = driftAtr <= 1.30;
-
       const bookAligned = isBull ? imbalancePct >= 48 : imbalancePct <= 52;
       const rrRatio = Math.abs(tp1 - livePrice) / (Math.abs(livePrice - sl) || 1);
       const rrOk = rrRatio >= minRr * 0.98;
@@ -3031,7 +3191,6 @@
       certainty = Math.max(10, Math.min(98, Math.round(certainty)));
 
       const estWr = estimateSetupWinRate({ side, certainty, rrRatio, mtfAligned, htfAligned });
-
       const minCert = Math.max(
         parseInt(document.getElementById('minScoreSelect').value, 10) || 75,
         parseInt(document.getElementById('protoMinCert')?.value, 10) || state.protocol.minCertaintyPct || 75
@@ -3049,12 +3208,9 @@
       return {
         symbol, side: counterTrendBlocked ? 'FLAT' : side, entry: livePrice, tp1, tp2, tp3, sl, atr, atrPct: +atrPct.toFixed(2), rsi,
         playbookCode: setup.code, playbookLabel: counterTrendBlocked ? `BLOCCATO CONTRO-TREND ${side}` : setup.label, structureNote: setup.structureNote,
-        rejectReason,
-        score: certainty, certainty, minScore: minCert,
-        winRateEst: estWr.expectedWinRate,
-        breakevenWinRate: estWr.breakevenWinRate,
-        isQualified, slSideValid, sizing, dec,
-        slMult, mtfAligned, mtfBias, htfAligned, htfBias, bookAligned,
+        rejectReason, score: certainty, certainty, minScore: minCert,
+        winRateEst: estWr.expectedWinRate, breakevenWinRate: estWr.breakevenWinRate,
+        isQualified, slSideValid, sizing, dec, slMult, mtfAligned, mtfBias, htfAligned, htfBias, bookAligned,
         rrRatio: +rrRatio.toFixed(2), rrOk
       };
     }
@@ -3084,17 +3240,13 @@
       document.getElementById('kpiAtr').textContent = `${view.side} (${view.atrPct}%)`;
       document.getElementById('kpiScore').textContent = view.side === 'FLAT' ? 'ATTESA' : `${view.certainty}% • 1:${view.rrRatio}`;
       updateWinRateDisplay();
-
       updateAiMonitorHud(view);
 
       const badge = document.getElementById('signalBadge');
       const card = document.getElementById('signalCard');
 
       if (view.side === 'FLAT' || !view.isQualified) {
-        if (card) {
-          card.classList.remove('locked');
-          card.classList.add('flat');
-        }
+        if (card) { card.classList.remove('locked'); card.classList.add('flat'); }
         badge.style.background = 'var(--gold)';
         badge.style.color = '#000000';
         badge.textContent = view.side === 'FLAT' ? 'ATTENDERE (FLAT)' : `${view.side} NON CONFERMATO`;
@@ -3105,8 +3257,7 @@
           <span class="cert-tag green">WIN RATE ATTESO: ${view.winRateEst || '--'}%</span>
           <span class="cert-tag red">MOTIVO: ${view.rejectReason || view.structureNote}</span>
         `;
-        document.getElementById('signalHeadline').textContent =
-          `${view.symbol}: ${view.rejectReason || view.structureNote}`;
+        document.getElementById('signalHeadline').textContent = `${view.symbol}: ${view.rejectReason || view.structureNote}`;
         document.getElementById('signalTargets').innerHTML = `
           <div class="target-box"><div class="muted">AI Monitor</div><strong class="gold">ATTENDI</strong></div>
           <div class="target-box"><div class="muted">Trend 1H</div><strong>${view.mtfBias}</strong></div>
@@ -3118,10 +3269,7 @@
         return;
       }
 
-      if (card) {
-        card.classList.remove('flat');
-        card.classList.add('locked');
-      }
+      if (card) { card.classList.remove('flat'); card.classList.add('locked'); }
       badge.style.background = view.side === 'LONG' ? 'var(--green)' : 'var(--red)';
       badge.style.color = view.side === 'SHORT' ? '#ffffff' : '#000000';
       badge.textContent = `${isPinnedForThisSymbol ? 'FISSO ' : ''}${view.side} • WR ${view.winRateEst}% • 1:${view.rrRatio}`;
@@ -3190,7 +3338,7 @@
         let candidates = getCategorySymbols(cat).filter((s) => (state.tickers[s]?.price || 0) > 0);
 
         if (cat === 'ALL') {
-          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'LINK-USDT', 'BNB-USDT', 'XRP-USDT', 'XAU-USDT', 'EURUSD-USDT'];
+          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XAU-USDT', 'BRENT-USDT', 'EURUSD-USDT', 'TSLA-USDT', 'SP500-USDT'];
           candidates = [
             ...priority.filter((s) => candidates.includes(s)),
             ...candidates.filter((s) => !priority.includes(s))
@@ -3664,90 +3812,31 @@
         const extraTargets = [
           { tpPrice: tp2, label: `TP2 (${tp2Pct}%)`, frac: tp2Pct / 100 },
           { tpPrice: tp3, label: `TP3 (${tp3Pct}%)`, frac: tp3Pct / 100 }
-        ].filter((t) => t.tpPrice && !Number.isNaN(t.tpPrice));
+        ].filter((t) => Number.isFinite(t.tpPrice) && t.tpPrice > 0);
 
         for (const t of extraTargets) {
-          const rawPart = quantity * t.frac;
-          let partQty = floorToStep(rawPart, step, dec);
-          if (partQty <= 0) partQty = normalizeStepValue(step, step, dec);
-          const finalPartQty = Math.min(quantity, partQty);
-          try {
-            const tpRes = await fetch('/api/trade/order', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                symbol,
-                side: closeSide,
-                positionSide,
-                type: 'TAKE_PROFIT_MARKET',
-                quantity: finalPartQty,
-                stopPrice: t.tpPrice,
-                apiKey: state.apiKey,
-                secretKey: state.secretKey,
-                isDemo: state.isDemo
-              })
-            });
-            const tpJson = await safeJson(tpRes);
-            if (tpJson.ok) {
-              logMsg(`${t.label} impostato su BingX a ${t.tpPrice} (qty=${finalPartQty}).`);
-            } else {
-              logMsg(`Nota ${t.label} (${t.tpPrice}): ${tpJson.raw?.msg || tpJson.error || 'verifica parametri contratto'}`);
-            }
-          } catch (tpErr) {
-            logMsg(`Errore invio ${t.label}: ${tpErr.message}`);
-          }
+          let partQty = floorToStep(quantity * t.frac, step, dec);
+          if (partQty <= 0 && spec.minTradeNum > 0) partQty = normalizeStepValue(spec.minTradeNum, step, dec);
+          if (partQty <= 0) continue;
+
+          const tpRes = await fetch('/api/trade/order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              symbol, side: closeSide, positionSide, type: 'TAKE_PROFIT_MARKET',
+              quantity: partQty, stopPrice: t.tpPrice,
+              apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
+            })
+          });
+          const tpJson = await safeJson(tpRes);
+          logMsg(tpJson.ok ? `${t.label} (${t.tpPrice}) piazzato.` : `Nota ${t.label}: ${tpJson.error || tpJson.raw?.msg || ''}`);
         }
 
-        updateRadarVisibility();
         await syncRealAccount(true);
       } catch (err) {
-        logMsg(`Errore esecuzione ordine BingX: ${err.message}`);
+        logMsg(`Errore esecuzione ordine: ${err.message}`);
       } finally {
         state.isExecutingOrder = false;
-      }
-    }
-
-    async function closeAllRealPositions() {
-      let estimatedProfit = 0;
-      const details = [];
-      for (const p of state.openPositions) {
-        const m = getPositionLiveMetrics(p);
-        estimatedProfit += m.pnl;
-        details.push(`${p.symbol} ${m.side}: ${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USDT`);
-      }
-
-      logMsg('Richiesta chiusura posizioni su BingX...');
-      try {
-        const res = await fetch('/api/trade/close-all', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
-        });
-        const data = await safeJson(res);
-        if (data.ok) {
-          for (const p of state.openPositions) {
-            const m = getPositionLiveMetrics(p);
-            recordClosedTradeOutcome(`${m.symbol}_${m.side}`, m.pnl);
-          }
-          if (estimatedProfit > 0) {
-            const msg = `Chiusura totale IN PROFITTO: guadagnati +${estimatedProfit.toFixed(2)} USDT (${details.join(' • ')})`;
-            state.lastProfitClosureNotice = {
-              symbol: 'TOTALE',
-              side: 'CLOSE',
-              earnedUsdt: +estimatedProfit.toFixed(2),
-              ts: Date.now(),
-              text: msg
-            };
-            logMsg(`[CHIUSURA IN PROFITTO] ${msg}`);
-          } else {
-            logMsg(`Posizioni chiuse su BingX (${estimatedProfit >= 0 ? '+' : ''}${estimatedProfit.toFixed(2)} USDT).`);
-          }
-          await syncRealAccount(true);
-        } else {
-          logMsg(`Errore chiusura posizioni: ${data.error || data.raw?.msg || JSON.stringify(data.raw)}`);
-        }
-      } catch (err) {
-        logMsg(`Errore rete chiusura posizioni: ${err.message}`);
       }
     }
 
@@ -3756,132 +3845,157 @@
       for (const p of openPos) {
         const m = getPositionLiveMetrics(p);
         const key = `${m.symbol}_${m.side}`;
-        nextMap.set(key, { amt: m.amt, pnl: m.pnl, side: m.side, symbol: m.symbol });
-
+        nextMap.set(key, m);
         const prev = state.lastPositionsSnapshot.get(key);
-        if (!prev) {
-          logMsg(`[POS CONFERMATA] ${m.symbol} ${m.side} size=${m.amt} • PnL ${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USDT.`);
-        } else if (Math.abs(m.amt - prev.amt) > 1e-9) {
-          logMsg(`[MOV] Movimento size ${m.symbol} ${m.side}: ${prev.amt} -> ${m.amt}.`);
-        } else if (Math.abs(m.pnl - prev.pnl) >= 0.5) {
-          logMsg(`[LIVE PNL] ${m.symbol} ${m.side}: ${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USDT.`);
+        if (prev && Math.abs(m.pnlPct - prev.pnlPct) >= 0.45) {
+          logMsg(`[MOVIMENTO LIVE] ${m.symbol} ${m.side}: ${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}% • PnL ${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USDT.`);
         }
       }
 
       for (const [key, prev] of state.lastPositionsSnapshot.entries()) {
         if (!nextMap.has(key)) {
-          const milestone = state.tpMilestonesByKey.get(key);
-          const earnedUsdt = Math.max(prev.pnl || 0, milestone?.savedProfitUsdt || 0);
-          const finalOutcome = (prev.pnl !== undefined && Math.abs(prev.pnl) >= 0.001) ? prev.pnl : earnedUsdt;
-          const [sym, sSide] = key.split('_');
-
-          recordClosedTradeOutcome(key, finalOutcome);
-
-          if (earnedUsdt > 0) {
-            const msg = `Chiusa ${sym} ${sSide} IN PROFITTO: guadagnati +${earnedUsdt.toFixed(2)} USDT!`;
+          const latestTicker = parseLocaleNumber(state.tickers[prev.symbol]?.price) || prev.mark;
+          const approxPnl = prev.entry > 0 && latestTicker > 0
+            ? (prev.side === 'LONG' ? (latestTicker - prev.entry) : (prev.entry - latestTicker)) * prev.amt
+            : prev.pnl;
+          recordClosedTradeOutcome(key, approxPnl);
+          if (approxPnl > 0) {
+            const msg = `Posizione ${prev.symbol} ${prev.side} chiusa IN PROFITTO: +${approxPnl.toFixed(2)} USDT`;
             state.lastProfitClosureNotice = {
-              symbol: sym,
-              side: sSide,
-              earnedUsdt: +earnedUsdt.toFixed(2),
+              symbol: prev.symbol,
+              side: prev.side,
+              earnedUsdt: +approxPnl.toFixed(2),
               ts: Date.now(),
               text: msg
             };
             logMsg(`[CHIUSURA IN PROFITTO] ${msg}`);
           } else {
-            logMsg(`[POS] Posizione chiusa / azzerata: ${sym} ${sSide} (${(prev.pnl || 0).toFixed(2)} USDT).`);
+            logMsg(`[CHIUSURA POSIZIONE] ${prev.symbol} ${prev.side} chiusa (${approxPnl >= 0 ? '+' : ''}${approxPnl.toFixed(2)} USDT).`);
           }
-
           state.trailingStateByKey.delete(key);
           state.tpMilestonesByKey.delete(key);
         }
       }
+
       state.lastPositionsSnapshot = nextMap;
     }
 
-    async function syncRealAccount(silentErrors = false) {
-      if (state.isSyncingAccount || state.isExecutingOrder) return;
+    async function syncRealAccount(silent = false) {
+      if (state.isSyncingAccount) return;
       state.isSyncingAccount = true;
       try {
         const [balRes, posRes, incRes] = await Promise.all([
           fetch('/api/account/balance', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
           }),
           fetch('/api/account/positions', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
           }),
           fetch('/api/account/income', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ limit: 30, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
           })
         ]);
 
-        const balJson = await safeJson(balRes);
-        if (balJson.ok && balJson.data?.balance) {
-          const bal = parseLocaleNumber(balJson.data.balance.balance || 0);
-          state.accountBalanceUsdt = Number.isFinite(bal) ? bal : 0;
-          document.getElementById('kpiBalance').textContent = state.accountBalanceUsdt.toLocaleString('en-US', { minimumFractionDigits: 2 });
+        const [balJson, posJson, incJson] = await Promise.all([safeJson(balRes), safeJson(posRes), safeJson(incRes)]);
+
+        if (balJson.ok && balJson.data) {
+          const b = balJson.data.balance || balJson.data;
+          const eq = parseLocaleNumber(b.equity ?? b.balance ?? b.availableMargin ?? 0);
+          state.accountBalanceUsdt = Number.isFinite(eq) ? eq : 0;
+          document.getElementById('kpiBalance').textContent = state.accountBalanceUsdt.toFixed(2);
           computeQtyFromCapital(true);
+        } else if (!silent && balJson.error) {
+          logMsg(`Saldo BingX: ${balJson.error}`);
         }
 
-        const posJson = await safeJson(posRes);
         if (posJson.ok && Array.isArray(posJson.data)) {
-          const openPos = posJson.data.filter((p) => Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
-          state.openPositions = openPos;
-          trackPositionMovements(openPos);
+          state.openPositions = posJson.data.filter((p) => Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
           renderLivePositionsFromCache();
+          trackPositionMovements(state.openPositions);
+          const tpBanner = monitorMultiTpMilestones(state.openPositions);
           updateAiMonitorHud(state.currentSetup);
+          if (tpBanner) {
+            const hud = document.getElementById('aiMonitorHud');
+            const txt = document.getElementById('aiMonitorText');
+            const badge = document.getElementById('aiMonitorScoreBadge');
+            if (hud && txt && badge) {
+              hud.className = 'ai-monitor-hud buy-mode';
+              badge.textContent = tpBanner.badge;
+              txt.innerHTML = tpBanner.html;
+            }
+          }
           drawChart4K();
-          await runLiveExitAndPyramidCycle(true);
         }
 
-        const incJson = await safeJson(incRes);
         if (incJson.ok && Array.isArray(incJson.data)) {
-          document.getElementById('historyBody').innerHTML = incJson.data.slice(0, 25).map((r) => {
-            const val = parseLocaleNumber(r.income || 0);
-            const dt = r.time ? new Date(Number(r.time)).toLocaleString('it-IT') : '--';
+          const rows = incJson.data;
+          document.getElementById('historyBody').innerHTML = rows.length ? rows.map((r) => {
+            const amt = parseLocaleNumber(r.income || 0);
             return `<tr>
-              <td>${dt}</td>
-              <td><strong>${r.symbol || '--'}</strong></td>
+              <td>${new Date(Number(r.time || Date.now())).toLocaleString('it-IT')}</td>
+              <td>${r.symbol || '--'}</td>
               <td>${r.incomeType || '--'}</td>
-              <td class="${val >= 0 ? 'green' : 'red'}">${val >= 0 ? '+' : ''}${val.toFixed(4)}</td>
+              <td class="${amt >= 0 ? 'green' : 'red'}">${amt >= 0 ? '+' : ''}${amt.toFixed(4)}</td>
             </tr>`;
-          }).join('') || `<tr><td colspan="4" class="muted">Nessun movimento registrato.</td></tr>`;
+          }).join('') : `<tr><td colspan="4" class="muted">Nessun movimento registrato su BingX.</td></tr>`;
         }
       } catch (err) {
-        if (!silentErrors) logMsg(`Errore sincronizzazione account BingX: ${err.message}`);
+        if (!silent) logMsg(`Errore sincronizzazione conto BingX: ${err.message}`);
       } finally {
         state.isSyncingAccount = false;
       }
     }
 
-    function switchBottomTab(tab) {
-      document.getElementById('tabPosBtn').classList.toggle('active', tab === 'POSITIONS');
-      document.getElementById('tabHistBtn').classList.toggle('active', tab === 'HISTORY');
-      document.getElementById('positionsView').style.display = tab === 'POSITIONS' ? 'block' : 'none';
-      document.getElementById('historyView').style.display = tab === 'HISTORY' ? 'block' : 'none';
-    }
-
-    function toggleKillSwitch() {
-      state.killSwitch = !state.killSwitch;
-      if (state.killSwitch && state.autoTrade) {
-        state.autoTrade = false;
-        const atBtn = document.getElementById('autoTradeBtn');
-        atBtn.textContent = 'AUTO-TRADE: OFF';
-        atBtn.classList.remove('auto-armed');
+    async function closeAllRealPositions() {
+      if (state.isExecutingOrder) return;
+      state.isExecutingOrder = true;
+      try {
+        const res = await fetch('/api/trade/close-all', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
+        });
+        const json = await safeJson(res);
+        logMsg(json.ok ? 'Richiesta chiusura totale posizioni inviata a BingX.' : `Errore chiusura posizioni: ${json.error || json.raw?.msg || ''}`);
+        await syncRealAccount(true);
+      } finally {
+        state.isExecutingOrder = false;
       }
-      const btn = document.getElementById('killSwitchBtn');
-      btn.textContent = `KILL-SWITCH: ${state.killSwitch ? 'ON' : 'OFF'}`;
-      btn.className = state.killSwitch ? 'btn btn-kill active' : 'btn btn-kill';
-      logMsg(`Kill-Switch ${state.killSwitch ? 'ATTIVATO (AUTO-TRADE bloccato)' : 'DISATTIVATO'}.`);
     }
 
     function toggleAccountMode() {
       state.isDemo = !state.isDemo;
       document.getElementById('modeBtn').textContent = `MODE: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`;
-      logMsg(`Endpoint commutato su ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}.`);
+      logMsg(`Modalità account impostata su: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}.`);
       syncRealAccount(true);
+    }
+
+    function toggleKillSwitch() {
+      state.killSwitch = !state.killSwitch;
+      const btn = document.getElementById('killSwitchBtn');
+      btn.textContent = `KILL-SWITCH: ${state.killSwitch ? 'ON' : 'OFF'}`;
+      btn.classList.toggle('active', state.killSwitch);
+      if (state.killSwitch && state.autoTrade) {
+        state.autoTrade = false;
+        const autoBtn = document.getElementById('autoTradeBtn');
+        autoBtn.textContent = 'AUTO-TRADE: OFF';
+        autoBtn.classList.remove('auto-armed');
+      }
+      logMsg(`KILL-SWITCH ${state.killSwitch ? 'ATTIVATO: ordini bloccati' : 'DISATTIVATO'}.`);
+    }
+
+    function switchBottomTab(tab) {
+      const isPos = tab === 'POSITIONS';
+      document.getElementById('tabPosBtn').classList.toggle('active', isPos);
+      document.getElementById('tabHistBtn').classList.toggle('active', !isPos);
+      document.getElementById('positionsView').style.display = isPos ? 'block' : 'none';
+      document.getElementById('historyView').style.display = isPos ? 'none' : 'block';
     }
 
     function openApiModal() {
@@ -3890,54 +4004,66 @@
       document.getElementById('apiModal').classList.add('open');
     }
     function closeApiModal() { document.getElementById('apiModal').classList.remove('open'); }
-
     function saveApiKeys() {
       state.apiKey = document.getElementById('modalApiKey').value.trim();
       state.secretKey = document.getElementById('modalSecretKey').value.trim();
       localStorage.setItem('bx_api_key', state.apiKey);
       localStorage.setItem('bx_secret_key', state.secretKey);
       closeApiModal();
-      logMsg('Chiavi API BingX salvate nel browser.');
-      syncRealAccount();
+      logMsg('Chiavi API BingX salvate in locale. Sincronizzazione saldo e posizioni in corso...');
+      syncRealAccount(false);
     }
 
-    document.querySelectorAll('.cat-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.cat-tab').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.activeCat = btn.dataset.cat;
-        renderMarketList();
-        scanCategoryMarkets(state.autoTrade);
-      });
+    document.getElementById('catTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('.cat-tab');
+      if (!tab) return;
+      document.querySelectorAll('.cat-tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      state.activeCat = tab.dataset.cat;
+      renderMarketList();
+      scanCategoryMarkets(false);
     });
 
-    window.addEventListener('resize', drawChart4K);
-
-    (async function init() {
-      document.getElementById('timeframeSelect').value = '1h';
-      document.getElementById('protoSlMult').value = '1.35';
-      document.getElementById('chkRequireHtf').checked = true;
-      document.getElementById('modeBtn').textContent = `MODE: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`;
+    async function init() {
+      updateClocks();
+      setInterval(updateClocks, 1000);
+      setOrderSide('LONG');
       updateAutoCounterLabel();
       updateEdgeSummary();
       updateWinRateDisplay();
-      updateClocks();
-      setInterval(updateClocks, 1000);
+      onDesiredLevChange(3);
+      updateRadarVisibility();
+
       await fetchProtocolState();
       await fetchContracts();
       await fetchLiveTickers();
-      await Promise.all([loadRealKlines(), fetchOrderbook(), fetchFunding()]);
-      applySetupToTicket();
+      autoFillGridRangeFromChart();
+      const gRes = await fetch('/api/grid/status').then((r) => safeJson(r)).catch(() => null);
+      if (gRes?.ok && gRes.data) renderGridStatus(gRes.data);
+
+      await Promise.all([loadRealKlines(), fetchFunding(), fetchOrderbook()]);
+      computeQtyFromCapital(true);
       await syncRealAccount(true);
       await scanCategoryMarkets(false);
-      setInterval(fetchLiveTickers, 2000);
+
+      setInterval(fetchLiveTickers, 3000);
       setInterval(() => syncRealAccount(true), 3000);
-      setInterval(fetchOrderbook, 4500);
-      setInterval(loadRealKlines, 15000);
-      setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
-      setInterval(drawChart4K, 900);
-      logMsg('Terminale BingX Quant 4K avviato su 1H con filtro trend 1H/4H, SL ATR 1.35x, Win Rate, trailing 1H e harvest +1.60%.');
-    })();
+      setInterval(() => {
+        if (!state.isScanningCategory && !state.isExecutingOrder) {
+          scanCategoryMarkets(state.autoTrade);
+        }
+      }, 25000);
+      setInterval(() => {
+        if (!state.isExecutingOrder) {
+          loadRealKlines();
+          fetchOrderbook();
+        }
+      }, 15000);
+      setInterval(drawChart4K, 120);
+      window.addEventListener('resize', drawChart4K);
+    }
+
+    init();
   </script>
 </body>
 </html>
