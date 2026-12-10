@@ -600,7 +600,7 @@
       <span class="brand-badge">BINGX QUANT 4K • AI MONITOR</span>
       <div>
         <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Anti-Falso Rimbalzo</div>
-        <div class="muted" style="font-size:10px;">Ignora Falsi Rimbalzi · Inversione Trend Critico · TP1/TP2/TP3 & Profitto Chiusura</div>
+        <div class="muted" style="font-size:10px;">Ignora Falsi Rimbalzi · Inversione Trend Critico · TP1/TP2/TP3 &amp; Profitto Chiusura</div>
       </div>
     </div>
 
@@ -625,7 +625,7 @@
 
     <section class="panel">
       <div class="panel-header">
-        <span>MERCATI & VALUTE BINGX</span>
+        <span>MERCATI &amp; VALUTE BINGX</span>
         <span class="cyan mono" id="contractCountBadge">0 PAIRS</span>
       </div>
       <div class="panel-body">
@@ -755,7 +755,7 @@
             <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa di un setup su candela chiusa...</strong>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn" onclick="applySetupToTicket()">CARICA TP1..TP3 & SL</button>
+            <button class="btn" onclick="applySetupToTicket()">CARICA TP1..TP3 &amp; SL</button>
             <button class="btn btn-primary" onclick="executeOrderWithAllTpSl(false)">APRI ORDINE + TP/SL</button>
           </div>
         </div>
@@ -870,7 +870,7 @@
       <div class="protocol-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <strong class="purple">PLAYBOOK SELETTIVO, RISCHIO % & ANTI-FOMO</strong>
+            <strong class="purple">PLAYBOOK SELETTIVO, RISCHIO % &amp; ANTI-FOMO</strong>
             <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">METODO: AUTO_PLAYBOOK</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -886,7 +886,7 @@
               <option value="AUTO_PLAYBOOK" selected>SELETTIVO (PULLBACK + TREND + RETEST)</option>
               <option value="PULLBACK">SOLO PULLBACK SU EMA / VWAP</option>
               <option value="TREND_FOLLOWING">SOLO TREND STRUTTURATO (HH/HL)</option>
-              <option value="BREAKOUT_RETEST">SOLO BREAK & RETEST CONFERMATO</option>
+              <option value="BREAKOUT_RETEST">SOLO BREAK &amp; RETEST CONFERMATO</option>
               <option value="RANGE_TRADING">SOLO RANGE SUI BORDI (S/R)</option>
             </select>
           </div>
@@ -927,7 +927,7 @@
 
         <div class="strategy-strip mono">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <strong class="cyan" style="font-size:10px;">GESTIONE POSIZIONE & PROTEZIONE CAPITALE</strong>
+            <strong class="cyan" style="font-size:10px;">GESTIONE POSIZIONE &amp; PROTEZIONE CAPITALE</strong>
             <span class="muted" style="font-size:10px;" id="proEdgeSummary">Win-rate breakeven RRR 1:2.0 = 33.3%</span>
           </div>
           <div class="form-row-3">
@@ -1117,11 +1117,11 @@
         </div>
 
         <button class="btn btn-long" style="padding:10px;font-size:12px;" id="submitOrderBtn" onclick="executeOrderWithAllTpSl(false)">
-          APRI ORDINE LONG + TP1/TP2/TP3 & SL SU BINGX
+          APRI ORDINE LONG + TP1/TP2/TP3 &amp; SL SU BINGX
         </button>
 
         <div>
-          <div class="label-sm">LOG AI MONITOR, FILTRI & ESECUZIONE REALE</div>
+          <div class="label-sm">LOG AI MONITOR, FILTRI &amp; ESECUZIONE REALE</div>
           <div class="log-box mono" id="systemLog"></div>
         </div>
       </div>
@@ -3783,7 +3783,7 @@
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
       setInterval(drawChart4K, 900);
-      logMsg('Terminale BingX Quant 4K avviato con aggancio/esecuzione automatica, milestone TP1/TP2/TP3 e notifica chiusura in profitto.');
+      logMsg('Terminale BingX Quant 4K avviato con parametri automatici, milestone TP1/TP2/TP3 e notifica chiusura in profitto.');
     })();
   </script>
 </body>
