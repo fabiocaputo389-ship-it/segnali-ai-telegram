@@ -20,7 +20,6 @@ const STRATEGY_CONFIGS = {
     defaultLeverage: 3,
     defaultGrids: 2,
     rangePct: 0.025,
-    note: 'Cicli su range con leva contenuta (2x-3x)',
   },
   FUTURES_SHORT_GRID: {
     id: 'FUTURES_SHORT_GRID',
@@ -29,7 +28,6 @@ const STRATEGY_CONFIGS = {
     defaultLeverage: 3,
     defaultGrids: 2,
     rangePct: 0.03,
-    note: 'Orientata a fasi ribassiste o deboli con leva bassa',
   },
   SPOT_GRID: {
     id: 'SPOT_GRID',
@@ -38,7 +36,6 @@ const STRATEGY_CONFIGS = {
     defaultLeverage: 1,
     defaultGrids: 2,
     rangePct: 0.03,
-    note: 'Griglia classica senza leva e senza rischio liquidazione',
   },
   SPOT_INFINITY: {
     id: 'SPOT_INFINITY',
@@ -47,7 +44,6 @@ const STRATEGY_CONFIGS = {
     defaultLeverage: 1,
     defaultGrids: 3,
     rangePct: 0.04,
-    note: 'Senza tetto massimo rigido per fasi rialziste estese',
   },
 };
 
@@ -55,8 +51,9 @@ let gridState = {
   active: false,
   strategy: 'FUTURES_GRID',
   symbol: 'LTC-USDT',
-  minPrice: 35.4,
-  maxPrice: 37.35,
+  livePrice: 36.38,
+  minPrice: 35.47,
+  maxPrice: 37.29,
   grids: 2,
   margin: 2,
   leverage: 3,
@@ -73,7 +70,7 @@ function pushLog(message, level = 'INFO') {
     level,
     message,
   };
-  gridState.logs = [entry, ...gridState.logs].slice(0, 100);
+  gridState.logs = [entry, ...gridState.logs].slice(0, 120);
   return entry;
 }
 
@@ -121,9 +118,21 @@ async function bingxPrivateCall(method, endpoint, params = {}) {
   return data;
 }
 
+async function detectHedgeMode() {
+  try {
+    const resp = await bingxPrivateCall('GET', '/openApi/swap/v1/positionSide/dual');
+    const raw = resp?.data?.dualSidePosition ?? resp?.dualSidePosition;
+    if (typeof raw === 'boolean') return raw;
+    if (typeof raw === 'string') return raw.toLowerCase() === 'true';
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function syncBingxLeverage({ symbol, leverage, side = 'BOTH' }) {
   const cleanSymbol = String(symbol).trim().toUpperCase();
-  const cleanLev = Math.max(1, Math.min(125, Number(leverage) || 3));
+  const cleanLev = Math.max(1, Math.min(125, Math.trunc(Number(leverage) || 3)));
 
   if (!BINGX_LIVE_ORDERS) {
     return {
@@ -135,38 +144,80 @@ async function syncBingxLeverage({ symbol, leverage, side = 'BOTH' }) {
     };
   }
 
-  const sidesToTry = side === 'BOTH' ? ['LONG', 'SHORT'] : [String(side).toUpperCase()];
-  const applied = [];
+  const dualSide = await detectHedgeMode();
+  const requestedSide = String(side || 'BOTH').toUpperCase();
 
-  for (const s of sidesToTry) {
-    try {
+  if (dualSide === false) {
+    const resp = await bingxPrivateCall('POST', '/openApi/swap/v2/trade/leverage', {
+      symbol: cleanSymbol,
+      side: 'BOTH',
+      leverage: cleanLev,
+    });
+    return {
+      ok: true,
+      simulated: false,
+      mode: 'ONE_WAY',
+      symbol: cleanSymbol,
+      leverage: cleanLev,
+      applied: [{ side: 'BOTH', leverage: cleanLev, data: resp.data || resp }],
+    };
+  }
+
+  if (dualSide === true) {
+    const sides = requestedSide === 'BOTH' ? ['LONG', 'SHORT'] : [requestedSide];
+    const applied = [];
+    for (const s of sides) {
       const resp = await bingxPrivateCall('POST', '/openApi/swap/v2/trade/leverage', {
         symbol: cleanSymbol,
         side: s,
         leverage: cleanLev,
       });
-      applied.push({ side: s, leverage: cleanLev, ok: true, data: resp.data || resp });
-    } catch (err) {
-      if (s === 'BOTH') {
-        const fallbackResp = await bingxPrivateCall('POST', '/openApi/swap/v2/trade/leverage', {
-          symbol: cleanSymbol,
-          side: 'BOTH',
-          leverage: cleanLev,
-        });
-        applied.push({ side: 'BOTH', leverage: cleanLev, ok: true, data: fallbackResp.data || fallbackResp });
-        break;
-      }
-      throw err;
+      applied.push({ side: s, leverage: cleanLev, data: resp.data || resp });
     }
+    return {
+      ok: true,
+      simulated: false,
+      mode: 'HEDGE',
+      symbol: cleanSymbol,
+      leverage: cleanLev,
+      applied,
+    };
   }
 
-  return {
-    ok: true,
-    simulated: false,
-    symbol: cleanSymbol,
-    leverage: cleanLev,
-    applied,
-  };
+  // Fallback se non è possibile leggere dualSidePosition: prova prima BOTH, poi LONG/SHORT
+  try {
+    const resp = await bingxPrivateCall('POST', '/openApi/swap/v2/trade/leverage', {
+      symbol: cleanSymbol,
+      side: 'BOTH',
+      leverage: cleanLev,
+    });
+    return {
+      ok: true,
+      simulated: false,
+      mode: 'AUTO_BOTH',
+      symbol: cleanSymbol,
+      leverage: cleanLev,
+      applied: [{ side: 'BOTH', leverage: cleanLev, data: resp.data || resp }],
+    };
+  } catch (_) {
+    const applied = [];
+    for (const s of ['LONG', 'SHORT']) {
+      const resp = await bingxPrivateCall('POST', '/openApi/swap/v2/trade/leverage', {
+        symbol: cleanSymbol,
+        side: s,
+        leverage: cleanLev,
+      });
+      applied.push({ side: s, leverage: cleanLev, data: resp.data || resp });
+    }
+    return {
+      ok: true,
+      simulated: false,
+      mode: 'AUTO_HEDGE',
+      symbol: cleanSymbol,
+      leverage: cleanLev,
+      applied,
+    };
+  }
 }
 
 function generateGridLevels({ minPrice, maxPrice, grids, margin, leverage, strategy }) {
@@ -175,11 +226,11 @@ function generateGridLevels({ minPrice, maxPrice, grids, margin, leverage, strat
   const maxP = Number(maxPrice);
   const totalMargin = Math.max(0.1, Number(margin) || 2);
   const isSpot = strategy === 'SPOT_GRID' || strategy === 'SPOT_INFINITY';
-  const effLev = isSpot ? 1 : Math.max(1, Number(leverage) || 3);
+  const effLev = isSpot ? 1 : Math.max(1, Math.trunc(Number(leverage) || 3));
 
   const step = (maxP - minP) / (count - 1 || 1);
   const notionalPerGrid = (totalMargin * effLev) / count;
-  const decimals = maxP < 1 ? 6 : 2;
+  const decimals = maxP < 0.01 ? 6 : maxP < 1 ? 5 : maxP < 100 ? 4 : 2;
 
   const levels = [];
   for (let i = 0; i < count; i++) {
@@ -201,6 +252,59 @@ function generateGridLevels({ minPrice, maxPrice, grids, margin, leverage, strat
   return levels;
 }
 
+app.get('/api/bingx/tickers', async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim().toUpperCase();
+    const market = String(req.query.market || 'ALL').toUpperCase();
+    const onlyUsdt = String(req.query.usdtOnly || '1') !== '0';
+    const items = [];
+
+    if (market === 'ALL' || market === 'FUTURES') {
+      const swapRes = await fetch(`${BINGX_BASE_URL}/openApi/swap/v2/quote/price`);
+      const swapJson = await swapRes.json();
+      const arr = Array.isArray(swapJson?.data)
+        ? swapJson.data
+        : swapJson?.data
+          ? [swapJson.data]
+          : [];
+
+      for (const row of arr) {
+        const sym = String(row?.symbol || '').trim().toUpperCase();
+        const price = Number(row?.price ?? row?.lastPrice ?? row?.markPrice);
+        if (!sym || !Number.isFinite(price) || price <= 0) continue;
+        if (onlyUsdt && !sym.endsWith('-USDT')) continue;
+        items.push({ symbol: sym, price, market: 'FUTURES' });
+      }
+    }
+
+    if (market === 'ALL' || market === 'SPOT') {
+      const spotRes = await fetch(`${BINGX_BASE_URL}/openApi/spot/v1/ticker/price`);
+      const spotJson = await spotRes.json();
+      const arr = Array.isArray(spotJson?.data) ? spotJson.data : [];
+
+      for (const row of arr) {
+        const rawSym = String(row?.symbol || '').trim().toUpperCase();
+        if (!rawSym) continue;
+        const sym = rawSym.includes('-') ? rawSym : rawSym.replace(/USDT$/, '-USDT');
+        const price = Number(row?.price ?? row?.trades?.[0]?.price);
+        if (!Number.isFinite(price) || price <= 0) continue;
+        if (onlyUsdt && !sym.endsWith('-USDT')) continue;
+        items.push({ symbol: sym, price, market: 'SPOT' });
+      }
+    }
+
+    const deduped = Array.from(
+      new Map(items.map((x) => [`${x.market}:${x.symbol}`, x])).values()
+    )
+      .filter((x) => (!q ? true : x.symbol.includes(q)))
+      .sort((a, b) => a.symbol.localeCompare(b.symbol));
+
+    return res.json({ ok: true, count: deduped.length, tickers: deduped });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 app.get('/api/grid/state', (_req, res) => {
   res.json({
     ok: true,
@@ -215,6 +319,7 @@ app.post('/api/grid/activate', async (req, res) => {
     const {
       strategy = 'FUTURES_GRID',
       symbol = 'LTC-USDT',
+      livePrice,
       minPrice,
       maxPrice,
       grids = 2,
@@ -230,7 +335,7 @@ app.post('/api/grid/activate', async (req, res) => {
     const count = Math.max(2, Math.min(30, Number(grids) || 2));
     const totalMargin = Number(margin) || 2;
     const isSpot = stratObj.market === 'SPOT';
-    const effLev = isSpot ? 1 : Math.max(1, Math.min(125, Number(leverage) || 3));
+    const effLev = isSpot ? 1 : Math.max(1, Math.min(125, Math.trunc(Number(leverage) || 3)));
 
     if (!cleanSymbol || !Number.isFinite(minP) || !Number.isFinite(maxP) || minP <= 0 || maxP <= minP) {
       return res.status(400).json({ ok: false, error: 'Simbolo o range Prezzo Min / Prezzo Max non validi' });
@@ -254,6 +359,7 @@ app.post('/api/grid/activate', async (req, res) => {
       active: true,
       strategy: stratObj.id,
       symbol: cleanSymbol,
+      livePrice: Number.isFinite(Number(livePrice)) && Number(livePrice) > 0 ? Number(livePrice) : Number(((minP + maxP) / 2).toFixed(6)),
       minPrice: minP,
       maxPrice: maxP,
       grids: count,
@@ -264,7 +370,7 @@ app.post('/api/grid/activate', async (req, res) => {
     };
 
     pushLog(
-      `Attivato ${stratObj.label} su ${cleanSymbol} [${minP} - ${maxP}] • ${count} griglie • margine ${totalMargin} USDT • leva ${effLev}x (${leverageSync.simulated ? 'SIMULATA' : 'BINGX LIVE'})`
+      `Attivato ${stratObj.label} su ${cleanSymbol} (Live: ${gridState.livePrice} • Range: ${minP} - ${maxP}) • ${count} griglie • margine ${totalMargin} USDT • leva ${effLev}x (${leverageSync.simulated ? 'SIMULATA' : 'BINGX LIVE'})`
     );
 
     return res.json({ ok: true, grid: gridState, leverageSync });
@@ -284,6 +390,7 @@ app.post('/api/grid/tick', (req, res) => {
     return res.status(400).json({ ok: false, error: 'Prezzo tick non valido' });
   }
 
+  gridState.livePrice = price;
   let triggered = null;
 
   for (const lvl of gridState.levels) {
