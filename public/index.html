@@ -599,8 +599,8 @@
     <div class="brand">
       <span class="brand-badge">BINGX QUANT 4K • AI MONITOR</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Anti-Falso Rimbalzo</div>
-        <div class="muted" style="font-size:10px;">Ignora Falsi Rimbalzi · Inversione Trend Critico · TP1/TP2/TP3 &amp; Profitto Chiusura</div>
+        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Auto-Profitto</div>
+        <div class="muted" style="font-size:10px;">Trailing Automatico · Harvest su Perdita Slancio · Inversione Trend Critico · TP1/TP2/TP3</div>
       </div>
     </div>
 
@@ -712,7 +712,7 @@
         <div class="quick-trade-bar">
           <div>
             <div class="gold mono" style="font-size:11px;font-weight:800;" id="quickStakeLabel">Margine Calibrato: -- USDT (Leva 3x)</div>
-            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Auto Acquista/Vendi · Salva profitto su TP1/TP2/TP3 · Avviso chiusura in profitto</div>
+            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Auto Acquista/Vendi · Trailing &amp; Harvest Profitto Automatici · TP1/TP2/TP3</div>
           </div>
           <div class="quick-action-group">
             <button class="btn-quick-sell" id="quickSellBtn" onclick="quickExecuteDirection('SHORT')">
@@ -963,6 +963,7 @@
           <span class="muted mono" id="liveSyncBadge" style="font-size:10px;">LIVE SYNC: 3s</span>
           <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="syncRealAccount()">SINCRONIZZA ORA</button>
+            <button class="btn btn-long" onclick="closeOnlyProfitablePositions()">CHIUDI IN PROFITTO</button>
             <button class="btn btn-short" onclick="closeAllRealPositions()">CHIUDI TUTTE SU BINGX</button>
           </div>
         </div>
@@ -1171,6 +1172,7 @@
       autoLockEnabled: true,
       autoTriggerEnabled: true,
       autoReverseEnabled: true,
+      autoProfitHarvestEnabled: true,
       autoExecCount: 0,
       lastAutoExecTs: 0,
       lastAutoCycleTs: 0,
@@ -1236,6 +1238,122 @@
       secretKey: localStorage.getItem('bx_secret_key') || ''
     };
 
+    function getPositionLiveMetrics(pos) {
+      const amt = Math.abs(parseLocaleNumber(pos.positionAmt || 0));
+      const entry = parseLocaleNumber(pos.avgPrice || 0);
+      const side = pos.positionSide || (parseLocaleNumber(pos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+      const mark = parseLocaleNumber(state.tickers[pos.symbol]?.price) || parseLocaleNumber(pos.markPrice) || entry;
+      const spec = state.contractSpecs[pos.symbol] || { size: 1 };
+      const cSize = spec.size > 0 ? spec.size : 1;
+
+      const pnl = entry > 0 && mark > 0
+        ? (side === 'LONG' ? (mark - entry) : (entry - mark)) * amt * cSize
+        : parseLocaleNumber(pos.unrealizedProfit || 0);
+
+      const pnlPct = entry > 0
+        ? ((side === 'LONG' ? (mark - entry) : (entry - mark)) / entry) * 100
+        : 0;
+
+      return { symbol: pos.symbol, amt, entry, side, mark, pnl, pnlPct };
+    }
+
+    async function closeSinglePositionMarket(pos, reasonTag = 'PROFIT_HARVEST') {
+      const m = getPositionLiveMetrics(pos);
+      if (!m.amt || m.amt <= 0) return { ok: false, pnl: 0 };
+
+      const res = await fetch('/api/trade/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          symbol: m.symbol,
+          side: m.side === 'LONG' ? 'SELL' : 'BUY',
+          positionSide: m.side,
+          type: 'MARKET',
+          quantity: m.amt,
+          apiKey: state.apiKey,
+          secretKey: state.secretKey,
+          isDemo: state.isDemo
+        })
+      });
+      const json = await safeJson(res);
+      if (!json.ok) {
+        logMsg(`[${reasonTag}] Errore chiusura ${m.symbol} ${m.side}: ${json.error || json.raw?.msg || 'riprova'}`);
+        return { ok: false, pnl: m.pnl };
+      }
+
+      if (m.pnl > 0) {
+        const msg = `Chiusa ${m.symbol} ${m.side} IN PROFITTO (${reasonTag}): +${m.pnl.toFixed(2)} USDT (+${m.pnlPct.toFixed(2)}%)`;
+        state.lastProfitClosureNotice = {
+          symbol: m.symbol,
+          side: m.side,
+          earnedUsdt: +m.pnl.toFixed(2),
+          ts: Date.now(),
+          text: msg
+        };
+        logMsg(`[CHIUSURA IN PROFITTO] ${msg}`);
+      } else {
+        logMsg(`[${reasonTag}] Chiusa ${m.symbol} ${m.side} (${m.pnl.toFixed(2)} USDT).`);
+      }
+      return { ok: true, pnl: m.pnl };
+    }
+
+    async function closeOnlyProfitablePositions() {
+      if (state.killSwitch || state.isExecutingOrder) return;
+      const greenPositions = state.openPositions.filter((p) => getPositionLiveMetrics(p).pnl > 0);
+
+      if (!greenPositions.length) {
+        logMsg('[CHIUDI IN PROFITTO] Nessuna posizione attualmente in guadagno (> 0 USDT).');
+        return;
+      }
+
+      state.isExecutingOrder = true;
+      let harvestedTotal = 0;
+      try {
+        for (const pos of greenPositions) {
+          const res = await closeSinglePositionMarket(pos, 'MANUAL_PROFIT_LOCK');
+          if (res.ok && res.pnl > 0) harvestedTotal += res.pnl;
+        }
+        if (harvestedTotal > 0) {
+          logMsg(`[TOTALE PROFITTO INCASSATO] +${harvestedTotal.toFixed(2)} USDT su ${greenPositions.length} posizioni.`);
+        }
+        await syncRealAccount(true);
+      } finally {
+        state.isExecutingOrder = false;
+      }
+    }
+
+    async function autoHarvestProfitOnMomentumFade() {
+      if (!state.autoTrade || !state.autoProfitHarvestEnabled || state.killSwitch || state.isExecutingOrder) return;
+      if (!state.openPositions.length || state.candles.length < 25) return;
+
+      const closed = state.candles.slice(0, -1);
+      const closes = closed.map((c) => c.close);
+      const lastClosed = closed[closed.length - 1];
+      const ema9 = computeEMA(closes.slice(-30), 9);
+      const ema21 = computeEMA(closes.slice(-55), 21);
+      const rsi = computeRSI(closes, 14) ?? 50;
+
+      for (const pos of state.openPositions) {
+        const m = getPositionLiveMetrics(pos);
+        if (m.symbol !== state.activeSymbol || m.pnl <= 0) continue;
+
+        const momentumFadingLong = m.side === 'LONG' && m.pnlPct >= 0.85 && lastClosed.close < lastClosed.open && ema9 < ema21 && rsi < 52;
+        const momentumFadingShort = m.side === 'SHORT' && m.pnlPct >= 0.85 && lastClosed.close > lastClosed.open && ema9 > ema21 && rsi > 48;
+
+        if (momentumFadingLong || momentumFadingShort) {
+          state.isExecutingOrder = true;
+          try {
+            logMsg(`[AUTO PROFIT HARVEST] Slancio in esaurimento su ${m.symbol} ${m.side} (+${m.pnl.toFixed(2)} USDT): incasso il profitto.`);
+            await closeSinglePositionMarket(pos, 'MOMENTUM_FADE_PROFIT');
+            await syncRealAccount(true);
+          } finally {
+            state.isExecutingOrder = false;
+          }
+          break;
+        }
+      }
+    }
+
     function getEffectiveMonitorSignal() {
       if (state.lockedSignal && state.lockedSignal.isQualified) {
         const livePrice = parseLocaleNumber(state.tickers[state.lockedSignal.symbol]?.price) || state.lockedSignal.entry;
@@ -1283,22 +1401,11 @@
       let activeTpBanner = null;
 
       for (const p of openPos) {
-        const amt = Math.abs(parseLocaleNumber(p.positionAmt || 0));
-        if (amt <= 0) continue;
+        const m = getPositionLiveMetrics(p);
+        if (m.amt <= 0) continue;
 
-        const symbol = p.symbol;
-        const posSide = p.positionSide || (parseLocaleNumber(p.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
-        const entry = parseLocaleNumber(p.avgPrice || 0);
-        const mark = parseLocaleNumber(state.tickers[symbol]?.price) || parseLocaleNumber(p.markPrice) || entry;
-        const spec = state.contractSpecs[symbol] || { size: 1 };
-        const cSize = spec.size > 0 ? spec.size : 1;
-
-        const currentPnl = entry > 0 && mark > 0
-          ? (posSide === 'LONG' ? (mark - entry) : (entry - mark)) * amt * cSize
-          : parseLocaleNumber(p.unrealizedProfit || 0);
-
-        const key = `${symbol}_${posSide}`;
-        const targets = getTargetsForPosition(p, symbol);
+        const key = `${m.symbol}_${m.side}`;
+        const targets = getTargetsForPosition(p, m.symbol);
         const milestone = state.tpMilestonesByKey.get(key) || {
           reachedTp1: false,
           reachedTp2: false,
@@ -1306,52 +1413,52 @@
           savedProfitUsdt: 0
         };
 
-        const hitTp1 = targets.tp1 > 0 && (posSide === 'LONG' ? mark >= targets.tp1 : mark <= targets.tp1);
-        const hitTp2 = targets.tp2 > 0 && (posSide === 'LONG' ? mark >= targets.tp2 : mark <= targets.tp2);
-        const hitTp3 = targets.tp3 > 0 && (posSide === 'LONG' ? mark >= targets.tp3 : mark <= targets.tp3);
+        const hitTp1 = targets.tp1 > 0 && (m.side === 'LONG' ? m.mark >= targets.tp1 : m.mark <= targets.tp1);
+        const hitTp2 = targets.tp2 > 0 && (m.side === 'LONG' ? m.mark >= targets.tp2 : m.mark <= targets.tp2);
+        const hitTp3 = targets.tp3 > 0 && (m.side === 'LONG' ? m.mark >= targets.tp3 : m.mark <= targets.tp3);
 
         const tp1Pct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct')?.value) || 50));
         const tp2Pct = Math.max(10, Math.round((100 - tp1Pct) * 0.6));
 
         if (hitTp1 && !milestone.reachedTp1) {
           milestone.reachedTp1 = true;
-          const lockedChunk = Math.max(currentPnl * (tp1Pct / 100), currentPnl);
+          const lockedChunk = Math.max(m.pnl * (tp1Pct / 100), m.pnl);
           milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +lockedChunk.toFixed(2));
           logMsg(
-            `[TP1 PRESO • PROFITTO SALVATO] ${symbol} ${posSide} ha raggiunto TP1 (${targets.tp1})! ` +
+            `[TP1 PRESO • PROFITTO SALVATO] ${m.symbol} ${m.side} ha raggiunto TP1 (${targets.tp1})! ` +
             `Profitto salvato/maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — proseguo verso TP2 (${targets.tp2 || 'next'})...`
           );
         }
 
         if (hitTp2 && !milestone.reachedTp2) {
           milestone.reachedTp2 = true;
-          const lockedChunk2 = Math.max(currentPnl * ((tp1Pct + tp2Pct) / 100), currentPnl);
+          const lockedChunk2 = Math.max(m.pnl * ((tp1Pct + tp2Pct) / 100), m.pnl);
           milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +lockedChunk2.toFixed(2));
           logMsg(
-            `[TP2 PRESO • PROFITTO SALVATO] ${symbol} ${posSide} ha raggiunto TP2 (${targets.tp2})! ` +
+            `[TP2 PRESO • PROFITTO SALVATO] ${m.symbol} ${m.side} ha raggiunto TP2 (${targets.tp2})! ` +
             `Profitto totale salvato/maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — proseguo verso TP3 (${targets.tp3 || 'runner'})...`
           );
         }
 
         if (hitTp3 && !milestone.reachedTp3) {
           milestone.reachedTp3 = true;
-          milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +currentPnl.toFixed(2));
+          milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +m.pnl.toFixed(2));
           logMsg(
-            `[TP3 PRESO • TARGET FINALE] ${symbol} ${posSide} ha raggiunto TP3 (${targets.tp3})! ` +
+            `[TP3 PRESO • TARGET FINALE] ${m.symbol} ${m.side} ha raggiunto TP3 (${targets.tp3})! ` +
             `Profitto maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — prosecuzione in trailing/chiusura in profitto.`
           );
         }
 
         state.tpMilestonesByKey.set(key, milestone);
 
-        if (symbol === state.activeSymbol && (milestone.reachedTp1 || milestone.reachedTp2 || milestone.reachedTp3)) {
+        if (m.symbol === state.activeSymbol && (milestone.reachedTp1 || milestone.reachedTp2 || milestone.reachedTp3)) {
           const nextStage = !milestone.reachedTp2
             ? `proseguo per TP2 (${targets.tp2 || '--'})`
             : (!milestone.reachedTp3 ? `proseguo per TP3 (${targets.tp3 || '--'})` : 'target TP3 raggiunto');
           const stageTag = milestone.reachedTp3 ? 'TP3 PRESO' : (milestone.reachedTp2 ? 'TP2 PRESO' : 'TP1 PRESO');
           activeTpBanner = {
-            badge: `${stageTag} • +${Math.max(milestone.savedProfitUsdt, currentPnl).toFixed(2)} USDT`,
-            html: `Profitto salvato (+${Math.max(milestone.savedProfitUsdt, currentPnl).toFixed(2)} USDT) — ${nextStage}`
+            badge: `${stageTag} • +${Math.max(milestone.savedProfitUsdt, m.pnl).toFixed(2)} USDT`,
+            html: `Profitto salvato (+${Math.max(milestone.savedProfitUsdt, m.pnl).toFixed(2)} USDT) — ${nextStage}`
           };
         }
       }
@@ -1360,23 +1467,14 @@
     }
 
     function assessPositionTrendHealth(pos, symbol) {
-      const amt = Math.abs(parseLocaleNumber(pos.positionAmt || 0));
-      const entry = parseLocaleNumber(pos.avgPrice || 0);
-      const posSide = pos.positionSide || (parseLocaleNumber(pos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
-      const mark = parseLocaleNumber(state.tickers[symbol]?.price) || parseLocaleNumber(pos.markPrice) || entry;
-      const spec = state.contractSpecs[symbol] || { size: 1 };
-      const cSize = spec.size > 0 ? spec.size : 1;
-
-      const pnl = (posSide === 'LONG' ? (mark - entry) : (entry - mark)) * amt * cSize;
-      const pnlPct = entry > 0 ? ((posSide === 'LONG' ? (mark - entry) : (entry - mark)) / entry) * 100 : 0;
-
+      const m = getPositionLiveMetrics(pos);
       const closed = state.candles.slice(0, -1);
       const closes = closed.map((c) => c.close);
       const lastClosed = closed[closed.length - 1];
       const prevClosed = closed[closed.length - 2];
 
-      const ema9 = closes.length >= 9 ? computeEMA(closes.slice(-30), 9) : mark;
-      const ema21 = closes.length >= 21 ? computeEMA(closes.slice(-55), 21) : mark;
+      const ema9 = closes.length >= 9 ? computeEMA(closes.slice(-30), 9) : m.mark;
+      const ema21 = closes.length >= 21 ? computeEMA(closes.slice(-55), 21) : m.mark;
       const rsi = computeRSI(closes, 14) ?? 50;
 
       let trSum = 0;
@@ -1384,61 +1482,61 @@
       for (let i = closed.length - atrLen; i < closed.length; i++) {
         trSum += (closed[i].high - closed[i].low);
       }
-      const atr = atrLen > 0 ? trSum / atrLen : mark * 0.006;
+      const atr = atrLen > 0 ? trSum / atrLen : m.mark * 0.006;
 
-      const oppositeSide = posSide === 'LONG' ? 'SHORT' : 'LONG';
+      const oppositeSide = m.side === 'LONG' ? 'SHORT' : 'LONG';
       const mtfBias = state.mtfBiasBySymbol[symbol] || 'FLAT';
       const htfBias = state.htfTrendBySymbol[symbol] || 'FLAT';
 
       const lastClosedBear = lastClosed ? lastClosed.close < lastClosed.open : false;
       const lastClosedBull = lastClosed ? lastClosed.close > lastClosed.open : false;
 
-      const againstCandleConfirmed = posSide === 'LONG'
-        ? (lastClosedBear && mark < ema21 && ema9 < ema21)
-        : (lastClosedBull && mark > ema21 && ema9 > ema21);
+      const againstCandleConfirmed = m.side === 'LONG'
+        ? (lastClosedBear && m.mark < ema21 && ema9 < ema21)
+        : (lastClosedBull && m.mark > ema21 && ema9 > ema21);
 
-      const falseBounceAgainst = posSide === 'LONG'
-        ? (!lastClosedBear || (prevClosed && prevClosed.low < ema21 && mark >= ema9) || (pnlPct > -0.8 && !againstCandleConfirmed))
-        : (!lastClosedBull || (prevClosed && prevClosed.high > ema21 && mark <= ema9) || (pnlPct > -0.8 && !againstCandleConfirmed));
+      const falseBounceAgainst = m.side === 'LONG'
+        ? (!lastClosedBear || (prevClosed && prevClosed.low < ema21 && m.mark >= ema9) || (m.pnlPct > -0.8 && !againstCandleConfirmed))
+        : (!lastClosedBull || (prevClosed && prevClosed.high > ema21 && m.mark <= ema9) || (m.pnlPct > -0.8 && !againstCandleConfirmed));
 
-      const adverseMoveAtr = posSide === 'LONG'
-        ? (entry - mark) / Math.max(1e-9, atr)
-        : (mark - entry) / Math.max(1e-9, atr);
+      const adverseMoveAtr = m.side === 'LONG'
+        ? (m.entry - m.mark) / Math.max(1e-9, atr)
+        : (m.mark - m.entry) / Math.max(1e-9, atr);
 
       const htfTurnedAgainst = (htfBias === oppositeSide && mtfBias === oppositeSide);
-      const momentumTurnedAgainst = posSide === 'LONG'
-        ? (mark < ema21 && ema9 < ema21 && rsi <= 46)
-        : (mark > ema21 && ema9 > ema21 && rsi >= 54);
+      const momentumTurnedAgainst = m.side === 'LONG'
+        ? (m.mark < ema21 && ema9 < ema21 && rsi <= 46)
+        : (m.mark > ema21 && ema9 > ema21 && rsi >= 54);
 
       const isCriticalTurn =
         (againstCandleConfirmed && adverseMoveAtr >= 1.25 && (momentumTurnedAgainst || htfTurnedAgainst)) ||
-        (htfTurnedAgainst && pnlPct <= -1.2);
+        (htfTurnedAgainst && m.pnlPct <= -1.2);
 
       if (isCriticalTurn) {
         return {
           status: 'CRITICAL_REVERSAL',
           oppositeSide,
-          pnl,
-          pnlPct,
+          pnl: m.pnl,
+          pnlPct: m.pnlPct,
           modeClass: 'sell-mode',
-          badge: `TREND GIRATO • CHIUDI ${posSide}`,
-          html: `Situazione critica ${posSide} (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — chiusura e <span class="${oppositeSide === 'LONG' ? 'green' : 'red'}">${oppositeSide === 'LONG' ? 'acquista' : 'vendi'}</span> opposto`,
+          badge: `TREND GIRATO • CHIUDI ${m.side}`,
+          html: `Situazione critica ${m.side} (${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD) — chiusura e <span class="${oppositeSide === 'LONG' ? 'green' : 'red'}">${oppositeSide === 'LONG' ? 'acquista' : 'vendi'}</span> opposto`,
           highlightBuy: oppositeSide === 'LONG',
           highlightSell: oppositeSide === 'SHORT'
         };
       }
 
-      if (falseBounceAgainst || pnlPct < 1.25) {
-        const note = falseBounceAgainst && pnlPct < 0
+      if (falseBounceAgainst || m.pnlPct < 1.25) {
+        const note = falseBounceAgainst && m.pnlPct < 0
           ? 'Falso rimbalzo rilevato — mantengo posizione aperta (NO chiusura)'
-          : `Movimento in corso (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — mantengo ${posSide}`;
+          : `Movimento in corso (${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD) — mantengo ${m.side}`;
         return {
           status: 'HOLD_FALSE_BOUNCE',
           oppositeSide,
-          pnl,
-          pnlPct,
+          pnl: m.pnl,
+          pnlPct: m.pnlPct,
           modeClass: 'hold-mode',
-          badge: `MANTIENI ${posSide} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`,
+          badge: `MANTIENI ${m.side} (${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}%)`,
           html: note,
           highlightBuy: false,
           highlightSell: false
@@ -1448,13 +1546,13 @@
       return {
         status: 'TAKE_PROFIT',
         oppositeSide,
-        pnl,
-        pnlPct,
-        modeClass: posSide === 'LONG' ? 'sell-mode' : 'buy-mode',
-        badge: `INCASSA PROFITTO • ${posSide}`,
-        html: `Target raggiunto (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — <span class="${posSide === 'LONG' ? 'red' : 'green'}">${posSide === 'LONG' ? 'vendi' : 'acquista'}</span> per incassare`,
-        highlightBuy: posSide === 'SHORT',
-        highlightSell: posSide === 'LONG'
+        pnl: m.pnl,
+        pnlPct: m.pnlPct,
+        modeClass: m.side === 'LONG' ? 'sell-mode' : 'buy-mode',
+        badge: `INCASSA PROFITTO • ${m.side}`,
+        html: `Target raggiunto (${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD) — <span class="${m.side === 'LONG' ? 'red' : 'green'}">${m.side === 'LONG' ? 'vendi' : 'acquista'}</span> per incassare`,
+        highlightBuy: m.side === 'SHORT',
+        highlightSell: m.side === 'LONG'
       };
     }
 
@@ -1586,34 +1684,14 @@
       const health = assessPositionTrendHealth(pos, symbol);
       if (health.status === 'HOLD_FALSE_BOUNCE') return;
 
-      const amt = Math.abs(parseLocaleNumber(pos.positionAmt || 0));
-      const posSide = pos.positionSide || (parseLocaleNumber(pos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
       state.lastAutoCycleTs = Date.now();
       state.isExecutingOrder = true;
 
       try {
-        logMsg(`[AUTO MONITOR • ${health.status}] Chiusura ${symbol} ${posSide} qty=${amt}...`);
-        const closeRes = await fetch('/api/trade/order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            symbol,
-            side: posSide === 'LONG' ? 'SELL' : 'BUY',
-            positionSide: posSide,
-            type: 'MARKET',
-            quantity: amt,
-            apiKey: state.apiKey,
-            secretKey: state.secretKey,
-            isDemo: state.isDemo
-          })
-        });
-        const closeJson = await safeJson(closeRes);
-        if (!closeJson.ok) {
-          logMsg(`[AUTO MONITOR] Errore chiusura ${symbol}: ${closeJson.error || closeJson.raw?.msg || 'riprova'}`);
-          return;
-        }
+        logMsg(`[AUTO MONITOR • ${health.status}] Chiusura automatica ${symbol}...`);
+        const closeRes = await closeSinglePositionMarket(pos, `AUTO_${health.status}`);
+        if (!closeRes.ok) return;
 
-        logMsg(`[AUTO MONITOR] Posizione ${symbol} ${posSide} chiusa.`);
         await syncRealAccount(true);
 
         if (health.status === 'CRITICAL_REVERSAL' && state.autoReverseEnabled) {
@@ -1712,32 +1790,15 @@
       });
 
       if (existingOpp) {
-        const closeQty = Math.abs(parseLocaleNumber(existingOpp.positionAmt || 0));
-        logMsg(`[AI MONITOR EXIT] Chiusura rapida ${targetSym} ${oppositeSide} (qty=${closeQty})...`);
+        logMsg(`[AI MONITOR EXIT] Chiusura rapida ${targetSym} ${oppositeSide}...`);
+        state.isExecutingOrder = true;
         try {
-          const res = await fetch('/api/trade/order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              symbol: targetSym,
-              side: oppositeSide === 'LONG' ? 'SELL' : 'BUY',
-              positionSide: oppositeSide,
-              type: 'MARKET',
-              quantity: closeQty,
-              apiKey: state.apiKey,
-              secretKey: state.secretKey,
-              isDemo: state.isDemo
-            })
-          });
-          const j = await safeJson(res);
-          if (j.ok) {
-            logMsg(`Posizione ${targetSym} ${oppositeSide} chiusa con successo.`);
+          const closeRes = await closeSinglePositionMarket(existingOpp, 'QUICK_EXIT');
+          if (closeRes.ok) {
             await syncRealAccount(true);
-          } else {
-            logMsg(`Errore chiusura rapida: ${j.error || j.raw?.msg || 'verifica parametri'}`);
           }
-        } catch (err) {
-          logMsg(`Errore rete chiusura rapida: ${err.message}`);
+        } finally {
+          state.isExecutingOrder = false;
         }
         return;
       }
@@ -1771,20 +1832,6 @@
       document.getElementById('tp3Input').value = String(tp3);
       computeQtyFromCapital(true);
       await executeOrderWithAllTpSl(false, matchedSig);
-    }
-
-    function applyCapitalPreset(lev, minMargin, capPct, riskPctStr) {
-      onDesiredLevChange(lev);
-      const minEl = document.getElementById('minOrderUsdtInput');
-      const capEl = document.getElementById('capitalPctInput');
-      const riskEl = document.getElementById('protoRiskPct');
-
-      if (minEl) minEl.value = String(minMargin);
-      if (capEl) capEl.value = String(capPct);
-      if (riskEl) riskEl.value = String(riskPctStr);
-      computeQtyFromCapital(true);
-      updateTicketSummary();
-      logMsg(`Profilo conservativo applicato (${state.activeSymbol}): leva ${lev}x, min margine ${minMargin} USDT, cap ${capPct}%, rischio ${riskPctStr}%.`);
     }
 
     function applyFullPreset(cfg) {
@@ -2131,7 +2178,7 @@
       const btn = document.getElementById('autoTradeBtn');
       btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
       btn.classList.toggle('auto-armed', state.autoTrade);
-      logMsg(`Automazione Acquista/Vendi su BingX: ${state.autoTrade ? 'ATTIVA (aggancia e aziona in automatico, salva TP1/TP2/TP3, inverte su trend critico)' : 'DISATTIVATA'}.`);
+      logMsg(`Automazione Acquista/Vendi su BingX: ${state.autoTrade ? 'ATTIVA (auto-esecuzione, trailing automatico, harvest profitto e inversione su trend critico)' : 'DISATTIVATA'}.`);
       if (state.autoTrade) {
         computeQtyFromCapital(true);
         scanCategoryMarkets(true);
@@ -2327,38 +2374,21 @@
 
       let totalLivePnl = 0;
       tbody.innerHTML = openPos.map((p) => {
-        const amt = parseLocaleNumber(p.positionAmt || 0);
-        const absAmt = Math.abs(amt);
-        const entry = parseLocaleNumber(p.avgPrice || 0);
-        const side = p.positionSide || (amt >= 0 ? 'LONG' : 'SHORT');
-        const liveMark = parseLocaleNumber(state.tickers[p.symbol]?.price) || parseLocaleNumber(p.markPrice) || entry;
-        const spec = state.contractSpecs[p.symbol] || { size: 1 };
-        const cSize = spec.size > 0 ? spec.size : 1;
-
-        const computedPnl = entry > 0 && liveMark > 0
-          ? (side === 'LONG' ? (liveMark - entry) : (entry - liveMark)) * absAmt * cSize
-          : parseLocaleNumber(p.unrealizedProfit || 0);
-        const pnl = Number.isFinite(computedPnl) ? computedPnl : parseLocaleNumber(p.unrealizedProfit || 0);
-        totalLivePnl += pnl;
-
-        const movePct = entry > 0
-          ? ((side === 'LONG' ? (liveMark - entry) : (entry - liveMark)) / entry) * 100
-          : 0;
-        const moveDiff = entry > 0
-          ? (side === 'LONG' ? (liveMark - entry) : (entry - liveMark))
-          : 0;
+        const m = getPositionLiveMetrics(p);
+        totalLivePnl += m.pnl;
+        const moveDiff = m.entry > 0 ? (m.side === 'LONG' ? (m.mark - m.entry) : (m.entry - m.mark)) : 0;
         const pp = state.contractSpecs[p.symbol]?.pricePrecision;
-        const pDec = Number.isInteger(pp) ? pp : (liveMark < 10 ? 4 : 2);
+        const pDec = Number.isInteger(pp) ? pp : (m.mark < 10 ? 4 : 2);
 
         return `<tr>
           <td><strong>${p.symbol}</strong></td>
-          <td class="${side === 'LONG' ? 'green' : 'red'}">${side}</td>
-          <td>${absAmt}</td>
-          <td>${entry.toFixed(pDec)}</td>
-          <td>${liveMark.toFixed(pDec)}</td>
-          <td class="${movePct >= 0 ? 'green' : 'red'}">${moveDiff >= 0 ? '+' : ''}${moveDiff.toFixed(pDec)} (${movePct >= 0 ? '+' : ''}${movePct.toFixed(2)}%)</td>
+          <td class="${m.side === 'LONG' ? 'green' : 'red'}">${m.side}</td>
+          <td>${m.amt}</td>
+          <td>${m.entry.toFixed(pDec)}</td>
+          <td>${m.mark.toFixed(pDec)}</td>
+          <td class="${m.pnlPct >= 0 ? 'green' : 'red'}">${moveDiff >= 0 ? '+' : ''}${moveDiff.toFixed(pDec)} (${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}%)</td>
           <td>${p.leverage || '--'}x</td>
-          <td class="${pnl >= 0 ? 'green' : 'red'}"><strong>${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</strong></td>
+          <td class="${m.pnl >= 0 ? 'green' : 'red'}"><strong>${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)}</strong></td>
         </tr>`;
       }).join('');
 
@@ -2371,43 +2401,36 @@
       if (!state.openPositions.length || state.killSwitch || state.isExecutingOrder) return;
 
       for (const p of state.openPositions) {
-        const amt = Math.abs(parseLocaleNumber(p.positionAmt || 0));
-        const entry = parseLocaleNumber(p.avgPrice || 0);
-        const side = p.positionSide || (parseLocaleNumber(p.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
-        const mark = parseLocaleNumber(state.tickers[p.symbol]?.price) || parseLocaleNumber(p.markPrice) || 0;
-        if (!amt || !entry || !mark) continue;
+        const m = getPositionLiveMetrics(p);
+        if (!m.amt || !m.entry || !m.mark) continue;
 
-        const profitPct = side === 'LONG'
-          ? ((mark - entry) / entry) * 100
-          : ((entry - mark) / entry) * 100;
-
-        const key = `${p.symbol}_${side}`;
-        const pp = state.contractSpecs[p.symbol]?.pricePrecision;
-        const pDec = Number.isInteger(pp) ? pp : (mark < 10 ? 4 : 2);
+        const key = `${m.symbol}_${m.side}`;
+        const pp = state.contractSpecs[m.symbol]?.pricePrecision;
+        const pDec = Number.isInteger(pp) ? pp : (m.mark < 10 ? 4 : 2);
 
         const trailCfg = state.protocol.trailingStop;
-        if (trailCfg.enabled && profitPct >= trailCfg.activateAfterPct) {
-          const trailPrice = side === 'LONG'
-            ? +(mark * (1 - trailCfg.trailDistancePct / 100)).toFixed(pDec)
-            : +(mark * (1 + trailCfg.trailDistancePct / 100)).toFixed(pDec);
+        if (trailCfg.enabled && m.pnlPct >= trailCfg.activateAfterPct) {
+          const trailPrice = m.side === 'LONG'
+            ? +(m.mark * (1 - trailCfg.trailDistancePct / 100)).toFixed(pDec)
+            : +(m.mark * (1 + trailCfg.trailDistancePct / 100)).toFixed(pDec);
 
           const prevTrail = state.trailingStateByKey.get(key);
-          const improved = !prevTrail || (side === 'LONG' ? trailPrice > prevTrail : trailPrice < prevTrail);
+          const improved = !prevTrail || (m.side === 'LONG' ? trailPrice > prevTrail : trailPrice < prevTrail);
 
           if (improved) {
             state.trailingStateByKey.set(key, trailPrice);
-            logMsg(`[TRAILING STOP] ${p.symbol} ${side} (+${profitPct.toFixed(2)}%) -> nuovo stop a ${trailPrice}.`);
+            logMsg(`[TRAILING STOP] ${m.symbol} ${m.side} (+${m.pnlPct.toFixed(2)}%) -> nuovo stop a ${trailPrice}.`);
             if (!isAuto || state.autoTrade) {
               try {
                 await fetch('/api/trade/order', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
-                    symbol: p.symbol,
-                    side: side === 'LONG' ? 'SELL' : 'BUY',
-                    positionSide: side,
+                    symbol: m.symbol,
+                    side: m.side === 'LONG' ? 'SELL' : 'BUY',
+                    positionSide: m.side,
                     type: 'STOP_MARKET',
-                    quantity: amt,
+                    quantity: m.amt,
                     stopPrice: trailPrice,
                     apiKey: state.apiKey,
                     secretKey: state.secretKey,
@@ -2418,6 +2441,10 @@
             }
           }
         }
+      }
+
+      if (isAuto) {
+        await autoHarvestProfitOnMomentumFade();
       }
     }
 
@@ -3283,16 +3310,10 @@
 
       const activePos = state.openPositions.find((p) => p.symbol === state.activeSymbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
       if (activePos) {
-        const amt = Math.abs(parseLocaleNumber(activePos.positionAmt || 0));
-        const entry = parseLocaleNumber(activePos.avgPrice || 0);
-        const posSide = activePos.positionSide || (parseLocaleNumber(activePos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
-        const mark = parseLocaleNumber(state.tickers[state.activeSymbol]?.price) || parseLocaleNumber(activePos.markPrice) || entry;
-        const spec = state.contractSpecs[state.activeSymbol] || { size: 1 };
-        const pnl = (posSide === 'LONG' ? (mark - entry) : (entry - mark)) * amt * (spec.size || 1);
-
+        const m = getPositionLiveMetrics(activePos);
         const lastX = (sliceReal.length - 1) * stepX + stepX / 2;
-        const markY = Math.max(32, Math.min(chartH - 22, yOf(mark)));
-        const tagText = `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD`;
+        const markY = Math.max(32, Math.min(chartH - 22, yOf(m.mark)));
+        const tagText = `${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD`;
 
         ctx.save();
         ctx.font = '900 12px monospace';
@@ -3300,8 +3321,8 @@
         const bx = Math.max(8, Math.min(chartW - tw - 6, lastX - tw / 2));
         const by = markY - 34;
 
-        ctx.fillStyle = pnl >= 0 ? '#00c853' : '#d50000';
-        ctx.shadowColor = pnl >= 0 ? 'rgba(0, 230, 118, 0.7)' : 'rgba(255, 23, 68, 0.7)';
+        ctx.fillStyle = m.pnl >= 0 ? '#00c853' : '#d50000';
+        ctx.shadowColor = m.pnl >= 0 ? 'rgba(0, 230, 118, 0.7)' : 'rgba(255, 23, 68, 0.7)';
         ctx.shadowBlur = 12;
         ctx.beginPath();
         ctx.roundRect(bx, by, tw, 24, 5);
@@ -3311,10 +3332,10 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillText(tagText, bx + 9, by + 16);
 
-        if (entry >= minP && entry <= maxP) {
-          const ey = yOf(entry);
+        if (m.entry >= minP && m.entry <= maxP) {
+          const ey = yOf(m.entry);
           ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = posSide === 'LONG' ? '#00e676' : '#ff1744';
+          ctx.strokeStyle = m.side === 'LONG' ? '#00e676' : '#ff1744';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(0, ey);
@@ -3554,16 +3575,9 @@
       let estimatedProfit = 0;
       const details = [];
       for (const p of state.openPositions) {
-        const amt = Math.abs(parseLocaleNumber(p.positionAmt || 0));
-        const entry = parseLocaleNumber(p.avgPrice || 0);
-        const side = p.positionSide || (parseLocaleNumber(p.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
-        const mark = parseLocaleNumber(state.tickers[p.symbol]?.price) || parseLocaleNumber(p.markPrice) || entry;
-        const spec = state.contractSpecs[p.symbol] || { size: 1 };
-        const pnl = entry > 0 && mark > 0
-          ? (side === 'LONG' ? (mark - entry) : (entry - mark)) * amt * (spec.size || 1)
-          : parseLocaleNumber(p.unrealizedProfit || 0);
-        estimatedProfit += pnl;
-        details.push(`${p.symbol} ${side}: ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT`);
+        const m = getPositionLiveMetrics(p);
+        estimatedProfit += m.pnl;
+        details.push(`${p.symbol} ${m.side}: ${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USDT`);
       }
 
       logMsg('Richiesta chiusura posizioni su BingX...');
@@ -3600,25 +3614,17 @@
     function trackPositionMovements(openPos) {
       const nextMap = new Map();
       for (const p of openPos) {
-        const amt = Math.abs(parseLocaleNumber(p.positionAmt || 0));
-        const side = p.positionSide || (parseLocaleNumber(p.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
-        const entry = parseLocaleNumber(p.avgPrice || 0);
-        const mark = parseLocaleNumber(state.tickers[p.symbol]?.price) || parseLocaleNumber(p.markPrice) || entry;
-        const spec = state.contractSpecs[p.symbol] || { size: 1 };
-        const pnl = entry > 0 && mark > 0
-          ? (side === 'LONG' ? (mark - entry) : (entry - mark)) * amt * (spec.size || 1)
-          : parseLocaleNumber(p.unrealizedProfit || 0);
-
-        const key = `${p.symbol}_${side}`;
-        nextMap.set(key, { amt, pnl, side, symbol: p.symbol });
+        const m = getPositionLiveMetrics(p);
+        const key = `${m.symbol}_${m.side}`;
+        nextMap.set(key, { amt: m.amt, pnl: m.pnl, side: m.side, symbol: m.symbol });
 
         const prev = state.lastPositionsSnapshot.get(key);
         if (!prev) {
-          logMsg(`[POS CONFERMATA] ${p.symbol} ${side} size=${amt} • PnL ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT.`);
-        } else if (Math.abs(amt - prev.amt) > 1e-9) {
-          logMsg(`[MOV] Movimento size ${p.symbol} ${side}: ${prev.amt} -> ${amt}.`);
-        } else if (Math.abs(pnl - prev.pnl) >= 0.5) {
-          logMsg(`[LIVE PNL] ${p.symbol} ${side}: ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT.`);
+          logMsg(`[POS CONFERMATA] ${m.symbol} ${m.side} size=${m.amt} • PnL ${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USDT.`);
+        } else if (Math.abs(m.amt - prev.amt) > 1e-9) {
+          logMsg(`[MOV] Movimento size ${m.symbol} ${m.side}: ${prev.amt} -> ${m.amt}.`);
+        } else if (Math.abs(m.pnl - prev.pnl) >= 0.5) {
+          logMsg(`[LIVE PNL] ${m.symbol} ${m.side}: ${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USDT.`);
         }
       }
 
@@ -3783,7 +3789,7 @@
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
       setInterval(drawChart4K, 900);
-      logMsg('Terminale BingX Quant 4K avviato con parametri automatici, milestone TP1/TP2/TP3 e notifica chiusura in profitto.');
+      logMsg('Terminale BingX Quant 4K avviato con parametri automatici, trailing stop, harvest profitto e notifica chiusura in positivo.');
     })();
   </script>
 </body>
