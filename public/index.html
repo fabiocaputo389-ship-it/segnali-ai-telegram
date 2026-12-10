@@ -599,8 +599,8 @@
     <div class="brand">
       <span class="brand-badge">BINGX QUANT 4K • AI MONITOR</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Auto-Profitto</div>
-        <div class="muted" style="font-size:10px;">Trailing Automatico · Harvest su Perdita Slancio · Inversione Trend Critico · TP1/TP2/TP3</div>
+        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Auto-Profitto 1H</div>
+        <div class="muted" style="font-size:10px;">Trailing Automatico 1H · Harvest su Perdita Slancio · Inversione Trend Critico · TP1/TP2/TP3</div>
       </div>
     </div>
 
@@ -661,7 +661,7 @@
       <div class="radar-banner scanning" id="radarBanner">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="radar-badge" id="radarBadge">AI MONITOR ATTIVO</span>
-          <strong class="mono" id="radarDetailText" style="font-size:11px;">Analisi candele chiuse e linea EMA in corso...</strong>
+          <strong class="mono" id="radarDetailText" style="font-size:11px;">Analisi candele chiuse 1H e linea EMA in corso...</strong>
           <span class="muted mono" id="radarCycleMeta" style="font-size:10px;">Ciclo #0 • Ultimo: --</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -686,8 +686,8 @@
             <button class="btn active-toggle" id="btnIndBb" onclick="toggleIndicator('bb')">BB</button>
             <select id="timeframeSelect" style="width:auto;" onchange="loadRealKlines()">
               <option value="5m">5m</option>
-              <option value="15m" selected>15m</option>
-              <option value="1h">1H</option>
+              <option value="15m">15m</option>
+              <option value="1h" selected>1H</option>
               <option value="4h">4H</option>
               <option value="1d">1D</option>
             </select>
@@ -702,8 +702,8 @@
               <span class="mono" style="font-size:10px;color:#334155;" id="aiMonitorScoreBadge">SCANSIONE</span>
             </div>
             <div class="ai-monitor-sub">
-              <span id="aiMonitorText">Analisi candele e trend EMA in corso...</span>
-              <span class="mono cyan" style="font-size:10px;" id="aiMonitorSubInfo">15m</span>
+              <span id="aiMonitorText">Analisi candele 1H e trend EMA in corso...</span>
+              <span class="mono cyan" style="font-size:10px;" id="aiMonitorSubInfo">1H</span>
             </div>
           </div>
           <canvas id="chart4k"></canvas>
@@ -712,7 +712,7 @@
         <div class="quick-trade-bar">
           <div>
             <div class="gold mono" style="font-size:11px;font-weight:800;" id="quickStakeLabel">Margine Calibrato: -- USDT (Leva 3x)</div>
-            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Auto Acquista/Vendi · Trailing &amp; Harvest Profitto Automatici · TP1/TP2/TP3</div>
+            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Auto Acquista/Vendi · Trailing &amp; Harvest 1H Automatici · TP1/TP2/TP3</div>
           </div>
           <div class="quick-action-group">
             <button class="btn-quick-sell" id="quickSellBtn" onclick="quickExecuteDirection('SHORT')">
@@ -752,7 +752,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
             <span class="brand-badge" id="signalBadge">ATTENDERE</span>
-            <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa di un setup su candela chiusa...</strong>
+            <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa di un setup su candela 1H chiusa...</strong>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="applySetupToTicket()">CARICA TP1..TP3 &amp; SL</button>
@@ -927,7 +927,7 @@
 
         <div class="strategy-strip mono">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <strong class="cyan" style="font-size:10px;">GESTIONE POSIZIONE &amp; PROTEZIONE CAPITALE</strong>
+            <strong class="cyan" style="font-size:10px;">GESTIONE POSIZIONE &amp; PROTEZIONE CAPITALE (AUTO 1H)</strong>
             <span class="muted" style="font-size:10px;" id="proEdgeSummary">Win-rate breakeven RRR 1:2.0 = 33.3%</span>
           </div>
           <div class="form-row-3">
@@ -937,7 +937,7 @@
             </div>
             <div>
               <label class="label-sm">Trailing Attivazione (+%)</label>
-              <input type="text" inputmode="decimal" id="trailActivatePct" class="field-input" value="0.60" />
+              <input type="text" inputmode="decimal" id="trailActivatePct" class="field-input" value="1.20" />
             </div>
             <div>
               <label class="label-sm">Max Margine/Trade (USDT)</label>
@@ -1037,7 +1037,7 @@
           </div>
           <div>
             <label class="label-sm">Cooldown (s)</label>
-            <input type="text" inputmode="numeric" id="cooldownSecInput" class="field-input" value="300" />
+            <input type="text" inputmode="numeric" id="cooldownSecInput" class="field-input" value="900" />
           </div>
         </div>
 
@@ -1223,8 +1223,8 @@
         },
         trailingStop: {
           enabled: true,
-          activateAfterPct: 0.60,
-          trailDistancePct: 0.30
+          activateAfterPct: 1.20,
+          trailDistancePct: 0.60
         },
         pyramiding: {
           enabled: false,
@@ -1337,14 +1337,14 @@
         const m = getPositionLiveMetrics(pos);
         if (m.symbol !== state.activeSymbol || m.pnl <= 0) continue;
 
-        const momentumFadingLong = m.side === 'LONG' && m.pnlPct >= 0.85 && lastClosed.close < lastClosed.open && ema9 < ema21 && rsi < 52;
-        const momentumFadingShort = m.side === 'SHORT' && m.pnlPct >= 0.85 && lastClosed.close > lastClosed.open && ema9 > ema21 && rsi > 48;
+        const momentumFadingLong = m.side === 'LONG' && m.pnlPct >= 1.60 && lastClosed.close < lastClosed.open && ema9 < ema21 && rsi < 50;
+        const momentumFadingShort = m.side === 'SHORT' && m.pnlPct >= 1.60 && lastClosed.close > lastClosed.open && ema9 > ema21 && rsi > 50;
 
         if (momentumFadingLong || momentumFadingShort) {
           state.isExecutingOrder = true;
           try {
-            logMsg(`[AUTO PROFIT HARVEST] Slancio in esaurimento su ${m.symbol} ${m.side} (+${m.pnl.toFixed(2)} USDT): incasso il profitto.`);
-            await closeSinglePositionMarket(pos, 'MOMENTUM_FADE_PROFIT');
+            logMsg(`[AUTO PROFIT HARVEST 1H] Slancio in esaurimento su ${m.symbol} ${m.side} (+${m.pnl.toFixed(2)} USDT): incasso il profitto.`);
+            await closeSinglePositionMarket(pos, 'MOMENTUM_FADE_PROFIT_1H');
             await syncRealAccount(true);
           } finally {
             state.isExecutingOrder = false;
@@ -1391,9 +1391,9 @@
       const dir = posSide === 'LONG' ? 1 : -1;
       const dec = entry < 10 ? 4 : 2;
       return {
-        tp1: +(entry * (1 + dir * 0.010)).toFixed(dec),
-        tp2: +(entry * (1 + dir * 0.018)).toFixed(dec),
-        tp3: +(entry * (1 + dir * 0.028)).toFixed(dec)
+        tp1: +(entry * (1 + dir * 0.012)).toFixed(dec),
+        tp2: +(entry * (1 + dir * 0.022)).toFixed(dec),
+        tp3: +(entry * (1 + dir * 0.034)).toFixed(dec)
       };
     }
 
@@ -1482,7 +1482,7 @@
       for (let i = closed.length - atrLen; i < closed.length; i++) {
         trSum += (closed[i].high - closed[i].low);
       }
-      const atr = atrLen > 0 ? trSum / atrLen : m.mark * 0.006;
+      const atr = atrLen > 0 ? trSum / atrLen : m.mark * 0.008;
 
       const oppositeSide = m.side === 'LONG' ? 'SHORT' : 'LONG';
       const mtfBias = state.mtfBiasBySymbol[symbol] || 'FLAT';
@@ -1496,8 +1496,8 @@
         : (lastClosedBull && m.mark > ema21 && ema9 > ema21);
 
       const falseBounceAgainst = m.side === 'LONG'
-        ? (!lastClosedBear || (prevClosed && prevClosed.low < ema21 && m.mark >= ema9) || (m.pnlPct > -0.8 && !againstCandleConfirmed))
-        : (!lastClosedBull || (prevClosed && prevClosed.high > ema21 && m.mark <= ema9) || (m.pnlPct > -0.8 && !againstCandleConfirmed));
+        ? (!lastClosedBear || (prevClosed && prevClosed.low < ema21 && m.mark >= ema9) || (m.pnlPct > -0.9 && !againstCandleConfirmed))
+        : (!lastClosedBull || (prevClosed && prevClosed.high > ema21 && m.mark <= ema9) || (m.pnlPct > -0.9 && !againstCandleConfirmed));
 
       const adverseMoveAtr = m.side === 'LONG'
         ? (m.entry - m.mark) / Math.max(1e-9, atr)
@@ -1509,8 +1509,8 @@
         : (m.mark > ema21 && ema9 > ema21 && rsi >= 54);
 
       const isCriticalTurn =
-        (againstCandleConfirmed && adverseMoveAtr >= 1.25 && (momentumTurnedAgainst || htfTurnedAgainst)) ||
-        (htfTurnedAgainst && m.pnlPct <= -1.2);
+        (againstCandleConfirmed && adverseMoveAtr >= 1.35 && (momentumTurnedAgainst || htfTurnedAgainst)) ||
+        (htfTurnedAgainst && m.pnlPct <= -1.35);
 
       if (isCriticalTurn) {
         return {
@@ -1526,7 +1526,7 @@
         };
       }
 
-      if (falseBounceAgainst || m.pnlPct < 1.25) {
+      if (falseBounceAgainst || m.pnlPct < 1.50) {
         const note = falseBounceAgainst && m.pnlPct < 0
           ? 'Falso rimbalzo rilevato — mantengo posizione aperta (NO chiusura)'
           : `Movimento in corso (${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD) — mantengo ${m.side}`;
@@ -1579,7 +1579,7 @@
       if (alreadyOpenSameSide) return false;
 
       const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect')?.value, 10) || 1;
-      const cooldownSec = parseInt(document.getElementById('cooldownSecInput')?.value, 10) || 300;
+      const cooldownSec = parseInt(document.getElementById('cooldownSecInput')?.value, 10) || 900;
       const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
       return state.autoExecCount < maxTrades && elapsedSec >= cooldownSec;
     }
@@ -1632,12 +1632,12 @@
 
       const pp = state.contractSpecs[symbol]?.pricePrecision;
       const dec = Number.isInteger(pp) ? pp : (livePrice < 10 ? 4 : 2);
-      const atr = snap?.atr > 0 ? snap.atr : (state.currentSetup?.atr > 0 ? state.currentSetup.atr : livePrice * 0.006);
+      const atr = snap?.atr > 0 ? snap.atr : (state.currentSetup?.atr > 0 ? state.currentSetup.atr : livePrice * 0.008);
       const slMult = Math.max(1.0, parseLocaleNumber(document.getElementById('protoSlMult')?.value) || 1.2);
       const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || 2.0;
       const dir = side === 'LONG' ? 1 : -1;
 
-      const dSl = Math.max(livePrice * 0.0035, Math.min(atr * slMult, livePrice * 0.018));
+      const dSl = Math.max(livePrice * 0.004, Math.min(atr * slMult, livePrice * 0.022));
       const sl = snap?.sl ? snap.sl : +(livePrice - dir * dSl).toFixed(dec);
       const tp1 = snap?.tp1 ? snap.tp1 : +(livePrice + dir * dSl * minRr).toFixed(dec);
       const tp2 = snap?.tp2 ? snap.tp2 : +(livePrice + dir * dSl * (minRr * 1.45)).toFixed(dec);
@@ -1724,8 +1724,8 @@
 
       const activeView = getEffectiveMonitorSignal() || setup;
       const targetSym = activeView?.symbol || state.activeSymbol;
-      const tf = document.getElementById('timeframeSelect')?.value || '15m';
-      subInfo.textContent = `${targetSym} • ${tf}`;
+      const tf = document.getElementById('timeframeSelect')?.value || '1h';
+      subInfo.textContent = `${targetSym} • ${tf.toUpperCase()}`;
 
       if (buyBtn) buyBtn.classList.remove('recommended');
       if (sellBtn) sellBtn.classList.remove('recommended');
@@ -1759,7 +1759,7 @@
       if (!activeView || activeView.side === 'FLAT' || !activeView.isQualified) {
         hud.className = 'ai-monitor-hud';
         badge.textContent = 'ATTESA / FLAT';
-        txt.innerHTML = `<span class="gold">In attesa di conferma</span> — ${activeView?.rejectReason || 'analisi candele e EMA in corso'}`;
+        txt.innerHTML = `<span class="gold">In attesa di conferma</span> — ${activeView?.rejectReason || 'analisi candele 1H e EMA in corso'}`;
         return;
       }
 
@@ -1815,12 +1815,12 @@
       const livePrice = parseLocaleNumber(state.tickers[targetSym]?.price) || state.candles[state.candles.length - 1]?.close || 0;
       const pp = state.contractSpecs[targetSym]?.pricePrecision;
       const dec = Number.isInteger(pp) ? pp : (livePrice < 10 ? 4 : 2);
-      const atr = matchedSig?.atr > 0 ? matchedSig.atr : (state.currentSetup?.atr > 0 ? state.currentSetup.atr : livePrice * 0.006);
+      const atr = matchedSig?.atr > 0 ? matchedSig.atr : (state.currentSetup?.atr > 0 ? state.currentSetup.atr : livePrice * 0.008);
       const slMult = Math.max(1.0, parseLocaleNumber(document.getElementById('protoSlMult')?.value) || 1.2);
       const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || 2.0;
       const dir = direction === 'LONG' ? 1 : -1;
 
-      const dSl = Math.max(livePrice * 0.0035, Math.min(atr * slMult, livePrice * 0.018));
+      const dSl = Math.max(livePrice * 0.004, Math.min(atr * slMult, livePrice * 0.022));
       const sl = matchedSig?.sl ? matchedSig.sl : +(livePrice - dir * dSl).toFixed(dec);
       const tp1 = matchedSig?.tp1 ? matchedSig.tp1 : +(livePrice + dir * dSl * minRr).toFixed(dec);
       const tp2 = matchedSig?.tp2 ? matchedSig.tp2 : +(livePrice + dir * dSl * (minRr * 1.45)).toFixed(dec);
@@ -1953,9 +1953,9 @@
         badge.className = 'radar-badge locked';
         detail.innerHTML = `<span class="green">${ls.symbol}</span> • <strong>${ls.side}</strong> (${ls.playbookLabel}) • Qty <strong>${qStr}</strong> • Qualità <strong>${ls.certainty}%</strong> • TP1 ${ls.tp1} • SL ${ls.sl}`;
       } else {
-        badge.textContent = 'AI MONITOR • ATTESA';
+        badge.textContent = 'AI MONITOR • 1H';
         badge.className = 'radar-badge';
-        detail.textContent = phaseText || `In analisi su candele chiuse (${state.activeSymbol}) • Scansione rotativa attiva.`;
+        detail.textContent = phaseText || `In analisi su candele chiuse 1H (${state.activeSymbol}) • Scansione rotativa attiva.`;
       }
     }
 
@@ -2086,7 +2086,7 @@
       const riskBudgetUsd = hasRealBalance ? safeBalance * (riskPct / 100) : Math.max(0.5, minUsdt * (riskPct / 2));
       const slDist = Number.isFinite(slPrice) && slPrice > 0 && Math.abs(price - slPrice) > 0
         ? Math.abs(price - slPrice)
-        : price * 0.008;
+        : price * 0.010;
 
       const riskUnits = riskBudgetUsd / (slDist * contractSize);
       const marginBudget = Math.min(maxAllowedMargin, Math.max(minUsdt, safeBalance * (capPct / 100)));
@@ -2178,7 +2178,7 @@
       const btn = document.getElementById('autoTradeBtn');
       btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
       btn.classList.toggle('auto-armed', state.autoTrade);
-      logMsg(`Automazione Acquista/Vendi su BingX: ${state.autoTrade ? 'ATTIVA (auto-esecuzione, trailing automatico, harvest profitto e inversione su trend critico)' : 'DISATTIVATA'}.`);
+      logMsg(`Automazione Acquista/Vendi 1H su BingX: ${state.autoTrade ? 'ATTIVA (auto-esecuzione, trailing 1H, harvest +1.60% e inversione su trend critico)' : 'DISATTIVATA'}.`);
       if (state.autoTrade) {
         computeQtyFromCapital(true);
         scanCategoryMarkets(true);
@@ -2200,7 +2200,7 @@
       }).join('');
 
       const tfMap = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
-      const tfSec = tfMap[document.getElementById('timeframeSelect').value] || 900;
+      const tfSec = tfMap[document.getElementById('timeframeSelect').value] || 3600;
       const rem = tfSec - (Math.floor(Date.now() / 1000) % tfSec);
       document.getElementById('candleCountdown').textContent =
         `Chiusura: ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
@@ -2214,18 +2214,30 @@
           applyProtocolToUI({
             ...json.data,
             requireHtfTrend: json.data.requireHtfTrend ?? false,
-            minCertaintyPct: json.data.minCertaintyPct ?? 75
+            minCertaintyPct: json.data.minCertaintyPct ?? 75,
+            trailingStop: {
+              enabled: true,
+              activateAfterPct: Math.max(1.20, Number(json.data.trailingStop?.activateAfterPct || 0)),
+              trailDistancePct: Math.max(0.60, Number(json.data.trailingStop?.trailDistancePct || 0))
+            }
           });
         }
       } catch (_) {}
     }
 
     function applyProtocolToUI(p) {
+      const trailCfg = {
+        ...state.protocol.trailingStop,
+        ...(p.trailingStop || {})
+      };
+      trailCfg.activateAfterPct = Math.max(1.20, Number(trailCfg.activateAfterPct || 1.20));
+      trailCfg.trailDistancePct = Math.max(0.60, Number(trailCfg.trailDistancePct || 0.60));
+
       state.protocol = {
         ...state.protocol,
         ...p,
         scalingOut: p.scalingOut || state.protocol.scalingOut,
-        trailingStop: p.trailingStop || state.protocol.trailingStop,
+        trailingStop: trailCfg,
         pyramiding: p.pyramiding || state.protocol.pyramiding,
         weights: p.weights || state.protocol.weights
       };
@@ -2245,7 +2257,7 @@
       }
 
       document.getElementById('scaleTp1Pct').value = String(state.protocol.scalingOut.tp1ClosePct ?? 50);
-      document.getElementById('trailActivatePct').value = String(state.protocol.trailingStop.activateAfterPct ?? 0.60);
+      document.getElementById('trailActivatePct').value = String(trailCfg.activateAfterPct);
       document.getElementById('chkAntiHopping').checked = state.protocol.antiStrategyHopping !== false;
       document.getElementById('chkRequireHtf').checked = Boolean(state.protocol.requireHtfTrend);
 
@@ -2263,7 +2275,8 @@
       const minRiskReward = parseLocaleNumber(document.getElementById('protoMinRr').value) || 2.0;
 
       const tp1ClosePct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct').value) || 50));
-      const activateAfterPct = Math.max(0.25, parseLocaleNumber(document.getElementById('trailActivatePct').value) || 0.60);
+      const activateAfterPct = Math.max(0.80, parseLocaleNumber(document.getElementById('trailActivatePct').value) || 1.20);
+      const trailDistancePct = Math.max(0.40, Number((activateAfterPct * 0.5).toFixed(2)));
       const antiStrategyHopping = document.getElementById('chkAntiHopping').checked;
       const requireHtfTrend = document.getElementById('chkRequireHtf').checked;
 
@@ -2295,7 +2308,8 @@
           trailingStop: {
             ...state.protocol.trailingStop,
             enabled: true,
-            activateAfterPct
+            activateAfterPct,
+            trailDistancePct
           }
         })
       });
@@ -2313,9 +2327,15 @@
       if (json.ok && json.data) {
         applyProtocolToUI({
           ...json.data,
-          requireHtfTrend
+          requireHtfTrend,
+          trailingStop: {
+            ...state.protocol.trailingStop,
+            ...(json.data.trailingStop || {}),
+            activateAfterPct,
+            trailDistancePct
+          }
         });
-        logMsg(`Protocollo salvato: ${json.data.regime} • Leva ${maxSafeLeverage}x • Soglia ${minCertaintyPct}% • 1H/4H: ${requireHtfTrend ? 'ON' : 'OFF'}.`);
+        logMsg(`Protocollo 1H salvato: ${json.data.regime} • Leva ${maxSafeLeverage}x • Trailing +${activateAfterPct}% • 1H/4H: ${requireHtfTrend ? 'ON' : 'OFF'}.`);
       }
     }
 
@@ -2334,7 +2354,7 @@
       const json = await safeJson(res);
       if (json.ok && json.data) {
         applyProtocolToUI(json.data);
-        logMsg(`Adattamento giornaliero ATR: SL ${json.data.atrMultiplierSl}x, TP1 ${json.data.atrMultiplierTp1}x.`);
+        logMsg(`Adattamento giornaliero ATR 1H: SL ${json.data.atrMultiplierSl}x, TP1 ${json.data.atrMultiplierTp1}x.`);
       }
     }
 
@@ -2419,7 +2439,7 @@
 
           if (improved) {
             state.trailingStateByKey.set(key, trailPrice);
-            logMsg(`[TRAILING STOP] ${m.symbol} ${m.side} (+${m.pnlPct.toFixed(2)}%) -> nuovo stop a ${trailPrice}.`);
+            logMsg(`[TRAILING STOP 1H] ${m.symbol} ${m.side} (+${m.pnlPct.toFixed(2)}%) -> nuovo stop a ${trailPrice}.`);
             if (!isAuto || state.autoTrade) {
               try {
                 await fetch('/api/trade/order', {
@@ -2867,10 +2887,10 @@
       const swingLow = Math.min(...closed.slice(-5).map((c) => c.low));
       const swingHigh = Math.max(...closed.slice(-5).map((c) => c.high));
       const structuralSlDist = isBull
-        ? Math.max(atr * slMult, (livePrice - swingLow) + atr * 0.20)
-        : Math.max(atr * slMult, (swingHigh - livePrice) + atr * 0.20);
+        ? Math.max(atr * slMult, (livePrice - swingLow) + atr * 0.25)
+        : Math.max(atr * slMult, (swingHigh - livePrice) + atr * 0.25);
 
-      const dSl  = Math.max(livePrice * 0.0035, Math.min(structuralSlDist, livePrice * 0.018));
+      const dSl  = Math.max(livePrice * 0.004, Math.min(structuralSlDist, livePrice * 0.022));
       const dTp1 = dSl * minRr;
       const dTp2 = dSl * (minRr * 1.45);
       const dTp3 = dSl * (minRr * 1.90);
@@ -2883,7 +2903,7 @@
       const slSideValid = isBull ? (sl < livePrice && tp1 > livePrice) : (sl > livePrice && tp1 < livePrice);
 
       const driftAtr = Math.abs(livePrice - lastClosed.close) / Math.max(1e-9, atr);
-      const timingFresh = driftAtr <= 1.25;
+      const timingFresh = driftAtr <= 1.35;
 
       const mtfBias = state.mtfBiasBySymbol[symbol] || 'FLAT';
       const htfBias = state.htfTrendBySymbol[symbol] || 'FLAT';
@@ -2913,7 +2933,7 @@
 
       let rejectReason = null;
       if (!htfGateOk) rejectReason = `1H/4H non allineati (${mtfBias}/${htfBias})`;
-      else if (!timingFresh) rejectReason = 'Prezzo troppo distante dalla chiusura candela';
+      else if (!timingFresh) rejectReason = 'Prezzo troppo distante dalla chiusura candela 1H';
       else if (!sizing.valid) rejectReason = 'Margine/nozione fuori limite per il rischio impostato';
       else if (certainty < minCert) rejectReason = `Qualità ${certainty}% sotto soglia ${minCert}%`;
 
@@ -3047,7 +3067,7 @@
       if (state.isScanningCategory || state.isExecutingOrder) return;
       state.isScanningCategory = true;
       state.scanCycleCount += 1;
-      updateRadarVisibility(`AI Monitor in scansione su ${state.activeCat}...`);
+      updateRadarVisibility(`AI Monitor in scansione 1H su ${state.activeCat}...`);
 
       try {
         const cat = state.activeCat;
@@ -3055,7 +3075,7 @@
         let candidates = getCategorySymbols(cat).filter((s) => (state.tickers[s]?.price || 0) > 0);
 
         if (cat === 'ALL') {
-          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'TSLA-USDT', 'BNB-USDT', 'XRP-USDT', 'XAU-USDT', 'EURUSD-USDT'];
+          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'LINK-USDT', 'BNB-USDT', 'XRP-USDT', 'XAU-USDT', 'EURUSD-USDT'];
           candidates = [
             ...priority.filter((s) => candidates.includes(s)),
             ...candidates.filter((s) => !priority.includes(s))
@@ -3069,14 +3089,14 @@
         }
 
         document.getElementById('scannerStatus').textContent =
-          `AI Monitor ${cat}: ciclo #${state.scanCycleCount} su ${batch.length} coppie (${tf})...`;
+          `AI Monitor ${cat}: ciclo #${state.scanCycleCount} su ${batch.length} coppie (${tf.toUpperCase()})...`;
 
         let bestQualified = null;
 
         for (const sym of batch) {
           try {
             state.lastScannedSymbol = sym;
-            updateRadarVisibility(`Controllo ${sym} (${tf})...`);
+            updateRadarVisibility(`Controllo ${sym} (${tf.toUpperCase()})...`);
             await refreshMtfAndHtfBias(sym);
             const rows = sym === state.activeSymbol && state.candles.length > 25
               ? state.candles
@@ -3771,6 +3791,7 @@
     window.addEventListener('resize', drawChart4K);
 
     (async function init() {
+      document.getElementById('timeframeSelect').value = '1h';
       document.getElementById('modeBtn').textContent = `MODE: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`;
       updateAutoCounterLabel();
       updateEdgeSummary();
@@ -3789,7 +3810,7 @@
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
       setInterval(drawChart4K, 900);
-      logMsg('Terminale BingX Quant 4K avviato con parametri automatici, trailing stop, harvest profitto e notifica chiusura in positivo.');
+      logMsg('Terminale BingX Quant 4K avviato su 1H con aggiornamento automatico, trailing 1H, harvest +1.60% e chiusura in profitto.');
     })();
   </script>
 </body>
