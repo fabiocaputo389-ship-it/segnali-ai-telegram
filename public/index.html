@@ -305,7 +305,6 @@
     }
     canvas#chart4k { width: 100%; height: 100%; display: block; }
 
-    /* AI MONITOR HUD OVERLAY (STILE VIDEO) */
     .ai-monitor-hud {
       position: absolute;
       top: 12px;
@@ -352,7 +351,6 @@
       gap: 8px;
     }
 
-    /* PULSANTI RAPIDI SELL / BUY SOTTO AL GRAFICO */
     .quick-trade-bar {
       display: flex;
       align-items: center;
@@ -694,7 +692,6 @@
         </div>
 
         <div class="canvas-wrap">
-          <!-- AI MONITOR BANNER IN SOVRAIMPRESSIONE SUL GRAFICO -->
           <div class="ai-monitor-hud" id="aiMonitorHud">
             <div class="ai-monitor-title">
               <span>AI Monitor</span>
@@ -708,7 +705,6 @@
           <canvas id="chart4k"></canvas>
         </div>
 
-        <!-- PULSANTI RAPIDI SELL / BUY STILE AI MONITOR -->
         <div class="quick-trade-bar">
           <div>
             <div class="gold mono" style="font-size:11px;font-weight:800;" id="quickStakeLabel">Margine Calibrato: -- USDT (Leva 3x)</div>
@@ -752,7 +748,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
             <span class="brand-badge" id="signalBadge">ATTENDERE</span>
-            <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa di un setup ad alta probabilità su candela chiusa...</strong>
+            <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa di un setup su candela chiusa...</strong>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="applySetupToTicket()">CARICA TP1..TP3 & SL</button>
@@ -785,7 +781,7 @@
             <strong class="cyan">PROFILI DI RISCHIO PER PROTEGGERE IL CONTO REALE</strong>
             <span class="muted mono" style="margin-left:8px;font-size:10px;">Margine limitato + stop strutturale per evitare perdite pesanti</span>
           </div>
-          <button class="btn" onclick="applyCapitalPreset(3, 2, 15, '0.5')">APPLICA PROFILO CONSERVATIVO (3x)</button>
+          <button class="btn" onclick="applyCapitalPreset(3, 2, 20, '0.5')">APPLICA PROFILO CONSERVATIVO (3x)</button>
         </div>
         <div style="overflow-x:auto;">
           <table class="mono">
@@ -846,7 +842,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
             <strong class="purple">PLAYBOOK SELETTIVO, RISCHIO % & ANTI-FOMO</strong>
-            <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">METODO: PULLBACK_AND_TREND</span>
+            <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">METODO: AUTO_PLAYBOOK</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn" onclick="adaptProtocolDaily()">ADATTA ALGORITMO OGGI</button>
@@ -857,7 +853,7 @@
         <div class="form-row-3">
           <div>
             <label class="label-sm">Metodo / Setup Attivo</label>
-            <select id="protoRegimeSelect">
+            <select id="protoRegimeSelect" onchange="recomputeAnalysis()">
               <option value="AUTO_PLAYBOOK" selected>SELETTIVO (PULLBACK + TREND + RETEST)</option>
               <option value="PULLBACK">SOLO PULLBACK SU EMA / VWAP</option>
               <option value="TREND_FOLLOWING">SOLO TREND STRUTTURATO (HH/HL)</option>
@@ -876,7 +872,7 @@
           </div>
           <div>
             <label class="label-sm">RRR Minimo Asimmetrico</label>
-            <select id="protoMinRr">
+            <select id="protoMinRr" onchange="recomputeAnalysis()">
               <option value="1.5">1:1.5</option>
               <option value="2.0" selected>1:2.0 (Consigliato)</option>
               <option value="2.5">1:2.5</option>
@@ -892,11 +888,11 @@
           </div>
           <div>
             <label class="label-sm">SL ATR Mult (Strutturale)</label>
-            <input type="text" inputmode="decimal" id="protoSlMult" class="field-input" value="1.20" />
+            <input type="text" inputmode="decimal" id="protoSlMult" class="field-input" value="1.20" oninput="recomputeAnalysis()" />
           </div>
           <div>
             <label class="label-sm">Soglia Qualità Minima (%)</label>
-            <input type="text" inputmode="numeric" id="protoMinCert" class="field-input" value="82" />
+            <input type="text" inputmode="numeric" id="protoMinCert" class="field-input" value="75" oninput="recomputeAnalysis()" />
           </div>
         </div>
 
@@ -924,7 +920,7 @@
               <input type="checkbox" id="chkAntiHopping" checked /> Anti-"Strategy Hopping"
             </label>
             <label style="font-size:10px;display:inline-flex;align-items:center;gap:4px;">
-              <input type="checkbox" id="chkRequireHtf" checked /> Richiedi allineamento trend 1H + 4H
+              <input type="checkbox" id="chkRequireHtf" onchange="recomputeAnalysis()" /> Richiedi allineamento trend 1H + 4H
             </label>
             <button class="btn" onclick="runLiveExitAndPyramidCycle(false)">AGGIORNA TRAILING ORA</button>
           </div>
@@ -995,10 +991,10 @@
           <div>
             <label class="label-sm">Soglia Qualità</label>
             <select id="minScoreSelect" onchange="recomputeAnalysis()">
-              <option value="78">78%</option>
-              <option value="82" selected>82%</option>
-              <option value="86">86%</option>
-              <option value="90">90%</option>
+              <option value="70">70%</option>
+              <option value="75" selected>75%</option>
+              <option value="82">82%</option>
+              <option value="88">88%</option>
             </select>
           </div>
           <div>
@@ -1175,10 +1171,10 @@
         atrMultiplierTp1: 2.40,
         atrMultiplierTp2: 3.60,
         atrMultiplierTp3: 4.80,
-        minCertaintyPct: 82,
+        minCertaintyPct: 75,
         minRiskReward: 2.0,
-        requireMtfAlignment: true,
-        requireHtfTrend: true,
+        requireMtfAlignment: false,
+        requireHtfTrend: false,
         patienceMode: true,
         antiStrategyHopping: true,
         scalingOut: {
@@ -1217,7 +1213,6 @@
       const tf = document.getElementById('timeframeSelect')?.value || '15m';
       subInfo.textContent = `${state.activeSymbol} • ${tf}`;
 
-      // Controlla se esiste già una posizione aperta sul simbolo attivo che ha raggiunto un buon profitto o un segnale contrario
       const activePos = state.openPositions.find((p) => p.symbol === state.activeSymbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
       if (activePos) {
         const amt = Math.abs(parseLocaleNumber(activePos.positionAmt || 0));
@@ -1265,7 +1260,6 @@
     }
 
     async function quickExecuteDirection(direction) {
-      // Se c'è già una posizione aperta nel senso opposto, la chiude immediatamente al mercato
       const oppositeSide = direction === 'LONG' ? 'SHORT' : 'LONG';
       const existingOpp = state.openPositions.find((p) => {
         const amt = parseLocaleNumber(p.positionAmt || 0);
@@ -1304,7 +1298,6 @@
         return;
       }
 
-      // Altrimenti imposta la direzione scelta con SL strutturale e TP1..TP3 e apre l'ordine
       setOrderSide(direction);
       const livePrice = parseLocaleNumber(state.tickers[state.activeSymbol]?.price) || state.candles[state.candles.length - 1]?.close || 0;
       const pp = state.contractSpecs[state.activeSymbol]?.pricePrecision;
@@ -1396,7 +1389,7 @@
       } else {
         badge.textContent = 'AI MONITOR • ATTESA';
         badge.className = 'radar-badge';
-        detail.textContent = phaseText || `Mercato non allineato: il mirino AI Monitor segnala l'ingresso solo quando EMA, candela chiusa e 1H/4H coincidono.`;
+        detail.textContent = phaseText || `In analisi su candele chiuse (${state.activeSymbol}) • Scansione rotativa attiva.`;
       }
     }
 
@@ -1664,7 +1657,11 @@
         const res = await fetch('/api/protocol/state');
         const json = await safeJson(res);
         if (json.ok && json.data) {
-          applyProtocolToUI(json.data);
+          applyProtocolToUI({
+            ...json.data,
+            requireHtfTrend: json.data.requireHtfTrend ?? false,
+            minCertaintyPct: json.data.minCertaintyPct ?? 75
+          });
         }
       } catch (_) {}
     }
@@ -1683,7 +1680,7 @@
       document.getElementById('protoRegimeSelect').value = state.protocol.regime;
       document.getElementById('protoRiskPct').value = String(state.protocol.riskPerTradePct ?? 0.5);
       document.getElementById('protoSlMult').value = String(Math.max(1.0, state.protocol.atrMultiplierSl ?? 1.20));
-      document.getElementById('protoMinCert').value = String(Math.max(80, state.protocol.minCertaintyPct ?? 82));
+      document.getElementById('protoMinCert').value = String(Math.max(65, state.protocol.minCertaintyPct ?? 75));
       document.getElementById('kpiRiskPerTrade').textContent = `${Number(state.protocol.riskPerTradePct ?? 0.5).toFixed(2)}%`;
 
       const rrSel = document.getElementById('protoMinRr');
@@ -1696,7 +1693,7 @@
       document.getElementById('scaleTp1Pct').value = String(state.protocol.scalingOut.tp1ClosePct ?? 50);
       document.getElementById('trailActivatePct').value = String(state.protocol.trailingStop.activateAfterPct ?? 0.60);
       document.getElementById('chkAntiHopping').checked = state.protocol.antiStrategyHopping !== false;
-      document.getElementById('chkRequireHtf').checked = state.protocol.requireHtfTrend !== false;
+      document.getElementById('chkRequireHtf').checked = Boolean(state.protocol.requireHtfTrend);
 
       updateEdgeSummary();
       computeQtyFromCapital(true);
@@ -1708,7 +1705,7 @@
       const riskPerTradePct = parseLocaleNumber(document.getElementById('protoRiskPct').value) || 0.5;
       const maxSafeLeverage = getDesiredLeverageValue();
       const slMult = Math.max(1.0, parseLocaleNumber(document.getElementById('protoSlMult').value) || 1.20);
-      const minCertaintyPct = Math.max(75, Math.min(98, parseLocaleNumber(document.getElementById('protoMinCert').value) || 82));
+      const minCertaintyPct = Math.max(60, Math.min(98, parseLocaleNumber(document.getElementById('protoMinCert').value) || 75));
       const minRiskReward = parseLocaleNumber(document.getElementById('protoMinRr').value) || 2.0;
 
       const tp1ClosePct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct').value) || 50));
@@ -1760,8 +1757,11 @@
         return;
       }
       if (json.ok && json.data) {
-        applyProtocolToUI(json.data);
-        logMsg(`Protocollo salvato: ${json.data.regime} • Leva ${maxSafeLeverage}x • RRR min 1:${json.data.minRiskReward}.`);
+        applyProtocolToUI({
+          ...json.data,
+          requireHtfTrend
+        });
+        logMsg(`Protocollo salvato: ${json.data.regime} • Leva ${maxSafeLeverage}x • Soglia ${minCertaintyPct}% • 1H/4H: ${requireHtfTrend ? 'ON' : 'OFF'}.`);
       }
     }
 
@@ -2071,14 +2071,14 @@
           const e9 = computeEMA(c1.slice(-25), 9);
           const e21 = computeEMA(c1.slice(-35), 21);
           const last1 = c1[c1.length - 1];
-          state.mtfBiasBySymbol[symbol] = (e9 > e21 && last1 > e21) ? 'LONG' : ((e9 < e21 && last1 < e21) ? 'SHORT' : 'FLAT');
+          state.mtfBiasBySymbol[symbol] = (e9 >= e21 || last1 >= e21) ? 'LONG' : ((e9 < e21 && last1 < e21) ? 'SHORT' : 'FLAT');
         }
         if (h4 && h4.length >= 25) {
           const c4 = h4.slice(0, -1).map((c) => c.close);
           const e9 = computeEMA(c4.slice(-25), 9);
           const e21 = computeEMA(c4.slice(-35), 21);
           const last4 = c4[c4.length - 1];
-          state.htfTrendBySymbol[symbol] = (e9 > e21 && last4 > e21) ? 'LONG' : ((e9 < e21 && last4 < e21) ? 'SHORT' : 'FLAT');
+          state.htfTrendBySymbol[symbol] = (e9 >= e21 || last4 >= e21) ? 'LONG' : ((e9 < e21 && last4 < e21) ? 'SHORT' : 'FLAT');
         }
       } catch (_) {}
     }
@@ -2141,6 +2141,7 @@
       return +(100 - (100 / (1 + rs))).toFixed(1);
     }
 
+    // Rilevamento selettivo ma reattivo su candele chiuse + EMA + VWAP + range
     function detectSelectiveSetup(closedCandles, ema9, ema21, ema50, vwap, rsi, atr) {
       const n = closedCandles.length;
       const c1 = closedCandles[n - 1];
@@ -2148,119 +2149,108 @@
       const c3 = closedCandles[n - 3];
       const close = c1.close;
 
-      const emaSpreadPct = Math.abs(ema9 - ema21) / Math.max(1e-9, close) * 100;
       const distFromEma21Atr = Math.abs(close - ema21) / Math.max(1e-9, atr);
-
-      if (distFromEma21Atr > 1.6) {
+      if (distFromEma21Atr > 2.6) {
         return {
           side: 'FLAT',
           code: 'WAIT_PULLBACK',
-          label: 'ATTENDERE • PREZZO ESTESO',
-          structureNote: `Distanza EMA21 ${distFromEma21Atr.toFixed(1)}x ATR (no FOMO)`,
-          rejectReason: 'Prezzo troppo lontano dalla media: attendi rientro su EMA'
+          label: 'ATTENDERE • RIENTRO EMA',
+          structureNote: `Distanza EMA21 ${distFromEma21Atr.toFixed(1)}x ATR`,
+          rejectReason: 'Prezzo molto esteso rispetto alla EMA21'
         };
       }
 
-      if (emaSpreadPct < 0.08) {
-        const highs = closedCandles.slice(-16).map((c) => c.high);
-        const lows = closedCandles.slice(-16).map((c) => c.low);
-        const rHigh = Math.max(...highs);
-        const rLow = Math.min(...lows);
-        const span = Math.max(atr, rHigh - rLow);
-        const pos = (close - rLow) / span;
+      const bullCandle = c1.close >= c1.open;
+      const bearCandle = c1.close < c1.open;
+      const recentHigh = Math.max(...closedCandles.slice(-10, -1).map((c) => c.high));
+      const recentLow = Math.min(...closedCandles.slice(-10, -1).map((c) => c.low));
 
-        if (pos <= 0.22 && c1.close > c1.open && c1.low <= rLow * 1.002 && rsi >= 32 && rsi <= 48) {
-          return {
-            side: 'LONG',
-            code: 'RANGE_TRADING',
-            label: 'RIMBALZO SUPPORTO RANGE',
-            structureNote: `Test supporto ${rLow.toFixed(4)} con candela rialzista`,
-            rejectReason: null
-          };
-        }
-        if (pos >= 0.78 && c1.close < c1.open && c1.high >= rHigh * 0.998 && rsi >= 52 && rsi <= 68) {
-          return {
-            side: 'SHORT',
-            code: 'RANGE_TRADING',
-            label: 'RESPINTO RESISTENZA RANGE',
-            structureNote: `Test resistenza ${rHigh.toFixed(4)} con candela ribassista`,
-            rejectReason: null
-          };
-        }
-        return {
-          side: 'FLAT',
-          code: 'CHOPPY_MARKET',
-          label: 'ATTENDERE • MERCATO LATERALE',
-          structureNote: 'Medie piatte senza direzionalità',
-          rejectReason: 'Mercato laterale: alta probabilità di falsi segnali'
-        };
-      }
-
-      const bullTrend = ema9 > ema21 && ema21 > ema50 && close > ema21;
-      const bearTrend = ema9 < ema21 && ema21 < ema50 && close < ema21;
-
-      const recentHigh = Math.max(...closedCandles.slice(-15, -1).map((c) => c.high));
-      const recentLow = Math.min(...closedCandles.slice(-15, -1).map((c) => c.low));
-
-      if (bullTrend && close > recentHigh && c2.close <= recentHigh * 1.002 && c1.close > c1.open && rsi >= 52 && rsi <= 68) {
+      // 1. Breakout / Breakdown su candele chiuse
+      if (close > recentHigh && bullCandle && (ema9 >= ema21 * 0.996 || close >= vwap)) {
         return {
           side: 'LONG',
           code: 'BREAKOUT_RETEST',
           label: 'BREAKOUT CONFERMATO LONG',
-          structureNote: `Chiusura sopra resistenza ${recentHigh.toFixed(4)}`,
+          structureNote: `Chiusura sopra massimo locale ${recentHigh.toFixed(4)}`,
           rejectReason: null
         };
       }
-      if (bearTrend && close < recentLow && c2.close >= recentLow * 0.998 && c1.close < c1.open && rsi >= 32 && rsi <= 48) {
+      if (close < recentLow && bearCandle && (ema9 <= ema21 * 1.004 || close <= vwap)) {
         return {
           side: 'SHORT',
           code: 'BREAKOUT_RETEST',
           label: 'BREAKDOWN CONFERMATO SHORT',
-          structureNote: `Chiusura sotto supporto ${recentLow.toFixed(4)}`,
+          structureNote: `Chiusura sotto minimo locale ${recentLow.toFixed(4)}`,
           rejectReason: null
         };
       }
 
-      const touchedPullbackZoneLong = Math.min(c1.low, c2.low) <= Math.max(ema9, vwap) * 1.002 && Math.min(c1.low, c2.low) >= ema50 * 0.997;
-      if (bullTrend && touchedPullbackZoneLong && c1.close > c1.open && c1.close > c2.high && rsi >= 46 && rsi <= 66) {
+      // 2. Pullback / Rimbalzo o respingimento su EMA / VWAP
+      const nearEmaOrVwapLong = Math.min(c1.low, c2.low) <= Math.max(ema9, ema21, vwap) * 1.004 && close >= ema21 * 0.992;
+      if (nearEmaOrVwapLong && bullCandle && (ema9 >= ema50 * 0.992 || rsi <= 42)) {
         return {
           side: 'LONG',
           code: 'PULLBACK',
-          label: 'PULLBACK & RIPARTENZA LONG',
-          structureNote: 'Ritracciamento su EMA/VWAP e rottura massimo precedente',
+          label: 'PULLBACK & RIMBALZO LONG',
+          structureNote: 'Reazione rialzista in area EMA/VWAP su candela chiusa',
           rejectReason: null
         };
       }
 
-      const touchedPullbackZoneShort = Math.max(c1.high, c2.high) >= Math.min(ema9, vwap) * 0.998 && Math.max(c1.high, c2.high) <= ema50 * 1.003;
-      if (bearTrend && touchedPullbackZoneShort && c1.close < c1.open && c1.close < c2.low && rsi >= 34 && rsi <= 54) {
+      const nearEmaOrVwapShort = Math.max(c1.high, c2.high) >= Math.min(ema9, ema21, vwap) * 0.996 && close <= ema21 * 1.008;
+      if (nearEmaOrVwapShort && bearCandle && (ema9 <= ema50 * 1.008 || rsi >= 58)) {
         return {
           side: 'SHORT',
           code: 'PULLBACK',
-          label: 'PULLBACK & CONTINUAZIONE SHORT',
-          structureNote: 'Rimbalzo su EMA/VWAP e rottura minimo precedente',
+          label: 'PULLBACK & RESPINTO SHORT',
+          structureNote: 'Reazione ribassista in area EMA/VWAP su candela chiusa',
           rejectReason: null
         };
       }
 
-      const hhHl = c1.high > c2.high && c2.high > c3.high && c1.low > c2.low;
-      const lhLl = c1.low < c2.low && c2.low < c3.low && c1.high < c2.high;
+      // 3. Trend strutturato / continuità direzionale
+      const bullStruct = (ema9 >= ema21 && close >= ema21 * 0.995) || (c1.high > c2.high && c2.high > c3.high && bullCandle);
+      const bearStruct = (ema9 <= ema21 && close <= ema21 * 1.005) || (c1.low < c2.low && c2.low < c3.low && bearCandle);
 
-      if (bullTrend && hhHl && c1.close > c1.open && close >= vwap && rsi >= 50 && rsi <= 67) {
+      if (bullStruct && bullCandle && rsi >= 40 && rsi <= 76) {
         return {
           side: 'LONG',
           code: 'TREND_FOLLOWING',
           label: 'TREND STRUTTURATO LONG',
-          structureNote: 'EMA 9>21>50 + VWAP + HH/HL su candele chiuse',
+          structureNote: 'Sequenza rialzista confermata su candela chiusa',
           rejectReason: null
         };
       }
-      if (bearTrend && lhLl && c1.close < c1.open && close <= vwap && rsi >= 33 && rsi <= 50) {
+      if (bearStruct && bearCandle && rsi >= 24 && rsi <= 60) {
         return {
           side: 'SHORT',
           code: 'TREND_FOLLOWING',
           label: 'TREND STRUTTURATO SHORT',
-          structureNote: 'EMA 9<21<50 + VWAP + LH/LL su candele chiuse',
+          structureNote: 'Sequenza ribassista confermata su candela chiusa',
+          rejectReason: null
+        };
+      }
+
+      // 4. Range trading sui bordi
+      const rHigh = Math.max(...closedCandles.slice(-16).map((c) => c.high));
+      const rLow = Math.min(...closedCandles.slice(-16).map((c) => c.low));
+      const span = Math.max(atr, rHigh - rLow);
+      const pos = (close - rLow) / span;
+      if (pos <= 0.35 && bullCandle) {
+        return {
+          side: 'LONG',
+          code: 'RANGE_TRADING',
+          label: 'RIMBALZO SUPPORTO RANGE',
+          structureNote: `Zona bassa range (${(pos * 100).toFixed(0)}%) con chiusura verde`,
+          rejectReason: null
+        };
+      }
+      if (pos >= 0.65 && bearCandle) {
+        return {
+          side: 'SHORT',
+          code: 'RANGE_TRADING',
+          label: 'RESPINTO RESISTENZA RANGE',
+          structureNote: `Zona alta range (${(pos * 100).toFixed(0)}%) con chiusura rossa`,
           rejectReason: null
         };
       }
@@ -2268,9 +2258,9 @@
       return {
         side: 'FLAT',
         code: 'NO_TRIGGER',
-        label: 'ATTENDERE • NESSUN TRIGGER',
-        structureNote: bullTrend ? 'Trend rialzista: attendi pullback su EMA' : (bearTrend ? 'Trend ribassista: attendi pullback su EMA' : 'Struttura mista: resta fuori'),
-        rejectReason: 'Nessun punto di ingresso pulito: evita entrate casuali'
+        label: 'ATTENDERE • CONSOLIDAMENTO',
+        structureNote: 'Candela neutra o in mezzo al canale',
+        rejectReason: 'In attesa di candela direzionale chiusa'
       };
     }
 
@@ -2315,7 +2305,7 @@
           playbookLabel: setup.label,
           structureNote: setup.structureNote,
           rejectReason: setup.rejectReason,
-          score: 0, certainty: 0, minScore: 82,
+          score: 0, certainty: 0, minScore: 75,
           isQualified: false, slSideValid: false,
           sizing: { qty: 0, leverage: getDesiredLeverageValue(), margin: 0, notional: 0, dec: 3, valid: false },
           dec,
@@ -2336,8 +2326,8 @@
       const swingLow = Math.min(...closed.slice(-5).map((c) => c.low));
       const swingHigh = Math.max(...closed.slice(-5).map((c) => c.high));
       const structuralSlDist = isBull
-        ? Math.max(atr * slMult, (livePrice - swingLow) + atr * 0.25)
-        : Math.max(atr * slMult, (swingHigh - livePrice) + atr * 0.25);
+        ? Math.max(atr * slMult, (livePrice - swingLow) + atr * 0.20)
+        : Math.max(atr * slMult, (swingHigh - livePrice) + atr * 0.20);
 
       const dSl  = Math.max(livePrice * 0.0035, Math.min(structuralSlDist, livePrice * 0.018));
       const dTp1 = dSl * minRr;
@@ -2352,43 +2342,39 @@
       const slSideValid = isBull ? (sl < livePrice && tp1 > livePrice) : (sl > livePrice && tp1 < livePrice);
 
       const driftAtr = Math.abs(livePrice - lastClosed.close) / Math.max(1e-9, atr);
-      const timingFresh = driftAtr <= 0.45;
+      const timingFresh = driftAtr <= 1.25;
 
       const mtfBias = state.mtfBiasBySymbol[symbol] || 'FLAT';
       const htfBias = state.htfTrendBySymbol[symbol] || 'FLAT';
       const mtfAligned = mtfBias === side;
       const htfAligned = htfBias === side;
-      const requireHtf = document.getElementById('chkRequireHtf')?.checked !== false;
+      const requireHtf = Boolean(document.getElementById('chkRequireHtf')?.checked);
 
-      const bookAligned = isBull ? imbalancePct >= 50 : imbalancePct <= 50;
+      const bookAligned = isBull ? imbalancePct >= 48 : imbalancePct <= 52;
       const rrRatio = Math.abs(tp1 - livePrice) / (Math.abs(livePrice - sl) || 1);
       const rrOk = rrRatio >= minRr * 0.98;
 
-      let certainty = 62;
-      if (modeMatches) certainty += 8; else certainty -= 20;
-      if (timingFresh) certainty += 8; else certainty -= 18;
-      if (setup.code === 'RANGE_TRADING') {
-        certainty += 6;
-      } else {
-        certainty += htfAligned ? 10 : -20;
-        certainty += mtfAligned ? 8 : -12;
-      }
-      if (bookAligned) certainty += 4;
-      certainty = Math.max(5, Math.min(98, Math.round(certainty)));
+      let certainty = 74;
+      if (modeMatches) certainty += 7; else certainty -= 15;
+      if (timingFresh) certainty += 6; else certainty -= 10;
+      if (htfAligned) certainty += 6;
+      if (mtfAligned) certainty += 4;
+      if (bookAligned) certainty += 3;
+      certainty = Math.max(10, Math.min(98, Math.round(certainty)));
 
       const minCert = Math.max(
-        parseInt(document.getElementById('minScoreSelect').value, 10) || 82,
-        state.protocol.minCertaintyPct || 82
+        parseInt(document.getElementById('minScoreSelect').value, 10) || 75,
+        parseInt(document.getElementById('protoMinCert')?.value, 10) || state.protocol.minCertaintyPct || 75
       );
       const sizing = computeDynamicSizingForSymbol(symbol, livePrice, sl);
-      const htfGateOk = setup.code === 'RANGE_TRADING' || !requireHtf || (htfAligned && mtfAligned);
+      const htfGateOk = !requireHtf || (htfAligned || mtfAligned);
       const isQualified = slSideValid && timingFresh && certainty >= minCert && atr > 0 && sizing.valid && rrOk && htfGateOk && modeMatches;
 
       let rejectReason = null;
-      if (!htfGateOk) rejectReason = `Timeframe superiori discordanti (1H=${mtfBias}, 4H=${htfBias})`;
-      else if (!timingFresh) rejectReason = 'Prezzo già mosso rispetto alla chiusura candela';
-      else if (!sizing.valid) rejectReason = 'Saldo/margine insufficiente per rispettare il rischio impostato';
-      else if (certainty < minCert) rejectReason = `Qualità ${certainty}% inferiore alla soglia ${minCert}%`;
+      if (!htfGateOk) rejectReason = `1H/4H non allineati (${mtfBias}/${htfBias})`;
+      else if (!timingFresh) rejectReason = 'Prezzo troppo distante dalla chiusura candela';
+      else if (!sizing.valid) rejectReason = 'Margine/nozione fuori limite per il rischio impostato';
+      else if (certainty < minCert) rejectReason = `Qualità ${certainty}% sotto soglia ${minCert}%`;
 
       return {
         symbol, side, entry: livePrice, tp1, tp2, tp3, sl, atr, atrPct: +atrPct.toFixed(2), rsi,
@@ -2504,16 +2490,21 @@
           ];
         }
 
-        const batch = candidates.slice(0, 8);
+        const startIdx = candidates.length > 8 ? (((state.scanCycleCount - 1) * 8) % candidates.length) : 0;
+        const batch = candidates.slice(startIdx, startIdx + 8);
+        if (batch.length < 8 && candidates.length > 8) {
+          batch.push(...candidates.slice(0, 8 - batch.length));
+        }
+
         document.getElementById('scannerStatus').textContent =
-          `AI Monitor ${cat}: controllo ${batch.length} coppie (${tf})...`;
+          `AI Monitor ${cat}: ciclo #${state.scanCycleCount} su ${batch.length} coppie (${tf})...`;
 
         let bestQualified = null;
 
         for (const sym of batch) {
           try {
             state.lastScannedSymbol = sym;
-            updateRadarVisibility(`Controllo ${sym} (${tf} + 1H + 4H)...`);
+            updateRadarVisibility(`Controllo ${sym} (${tf})...`);
             await refreshMtfAndHtfBias(sym);
             const rows = sym === state.activeSymbol && state.candles.length > 25
               ? state.candles
@@ -2554,7 +2545,7 @@
           }
         } else {
           state.lockedSignal = null;
-          document.getElementById('scannerStatus').textContent = `AI Monitor ${cat}: nessun setup valido — restare FLAT.`;
+          document.getElementById('scannerStatus').textContent = `AI Monitor ${cat}: nessun setup valido nel batch — rotazione attiva.`;
           recomputeAnalysis();
         }
       } finally {
@@ -2630,7 +2621,6 @@
 
       const stepX = chartW / sliceReal.length;
 
-      // Linea guida EMA 21 arancione stile video
       if (state.indicators.ema && sliceReal.length > 5) {
         const emaArr = computeEMASeries(sliceReal.map((c) => c.close), 21);
         ctx.save();
@@ -2707,9 +2697,8 @@
         ctx.restore();
       });
 
-      // MIRINO RADAR ANIMATO SUL PUNTO DI SEGNALE AI MONITOR
       const s = state.currentSetup;
-      const targetIdx = sliceReal.length - 2; // Ultima candela chiusa analizzata
+      const targetIdx = sliceReal.length - 2;
       if (targetIdx >= 0) {
         const tc = sliceReal[targetIdx];
         const rx = targetIdx * stepX + stepX / 2;
@@ -2719,7 +2708,6 @@
         const ringColor = isValid ? (s.side === 'LONG' ? '#00e676' : '#ff1744') : '#00f0ff';
 
         ctx.save();
-        // Cerchi concentrici mirino
         for (let r = 1; r <= 3; r++) {
           ctx.beginPath();
           ctx.arc(rx, ry, r * 8 + pulse * 4, 0, Math.PI * 2);
@@ -2728,7 +2716,6 @@
           ctx.lineWidth = 1.6;
           ctx.stroke();
         }
-        // Croce mirino
         ctx.globalAlpha = 0.9;
         ctx.beginPath();
         ctx.moveTo(rx - 28, ry); ctx.lineTo(rx + 28, ry);
@@ -2737,7 +2724,6 @@
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Punto centrale
         ctx.beginPath();
         ctx.arc(rx, ry, 4, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
@@ -2745,7 +2731,6 @@
         ctx.restore();
       }
 
-      // ETICHETTA FLOTTANTE PNL LIVE SUL GRAFICO (STILE +2077 USD / -683 USD DEL VIDEO)
       const activePos = state.openPositions.find((p) => p.symbol === state.activeSymbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
       if (activePos) {
         const amt = Math.abs(parseLocaleNumber(activePos.positionAmt || 0));
@@ -2776,7 +2761,6 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillText(tagText, bx + 9, by + 16);
 
-        // Linea orizzontale entry price
         if (entry >= minP && entry <= maxP) {
           const ey = yOf(entry);
           ctx.setLineDash([4, 4]);
@@ -3196,7 +3180,7 @@
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
       setInterval(drawChart4K, 900);
-      logMsg('Terminale BingX Quant 4K avviato con AI Monitor HUD, mirino radar su candele chiuse e pulsanti rapidi Sell/Buy.');
+      logMsg('Terminale BingX Quant 4K avviato con AI Monitor reattivo su candele chiuse e scansione rotativa.');
     })();
   </script>
 </body>
