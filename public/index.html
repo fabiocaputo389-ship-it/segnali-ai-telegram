@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grid Bot — Selezione Strategie &amp; Attivazione</title>
+  <title>Grid Bot — Tutte le Valute, Prezzi Live &amp; Strategie</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
+      padding: 14px;
       background: #070c14;
       color: #e6edf3;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .card {
       background: #0d1522;
       border: 1px solid #1e2f46;
@@ -25,10 +25,10 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 12px;
     }
-    .title { font-size: 15px; font-weight: 700; color: #38bdf8; }
+    .title { font-size: 14px; font-weight: 700; color: #38bdf8; }
     .badge {
       padding: 3px 9px;
       border-radius: 999px;
@@ -39,16 +39,16 @@
       margin-left: 8px;
     }
     .badge.active { background: #064e3b; color: #34d399; }
-    .controls-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .controls-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     button {
       border: 1px solid #334155;
       background: #162235;
       color: #f8fafc;
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 6px;
       font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
     }
     button:hover { border-color: #38bdf8; }
@@ -57,13 +57,13 @@
     .btn-cyan { background: transparent; border-color: #38bdf8; color: #38bdf8; padding: 4px 8px; font-size: 11px; }
     .grid-form {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
     }
     label {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       font-size: 11px;
       color: #94a3b8;
     }
@@ -78,9 +78,23 @@
       font-size: 12px;
     }
     input:disabled { opacity: 0.55; cursor: not-allowed; }
+    .live-banner {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #09121e;
+      border: 1px solid #1b314d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .price-pill { color: #34d399; font-weight: 700; font-size: 13px; }
     .metrics {
       display: flex;
-      gap: 18px;
+      gap: 16px;
       flex-wrap: wrap;
       font-size: 12px;
       color: #cbd5e1;
@@ -102,7 +116,7 @@
     .wait { color: #fbbf24; }
     .pos { color: #38bdf8; font-weight: 700; }
     .log-box {
-      max-height: 150px;
+      max-height: 160px;
       overflow-y: auto;
       background: #070b12;
       border: 1px solid #19273b;
@@ -128,8 +142,9 @@
         <div class="controls-bar">
           <label style="flex-direction:row;align-items:center;gap:6px;margin:0;">
             <span>Saldo (USDT):</span>
-            <input id="balanceInput" type="number" step="0.1" value="5.70" style="width:76px;padding:4px 6px;" onchange="renderStrategyAdvisor()" />
+            <input id="balanceInput" type="number" step="0.1" value="5.70" style="width:74px;padding:4px 6px;" onchange="renderStrategyAdvisor()" />
           </label>
+          <button type="button" onclick="loadBingxTickers()">AGGIORNA PREZZI</button>
           <button type="button" onclick="applyAutoRange()">AUTO RANGE</button>
           <button type="button" class="btn-green" onclick="activateGrid()">ATTIVA GRID</button>
           <button type="button" onclick="executeTick()">ESEGUI TICK</button>
@@ -149,29 +164,28 @@
         </label>
 
         <label>
-          Simbolo
-          <select id="symbolSelect" onchange="applyAutoRange()">
-            <option value="LTC-USDT" data-price="36.38">LTC-USDT (Stabile / Major)</option>
-            <option value="XRP-USDT" data-price="0.7935">XRP-USDT (Major)</option>
-            <option value="MANTA-USDT" data-price="0.0297">MANTA-USDT (Altcoin)</option>
-            <option value="ETH-USDT" data-price="1472.29">ETH-USDT (Major)</option>
-            <option value="BTC-USDT" data-price="47483.6">BTC-USDT (Major)</option>
-          </select>
+          Cerca Valuta
+          <input id="symbolSearchInput" type="text" placeholder="Es. XRP, LTC, SOL..." oninput="filterSymbolsDropdown()" />
         </label>
 
         <label>
-          Prezzo Live Test
-          <input id="livePriceInput" type="number" step="any" value="36.38" />
+          Simbolo &amp; Prezzo Reale
+          <select id="symbolSelect" onchange="onSymbolChanged()"></select>
+        </label>
+
+        <label>
+          Prezzo Live Attuale
+          <input id="livePriceInput" type="number" step="any" />
         </label>
 
         <label>
           Prezzo Min
-          <input id="minPriceInput" type="number" step="any" value="35.47" />
+          <input id="minPriceInput" type="number" step="any" />
         </label>
 
         <label>
           Prezzo Max
-          <input id="maxPriceInput" type="number" step="any" value="37.29" />
+          <input id="maxPriceInput" type="number" step="any" />
         </label>
 
         <label>
@@ -188,6 +202,14 @@
           Leva Grid
           <input id="leverageInput" type="number" min="1" max="20" value="3" />
         </label>
+      </div>
+
+      <div class="live-banner">
+        <div>
+          Valuta selezionata: <strong id="selectedSymbolLabel">LTC-USDT</strong> —
+          Prezzo reale: <span id="selectedLivePriceLabel" class="price-pill">-</span>
+        </div>
+        <div id="tickersCountLabel" style="color:#94a3b8;font-size:11px;">Caricamento coppie BingX...</div>
       </div>
 
       <div class="metrics">
@@ -207,9 +229,10 @@
           <thead>
             <tr>
               <th>Strategia</th>
-              <th>Coin Suggerita</th>
+              <th>Coin</th>
+              <th>Prezzo Live</th>
               <th>Parametri</th>
-              <th>Idoneità</th>
+              <th>Motivo</th>
               <th>Scegli</th>
             </tr>
           </thead>
@@ -245,7 +268,7 @@
         <span class="title">LOG GRID BOT</span>
       </div>
       <div id="logBox" class="log-box">
-        <div class="log-info">Pronto. Seleziona una strategia e premi ATTIVA GRID.</div>
+        <div class="log-info">Pronto. Seleziona una valuta con prezzo reale e premi ATTIVA GRID.</div>
       </div>
     </div>
   </div>
@@ -293,6 +316,31 @@
       },
     ];
 
+    let allTickers = [];
+    let pricesBySymbol = {
+      'LTC-USDT': 36.38,
+      'XRP-USDT': 0.7887,
+      'MANTA-USDT': 0.0297,
+      'ETH-USDT': 1472.29,
+      'BTC-USDT': 47483.6,
+    };
+
+    function formatPrice(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n <= 0) return '-';
+      if (n < 0.01) return n.toFixed(6);
+      if (n < 1) return n.toFixed(5);
+      if (n < 100) return n.toFixed(4);
+      return n.toFixed(2);
+    }
+
+    function decimalsForPrice(n) {
+      if (n < 0.01) return 6;
+      if (n < 1) return 5;
+      if (n < 100) return 4;
+      return 2;
+    }
+
     function appendLog(text, isError = false) {
       const box = document.getElementById('logBox');
       if (!box) return;
@@ -303,21 +351,35 @@
       box.prepend(div);
     }
 
-    function getDefaultPriceForSymbol(sym) {
-      const opt = Array.from(document.getElementById('symbolSelect').options).find((o) => o.value === sym);
-      return Number(opt?.dataset?.price || 36.38);
+    function getCurrentSymbolPrice(sym) {
+      const p = Number(pricesBySymbol[sym]);
+      if (Number.isFinite(p) && p > 0) return p;
+      const inp = Number(document.getElementById('livePriceInput')?.value);
+      return Number.isFinite(inp) && inp > 0 ? inp : 1;
+    }
+
+    function updatePriceBanner() {
+      const sym = document.getElementById('symbolSelect').value || 'LTC-USDT';
+      const price = getCurrentSymbolPrice(sym);
+      document.getElementById('selectedSymbolLabel').textContent = sym;
+      document.getElementById('selectedLivePriceLabel').textContent = `${formatPrice(price)} USDT`;
     }
 
     function applyAutoRange() {
-      const sym = document.getElementById('symbolSelect').value;
+      const sym = document.getElementById('symbolSelect').value || 'LTC-USDT';
       const strat = document.getElementById('strategySelect').value;
-      const price = getDefaultPriceForSymbol(sym);
+      const price = getCurrentSymbolPrice(sym);
       const pct = strat === 'SPOT_INFINITY' ? 0.04 : strat === 'FUTURES_SHORT_GRID' ? 0.03 : 0.025;
-      const decimals = price < 1 ? 5 : 2;
+      const dec = decimalsForPrice(price);
 
-      document.getElementById('livePriceInput').value = price.toFixed(decimals);
-      document.getElementById('minPriceInput').value = (price * (1 - pct)).toFixed(decimals);
-      document.getElementById('maxPriceInput').value = (price * (1 + pct)).toFixed(decimals);
+      document.getElementById('livePriceInput').value = price.toFixed(dec);
+      document.getElementById('minPriceInput').value = (price * (1 - pct)).toFixed(dec);
+      document.getElementById('maxPriceInput').value = (price * (1 + pct)).toFixed(dec);
+      updatePriceBanner();
+    }
+
+    function onSymbolChanged() {
+      applyAutoRange();
     }
 
     function onStrategyChange() {
@@ -331,23 +393,96 @@
         levInput.disabled = false;
         if (Number(levInput.value) < 2) levInput.value = '3';
       }
+      loadBingxTickers();
+    }
+
+    function filterSymbolsDropdown() {
+      const q = (document.getElementById('symbolSearchInput')?.value || '').trim().toUpperCase();
+      const sel = document.getElementById('symbolSelect');
+      const prev = sel.value;
+      const list = q ? allTickers.filter((t) => t.symbol.includes(q)) : allTickers;
+
+      sel.innerHTML = list
+        .map(
+          (t) =>
+            `<option value="${t.symbol}" data-price="${t.price}">${t.symbol} — ${formatPrice(t.price)} USDT</option>`
+        )
+        .join('');
+
+      if (prev && list.some((t) => t.symbol === prev)) {
+        sel.value = prev;
+      } else if (list.length > 0) {
+        sel.value = list[0].symbol;
+      }
       applyAutoRange();
+    }
+
+    async function loadBingxTickers() {
+      const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
+      const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
+      const desiredSym = document.getElementById('symbolSelect')?.value || 'LTC-USDT';
+
+      try {
+        const res = await fetch(`/api/bingx/tickers?market=${market}&usdtOnly=1`);
+        const data = await res.json();
+        if (!res.ok || !data.ok || !Array.isArray(data.tickers)) return;
+
+        allTickers = data.tickers;
+        for (const t of allTickers) {
+          pricesBySymbol[t.symbol] = t.price;
+        }
+
+        const sel = document.getElementById('symbolSelect');
+        sel.innerHTML = allTickers
+          .map(
+            (t) =>
+              `<option value="${t.symbol}" data-price="${t.price}">${t.symbol} — ${formatPrice(t.price)} USDT</option>`
+          )
+          .join('');
+
+        if (allTickers.some((t) => t.symbol === desiredSym)) {
+          sel.value = desiredSym;
+        } else if (allTickers.length > 0) {
+          sel.value = allTickers[0].symbol;
+        }
+
+        document.getElementById('tickersCountLabel').textContent =
+          `${allTickers.length} coppie USDT live (${market})`;
+
+        filterSymbolsDropdown();
+        renderStrategyAdvisor();
+      } catch (err) {
+        appendLog(`Errore caricamento prezzi BingX: ${err.message}`, true);
+      }
     }
 
     function selectRecommendation(strategy, symbol, grids, margin, leverage) {
       document.getElementById('strategySelect').value = strategy;
-      document.getElementById('symbolSelect').value = symbol;
+      const levInput = document.getElementById('leverageInput');
+      const isSpot = strategy === 'SPOT_GRID' || strategy === 'SPOT_INFINITY';
+      levInput.value = String(isSpot ? 1 : leverage);
+      levInput.disabled = isSpot;
+
       document.getElementById('gridsInput').value = String(grids);
       document.getElementById('marginInput').value = String(margin);
-      document.getElementById('leverageInput').value = String(leverage);
-      onStrategyChange();
-      appendLog(`Selezionata ${STRATEGY_LABELS[strategy]} su ${symbol} (${grids} griglie, margine ${margin} USDT, leva ${leverage}x).`);
+
+      const sel = document.getElementById('symbolSelect');
+      if (Array.from(sel.options).some((o) => o.value === symbol)) {
+        sel.value = symbol;
+      } else {
+        document.getElementById('symbolSearchInput').value = symbol.replace('-USDT', '');
+        filterSymbolsDropdown();
+      }
+
+      applyAutoRange();
+      appendLog(`Selezionata ${STRATEGY_LABELS[strategy]} su ${symbol} (${grids} griglie, margine ${margin} USDT, leva ${levInput.value}x).`);
     }
 
     function renderStrategyAdvisor() {
       const bal = Number(document.getElementById('balanceInput').value) || 0;
       const tbody = document.getElementById('advisorBody');
       tbody.innerHTML = RECOMMENDATIONS.map((item) => {
+        const liveP = pricesBySymbol[item.symbol];
         const fit =
           bal > 0 && bal < 10 && item.symbol === 'ETH-USDT'
             ? 'Richiede margine adeguato sul saldo'
@@ -357,6 +492,7 @@
           <tr>
             <td><strong>${STRATEGY_LABELS[item.strategy]}</strong></td>
             <td>${item.symbol}</td>
+            <td class="price-pill">${formatPrice(liveP)} USDT</td>
             <td>${item.leverage}x • ${item.grids} griglie • ${item.margin} USDT</td>
             <td>${fit}</td>
             <td>
@@ -378,7 +514,7 @@
 
       if (levSync) {
         document.getElementById('leverageSyncVal').textContent =
-          `${grid.leverage}x (${levSync.simulated ? 'Simulata' : 'BingX Live'})`;
+          `${grid.leverage}x (${levSync.simulated ? 'Simulata' : `BingX ${levSync.mode || 'Live'}`})`;
       }
 
       if (!grid.active) {
@@ -413,6 +549,7 @@
       const payload = {
         strategy: document.getElementById('strategySelect').value,
         symbol: document.getElementById('symbolSelect').value,
+        livePrice: Number(document.getElementById('livePriceInput').value),
         minPrice: Number(document.getElementById('minPriceInput').value),
         maxPrice: Number(document.getElementById('maxPriceInput').value),
         grids: Number(document.getElementById('gridsInput').value),
@@ -422,7 +559,7 @@
       };
 
       try {
-        appendLog(`Attivazione ${STRATEGY_LABELS[payload.strategy]} su ${payload.symbol}...`);
+        appendLog(`Attivazione ${STRATEGY_LABELS[payload.strategy]} su ${payload.symbol} (Live: ${payload.livePrice})...`);
         const res = await fetch('/api/grid/activate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -468,9 +605,10 @@
       }
     }
 
-    async function loadInitialState() {
+    async function initApp() {
       renderStrategyAdvisor();
-      onStrategyChange();
+      applyAutoRange();
+      await loadBingxTickers();
       try {
         const res = await fetch('/api/grid/state');
         const data = await res.json();
@@ -481,7 +619,7 @@
       } catch (_) {}
     }
 
-    loadInitialState();
+    initApp();
   </script>
 </body>
 </html>
