@@ -310,7 +310,7 @@
       top: 12px;
       left: 14px;
       right: 92px;
-      max-width: 440px;
+      max-width: 450px;
       background: rgba(10, 15, 24, 0.90);
       border: 1.5px solid rgba(0, 240, 255, 0.55);
       box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.22);
@@ -599,8 +599,8 @@
     <div class="brand">
       <span class="brand-badge">BINGX QUANT 4K • AI MONITOR</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Guida Dinamica Compra/Vendi · Tag PnL Live</div>
-        <div class="muted" style="font-size:10px;">Mirino Entry/Exit sul Grafico · Pulsanti Rapidi Vendi/Compra · Segnale Fisso su Richiesta</div>
+        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Anti-Falso Rimbalzo</div>
+        <div class="muted" style="font-size:10px;">Ignora Falsi Rimbalzi · Inversione Automatica Trend Critico · Tag PnL Live</div>
       </div>
     </div>
 
@@ -712,14 +712,14 @@
         <div class="quick-trade-bar">
           <div>
             <div class="gold mono" style="font-size:11px;font-weight:800;" id="quickStakeLabel">Margine Calibrato: -- USDT (Leva 3x)</div>
-            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Segui l'AI Monitor durante il movimento: Compra per entrare/chiudere short, Vendi per vendere/chiudere long</div>
+            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">In AUTO-TRADE: ignora falsi rimbalzi e inverte in automatico su trend critico</div>
           </div>
           <div class="quick-action-group">
             <button class="btn-quick-sell" id="quickSellBtn" onclick="quickExecuteDirection('SHORT')">
               <span>&#8601;</span> Vendi
             </button>
             <button class="btn-quick-buy" id="quickBuyBtn" onclick="quickExecuteDirection('LONG')">
-              <span>&#8599;</span> Compra
+              <span>&#8599;</span> Acquista
             </button>
           </div>
         </div>
@@ -1012,7 +1012,7 @@
       </div>
       <div class="panel-body">
         <div class="form-row">
-          <button class="btn btn-long" id="sideLongBtn" onclick="setOrderSide('LONG')">LONG / COMPRA</button>
+          <button class="btn btn-long" id="sideLongBtn" onclick="setOrderSide('LONG')">LONG / ACQUISTA</button>
           <button class="btn" id="sideShortBtn" onclick="setOrderSide('SHORT')">SHORT / VENDI</button>
         </div>
 
@@ -1168,8 +1168,10 @@
       isDemo: false,
       killSwitch: false,
       autoTrade: false,
+      autoReverseEnabled: true,
       autoExecCount: 0,
       lastAutoExecTs: 0,
+      lastAutoCycleTs: 0,
       isExecutingOrder: false,
       isScanningCategory: false,
       isSyncingAccount: false,
@@ -1248,59 +1250,238 @@
       return null;
     }
 
-    function evaluateLiveMovementAction(activeView, symbol) {
-      const pos = state.openPositions.find(
-        (p) => p.symbol === symbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0
-      );
-      if (!pos) return null;
-
+    function assessPositionTrendHealth(pos, symbol) {
       const amt = Math.abs(parseLocaleNumber(pos.positionAmt || 0));
       const entry = parseLocaleNumber(pos.avgPrice || 0);
       const posSide = pos.positionSide || (parseLocaleNumber(pos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
       const mark = parseLocaleNumber(state.tickers[symbol]?.price) || parseLocaleNumber(pos.markPrice) || entry;
       const spec = state.contractSpecs[symbol] || { size: 1 };
-      const pnl = (posSide === 'LONG' ? (mark - entry) : (entry - mark)) * amt * (spec.size || 1);
+      const cSize = spec.size > 0 ? spec.size : 1;
+
+      const pnl = (posSide === 'LONG' ? (mark - entry) : (entry - mark)) * amt * cSize;
       const pnlPct = entry > 0 ? ((posSide === 'LONG' ? (mark - entry) : (entry - mark)) / entry) * 100 : 0;
 
-      const closes = state.candles.slice(0, -1).map((c) => c.close);
-      const emaFast = closes.length >= 9 ? computeEMA(closes.slice(-20), 9) : mark;
-      const momentumReversed = posSide === 'LONG'
-        ? (mark < emaFast && pnlPct > 0.25) || (activeView && activeView.isQualified && activeView.side === 'SHORT')
-        : (mark > emaFast && pnlPct > 0.25) || (activeView && activeView.isQualified && activeView.side === 'LONG');
+      const closed = state.candles.slice(0, -1);
+      const closes = closed.map((c) => c.close);
+      const lastClosed = closed[closed.length - 1];
+      const prevClosed = closed[closed.length - 2];
 
-      const takeProfitNow = pnlPct >= 1.25 || momentumReversed;
+      const ema9 = closes.length >= 9 ? computeEMA(closes.slice(-30), 9) : mark;
+      const ema21 = closes.length >= 21 ? computeEMA(closes.slice(-55), 21) : mark;
+      const rsi = computeRSI(closes, 14) ?? 50;
 
-      if (takeProfitNow && pnl > 0) {
+      let trSum = 0;
+      const atrLen = Math.min(14, closed.length);
+      for (let i = closed.length - atrLen; i < closed.length; i++) {
+        trSum += (closed[i].high - closed[i].low);
+      }
+      const atr = atrLen > 0 ? trSum / atrLen : mark * 0.006;
+
+      const oppositeSide = posSide === 'LONG' ? 'SHORT' : 'LONG';
+      const mtfBias = state.mtfBiasBySymbol[symbol] || 'FLAT';
+      const htfBias = state.htfTrendBySymbol[symbol] || 'FLAT';
+
+      const lastClosedBear = lastClosed ? lastClosed.close < lastClosed.open : false;
+      const lastClosedBull = lastClosed ? lastClosed.close > lastClosed.open : false;
+
+      const againstCandleConfirmed = posSide === 'LONG'
+        ? (lastClosedBear && mark < ema21 && ema9 < ema21)
+        : (lastClosedBull && mark > ema21 && ema9 > ema21);
+
+      const falseBounceAgainst = posSide === 'LONG'
+        ? (!lastClosedBear || (prevClosed && prevClosed.low < ema21 && mark >= ema9) || (pnlPct > -0.8 && !againstCandleConfirmed))
+        : (!lastClosedBull || (prevClosed && prevClosed.high > ema21 && mark <= ema9) || (pnlPct > -0.8 && !againstCandleConfirmed));
+
+      const adverseMoveAtr = posSide === 'LONG'
+        ? (entry - mark) / Math.max(1e-9, atr)
+        : (mark - entry) / Math.max(1e-9, atr);
+
+      const htfTurnedAgainst = (htfBias === oppositeSide && mtfBias === oppositeSide);
+      const momentumTurnedAgainst = posSide === 'LONG'
+        ? (mark < ema21 && ema9 < ema21 && rsi <= 46)
+        : (mark > ema21 && ema9 > ema21 && rsi >= 54);
+
+      const isCriticalTurn =
+        (againstCandleConfirmed && adverseMoveAtr >= 1.25 && (momentumTurnedAgainst || htfTurnedAgainst)) ||
+        (htfTurnedAgainst && pnlPct <= -1.2);
+
+      if (isCriticalTurn) {
         return {
-          modeClass: posSide === 'LONG' ? 'sell-mode' : 'buy-mode',
-          badge: `INCASSA PROFITTO • ${posSide}`,
-          html: posSide === 'LONG'
-            ? `Consigliato <span class="red" style="font-weight:900;">vendere</span> ora per bloccare il profitto (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`
-            : `Consigliato <span class="green" style="font-weight:900;">comprare</span> ora per bloccare il profitto (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`,
-          highlightBuy: posSide === 'SHORT',
-          highlightSell: posSide === 'LONG'
+          status: 'CRITICAL_REVERSAL',
+          oppositeSide,
+          pnl,
+          pnlPct,
+          modeClass: 'sell-mode',
+          badge: `TREND GIRATO • CHIUDI ${posSide}`,
+          html: `Situazione critica ${posSide} (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — chiusura e <span class="${oppositeSide === 'LONG' ? 'green' : 'red'}">${oppositeSide === 'LONG' ? 'acquista' : 'vendi'}</span> opposto`,
+          highlightBuy: oppositeSide === 'LONG',
+          highlightSell: oppositeSide === 'SHORT'
         };
       }
 
-      if (momentumReversed) {
+      if (falseBounceAgainst || pnlPct < 1.25) {
+        const note = falseBounceAgainst && pnlPct < 0
+          ? 'Falso rimbalzo rilevato — mantengo posizione aperta (NO chiusura)'
+          : `Movimento in corso (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — mantengo ${posSide}`;
         return {
-          modeClass: posSide === 'LONG' ? 'sell-mode' : 'buy-mode',
-          badge: `ESCI ${posSide}`,
-          html: posSide === 'LONG'
-            ? `Consigliato <span class="red" style="font-weight:900;">vendere</span> ora (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`
-            : `Consigliato <span class="green" style="font-weight:900;">comprare</span> ora (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`,
-          highlightBuy: posSide === 'SHORT',
-          highlightSell: posSide === 'LONG'
+          status: 'HOLD_FALSE_BOUNCE',
+          oppositeSide,
+          pnl,
+          pnlPct,
+          modeClass: 'hold-mode',
+          badge: `MANTIENI ${posSide} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`,
+          html: note,
+          highlightBuy: false,
+          highlightSell: false
         };
       }
 
       return {
-        modeClass: 'hold-mode',
-        badge: `SEGUI ${posSide} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`,
-        html: `Movimento in corso (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — mantieni o <span class="${posSide === 'LONG' ? 'red' : 'green'}">${posSide === 'LONG' ? 'vendi' : 'compra'}</span> per incassare`,
-        highlightBuy: false,
-        highlightSell: false
+        status: 'TAKE_PROFIT',
+        oppositeSide,
+        pnl,
+        pnlPct,
+        modeClass: posSide === 'LONG' ? 'sell-mode' : 'buy-mode',
+        badge: `INCASSA PROFITTO • ${posSide}`,
+        html: `Target raggiunto (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — <span class="${posSide === 'LONG' ? 'red' : 'green'}">${posSide === 'LONG' ? 'vendi' : 'acquista'}</span> per incassare`,
+        highlightBuy: posSide === 'SHORT',
+        highlightSell: posSide === 'LONG'
       };
+    }
+
+    function evaluateLiveMovementAction(activeView, symbol) {
+      const pos = state.openPositions.find(
+        (p) => p.symbol === symbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0
+      );
+      if (!pos) return null;
+      return assessPositionTrendHealth(pos, symbol);
+    }
+
+    async function executeAutoBuyOrSell(side, symbol, snapshotSetup = null) {
+      if (!state.autoTrade || state.killSwitch || state.isExecutingOrder) return;
+      if (symbol !== state.activeSymbol) {
+        await selectSymbol(symbol);
+      }
+      setOrderSide(side);
+
+      const snap = snapshotSetup || (
+        state.currentSetup &&
+        state.currentSetup.symbol === symbol &&
+        state.currentSetup.isQualified &&
+        state.currentSetup.side === side
+          ? state.currentSetup
+          : null
+      );
+
+      const livePrice = parseLocaleNumber(state.tickers[symbol]?.price) || state.candles[state.candles.length - 1]?.close || 0;
+      if (!livePrice || livePrice <= 0) return;
+
+      const pp = state.contractSpecs[symbol]?.pricePrecision;
+      const dec = Number.isInteger(pp) ? pp : (livePrice < 10 ? 4 : 2);
+      const atr = snap?.atr > 0 ? snap.atr : (state.currentSetup?.atr > 0 ? state.currentSetup.atr : livePrice * 0.006);
+      const slMult = Math.max(1.0, parseLocaleNumber(document.getElementById('protoSlMult')?.value) || 1.2);
+      const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || 2.0;
+      const dir = side === 'LONG' ? 1 : -1;
+
+      const dSl = Math.max(livePrice * 0.0035, Math.min(atr * slMult, livePrice * 0.018));
+      const sl = snap?.sl ? snap.sl : +(livePrice - dir * dSl).toFixed(dec);
+      const tp1 = snap?.tp1 ? snap.tp1 : +(livePrice + dir * dSl * minRr).toFixed(dec);
+      const tp2 = snap?.tp2 ? snap.tp2 : +(livePrice + dir * dSl * (minRr * 1.45)).toFixed(dec);
+      const tp3 = snap?.tp3 ? snap.tp3 : +(livePrice + dir * dSl * (minRr * 1.90)).toFixed(dec);
+
+      document.getElementById('slInput').value = String(sl);
+      document.getElementById('tp1Input').value = String(tp1);
+      document.getElementById('tp2Input').value = String(tp2);
+      document.getElementById('tp3Input').value = String(tp3);
+      computeQtyFromCapital(true);
+
+      const builtSnap = snap || {
+        symbol,
+        side,
+        entry: livePrice,
+        sl,
+        tp1,
+        tp2,
+        tp3,
+        isQualified: true
+      };
+
+      await executeOrderWithAllTpSl(true, builtSnap);
+    }
+
+    async function runAutoMonitorAutomation(activeView, symbol) {
+      if (!state.autoTrade || state.killSwitch || state.isExecutingOrder) return;
+      if (Date.now() - state.lastAutoCycleTs < 12000) return;
+
+      const pos = state.openPositions.find(
+        (p) => p.symbol === symbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0
+      );
+
+      if (!pos) {
+        const setup = state.currentSetup;
+        if (setup && setup.symbol === symbol && setup.isQualified && (setup.side === 'LONG' || setup.side === 'SHORT')) {
+          const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect')?.value, 10) || 1;
+          const cooldownSec = parseInt(document.getElementById('cooldownSecInput')?.value, 10) || 300;
+          const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
+          if (state.autoExecCount < maxTrades && elapsedSec >= cooldownSec) {
+            state.lastAutoCycleTs = Date.now();
+            logMsg(`[AUTO ${setup.side === 'LONG' ? 'ACQUISTA' : 'VENDI'}] Setup confermato su ${symbol} (${setup.side}) -> esecuzione automatica...`);
+            await executeAutoBuyOrSell(setup.side, symbol, setup);
+          }
+        }
+        return;
+      }
+
+      const health = assessPositionTrendHealth(pos, symbol);
+      if (health.status === 'HOLD_FALSE_BOUNCE') return;
+
+      const amt = Math.abs(parseLocaleNumber(pos.positionAmt || 0));
+      const posSide = pos.positionSide || (parseLocaleNumber(pos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+      state.lastAutoCycleTs = Date.now();
+      state.isExecutingOrder = true;
+
+      try {
+        logMsg(`[AUTO MONITOR • ${health.status}] Chiusura ${symbol} ${posSide} qty=${amt}...`);
+        const closeRes = await fetch('/api/trade/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            symbol,
+            side: posSide === 'LONG' ? 'SELL' : 'BUY',
+            positionSide: posSide,
+            type: 'MARKET',
+            quantity: amt,
+            apiKey: state.apiKey,
+            secretKey: state.secretKey,
+            isDemo: state.isDemo
+          })
+        });
+        const closeJson = await safeJson(closeRes);
+        if (!closeJson.ok) {
+          logMsg(`[AUTO MONITOR] Errore chiusura ${symbol}: ${closeJson.error || closeJson.raw?.msg || 'riprova'}`);
+          return;
+        }
+
+        logMsg(`[AUTO MONITOR] Posizione ${symbol} ${posSide} chiusa.`);
+        await syncRealAccount(true);
+
+        if (health.status === 'CRITICAL_REVERSAL' && state.autoReverseEnabled) {
+          const oppSide = health.oppositeSide;
+          const oppSetup = (
+            state.currentSetup &&
+            state.currentSetup.symbol === symbol &&
+            state.currentSetup.side === oppSide
+          ) ? state.currentSetup : null;
+
+          logMsg(`[AUTO REVERSE • ${oppSide === 'LONG' ? 'ACQUISTA' : 'VENDI'}] Esecuzione opposta automatica su ${symbol} (${oppSide})...`);
+          state.isExecutingOrder = false;
+          await executeAutoBuyOrSell(oppSide, symbol, oppSetup);
+        }
+      } catch (err) {
+        logMsg(`[AUTO MONITOR] Errore rete: ${err.message}`);
+      } finally {
+        state.isExecutingOrder = false;
+      }
     }
 
     function updateAiMonitorHud(setup) {
@@ -1327,6 +1508,7 @@
         txt.innerHTML = liveMove.html;
         if (liveMove.highlightBuy && buyBtn) buyBtn.classList.add('recommended');
         if (liveMove.highlightSell && sellBtn) sellBtn.classList.add('recommended');
+        runAutoMonitorAutomation(activeView, targetSym);
         return;
       }
 
@@ -1341,7 +1523,7 @@
       if (activeView.side === 'LONG') {
         hud.className = 'ai-monitor-hud buy-mode';
         badge.textContent = `${pinPrefix}${activeView.certainty}% • 1:${activeView.rrRatio}`;
-        txt.innerHTML = `Consigliato <span class="green" style="font-weight:900;">comprare</span> ora`;
+        txt.innerHTML = `Consigliato <span class="green" style="font-weight:900;">acquistare</span> ora`;
         if (buyBtn) buyBtn.classList.add('recommended');
       } else {
         hud.className = 'ai-monitor-hud sell-mode';
@@ -1349,6 +1531,7 @@
         txt.innerHTML = `Consigliato <span class="red" style="font-weight:900;">vendere</span> ora`;
         if (sellBtn) sellBtn.classList.add('recommended');
       }
+      runAutoMonitorAutomation(activeView, targetSym);
     }
 
     async function quickExecuteDirection(direction) {
@@ -1782,7 +1965,7 @@
       const btn = document.getElementById('autoTradeBtn');
       btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
       btn.classList.toggle('auto-armed', state.autoTrade);
-      logMsg(`Apertura automatica ordini su BingX: ${state.autoTrade ? 'ARMATA (solo setup confermati)' : 'DISATTIVATA'}.`);
+      logMsg(`Automazione Acquista/Vendi su BingX: ${state.autoTrade ? 'ATTIVA (ignora falsi rimbalzi, inverte su trend critico)' : 'DISATTIVATA'}.`);
       if (state.autoTrade) {
         computeQtyFromCapital(true);
         scanCategoryMarkets(true);
@@ -3372,7 +3555,7 @@
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
       setInterval(drawChart4K, 900);
-      logMsg('Terminale BingX Quant 4K avviato con interfaccia in italiano, guida dinamica Compra/Vendi e segnale fisso.');
+      logMsg('Terminale BingX Quant 4K avviato con automazione Acquista/Vendi e filtro anti-falso rimbalzo.');
     })();
   </script>
 </body>
