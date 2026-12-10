@@ -3,4067 +3,485 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — AI Monitor & Grid Edition</title>
+  <title>Grid Bot — Selezione Strategie &amp; Attivazione</title>
   <style>
-    :root {
-      --bg-0: #000000;
-      --bg-1: #070a0f;
-      --bg-2: #0d121a;
-      --bg-3: #141c28;
-      --border: #1e293b;
-      --text-0: #f8fafc;
-      --text-1: #cbd5e1;
-      --text-2: #64748b;
-
-      --cyan: #00f0ff;
-      --blue: #2979ff;
-      --green: #00e676;
-      --red: #ff1744;
-      --gold: #ffab00;
-      --purple: #d500f9;
-
-      --neon-cyan: 0 0 10px rgba(0, 240, 255, 0.42);
-      --neon-green: 0 0 10px rgba(0, 230, 118, 0.40);
-      --neon-red: 0 0 10px rgba(255, 23, 68, 0.42);
-      --neon-gold: 0 0 10px rgba(255, 171, 0, 0.40);
-      --neon-purple: 0 0 10px rgba(213, 0, 249, 0.40);
-
-      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
     body {
-      background: var(--bg-0);
-      color: var(--text-0);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      line-height: 1.4;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: geometricPrecision;
-      touch-action: manipulation;
+      margin: 0;
+      padding: 16px;
+      background: #070c14;
+      color: #e6edf3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-
-    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    .green { color: var(--green); text-shadow: var(--neon-green); }
-    .red { color: var(--red); text-shadow: var(--neon-red); }
-    .cyan { color: var(--cyan); text-shadow: var(--neon-cyan); }
-    .gold { color: var(--gold); text-shadow: var(--neon-gold); }
-    .purple { color: var(--purple); text-shadow: var(--neon-purple); }
-    .muted { color: var(--text-2); }
-
-    .topbar {
+    .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: #0d1522;
+      border: 1px solid #1e2f46;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .row-top {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 8px 14px;
-      background: linear-gradient(90deg, #000000, #07101c 55%, #06141a);
-      border-bottom: 1.5px solid var(--cyan);
-      box-shadow: 0 2px 16px rgba(0, 240, 255, 0.14);
+      align-items: center;
       flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-badge {
-      background: linear-gradient(135deg, var(--blue), var(--cyan));
-      color: #000000;
-      font-weight: 900;
-      padding: 4px 9px;
-      border-radius: 5px;
-      letter-spacing: 0.6px;
+    .title { font-size: 15px; font-weight: 700; color: #38bdf8; }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
       font-size: 11px;
-      box-shadow: var(--neon-cyan);
+      font-weight: 700;
+      background: #1e293b;
+      color: #94a3b8;
+      margin-left: 8px;
     }
-    .clocks-bar { display: flex; gap: 6px; flex-wrap: wrap; }
-    .clock-pill {
-      background: var(--bg-1);
-      border: 1px solid var(--border);
+    .badge.active { background: #064e3b; color: #34d399; }
+    .controls-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      border: 1px solid #334155;
+      background: #162235;
+      color: #f8fafc;
+      padding: 6px 11px;
       border-radius: 6px;
-      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: #38bdf8; }
+    .btn-green { background: #15803d; border-color: #16a34a; color: #fff; }
+    .btn-red { background: #b91c1c; border-color: #dc2626; color: #fff; }
+    .btn-cyan { background: transparent; border-color: #38bdf8; color: #38bdf8; padding: 4px 8px; font-size: 11px; }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    label {
       display: flex;
       flex-direction: column;
-    }
-    .clock-pill span:first-child { font-size: 9px; color: var(--text-2); letter-spacing: 0.5px; }
-    .clock-pill span:last-child { font-size: 11px; font-weight: 700; color: var(--cyan); }
-
-    .status-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pill-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--bg-1);
-      border: 1px solid var(--cyan);
-      box-shadow: var(--neon-cyan);
-      font-weight: 700;
+      gap: 5px;
       font-size: 11px;
+      color: #94a3b8;
     }
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 10px var(--green);
-      animation: pulse 1.6s infinite;
-    }
-    .dot.offline { background: var(--red); box-shadow: 0 0 10px var(--red); }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-    .btn {
-      background: var(--bg-2);
-      color: var(--text-0);
-      border: 1px solid var(--border);
-      padding: 5px 10px;
+    input, select {
+      width: 100%;
+      padding: 7px 8px;
       border-radius: 6px;
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 11px;
-      transition: all 0.15s ease;
+      border: 1px solid #2b3e58;
+      background: #080d16;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 12px;
     }
-    .btn:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--neon-cyan); }
-    .btn.active-toggle {
-      border-color: var(--cyan);
-      color: var(--cyan);
-      background: rgba(0, 240, 255, 0.12);
-      box-shadow: var(--neon-cyan);
-    }
-    .btn.auto-armed {
-      border-color: var(--gold);
-      color: #000000;
-      background: var(--gold);
-      box-shadow: var(--neon-gold);
-      font-weight: 800;
-    }
-    .btn-primary {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #ffffff;
-      box-shadow: 0 0 12px rgba(41, 121, 255, 0.45);
-    }
-    .btn-long {
-      background: var(--green);
-      border-color: var(--green);
-      color: #000000;
-      font-weight: 800;
-      box-shadow: var(--neon-green);
-    }
-    .btn-short {
-      background: var(--red);
-      border-color: var(--red);
-      color: #ffffff;
-      font-weight: 800;
-      box-shadow: var(--neon-red);
-    }
-    .btn-kill {
-      background: rgba(255, 23, 68, 0.14);
-      border-color: var(--red);
-      color: var(--red);
-      font-weight: 800;
-    }
-    .btn-kill.active {
-      background: var(--red);
-      color: #ffffff;
-      box-shadow: var(--neon-red);
-    }
-
-    .ticker-bar {
+    input:disabled { opacity: 0.55; cursor: not-allowed; }
+    .metrics {
       display: flex;
-      gap: 12px;
-      overflow-x: auto;
-      padding: 6px 14px;
-      background: var(--bg-1);
-      border-bottom: 1px solid var(--border);
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #182638;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      padding: 8px;
+      text-align: left;
+      border-bottom: 1px solid #162336;
       white-space: nowrap;
     }
-    .ticker-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      padding: 2px 8px;
-      border-radius: 4px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-    }
-    .ticker-item:hover { border-color: var(--cyan); box-shadow: var(--neon-cyan); }
-
-    .workspace {
-      display: grid;
-      grid-template-columns: 335px 1fr 410px;
-      gap: 10px;
-      padding: 10px;
-      min-height: calc(100vh - 84px);
-      background: var(--bg-0);
-    }
-    @media (max-width: 1340px) { .workspace { grid-template-columns: 1fr; } }
-
-    .panel {
-      background: var(--bg-1);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
-    }
-    .panel-header {
-      padding: 8px 12px;
-      background: var(--bg-2);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 800;
-    }
-    .panel-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-
-    .cat-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-    .cat-tab {
-      padding: 3px 7px;
-      border-radius: 4px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      color: var(--text-1);
-      cursor: pointer;
-      font-size: 10px;
-      font-weight: 700;
-    }
-    .cat-tab.active {
-      background: var(--cyan);
-      border-color: var(--cyan);
-      color: #000000;
-      box-shadow: var(--neon-cyan);
-    }
-    .search-input, .field-input, select {
-      width: 100%;
-      background: var(--bg-0);
-      border: 1px solid var(--border);
-      color: var(--text-0);
-      padding: 6px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-family: var(--font-mono);
-    }
-    .search-input:focus, .field-input:focus, select:focus {
-      outline: none;
-      border-color: var(--cyan);
-      box-shadow: var(--neon-cyan);
-    }
-    .market-list {
-      max-height: 195px;
+    th { color: #94a3b8; font-size: 11px; }
+    .buy { color: #34d399; font-weight: 700; }
+    .sell { color: #f87171; font-weight: 700; }
+    .wait { color: #fbbf24; }
+    .pos { color: #38bdf8; font-weight: 700; }
+    .log-box {
+      max-height: 150px;
       overflow-y: auto;
+      background: #070b12;
+      border: 1px solid #19273b;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11px;
       display: flex;
       flex-direction: column;
       gap: 4px;
     }
-    .market-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 8px;
-      border-radius: 6px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .market-row:hover, .market-row.active {
-      border-color: var(--cyan);
-      background: rgba(0, 240, 255, 0.08);
-      box-shadow: var(--neon-cyan);
-    }
-
-    .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10px; }
-    .book-col { background: var(--bg-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
-    .book-line { display: flex; justify-content: space-between; padding: 1px 0; }
-    .imbalance-bar {
-      height: 8px; border-radius: 999px; background: rgba(255, 23, 68, 0.25);
-      overflow: hidden; margin-top: 4px; border: 1px solid var(--border);
-    }
-    .imbalance-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--cyan), var(--green));
-      box-shadow: var(--neon-green);
-      transition: width 0.25s ease;
-    }
-
-    .chart-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 8px 12px;
-      background: var(--bg-2);
-      border-bottom: 1px solid var(--border);
-    }
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      height: 345px;
-      background: #000000;
-      overflow: hidden;
-    }
-    canvas#chart4k { width: 100%; height: 100%; display: block; }
-
-    .ai-monitor-hud {
-      position: absolute;
-      top: 12px;
-      left: 14px;
-      right: 92px;
-      max-width: 470px;
-      background: rgba(10, 15, 24, 0.90);
-      border: 1.5px solid rgba(0, 240, 255, 0.55);
-      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.22);
-      border-radius: 8px;
-      overflow: hidden;
-      z-index: 12;
-      backdrop-filter: blur(5px);
-      transition: all 0.2s ease;
-    }
-    .ai-monitor-hud.buy-mode {
-      border-color: var(--green);
-      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), var(--neon-green);
-    }
-    .ai-monitor-hud.sell-mode {
-      border-color: var(--red);
-      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), var(--neon-red);
-    }
-    .ai-monitor-hud.hold-mode {
-      border-color: var(--gold);
-      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), var(--neon-gold);
-    }
-    .ai-monitor-title {
-      background: linear-gradient(90deg, #f8fafc, #e2e8f0);
-      color: #090d16;
-      padding: 5px 12px;
-      font-weight: 900;
-      font-size: 13px;
-      letter-spacing: 0.3px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .ai-monitor-sub {
-      padding: 6px 12px;
-      background: rgba(15, 23, 42, 0.94);
-      color: var(--text-0);
-      font-size: 12px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .quick-trade-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      background: linear-gradient(180deg, #070b12 0%, #030508 100%);
-      border-top: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-    .quick-action-group {
-      display: flex;
-      gap: 10px;
-      flex: 1;
-      min-width: 240px;
-    }
-    .btn-quick-sell, .btn-quick-buy {
-      flex: 1;
-      padding: 10px 14px;
-      border-radius: 8px;
-      border: 1.5px solid transparent;
-      font-size: 14px;
-      font-weight: 900;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-    }
-    .btn-quick-sell {
-      background: linear-gradient(180deg, #e53935, #b71c1c);
-      color: #ffffff;
-      border-color: #ff5252;
-    }
-    .btn-quick-buy {
-      background: linear-gradient(180deg, #2e7d32, #1b5e20);
-      color: #ffffff;
-      border-color: #00e676;
-    }
-    .btn-quick-sell.recommended {
-      box-shadow: 0 0 20px rgba(255, 23, 68, 0.85);
-      transform: scale(1.02);
-      animation: pulseBtnRed 1.4s infinite;
-    }
-    .btn-quick-buy.recommended {
-      box-shadow: 0 0 20px rgba(0, 230, 118, 0.85);
-      transform: scale(1.02);
-      animation: pulseBtnGreen 1.4s infinite;
-    }
-    @keyframes pulseBtnGreen {
-      0%, 100% { box-shadow: 0 0 12px rgba(0, 230, 118, 0.55); }
-      50% { box-shadow: 0 0 24px rgba(0, 230, 118, 0.95); }
-    }
-    @keyframes pulseBtnRed {
-      0%, 100% { box-shadow: 0 0 12px rgba(255, 23, 68, 0.55); }
-      50% { box-shadow: 0 0 24px rgba(255, 23, 68, 0.95); }
-    }
-
-    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-    @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 650px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi-card {
-      background: var(--bg-1);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px;
-    }
-    .kpi-label { font-size: 10px; color: var(--text-2); text-transform: uppercase; font-weight: 700; }
-    .kpi-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
-    .kpi-sub { font-size: 10px; color: var(--text-1); margin-top: 2px; }
-
-    .radar-banner {
-      background: var(--bg-1);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      transition: all 0.2s ease;
-    }
-    .radar-banner.locked {
-      border-color: var(--green);
-      box-shadow: var(--neon-green);
-      background: linear-gradient(90deg, #04160d 0%, #070a0f 70%);
-    }
-    .radar-banner.scanning {
-      border-color: var(--cyan);
-      box-shadow: var(--neon-cyan);
-    }
-    .radar-badge {
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      background: rgba(0, 240, 255, 0.14);
-      color: var(--cyan);
-      border: 1px solid var(--cyan);
-    }
-    .radar-badge.locked {
-      background: var(--green);
-      color: #000000;
-      border-color: var(--green);
-      box-shadow: var(--neon-green);
-    }
-
-    .signal-card {
-      background: linear-gradient(180deg, #06131a 0%, #070a0f 100%);
-      border: 1.5px solid var(--cyan);
-      box-shadow: var(--neon-cyan);
-      border-radius: 8px;
-      padding: 10px;
-    }
-    .signal-card.locked {
-      border-color: var(--green);
-      box-shadow: var(--neon-green);
-    }
-    .signal-card.flat {
-      border-color: var(--gold);
-      box-shadow: var(--neon-gold);
-    }
-    .certainty-pills {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-      font-size: 10px;
-      font-weight: 700;
-    }
-    .cert-tag {
-      padding: 2px 7px;
-      border-radius: 4px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-    }
-    .progress-wrap {
-      margin-top: 8px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      height: 13px;
-      overflow: hidden;
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--cyan), var(--green));
-      box-shadow: var(--neon-green);
-      transition: width 0.3s ease;
-    }
-    .progress-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      font-weight: 700;
-      margin-top: 4px;
-    }
-    .target-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-    .target-box {
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 5px;
-      text-align: center;
-    }
-
-    .protocol-box {
-      background: var(--bg-2);
-      border: 1px solid rgba(213, 0, 249, 0.38);
-      border-radius: 8px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .strategy-strip {
-      background: var(--bg-1);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .grid-box {
-      background: var(--bg-1);
-      border: 1px solid rgba(0, 230, 118, 0.38);
-      border-radius: 8px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .capital-guide-box {
-      background: var(--bg-1);
-      border: 1px solid rgba(0, 240, 255, 0.32);
-      border-radius: 8px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .sub-tabs {
-      display: flex; gap: 6px; padding: 8px 12px; background: var(--bg-2);
-      border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center;
-    }
-    .sub-tab {
-      padding: 4px 10px; border-radius: 5px; background: var(--bg-1);
-      border: 1px solid var(--border); color: var(--text-1); cursor: pointer; font-weight: 700; font-size: 11px;
-    }
-    .sub-tab.active {
-      background: var(--cyan);
-      color: #000000;
-      border-color: var(--cyan);
-      box-shadow: var(--neon-cyan);
-    }
-
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-    .label-sm { font-size: 10px; color: var(--text-1); font-weight: 700; margin-bottom: 3px; display: block; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--text-1); font-weight: 800; background: var(--bg-2); }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(3px);
-      display: none; align-items: center; justify-content: center; z-index: 999;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-box {
-      width: 450px; max-width: 95vw;
-      background: var(--bg-1); border: 1.5px solid var(--cyan);
-      box-shadow: var(--neon-cyan);
-      border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .log-box {
-      background: var(--bg-0); border: 1px solid var(--border); border-radius: 6px;
-      padding: 8px; height: 115px; overflow-y: auto; font-size: 10px; color: var(--text-1);
-    }
+    .log-err { color: #f87171; }
+    .log-info { color: #cbd5e1; }
   </style>
 </head>
 <body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row-top">
+        <div>
+          <span class="title">GRID BOT</span>
+          <span id="statusBadge" class="badge">FERMO</span>
+        </div>
+        <div class="controls-bar">
+          <label style="flex-direction:row;align-items:center;gap:6px;margin:0;">
+            <span>Saldo (USDT):</span>
+            <input id="balanceInput" type="number" step="0.1" value="5.70" style="width:76px;padding:4px 6px;" onchange="renderStrategyAdvisor()" />
+          </label>
+          <button type="button" onclick="applyAutoRange()">AUTO RANGE</button>
+          <button type="button" class="btn-green" onclick="activateGrid()">ATTIVA GRID</button>
+          <button type="button" onclick="executeTick()">ESEGUI TICK</button>
+          <button type="button" class="btn-red" onclick="stopGrid()">FERMA GRID</button>
+        </div>
+      </div>
 
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K • AI MONITOR &amp; GRID</span>
-      <div>
-        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Grid Bot Multi-Mercato</div>
-        <div class="muted" style="font-size:10px;">Crypto · Materie Prime · Forex · Azioni · Indici · SL ATR 1.35x · Trailing 1H · Grid Levels</div>
+      <div class="grid-form">
+        <label>
+          Strategia Grid
+          <select id="strategySelect" onchange="onStrategyChange()">
+            <option value="FUTURES_GRID">Griglia Futures (Leva)</option>
+            <option value="FUTURES_SHORT_GRID">Griglia Futures Ribassista</option>
+            <option value="SPOT_GRID">Griglia Spot (1x)</option>
+            <option value="SPOT_INFINITY">Griglia Spot Infinity (1x)</option>
+          </select>
+        </label>
+
+        <label>
+          Simbolo
+          <select id="symbolSelect" onchange="applyAutoRange()">
+            <option value="LTC-USDT" data-price="36.38">LTC-USDT (Stabile / Major)</option>
+            <option value="XRP-USDT" data-price="0.7935">XRP-USDT (Major)</option>
+            <option value="MANTA-USDT" data-price="0.0297">MANTA-USDT (Altcoin)</option>
+            <option value="ETH-USDT" data-price="1472.29">ETH-USDT (Major)</option>
+            <option value="BTC-USDT" data-price="47483.6">BTC-USDT (Major)</option>
+          </select>
+        </label>
+
+        <label>
+          Prezzo Live Test
+          <input id="livePriceInput" type="number" step="any" value="36.38" />
+        </label>
+
+        <label>
+          Prezzo Min
+          <input id="minPriceInput" type="number" step="any" value="35.47" />
+        </label>
+
+        <label>
+          Prezzo Max
+          <input id="maxPriceInput" type="number" step="any" value="37.29" />
+        </label>
+
+        <label>
+          N° Griglie (2-30)
+          <input id="gridsInput" type="number" min="2" max="30" value="2" />
+        </label>
+
+        <label>
+          Margine (USDT)
+          <input id="marginInput" type="number" min="0.5" step="0.5" value="2" />
+        </label>
+
+        <label>
+          Leva Grid
+          <input id="leverageInput" type="number" min="1" max="20" value="3" />
+        </label>
+      </div>
+
+      <div class="metrics">
+        <div>Strategia Attiva: <strong id="activeStrategyLabel">-</strong></div>
+        <div>Cicli Chiusi: <strong id="closedCyclesVal">0</strong></div>
+        <div>Profitto Grid Realizzato: <strong id="realizedPnlVal">+0.0000 USDT</strong></div>
+        <div>Stato Leva: <strong id="leverageSyncVal">In attesa</strong></div>
       </div>
     </div>
 
-    <div class="clocks-bar" id="clocksBar"></div>
-
-    <div class="status-controls">
-      <div class="pill-status">
-        <span class="dot" id="feedDot"></span>
-        <span id="feedStatus">CONNESSIONE...</span>
-        <span class="mono cyan" id="pingMs">-- ms</span>
+    <div class="card">
+      <div class="row-top" style="margin-bottom:8px;">
+        <span class="title">CONSIGLIO STRATEGIA &amp; COIN AL MOMENTO</span>
       </div>
-      <div class="pill-status mono" id="headerWinRatePill">
-        <span>WIN RATE:</span>
-        <span class="green" id="headerWinRateVal">--%</span>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Strategia</th>
+              <th>Coin Suggerita</th>
+              <th>Parametri</th>
+              <th>Idoneità</th>
+              <th>Scegli</th>
+            </tr>
+          </thead>
+          <tbody id="advisorBody"></tbody>
+        </table>
       </div>
-      <button class="btn" id="autoTradeBtn" onclick="toggleAutoTrade()">AUTO-TRADE: OFF</button>
-      <button class="btn" id="modeBtn" onclick="toggleAccountMode()">MODE: USDT LIVE</button>
-      <button class="btn btn-kill" id="killSwitchBtn" onclick="toggleKillSwitch()">KILL-SWITCH: OFF</button>
-      <button class="btn btn-primary" onclick="openApiModal()">API KEYS BINGX</button>
     </div>
-  </header>
 
-  <div class="ticker-bar mono" id="tickerBar">Connessione a BingX API in corso...</div>
-
-  <main class="workspace">
-
-    <section class="panel">
-      <div class="panel-header">
-        <span>MERCATI &amp; VALUTE BINGX</span>
-        <span class="cyan mono" id="contractCountBadge">0 PAIRS</span>
+    <div class="card">
+      <div class="row-top" style="margin-bottom:8px;">
+        <span class="title">LIVELLI GRIGLIA</span>
       </div>
-      <div class="panel-body">
-        <div class="cat-tabs" id="catTabs">
-          <button class="cat-tab active" data-cat="ALL">TUTTI</button>
-          <button class="cat-tab" data-cat="MAJORS">MAJORS</button>
-          <button class="cat-tab" data-cat="ALTCOINS">ALTCOINS</button>
-          <button class="cat-tab" data-cat="MEME">MEME</button>
-          <button class="cat-tab" data-cat="COMMODITIES">MATERIE PRIME</button>
-          <button class="cat-tab" data-cat="FOREX">FOREX</button>
-          <button class="cat-tab" data-cat="STOCKS">AZIONI</button>
-          <button class="cat-tab" data-cat="INDICES">INDICI</button>
-        </div>
-        <div class="muted mono" style="font-size:10px;" id="scannerStatus">AI Monitor scanner: in attesa...</div>
-        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, XAU, BRENT, EURUSD, TSLA, NVDA..." oninput="renderMarketList()" />
-        <div class="market-list" id="marketList"></div>
-
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <strong class="cyan">ORDERBOOK L2 (BINGX)</strong>
-            <span class="mono" style="font-size:10px;" id="imbalanceLabel">Sbilanciamento: --</span>
-          </div>
-          <div class="imbalance-bar"><div class="imbalance-fill" id="imbalanceBar" style="width:50%;"></div></div>
-          <div class="book-grid mono" style="margin-top:6px;">
-            <div class="book-col" id="bidsCol"><div class="green" style="font-weight:800;margin-bottom:3px;">ACQUISTI (BIDS)</div></div>
-            <div class="book-col" id="asksCol"><div class="red" style="font-weight:800;margin-bottom:3px;">VENDITE (ASKS)</div></div>
-          </div>
-        </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Prezzo Livello</th>
+              <th>Prossima Azione</th>
+              <th>Qty</th>
+              <th>Stato</th>
+            </tr>
+          </thead>
+          <tbody id="levelsBody">
+            <tr><td colspan="5" style="color:#64748b;">Nessuna griglia attiva.</td></tr>
+          </tbody>
+        </table>
       </div>
-    </section>
+    </div>
 
-    <section style="display:flex;flex-direction:column;gap:10px;">
-      <div class="radar-banner scanning" id="radarBanner">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="radar-badge" id="radarBadge">AI MONITOR ATTIVO</span>
-          <strong class="mono" id="radarDetailText" style="font-size:11px;">Analisi candele chiuse 1H e linea EMA in corso...</strong>
-          <span class="muted mono" id="radarCycleMeta" style="font-size:10px;">Ciclo #0 • Ultimo: --</span>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn" onclick="scanCategoryMarkets(state.autoTrade)">SCANSIONA ORA</button>
-          <button class="btn btn-long" id="lockSignalBtn" onclick="lockCurrentSignalForOrder()">AGGANCIA SEGNALE</button>
-        </div>
+    <div class="card">
+      <div class="row-top" style="margin-bottom:8px;">
+        <span class="title">LOG GRID BOT</span>
       </div>
-
-      <div class="panel">
-        <div class="chart-toolbar">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <strong id="activeSymbolTitle" style="font-size:15px;">BTC-USDT</strong>
-            <span class="mono" id="activePriceHeader" style="font-size:15px;font-weight:800;">--</span>
-            <span class="mono" id="activeChangeHeader">--</span>
-            <span class="muted mono" id="fundingHeader">Funding: --</span>
-            <span class="cyan mono" id="rsiHeader">RSI(14): --</span>
-            <span class="purple mono" id="certaintyHeader">STATO: --</span>
-            <span class="green mono" id="winRateHeader">WR: --%</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button class="btn active-toggle" id="btnIndEma" onclick="toggleIndicator('ema')">EMA</button>
-            <button class="btn active-toggle" id="btnIndVwap" onclick="toggleIndicator('vwap')">VWAP</button>
-            <button class="btn active-toggle" id="btnIndBb" onclick="toggleIndicator('bb')">BB</button>
-            <select id="timeframeSelect" style="width:auto;" onchange="loadRealKlines()">
-              <option value="5m">5m</option>
-              <option value="15m">15m</option>
-              <option value="1h" selected>1H</option>
-              <option value="4h">4H</option>
-              <option value="1d">1D</option>
-            </select>
-            <span class="pill-status mono" id="candleCountdown">Chiusura: --:--</span>
-          </div>
-        </div>
-
-        <div class="canvas-wrap">
-          <div class="ai-monitor-hud" id="aiMonitorHud">
-            <div class="ai-monitor-title">
-              <span>AI Monitor</span>
-              <span class="mono" style="font-size:10px;color:#334155;" id="aiMonitorScoreBadge">SCANSIONE</span>
-            </div>
-            <div class="ai-monitor-sub">
-              <span id="aiMonitorText">Analisi candele 1H e trend EMA in corso...</span>
-              <span class="mono cyan" style="font-size:10px;" id="aiMonitorSubInfo">1H</span>
-            </div>
-          </div>
-          <canvas id="chart4k"></canvas>
-        </div>
-
-        <div class="quick-trade-bar">
-          <div>
-            <div class="gold mono" style="font-size:11px;font-weight:800;" id="quickStakeLabel">Margine Calibrato: -- USDT (Leva 3x)</div>
-            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Auto Allineato 1H/4H · SL ATR 1.35x · Trailing &amp; Harvest 1H Automatici</div>
-          </div>
-          <div class="quick-action-group">
-            <button class="btn-quick-sell" id="quickSellBtn" onclick="quickExecuteDirection('SHORT')">
-              <span>&#8601;</span> Vendi
-            </button>
-            <button class="btn-quick-buy" id="quickBuyBtn" onclick="quickExecuteDirection('LONG')">
-              <span>&#8599;</span> Acquista
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="kpi-grid mono">
-        <div class="kpi-card">
-          <div class="kpi-label">Saldo Reale (USDT)</div>
-          <div class="kpi-val cyan" id="kpiBalance">--</div>
-          <div class="kpi-sub">Conto BingX</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">PnL Live Operazioni</div>
-          <div class="kpi-val green" id="kpiUnrealized">--</div>
-          <div class="kpi-sub">Flottante aperto</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Win Rate</div>
-          <div class="kpi-val green" id="kpiWinRate">--%</div>
-          <div class="kpi-sub" id="kpiWinRateSub">Atteso: --% • 0W/0L</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Qualità / RRR</div>
-          <div class="kpi-val gold" id="kpiScore">0% • 1:2.0</div>
-          <div class="kpi-sub">Setup 1H</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Rischio / Trade</div>
-          <div class="kpi-val purple" id="kpiRiskPerTrade">0.50%</div>
-          <div class="kpi-sub">% Capitale</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Regime / ATR</div>
-          <div class="kpi-val" id="kpiAtr">--</div>
-          <div class="kpi-sub">Volatilità 1H</div>
-        </div>
-      </div>
-
-      <div class="signal-card flat" id="signalCard">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div>
-            <span class="brand-badge" id="signalBadge">ATTENDERE</span>
-            <strong id="signalHeadline" style="margin-left:8px;font-size:12px;">In attesa di un setup allineato su candela 1H chiusa...</strong>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn" onclick="applySetupToTicket()">CARICA TP1..TP3 &amp; SL</button>
-            <button class="btn btn-primary" onclick="executeOrderWithAllTpSl(false)">APRI ORDINE + TP/SL</button>
-          </div>
-        </div>
-
-        <div class="certainty-pills mono" id="certaintyBreakdown">
-          <span class="cert-tag">SETUP: --</span>
-          <span class="cert-tag">MTF 1H/4H: --</span>
-          <span class="cert-tag">WIN RATE SETUP: --</span>
-          <span class="cert-tag">FILTRO: --</span>
-        </div>
-
-        <div class="progress-wrap">
-          <div class="progress-bar" id="signalProgressBar"></div>
-        </div>
-        <div class="progress-meta mono">
-          <span class="red" id="progressLeftLabel">SL: --</span>
-          <span class="cyan" id="progressCenterLabel">Avanzamento verso TP1: --%</span>
-          <span class="green" id="progressRightLabel">TP1: --</span>
-        </div>
-
-        <div class="target-grid mono" id="signalTargets"></div>
-      </div>
-
-      <!-- GRID BOT MULTI-MERCATO -->
-      <div class="grid-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div>
-            <strong class="green">GRID BOT MULTI-MERCATO (CRYPTO · MATERIE PRIME · FOREX · AZIONI · INDICI)</strong>
-            <span class="mono muted" id="gridStatusBadge" style="margin-left:8px;font-size:10px;">STATO: FERMO</span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn" onclick="autoFillGridRangeFromChart()">AUTO RANGE ±2.5%</button>
-            <button class="btn btn-long" id="gridStartBtn" onclick="startGridBot()">AVVIA GRID</button>
-            <button class="btn" onclick="tickGridBot(false)">Esegui Tick</button>
-            <button class="btn btn-short" onclick="stopGridBot(false)">FERMA GRID</button>
-          </div>
-        </div>
-
-        <div class="form-row-3">
-          <div>
-            <label class="label-sm">Simbolo Grid</label>
-            <input type="text" id="gridSymbolInput" class="field-input" value="BTC-USDT" />
-          </div>
-          <div>
-            <label class="label-sm">Prezzo Min</label>
-            <input type="text" inputmode="decimal" id="gridLowerInput" class="field-input" placeholder="es. 90000" />
-          </div>
-          <div>
-            <label class="label-sm">Prezzo Max</label>
-            <input type="text" inputmode="decimal" id="gridUpperInput" class="field-input" placeholder="es. 96000" />
-          </div>
-        </div>
-
-        <div class="form-row-3">
-          <div>
-            <label class="label-sm">N° Griglie (2–30)</label>
-            <input type="text" inputmode="numeric" id="gridCountInput" class="field-input" value="6" />
-          </div>
-          <div>
-            <label class="label-sm">Margine Totale (USDT)</label>
-            <input type="text" inputmode="decimal" id="gridMarginInput" class="field-input" value="6" />
-          </div>
-          <div>
-            <label class="label-sm">Leva Grid (1–20x)</label>
-            <input type="text" inputmode="numeric" id="gridLevInput" class="field-input" value="3" />
-          </div>
-        </div>
-
-        <div class="mono" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px;">
-          <span>Profitto Grid Realizzato: <strong class="green" id="gridProfitVal">+0.0000 USDT</strong></span>
-          <span>Cicli Chiusi: <strong class="cyan" id="gridCyclesVal">0</strong></span>
-          <span>Livelli Attivi: <strong id="gridLevelsCountVal">0</strong></span>
-        </div>
-
-        <div style="overflow-x:auto;max-height:140px;overflow-y:auto;">
-          <table class="mono">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Prezzo Livello</th>
-                <th>Prossima Azione</th>
-                <th>Qty</th>
-                <th>Stato</th>
-              </tr>
-            </thead>
-            <tbody id="gridLevelsBody">
-              <tr><td colspan="5" class="muted">Grid non attiva. Imposta Min, Max, N° Griglie e premi AVVIA GRID.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="capital-guide-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <div>
-            <strong class="cyan">PROFILI PER SALDO E PERMISSIVITÀ (1-CLICK)</strong>
-            <span class="muted mono" style="margin-left:8px;font-size:10px;">Scegli una fascia di saldo oppure un profilo più permissivo e resta tutto modificabile</span>
-          </div>
-          <button class="btn" onclick="applyFullPreset({ lev: 3, minMargin: 2, capPct: 25, riskPct: '0.5', minCert: 75, regime: 'AUTO_PLAYBOOK', minRr: '2.0', slMult: '1.35', requireHtf: true, label: 'Micro Saldo (5-20 USDT)' })">MICRO SALDO (5–20 USDT)</button>
-        </div>
-        <div style="overflow-x:auto;">
-          <table class="mono">
-            <thead>
-              <tr>
-                <th>Saldo / Profilo</th>
-                <th>Leva</th>
-                <th>Min Marg.</th>
-                <th>Cap Marg.</th>
-                <th>Risk</th>
-                <th>Soglia</th>
-                <th>Permissività</th>
-                <th>Azione</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Micro (5–20 USDT)</strong></td>
-                <td class="cyan">3x</td>
-                <td>2</td>
-                <td>25%</td>
-                <td>0.5%</td>
-                <td>75%</td>
-                <td>Auto • SL 1.35x • 1H/4H ON</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyFullPreset({ lev: 3, minMargin: 2, capPct: 25, riskPct: '0.5', minCert: 75, regime: 'AUTO_PLAYBOOK', minRr: '2.0', slMult: '1.35', requireHtf: true, label: 'Micro (5-20 USDT)' })">APPLICA</button></td>
-              </tr>
-              <tr>
-                <td><strong>Piccolo (20–100 USDT)</strong></td>
-                <td class="cyan">3x</td>
-                <td>2</td>
-                <td>20%</td>
-                <td>0.5%</td>
-                <td>75%</td>
-                <td>Auto • SL 1.35x • 1H/4H ON</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyFullPreset({ lev: 3, minMargin: 2, capPct: 20, riskPct: '0.5', minCert: 75, regime: 'AUTO_PLAYBOOK', minRr: '2.0', slMult: '1.35', requireHtf: true, label: 'Piccolo (20-100 USDT)' })">APPLICA</button></td>
-              </tr>
-              <tr>
-                <td><strong>Medio (100–500 USDT)</strong></td>
-                <td class="cyan">3x</td>
-                <td>3</td>
-                <td>15%</td>
-                <td>0.5%</td>
-                <td>78%</td>
-                <td>Pullback • SL 1.35x • 1H/4H ON</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyFullPreset({ lev: 3, minMargin: 3, capPct: 15, riskPct: '0.5', minCert: 78, regime: 'PULLBACK', minRr: '2.0', slMult: '1.35', requireHtf: true, label: 'Medio (100-500 USDT)' })">APPLICA</button></td>
-              </tr>
-              <tr>
-                <td><strong>Ampio (500+ USDT)</strong></td>
-                <td class="cyan">2x</td>
-                <td>5</td>
-                <td>10%</td>
-                <td>0.5%</td>
-                <td>80%</td>
-                <td>Trend • SL 1.40x • 1H/4H ON</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyFullPreset({ lev: 2, minMargin: 5, capPct: 10, riskPct: '0.5', minCert: 80, regime: 'TREND_FOLLOWING', minRr: '2.0', slMult: '1.40', requireHtf: true, label: 'Ampio (500+ USDT)' })">APPLICA</button></td>
-              </tr>
-              <tr>
-                <td><strong class="green">Più Permissivo</strong></td>
-                <td class="cyan">3x</td>
-                <td>2</td>
-                <td>25%</td>
-                <td>0.5%</td>
-                <td>72%</td>
-                <td>Auto • Soglia 72% • SL 1.25x</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyFullPreset({ lev: 3, minMargin: 2, capPct: 25, riskPct: '0.5', minCert: 72, regime: 'AUTO_PLAYBOOK', minRr: '2.0', slMult: '1.25', requireHtf: true, label: 'Più Permissivo' })">APPLICA</button></td>
-              </tr>
-              <tr>
-                <td><strong class="gold">Ultra Permissivo</strong></td>
-                <td class="cyan">3x</td>
-                <td>2</td>
-                <td>25%</td>
-                <td>0.5%</td>
-                <td>70%</td>
-                <td>Auto • Soglia 70% • SL 1.20x</td>
-                <td><button class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyFullPreset({ lev: 3, minMargin: 2, capPct: 25, riskPct: '0.5', minCert: 70, regime: 'AUTO_PLAYBOOK', minRr: '1.5', slMult: '1.20', requireHtf: true, label: 'Ultra Permissivo' })">APPLICA</button></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="protocol-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div>
-            <strong class="purple">PLAYBOOK SELETTIVO, RISCHIO % &amp; ANTI-FOMO</strong>
-            <span class="muted mono" id="protocolRegimeBadge" style="margin-left:8px;font-size:10px;">METODO: AUTO_PLAYBOOK</span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn" onclick="adaptProtocolDaily()">ADATTA ALGORITMO OGGI</button>
-            <button class="btn btn-primary" onclick="saveProtocolSettings(false)">SALVA PROTOCOLLO</button>
-          </div>
-        </div>
-
-        <div class="form-row-3">
-          <div>
-            <label class="label-sm">Metodo / Setup Attivo</label>
-            <select id="protoRegimeSelect" onchange="recomputeAnalysis()">
-              <option value="AUTO_PLAYBOOK" selected>SELETTIVO (PULLBACK + TREND + RETEST)</option>
-              <option value="PULLBACK">SOLO PULLBACK SU EMA / VWAP</option>
-              <option value="TREND_FOLLOWING">SOLO TREND STRUTTURATO (HH/HL)</option>
-              <option value="BREAKOUT_RETEST">SOLO BREAK &amp; RETEST CONFERMATO</option>
-              <option value="RANGE_TRADING">SOLO RANGE SUI BORDI (S/R)</option>
-            </select>
-          </div>
-          <div>
-            <label class="label-sm">Rischio / Trade (% Capitale)</label>
-            <select id="protoRiskPct" onchange="computeQtyFromCapital(true)">
-              <option value="0.25">0.25% (Ultra Prudente)</option>
-              <option value="0.5" selected>0.5% (Conservativo)</option>
-              <option value="1.0">1.0% (Standard)</option>
-              <option value="1.5">1.5% (Max)</option>
-            </select>
-          </div>
-          <div>
-            <label class="label-sm">RRR Minimo Asimmetrico</label>
-            <select id="protoMinRr" onchange="recomputeAnalysis()">
-              <option value="1.5">1:1.5</option>
-              <option value="2.0" selected>1:2.0 (Consigliato)</option>
-              <option value="2.5">1:2.5</option>
-              <option value="3.0">1:3.0</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-row-3">
-          <div>
-            <label class="label-sm">Leva Default (x)</label>
-            <input type="text" inputmode="numeric" id="protoMaxLev" class="field-input" value="3" oninput="onDesiredLevChange(this.value)" />
-          </div>
-          <div>
-            <label class="label-sm">SL ATR Mult (Strutturale)</label>
-            <input type="text" inputmode="decimal" id="protoSlMult" class="field-input" value="1.35" oninput="recomputeAnalysis()" />
-          </div>
-          <div>
-            <label class="label-sm">Soglia Qualità Minima (%)</label>
-            <input type="text" inputmode="numeric" id="protoMinCert" class="field-input" value="75" oninput="recomputeAnalysis()" />
-          </div>
-        </div>
-
-        <div class="strategy-strip mono">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <strong class="cyan" style="font-size:10px;">GESTIONE POSIZIONE, WIN RATE &amp; PROTEZIONE CAPITALE (AUTO 1H)</strong>
-            <span class="muted" style="font-size:10px;" id="proEdgeSummary">Win-rate breakeven RRR 1:2.0 = 33.3%</span>
-          </div>
-          <div class="form-row-3">
-            <div>
-              <label class="label-sm">Scaling Out TP1 (% Chiusura)</label>
-              <input type="text" inputmode="numeric" id="scaleTp1Pct" class="field-input" value="50" />
-            </div>
-            <div>
-              <label class="label-sm">Trailing Attivazione (+%)</label>
-              <input type="text" inputmode="decimal" id="trailActivatePct" class="field-input" value="1.20" />
-            </div>
-            <div>
-              <label class="label-sm">Max Margine/Trade (USDT)</label>
-              <input type="text" inputmode="decimal" id="maxSingleMarginUsdt" class="field-input" value="15" oninput="computeQtyFromCapital(true)" />
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <label style="font-size:10px;display:inline-flex;align-items:center;gap:4px;">
-              <input type="checkbox" id="chkAntiHopping" checked /> Anti-"Strategy Hopping"
-            </label>
-            <label style="font-size:10px;display:inline-flex;align-items:center;gap:4px;">
-              <input type="checkbox" id="chkRequireHtf" checked onchange="recomputeAnalysis()" /> Richiedi allineamento trend 1H + 4H
-            </label>
-            <button class="btn" onclick="runLiveExitAndPyramidCycle(false)">AGGIORNA TRAILING ORA</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="sub-tabs">
-          <button class="sub-tab active" id="tabPosBtn" onclick="switchBottomTab('POSITIONS')">POSIZIONI APERTE (<span id="tabPosCount">0</span>)</button>
-          <button class="sub-tab" id="tabHistBtn" onclick="switchBottomTab('HISTORY')">STORICO INCOME BINGX</button>
-          <span class="muted mono" id="liveSyncBadge" style="font-size:10px;">LIVE SYNC: 3s</span>
-          <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn" onclick="syncRealAccount()">SINCRONIZZA ORA</button>
-            <button class="btn btn-long" onclick="closeOnlyProfitablePositions()">CHIUDI IN PROFITTO</button>
-            <button class="btn btn-short" onclick="closeAllRealPositions()">CHIUDI TUTTE SU BINGX</button>
-          </div>
-        </div>
-
-        <div id="positionsView" style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Simbolo</th>
-                <th>Lato</th>
-                <th>Size</th>
-                <th>Entry</th>
-                <th>Mark</th>
-                <th>Movimento</th>
-                <th>Leva</th>
-                <th>PnL Live</th>
-              </tr>
-            </thead>
-            <tbody id="positionsBody" class="mono">
-              <tr><td colspan="8" class="muted">Collega le API Key di BingX per visualizzare e proteggere le posizioni reali.</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div id="historyView" style="overflow-x:auto;display:none;">
-          <table>
-            <thead>
-              <tr>
-                <th>Data/Ora</th>
-                <th>Simbolo</th>
-                <th>Tipo</th>
-                <th>Importo (USDT)</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody" class="mono">
-              <tr><td colspan="4" class="muted">Nessuno storico caricato. Premi "SINCRONIZZA ORA".</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-header">
-        <span>TICKET ORDINE (SOLO SEGNALI CONFERMATI)</span>
-        <span class="gold mono" id="execModeLabel">SL OBBLIGATORIO + TETTO MARGINE</span>
-      </div>
-      <div class="panel-body">
-        <div class="form-row">
-          <button class="btn btn-long" id="sideLongBtn" onclick="setOrderSide('LONG')">LONG / ACQUISTA</button>
-          <button class="btn" id="sideShortBtn" onclick="setOrderSide('SHORT')">SHORT / VENDI</button>
-        </div>
-
-        <div class="form-row-3">
-          <div>
-            <label class="label-sm">Soglia Qualità</label>
-            <select id="minScoreSelect" onchange="recomputeAnalysis()">
-              <option value="70">70%</option>
-              <option value="75" selected>75%</option>
-              <option value="82">82%</option>
-              <option value="88">88%</option>
-            </select>
-          </div>
-          <div>
-            <label class="label-sm">Max Auto/Sess.</label>
-            <select id="maxAutoTradesSelect" onchange="updateAutoCounterLabel()">
-              <option value="1" selected>1 Ordine</option>
-              <option value="2">2 Ordini</option>
-              <option value="3">3 Ordini</option>
-            </select>
-          </div>
-          <div>
-            <label class="label-sm">Cooldown (s)</label>
-            <input type="text" inputmode="numeric" id="cooldownSecInput" class="field-input" value="900" />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
-            <label class="label-sm">Cap Margine (%)</label>
-            <input type="text" inputmode="decimal" id="capitalPctInput" class="field-input" value="20" oninput="computeQtyFromCapital(true)" />
-          </div>
-          <div>
-            <label class="label-sm">Min Margine (USDT)</label>
-            <input type="text" inputmode="decimal" id="minOrderUsdtInput" class="field-input" value="2" oninput="computeQtyFromCapital(true)" />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
-            <label class="label-sm">Tipo Ordine</label>
-            <select id="orderType" onchange="togglePriceInput()">
-              <option value="MARKET">MARKET</option>
-              <option value="LIMIT">LIMIT</option>
-            </select>
-          </div>
-          <div>
-            <label class="label-sm cyan">Leva Desiderata (<span id="levDisplay">3</span>x)</label>
-            <div style="display:flex;gap:6px;align-items:center;">
-              <input type="text" inputmode="numeric" id="desiredLevInput" class="field-input" style="width:68px;" value="3" oninput="onDesiredLevChange(this.value)" />
-              <input type="range" id="leverageRange" min="1" max="20" value="3" oninput="onDesiredLevChange(this.value)" />
-            </div>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
-            <label class="label-sm cyan">Quantità Auto (Calibrata su SL)</label>
-            <input type="text" inputmode="decimal" id="orderQty" class="field-input" value="0.001" oninput="updateTicketSummary()" />
-          </div>
-          <div>
-            <label class="label-sm">Prezzo Limit (se LIMIT)</label>
-            <input type="text" inputmode="decimal" id="entryInput" class="field-input" disabled />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
-            <label class="label-sm red">Stop Loss (Invalidazione)</label>
-            <input type="text" inputmode="decimal" id="slInput" class="field-input" oninput="computeQtyFromCapital(true)" />
-          </div>
-          <div>
-            <label class="label-sm green">TP 1 (RRR Asimmetrico)</label>
-            <input type="text" inputmode="decimal" id="tp1Input" class="field-input" oninput="updateTicketSummary()" />
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div>
-            <label class="label-sm green">TP 2 (Scaling Out)</label>
-            <input type="text" inputmode="decimal" id="tp2Input" class="field-input" />
-          </div>
-          <div>
-            <label class="label-sm green">TP 3 (Trend Runner)</label>
-            <input type="text" inputmode="decimal" id="tp3Input" class="field-input" />
-          </div>
-        </div>
-
-        <div class="kpi-card mono" style="font-size:11px;">
-          <div style="display:flex;justify-content:space-between;">
-            <span class="muted">Nozione / Margine:</span>
-            <span id="calcNotionalMargin">--</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;margin-top:3px;">
-            <span class="muted">Perdita Max SL / Target TP1:</span>
-            <span><span class="red" id="calcRiskUsd">--</span> / <span class="green" id="calcRewardUsd">--</span></span>
-          </div>
-          <div style="display:flex;justify-content:space-between;margin-top:3px;">
-            <span class="muted">RRR / Win Rate / Auto:</span>
-            <span><span class="cyan" id="calcRrrRatio">--</span> • <span class="green" id="calcWinRateInline">--%</span> • <span class="purple" id="kpiAutoCount">0 / 1</span></span>
-          </div>
-        </div>
-
-        <button class="btn btn-long" style="padding:10px;font-size:12px;" id="submitOrderBtn" onclick="executeOrderWithAllTpSl(false)">
-          APRI ORDINE LONG + TP1/TP2/TP3 &amp; SL SU BINGX
-        </button>
-
-        <div>
-          <div class="label-sm">LOG AI MONITOR, GRID BOT &amp; ESECUZIONE REALE</div>
-          <div class="log-box mono" id="systemLog"></div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <div class="modal-backdrop" id="apiModal">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong class="cyan">CONNESSIONE CHIAVI API BINGX</strong>
-        <button class="btn" onclick="closeApiModal()">X</button>
-      </div>
-      <p class="muted" style="font-size:11px;">
-        Inserisci la tua API Key e Secret Key di BingX (oppure impostale su Render come <code>BINGX_API_KEY</code> e <code>BINGX_SECRET_KEY</code>).
-      </p>
-      <div>
-        <label class="label-sm">BingX API Key</label>
-        <input type="text" id="modalApiKey" class="field-input" placeholder="Incolla API Key..." />
-      </div>
-      <div>
-        <label class="label-sm">BingX Secret Key</label>
-        <input type="password" id="modalSecretKey" class="field-input" placeholder="Incolla Secret Key..." />
-      </div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-        <button class="btn" onclick="syncRealAccount()">SINCRONIZZA ORA</button>
-        <button class="btn btn-primary" onclick="saveApiKeys()">SALVA E SINCRONIZZA</button>
+      <div id="logBox" class="log-box">
+        <div class="log-info">Pronto. Seleziona una strategia e premi ATTIVA GRID.</div>
       </div>
     </div>
   </div>
 
   <script>
-    const MAJORS = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'ADA-USDT', 'AVAX-USDT', 'LINK-USDT'];
-    const MEME = ['DOGE-USDT', 'SHIB-USDT', 'PEPE-USDT', 'BONK-USDT', 'WIF-USDT', 'FLOKI-USDT'];
-    const COMMODITIES = ['XAU-USDT', 'XAG-USDT', 'BRENT-USDT', 'WTI-USDT', 'NATGAS-USDT', 'COPPER-USDT', 'XPT-USDT', 'XPD-USDT'];
-    const FOREX = ['EURUSD-USDT', 'USDJPY-USDT', 'GBPUSD-USDT', 'AUDUSD-USDT', 'EURJPY-USDT'];
-    const STOCKS = ['TSLA-USDT', 'AAPL-USDT', 'GOOGL-USDT', 'MSFT-USDT', 'META-USDT', 'NVDA-USDT', 'MU-USDT'];
-    const INDICES = ['SP500-USDT', 'NASDAQ100-USDT', 'DOWJONES-USDT', 'NIKKEI225-USDT'];
-
-    function loadSavedTradeStats() {
-      try {
-        const raw = JSON.parse(localStorage.getItem('bx_winrate_stats_1h') || '{}');
-        return {
-          wins: Number(raw.wins) || 0,
-          losses: Number(raw.losses) || 0,
-          recordedKeys: Array.isArray(raw.recordedKeys) ? raw.recordedKeys.slice(-80) : []
-        };
-      } catch (_) {
-        return { wins: 0, losses: 0, recordedKeys: [] };
-      }
-    }
-
-    const state = {
-      activeSymbol: 'BTC-USDT',
-      activeCat: 'ALL',
-      orderSide: 'LONG',
-      isDemo: false,
-      killSwitch: false,
-      autoTrade: false,
-      autoLockEnabled: true,
-      autoTriggerEnabled: true,
-      autoReverseEnabled: true,
-      autoProfitHarvestEnabled: true,
-      autoExecCount: 0,
-      lastAutoExecTs: 0,
-      lastAutoCycleTs: 0,
-      isExecutingOrder: false,
-      isScanningCategory: false,
-      isSyncingAccount: false,
-      scanCycleCount: 0,
-      lastScannedSymbol: '--',
-      lockedSignal: null,
-      bidAskImbalance: 50,
-      accountBalanceUsdt: 0,
-      openPositions: [],
-      lastPositionsSnapshot: new Map(),
-      mtfBiasBySymbol: {},
-      htfTrendBySymbol: {},
-      trailingStateByKey: new Map(),
-      tpMilestonesByKey: new Map(),
-      lastProfitClosureNotice: null,
-      tradeStats: loadSavedTradeStats(),
-      contracts: [],
-      contractSpecs: {},
-      tickers: {},
-      candles: [],
-      currentSetup: null,
-      computedLeverage: 3,
-      radarPhase: 0,
-      indicators: { ema: true, vwap: true, bb: true },
-      protocol: {
-        regime: 'AUTO_PLAYBOOK',
-        riskPerTradePct: 0.5,
-        maxSafeLeverage: 10,
-        roiTargetPct: 4.5,
-        atrMultiplierSl: 1.35,
-        atrMultiplierTp1: 2.70,
-        atrMultiplierTp2: 4.05,
-        atrMultiplierTp3: 5.40,
-        minCertaintyPct: 75,
-        minRiskReward: 2.0,
-        requireMtfAlignment: true,
-        requireHtfTrend: true,
-        patienceMode: true,
-        antiStrategyHopping: true,
-        scalingOut: {
-          enabled: true,
-          tp1ClosePct: 50,
-          tp2ClosePct: 30,
-          tp3ClosePct: 20,
-          moveSlToBreakevenOnTp1: true
-        },
-        trailingStop: {
-          enabled: true,
-          activateAfterPct: 1.20,
-          trailDistancePct: 0.60
-        },
-        pyramiding: {
-          enabled: false,
-          minProfitPctToAdd: 1.0,
-          addSizePct: 50,
-          maxPyramidAdds: 0
-        },
-        weights: { trend: 35, vwap: 20, rsi: 15, orderbook: 15, volatility: 15 }
-      },
-      apiKey: localStorage.getItem('bx_api_key') || '',
-      secretKey: localStorage.getItem('bx_secret_key') || ''
+    const STRATEGY_LABELS = {
+      FUTURES_GRID: 'Griglia Futures',
+      FUTURES_SHORT_GRID: 'Griglia Futures Ribassista',
+      SPOT_GRID: 'Griglia Spot',
+      SPOT_INFINITY: 'Griglia Spot Infinity',
     };
 
-    function saveTradeStats() {
-      try {
-        localStorage.setItem('bx_winrate_stats_1h', JSON.stringify(state.tradeStats));
-      } catch (_) {}
-    }
-
-    function recordClosedTradeOutcome(key, pnlUsdt) {
-      if (!Number.isFinite(pnlUsdt) || Math.abs(pnlUsdt) < 0.0001) return;
-      const eventId = `${key}_${Date.now()}_${pnlUsdt > 0 ? 'W' : 'L'}`;
-      if (state.tradeStats.recordedKeys.includes(eventId)) return;
-      if (pnlUsdt > 0) state.tradeStats.wins += 1;
-      else state.tradeStats.losses += 1;
-      state.tradeStats.recordedKeys.push(eventId);
-      if (state.tradeStats.recordedKeys.length > 80) {
-        state.tradeStats.recordedKeys = state.tradeStats.recordedKeys.slice(-80);
-      }
-      saveTradeStats();
-      updateWinRateDisplay();
-    }
-
-    function estimateSetupWinRate(setup) {
-      const rr = Number(setup?.rrRatio) || Number(document.getElementById('protoMinRr')?.value) || 2.0;
-      const breakevenWr = (1 / (1 + rr)) * 100;
-      if (!setup || setup.side === 'FLAT' || !setup.certainty) {
-        return {
-          expectedWinRate: Math.round(Math.max(45, Math.min(72, breakevenWr + 22))),
-          breakevenWinRate: +breakevenWr.toFixed(1)
-        };
-      }
-      const certFactor = (setup.certainty - 70) * 0.45;
-      const mtfBonus = (setup.mtfAligned ? 2.5 : 0) + (setup.htfAligned ? 3.5 : 0);
-      const est = Math.max(42, Math.min(78, 52 + certFactor + mtfBonus));
-      return {
-        expectedWinRate: +est.toFixed(1),
-        breakevenWinRate: +breakevenWr.toFixed(1)
-      };
-    }
-
-    function updateWinRateDisplay() {
-      const wins = state.tradeStats.wins || 0;
-      const losses = state.tradeStats.losses || 0;
-      const total = wins + losses;
-      const activeSig = (state.lockedSignal && state.lockedSignal.isQualified && state.lockedSignal.symbol === state.activeSymbol)
-        ? state.lockedSignal
-        : state.currentSetup;
-      const est = estimateSetupWinRate(activeSig);
-
-      const realWr = total > 0 ? ((wins / total) * 100) : null;
-      const shownWr = realWr !== null ? `${realWr.toFixed(1)}%` : `${est.expectedWinRate}%*`;
-
-      const hdrVal = document.getElementById('headerWinRateVal');
-      const winHdr = document.getElementById('winRateHeader');
-      const kpiWr = document.getElementById('kpiWinRate');
-      const kpiSub = document.getElementById('kpiWinRateSub');
-      const inlineWr = document.getElementById('calcWinRateInline');
-
-      if (hdrVal) {
-        hdrVal.textContent = shownWr;
-        hdrVal.className = (realWr === null || realWr >= est.breakevenWinRate) ? 'green' : 'red';
-      }
-      if (winHdr) {
-        winHdr.textContent = `WR: ${shownWr}`;
-        winHdr.className = `mono ${(realWr === null || realWr >= est.breakevenWinRate) ? 'green' : 'red'}`;
-      }
-      if (kpiWr) {
-        kpiWr.textContent = shownWr;
-        kpiWr.className = `kpi-val ${(realWr === null || realWr >= est.breakevenWinRate) ? 'green' : 'red'}`;
-      }
-      if (kpiSub) {
-        kpiSub.textContent = realWr !== null
-          ? `Reale ${wins}W/${losses}L • Atteso ${est.expectedWinRate}%`
-          : `Atteso 1H: ${est.expectedWinRate}% (BE ${est.breakevenWinRate}%)`;
-      }
-      if (inlineWr) {
-        inlineWr.textContent = shownWr;
-      }
-    }
-
-    function getPositionLiveMetrics(pos) {
-      const amt = Math.abs(parseLocaleNumber(pos.positionAmt || 0));
-      const entry = parseLocaleNumber(pos.avgPrice || 0);
-      const side = pos.positionSide || (parseLocaleNumber(pos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
-      const mark = parseLocaleNumber(state.tickers[pos.symbol]?.price) || parseLocaleNumber(pos.markPrice) || entry;
-      const spec = state.contractSpecs[pos.symbol] || { size: 1 };
-      const cSize = spec.size > 0 ? spec.size : 1;
-
-      const pnl = entry > 0 && mark > 0
-        ? (side === 'LONG' ? (mark - entry) : (entry - mark)) * amt * cSize
-        : parseLocaleNumber(pos.unrealizedProfit || 0);
-
-      const pnlPct = entry > 0
-        ? ((side === 'LONG' ? (mark - entry) : (entry - mark)) / entry) * 100
-        : 0;
-
-      return { symbol: pos.symbol, amt, entry, side, mark, pnl, pnlPct };
-    }
-
-    async function closeSinglePositionMarket(pos, reasonTag = 'PROFIT_HARVEST') {
-      const m = getPositionLiveMetrics(pos);
-      if (!m.amt || m.amt <= 0) return { ok: false, pnl: 0 };
-
-      const res = await fetch('/api/trade/order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          symbol: m.symbol,
-          side: m.side === 'LONG' ? 'SELL' : 'BUY',
-          positionSide: m.side,
-          type: 'MARKET',
-          quantity: m.amt,
-          apiKey: state.apiKey,
-          secretKey: state.secretKey,
-          isDemo: state.isDemo
-        })
-      });
-      const json = await safeJson(res);
-      if (!json.ok) {
-        logMsg(`[${reasonTag}] Errore chiusura ${m.symbol} ${m.side}: ${json.error || json.raw?.msg || 'riprova'}`);
-        return { ok: false, pnl: m.pnl };
-      }
-
-      recordClosedTradeOutcome(`${m.symbol}_${m.side}`, m.pnl);
-
-      if (m.pnl > 0) {
-        const msg = `Chiusa ${m.symbol} ${m.side} IN PROFITTO (${reasonTag}): +${m.pnl.toFixed(2)} USDT (+${m.pnlPct.toFixed(2)}%)`;
-        state.lastProfitClosureNotice = {
-          symbol: m.symbol,
-          side: m.side,
-          earnedUsdt: +m.pnl.toFixed(2),
-          ts: Date.now(),
-          text: msg
-        };
-        logMsg(`[CHIUSURA IN PROFITTO] ${msg}`);
-      } else {
-        logMsg(`[${reasonTag}] Chiusa ${m.symbol} ${m.side} (${m.pnl.toFixed(2)} USDT).`);
-      }
-      return { ok: true, pnl: m.pnl };
-    }
-
-    async function closeOnlyProfitablePositions() {
-      if (state.killSwitch || state.isExecutingOrder) return;
-      const greenPositions = state.openPositions.filter((p) => getPositionLiveMetrics(p).pnl > 0);
-
-      if (!greenPositions.length) {
-        logMsg('[CHIUDI IN PROFITTO] Nessuna posizione attualmente in guadagno (> 0 USDT).');
-        return;
-      }
-
-      state.isExecutingOrder = true;
-      let harvestedTotal = 0;
-      try {
-        for (const pos of greenPositions) {
-          const res = await closeSinglePositionMarket(pos, 'MANUAL_PROFIT_LOCK');
-          if (res.ok && res.pnl > 0) harvestedTotal += res.pnl;
-        }
-        if (harvestedTotal > 0) {
-          logMsg(`[TOTALE PROFITTO INCASSATO] +${harvestedTotal.toFixed(2)} USDT su ${greenPositions.length} posizioni.`);
-        }
-        await syncRealAccount(true);
-      } finally {
-        state.isExecutingOrder = false;
-      }
-    }
-
-    async function autoHarvestProfitOnMomentumFade() {
-      if (!state.autoTrade || !state.autoProfitHarvestEnabled || state.killSwitch || state.isExecutingOrder) return;
-      if (!state.openPositions.length || state.candles.length < 25) return;
-
-      const closed = state.candles.slice(0, -1);
-      const closes = closed.map((c) => c.close);
-      const lastClosed = closed[closed.length - 1];
-      const ema9 = computeEMA(closes.slice(-30), 9);
-      const ema21 = computeEMA(closes.slice(-55), 21);
-      const rsi = computeRSI(closes, 14) ?? 50;
-
-      for (const pos of state.openPositions) {
-        const m = getPositionLiveMetrics(pos);
-        if (m.symbol !== state.activeSymbol || m.pnl <= 0) continue;
-
-        const momentumFadingLong = m.side === 'LONG' && m.pnlPct >= 1.60 && lastClosed.close < lastClosed.open && ema9 < ema21 && rsi < 50;
-        const momentumFadingShort = m.side === 'SHORT' && m.pnlPct >= 1.60 && lastClosed.close > lastClosed.open && ema9 > ema21 && rsi > 50;
-
-        if (momentumFadingLong || momentumFadingShort) {
-          state.isExecutingOrder = true;
-          try {
-            logMsg(`[AUTO PROFIT HARVEST 1H] Slancio in esaurimento su ${m.symbol} ${m.side} (+${m.pnl.toFixed(2)} USDT): incasso il profitto.`);
-            await closeSinglePositionMarket(pos, 'MOMENTUM_FADE_PROFIT_1H');
-            await syncRealAccount(true);
-          } finally {
-            state.isExecutingOrder = false;
-          }
-          break;
-        }
-      }
-    }
-
-    function getEffectiveMonitorSignal() {
-      if (state.lockedSignal && state.lockedSignal.isQualified) {
-        const livePrice = parseLocaleNumber(state.tickers[state.lockedSignal.symbol]?.price) || state.lockedSignal.entry;
-        return {
-          ...state.lockedSignal,
-          entry: livePrice,
-          isPinned: true
-        };
-      }
-      if (state.currentSetup && state.currentSetup.isQualified && state.currentSetup.side !== 'FLAT') {
-        return {
-          ...state.currentSetup,
-          isPinned: false
-        };
-      }
-      return null;
-    }
-
-    function getTargetsForPosition(pos, symbol) {
-      const posSide = pos.positionSide || (parseLocaleNumber(pos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
-      const entry = parseLocaleNumber(pos.avgPrice || 0);
-      const locked = (state.lockedSignal && state.lockedSignal.symbol === symbol && state.lockedSignal.side === posSide)
-        ? state.lockedSignal
-        : (state.currentSetup && state.currentSetup.symbol === symbol && state.currentSetup.side === posSide ? state.currentSetup : null);
-
-      if (locked && (locked.tp1 || locked.tp2 || locked.tp3)) {
-        return {
-          tp1: parseLocaleNumber(locked.tp1) || 0,
-          tp2: parseLocaleNumber(locked.tp2) || 0,
-          tp3: parseLocaleNumber(locked.tp3) || 0
-        };
-      }
-
-      if (!entry || entry <= 0) return { tp1: 0, tp2: 0, tp3: 0 };
-      const dir = posSide === 'LONG' ? 1 : -1;
-      const dec = entry < 10 ? 4 : 2;
-      return {
-        tp1: +(entry * (1 + dir * 0.012)).toFixed(dec),
-        tp2: +(entry * (1 + dir * 0.022)).toFixed(dec),
-        tp3: +(entry * (1 + dir * 0.034)).toFixed(dec)
-      };
-    }
-
-    function monitorMultiTpMilestones(openPos) {
-      let activeTpBanner = null;
-
-      for (const p of openPos) {
-        const m = getPositionLiveMetrics(p);
-        if (m.amt <= 0) continue;
-
-        const key = `${m.symbol}_${m.side}`;
-        const targets = getTargetsForPosition(p, m.symbol);
-        const milestone = state.tpMilestonesByKey.get(key) || {
-          reachedTp1: false,
-          reachedTp2: false,
-          reachedTp3: false,
-          savedProfitUsdt: 0
-        };
-
-        const hitTp1 = targets.tp1 > 0 && (m.side === 'LONG' ? m.mark >= targets.tp1 : m.mark <= targets.tp1);
-        const hitTp2 = targets.tp2 > 0 && (m.side === 'LONG' ? m.mark >= targets.tp2 : m.mark <= targets.tp2);
-        const hitTp3 = targets.tp3 > 0 && (m.side === 'LONG' ? m.mark >= targets.tp3 : m.mark <= targets.tp3);
-
-        const tp1Pct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct')?.value) || 50));
-        const tp2Pct = Math.max(10, Math.round((100 - tp1Pct) * 0.6));
-
-        if (hitTp1 && !milestone.reachedTp1) {
-          milestone.reachedTp1 = true;
-          const lockedChunk = Math.max(m.pnl * (tp1Pct / 100), m.pnl);
-          milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +lockedChunk.toFixed(2));
-          logMsg(
-            `[TP1 PRESO • PROFITTO SALVATO] ${m.symbol} ${m.side} ha raggiunto TP1 (${targets.tp1})! ` +
-            `Profitto salvato/maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — proseguo verso TP2 (${targets.tp2 || 'next'})...`
-          );
-        }
-
-        if (hitTp2 && !milestone.reachedTp2) {
-          milestone.reachedTp2 = true;
-          const lockedChunk2 = Math.max(m.pnl * ((tp1Pct + tp2Pct) / 100), m.pnl);
-          milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +lockedChunk2.toFixed(2));
-          logMsg(
-            `[TP2 PRESO • PROFITTO SALVATO] ${m.symbol} ${m.side} ha raggiunto TP2 (${targets.tp2})! ` +
-            `Profitto totale salvato/maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — proseguo verso TP3 (${targets.tp3 || 'runner'})...`
-          );
-        }
-
-        if (hitTp3 && !milestone.reachedTp3) {
-          milestone.reachedTp3 = true;
-          milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +m.pnl.toFixed(2));
-          logMsg(
-            `[TP3 PRESO • TARGET FINALE] ${m.symbol} ${m.side} ha raggiunto TP3 (${targets.tp3})! ` +
-            `Profitto maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — prosecuzione in trailing/chiusura in profitto.`
-          );
-        }
-
-        state.tpMilestonesByKey.set(key, milestone);
-
-        if (m.symbol === state.activeSymbol && (milestone.reachedTp1 || milestone.reachedTp2 || milestone.reachedTp3)) {
-          const nextStage = !milestone.reachedTp2
-            ? `proseguo per TP2 (${targets.tp2 || '--'})`
-            : (!milestone.reachedTp3 ? `proseguo per TP3 (${targets.tp3 || '--'})` : 'target TP3 raggiunto');
-          const stageTag = milestone.reachedTp3 ? 'TP3 PRESO' : (milestone.reachedTp2 ? 'TP2 PRESO' : 'TP1 PRESO');
-          activeTpBanner = {
-            badge: `${stageTag} • +${Math.max(milestone.savedProfitUsdt, m.pnl).toFixed(2)} USDT`,
-            html: `Profitto salvato (+${Math.max(milestone.savedProfitUsdt, m.pnl).toFixed(2)} USDT) — ${nextStage}`
-          };
-        }
-      }
-
-      return activeTpBanner;
-    }
-
-    function assessPositionTrendHealth(pos, symbol) {
-      const m = getPositionLiveMetrics(pos);
-      const closed = state.candles.slice(0, -1);
-      const closes = closed.map((c) => c.close);
-      const lastClosed = closed[closed.length - 1];
-      const prevClosed = closed[closed.length - 2];
-
-      const ema9 = closes.length >= 9 ? computeEMA(closes.slice(-30), 9) : m.mark;
-      const ema21 = closes.length >= 21 ? computeEMA(closes.slice(-55), 21) : m.mark;
-      const rsi = computeRSI(closes, 14) ?? 50;
-
-      let trSum = 0;
-      const atrLen = Math.min(14, closed.length);
-      for (let i = closed.length - atrLen; i < closed.length; i++) {
-        trSum += (closed[i].high - closed[i].low);
-      }
-      const atr = atrLen > 0 ? trSum / atrLen : m.mark * 0.008;
-
-      const oppositeSide = m.side === 'LONG' ? 'SHORT' : 'LONG';
-      const mtfBias = state.mtfBiasBySymbol[symbol] || 'FLAT';
-      const htfBias = state.htfTrendBySymbol[symbol] || 'FLAT';
-
-      const lastClosedBear = lastClosed ? lastClosed.close < lastClosed.open : false;
-      const lastClosedBull = lastClosed ? lastClosed.close > lastClosed.open : false;
-
-      const againstCandleConfirmed = m.side === 'LONG'
-        ? (lastClosedBear && m.mark < ema21 && ema9 < ema21)
-        : (lastClosedBull && m.mark > ema21 && ema9 > ema21);
-
-      const falseBounceAgainst = m.side === 'LONG'
-        ? (!lastClosedBear || (prevClosed && prevClosed.low < ema21 && m.mark >= ema9) || (m.pnlPct > -0.9 && !againstCandleConfirmed))
-        : (!lastClosedBull || (prevClosed && prevClosed.high > ema21 && m.mark <= ema9) || (m.pnlPct > -0.9 && !againstCandleConfirmed));
-
-      const adverseMoveAtr = m.side === 'LONG'
-        ? (m.entry - m.mark) / Math.max(1e-9, atr)
-        : (m.mark - m.entry) / Math.max(1e-9, atr);
-
-      const htfTurnedAgainst = (htfBias === oppositeSide && mtfBias === oppositeSide);
-      const momentumTurnedAgainst = m.side === 'LONG'
-        ? (m.mark < ema21 && ema9 < ema21 && rsi <= 46)
-        : (m.mark > ema21 && ema9 > ema21 && rsi >= 54);
-
-      const isCriticalTurn =
-        (againstCandleConfirmed && adverseMoveAtr >= 1.45 && (momentumTurnedAgainst || htfTurnedAgainst)) ||
-        (htfTurnedAgainst && m.pnlPct <= -1.45);
-
-      if (isCriticalTurn) {
-        return {
-          status: 'CRITICAL_REVERSAL',
-          oppositeSide,
-          pnl: m.pnl,
-          pnlPct: m.pnlPct,
-          modeClass: 'sell-mode',
-          badge: `TREND GIRATO • CHIUDI ${m.side}`,
-          html: `Situazione critica ${m.side} (${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD) — chiusura e <span class="${oppositeSide === 'LONG' ? 'green' : 'red'}">${oppositeSide === 'LONG' ? 'acquista' : 'vendi'}</span> opposto`,
-          highlightBuy: oppositeSide === 'LONG',
-          highlightSell: oppositeSide === 'SHORT'
-        };
-      }
-
-      if (falseBounceAgainst || m.pnlPct < 1.50) {
-        const note = falseBounceAgainst && m.pnlPct < 0
-          ? 'Falso rimbalzo rilevato — mantengo posizione aperta (NO chiusura)'
-          : `Movimento in corso (${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD) — mantengo ${m.side}`;
-        return {
-          status: 'HOLD_FALSE_BOUNCE',
-          oppositeSide,
-          pnl: m.pnl,
-          pnlPct: m.pnlPct,
-          modeClass: 'hold-mode',
-          badge: `MANTIENI ${m.side} (${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}%)`,
-          html: note,
-          highlightBuy: false,
-          highlightSell: false
-        };
-      }
-
-      return {
-        status: 'TAKE_PROFIT',
-        oppositeSide,
-        pnl: m.pnl,
-        pnlPct: m.pnlPct,
-        modeClass: m.side === 'LONG' ? 'sell-mode' : 'buy-mode',
-        badge: `INCASSA PROFITTO • ${m.side}`,
-        html: `Target raggiunto (${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD) — <span class="${m.side === 'LONG' ? 'red' : 'green'}">${m.side === 'LONG' ? 'vendi' : 'acquista'}</span> per incassare`,
-        highlightBuy: m.side === 'SHORT',
-        highlightSell: m.side === 'LONG'
-      };
-    }
-
-    function evaluateLiveMovementAction(activeView, symbol) {
-      const pos = state.openPositions.find(
-        (p) => p.symbol === symbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0
-      );
-      if (!pos) return null;
-      return assessPositionTrendHealth(pos, symbol);
-    }
-
-    function canAutoTriggerSignal(setup) {
-      if (!state.autoTrade || !state.autoTriggerEnabled || state.killSwitch || state.isExecutingOrder) {
-        return false;
-      }
-      if (!setup || !setup.isQualified || (setup.side !== 'LONG' && setup.side !== 'SHORT')) {
-        return false;
-      }
-      const alreadyOpenSameSide = state.openPositions.some((p) => {
-        const amt = parseLocaleNumber(p.positionAmt || 0);
-        const s = p.positionSide || (amt >= 0 ? 'LONG' : 'SHORT');
-        return p.symbol === setup.symbol && Math.abs(amt) > 0 && s === setup.side;
-      });
-      if (alreadyOpenSameSide) return false;
-
-      const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect')?.value, 10) || 1;
-      const cooldownSec = parseInt(document.getElementById('cooldownSecInput')?.value, 10) || 900;
-      const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
-      return state.autoExecCount < maxTrades && elapsedSec >= cooldownSec;
-    }
-
-    async function autoLockAndExecuteSignal(setup) {
-      if (!setup || !setup.isQualified || (setup.side !== 'LONG' && setup.side !== 'SHORT')) {
-        return;
-      }
-
-      if (state.autoLockEnabled) {
-        const currentLocked = state.lockedSignal && state.lockedSignal.isQualified ? state.lockedSignal : null;
-        const shouldLockNew =
-          !currentLocked ||
-          currentLocked.symbol !== setup.symbol ||
-          currentLocked.side !== setup.side ||
-          (setup.certainty || 0) > (currentLocked.certainty || 0) + 3;
-
-        if (shouldLockNew) {
-          state.lockedSignal = { ...setup, lockedAt: Date.now(), autoLocked: true };
-          updateRadarVisibility();
-          logMsg(`[AUTO-AGGANCIO] Segnale allineato agganciato: ${setup.symbol} ${setup.side} (${setup.certainty}% • WR ${setup.winRateEst}% • SL ${setup.sl} • TP1 ${setup.tp1}).`);
-        }
-      }
-
-      if (canAutoTriggerSignal(setup)) {
-        state.lastAutoCycleTs = Date.now();
-        logMsg(`[AUTO-AZIONE] Avvio ordine automatico allineato ${setup.symbol} ${setup.side}...`);
-        await executeAutoBuyOrSell(setup.side, setup.symbol, setup);
-      }
-    }
-
-    async function executeAutoBuyOrSell(side, symbol, snapshotSetup = null) {
-      if (!state.autoTrade || state.killSwitch || state.isExecutingOrder) return;
-      if (symbol !== state.activeSymbol) {
-        await selectSymbol(symbol);
-      }
-      setOrderSide(side);
-
-      const snap = snapshotSetup || (
-        state.currentSetup &&
-        state.currentSetup.symbol === symbol &&
-        state.currentSetup.isQualified &&
-        state.currentSetup.side === side
-          ? state.currentSetup
-          : null
-      );
-
-      const livePrice = parseLocaleNumber(state.tickers[symbol]?.price) || state.candles[state.candles.length - 1]?.close || 0;
-      if (!livePrice || livePrice <= 0) return;
-
-      const pp = state.contractSpecs[symbol]?.pricePrecision;
-      const dec = Number.isInteger(pp) ? pp : (livePrice < 10 ? 4 : 2);
-      const atr = snap?.atr > 0 ? snap.atr : (state.currentSetup?.atr > 0 ? state.currentSetup.atr : livePrice * 0.008);
-      const slMult = Math.max(1.20, parseLocaleNumber(document.getElementById('protoSlMult')?.value) || 1.35);
-      const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || 2.0;
-      const dir = side === 'LONG' ? 1 : -1;
-
-      const dSl = Math.max(livePrice * 0.0045, Math.min(atr * slMult, livePrice * 0.025));
-      const sl = snap?.sl ? snap.sl : +(livePrice - dir * dSl).toFixed(dec);
-      const tp1 = snap?.tp1 ? snap.tp1 : +(livePrice + dir * dSl * minRr).toFixed(dec);
-      const tp2 = snap?.tp2 ? snap.tp2 : +(livePrice + dir * dSl * (minRr * 1.45)).toFixed(dec);
-      const tp3 = snap?.tp3 ? snap.tp3 : +(livePrice + dir * dSl * (minRr * 1.90)).toFixed(dec);
-
-      document.getElementById('slInput').value = String(sl);
-      document.getElementById('tp1Input').value = String(tp1);
-      document.getElementById('tp2Input').value = String(tp2);
-      document.getElementById('tp3Input').value = String(tp3);
-      computeQtyFromCapital(true);
-
-      const builtSnap = snap || {
-        symbol,
-        side,
-        entry: livePrice,
-        sl,
-        tp1,
-        tp2,
-        tp3,
-        isQualified: true
-      };
-
-      await executeOrderWithAllTpSl(true, builtSnap);
-    }
-
-    async function runAutoMonitorAutomation(activeView, symbol) {
-      if (!state.autoTrade || state.killSwitch || state.isExecutingOrder) return;
-      if (Date.now() - state.lastAutoCycleTs < 12000) return;
-
-      const pos = state.openPositions.find(
-        (p) => p.symbol === symbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0
-      );
-
-      if (!pos) {
-        const setup = state.lockedSignal && state.lockedSignal.isQualified && state.lockedSignal.symbol === symbol
-          ? state.lockedSignal
-          : state.currentSetup;
-        if (setup && setup.symbol === symbol && setup.isQualified && (setup.side === 'LONG' || setup.side === 'SHORT')) {
-          await autoLockAndExecuteSignal(setup);
-        }
-        return;
-      }
-
-      const health = assessPositionTrendHealth(pos, symbol);
-      if (health.status === 'HOLD_FALSE_BOUNCE') return;
-
-      state.lastAutoCycleTs = Date.now();
-      state.isExecutingOrder = true;
-
-      try {
-        logMsg(`[AUTO MONITOR • ${health.status}] Chiusura automatica ${symbol}...`);
-        const closeRes = await closeSinglePositionMarket(pos, `AUTO_${health.status}`);
-        if (!closeRes.ok) return;
-
-        await syncRealAccount(true);
-
-        if (health.status === 'CRITICAL_REVERSAL' && state.autoReverseEnabled) {
-          const oppSide = health.oppositeSide;
-          const oppSetup = (
-            state.currentSetup &&
-            state.currentSetup.symbol === symbol &&
-            state.currentSetup.side === oppSide &&
-            state.currentSetup.isQualified
-          ) ? state.currentSetup : null;
-
-          if (!oppSetup) {
-            logMsg(`[AUTO REVERSE] Inversione non ancora confermata dal filtro 1H/4H su ${symbol}: resto in attesa.`);
-            return;
-          }
-
-          logMsg(`[AUTO REVERSE • ${oppSide === 'LONG' ? 'ACQUISTA' : 'VENDI'}] Esecuzione opposta confermata su ${symbol} (${oppSide})...`);
-          state.isExecutingOrder = false;
-          await executeAutoBuyOrSell(oppSide, symbol, oppSetup);
-        }
-      } catch (err) {
-        logMsg(`[AUTO MONITOR] Errore rete: ${err.message}`);
-      } finally {
-        state.isExecutingOrder = false;
-      }
-    }
-
-    function updateAiMonitorHud(setup) {
-      const hud = document.getElementById('aiMonitorHud');
-      const txt = document.getElementById('aiMonitorText');
-      const badge = document.getElementById('aiMonitorScoreBadge');
-      const subInfo = document.getElementById('aiMonitorSubInfo');
-      const buyBtn = document.getElementById('quickBuyBtn');
-      const sellBtn = document.getElementById('quickSellBtn');
-      if (!hud || !txt || !badge || !subInfo) return;
-
-      const activeView = getEffectiveMonitorSignal() || setup;
-      const targetSym = activeView?.symbol || state.activeSymbol;
-      const tf = document.getElementById('timeframeSelect')?.value || '1h';
-      subInfo.textContent = `${targetSym} • ${tf.toUpperCase()}`;
-
-      if (buyBtn) buyBtn.classList.remove('recommended');
-      if (sellBtn) sellBtn.classList.remove('recommended');
-
-      const liveMove = evaluateLiveMovementAction(activeView, targetSym);
-      if (liveMove) {
-        hud.className = `ai-monitor-hud ${liveMove.modeClass}`;
-        badge.textContent = liveMove.badge;
-        txt.innerHTML = liveMove.html;
-        if (liveMove.highlightBuy && buyBtn) buyBtn.classList.add('recommended');
-        if (liveMove.highlightSell && sellBtn) sellBtn.classList.add('recommended');
-        runAutoMonitorAutomation(activeView, targetSym);
-        return;
-      }
-
-      const tpBanner = monitorMultiTpMilestones(state.openPositions);
-      if (tpBanner) {
-        hud.className = 'ai-monitor-hud buy-mode';
-        badge.textContent = tpBanner.badge;
-        txt.innerHTML = tpBanner.html;
-        return;
-      }
-
-      if (state.lastProfitClosureNotice && (Date.now() - state.lastProfitClosureNotice.ts) < 35000) {
-        hud.className = 'ai-monitor-hud buy-mode';
-        badge.textContent = `PROFITTO +${state.lastProfitClosureNotice.earnedUsdt.toFixed(2)} USDT`;
-        txt.innerHTML = `<span class="green" style="font-weight:900;">${state.lastProfitClosureNotice.text}</span>`;
-        return;
-      }
-
-      if (!activeView || activeView.side === 'FLAT' || !activeView.isQualified) {
-        hud.className = 'ai-monitor-hud';
-        badge.textContent = 'ATTESA / FLAT';
-        txt.innerHTML = `<span class="gold">In attesa di allineamento</span> — ${activeView?.rejectReason || 'analisi candele 1H/4H e EMA in corso'}`;
-        return;
-      }
-
-      const pinPrefix = activeView.isPinned ? 'FISSO • ' : '';
-      const wrTag = activeView.winRateEst ? ` • WR ${activeView.winRateEst}%` : '';
-      if (activeView.side === 'LONG') {
-        hud.className = 'ai-monitor-hud buy-mode';
-        badge.textContent = `${pinPrefix}${activeView.certainty}% • 1:${activeView.rrRatio}${wrTag}`;
-        txt.innerHTML = `Consigliato <span class="green" style="font-weight:900;">acquistare</span> ora`;
-        if (buyBtn) buyBtn.classList.add('recommended');
-      } else {
-        hud.className = 'ai-monitor-hud sell-mode';
-        badge.textContent = `${pinPrefix}${activeView.certainty}% • 1:${activeView.rrRatio}${wrTag}`;
-        txt.innerHTML = `Consigliato <span class="red" style="font-weight:900;">vendere</span> ora`;
-        if (sellBtn) sellBtn.classList.add('recommended');
-      }
-      runAutoMonitorAutomation(activeView, targetSym);
-    }
-
-    async function quickExecuteDirection(direction) {
-      const monitorSig = getEffectiveMonitorSignal();
-      const targetSym = monitorSig?.symbol || state.activeSymbol;
-      const oppositeSide = direction === 'LONG' ? 'SHORT' : 'LONG';
-
-      const existingOpp = state.openPositions.find((p) => {
-        const amt = parseLocaleNumber(p.positionAmt || 0);
-        const s = p.positionSide || (amt >= 0 ? 'LONG' : 'SHORT');
-        return p.symbol === targetSym && Math.abs(amt) > 0 && s === oppositeSide;
-      });
-
-      if (existingOpp) {
-        logMsg(`[AI MONITOR EXIT] Chiusura rapida ${targetSym} ${oppositeSide}...`);
-        state.isExecutingOrder = true;
-        try {
-          const closeRes = await closeSinglePositionMarket(existingOpp, 'QUICK_EXIT');
-          if (closeRes.ok) {
-            await syncRealAccount(true);
-          }
-        } finally {
-          state.isExecutingOrder = false;
-        }
-        return;
-      }
-
-      if (targetSym !== state.activeSymbol) {
-        await selectSymbol(targetSym);
-      }
-      setOrderSide(direction);
-
-      const matchedSig = (monitorSig && monitorSig.symbol === targetSym && monitorSig.side === direction)
-        ? monitorSig
-        : null;
-
-      const livePrice = parseLocaleNumber(state.tickers[targetSym]?.price) || state.candles[state.candles.length - 1]?.close || 0;
-      const pp = state.contractSpecs[targetSym]?.pricePrecision;
-      const dec = Number.isInteger(pp) ? pp : (livePrice < 10 ? 4 : 2);
-      const atr = matchedSig?.atr > 0 ? matchedSig.atr : (state.currentSetup?.atr > 0 ? state.currentSetup.atr : livePrice * 0.008);
-      const slMult = Math.max(1.20, parseLocaleNumber(document.getElementById('protoSlMult')?.value) || 1.35);
-      const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || 2.0;
-      const dir = direction === 'LONG' ? 1 : -1;
-
-      const dSl = Math.max(livePrice * 0.0045, Math.min(atr * slMult, livePrice * 0.025));
-      const sl = matchedSig?.sl ? matchedSig.sl : +(livePrice - dir * dSl).toFixed(dec);
-      const tp1 = matchedSig?.tp1 ? matchedSig.tp1 : +(livePrice + dir * dSl * minRr).toFixed(dec);
-      const tp2 = matchedSig?.tp2 ? matchedSig.tp2 : +(livePrice + dir * dSl * (minRr * 1.45)).toFixed(dec);
-      const tp3 = matchedSig?.tp3 ? matchedSig.tp3 : +(livePrice + dir * dSl * (minRr * 1.90)).toFixed(dec);
-
-      document.getElementById('slInput').value = String(sl);
-      document.getElementById('tp1Input').value = String(tp1);
-      document.getElementById('tp2Input').value = String(tp2);
-      document.getElementById('tp3Input').value = String(tp3);
-      computeQtyFromCapital(true);
-      await executeOrderWithAllTpSl(false, matchedSig);
-    }
-
-    function applyFullPreset(cfg) {
-      onDesiredLevChange(cfg.lev);
-      if (document.getElementById('minOrderUsdtInput')) document.getElementById('minOrderUsdtInput').value = String(cfg.minMargin);
-      if (document.getElementById('capitalPctInput')) document.getElementById('capitalPctInput').value = String(cfg.capPct);
-      if (document.getElementById('protoRiskPct')) document.getElementById('protoRiskPct').value = String(cfg.riskPct);
-      if (document.getElementById('protoMinCert')) document.getElementById('protoMinCert').value = String(cfg.minCert);
-
-      const scoreSel = document.getElementById('minScoreSelect');
-      if (scoreSel) {
-        const opts = Array.from(scoreSel.options).map((o) => Number(o.value));
-        const closest = opts.reduce((a, b) => Math.abs(a - cfg.minCert) < Math.abs(b - cfg.minCert) ? a : b);
-        scoreSel.value = String(closest);
-      }
-
-      if (cfg.regime && document.getElementById('protoRegimeSelect')) {
-        document.getElementById('protoRegimeSelect').value = cfg.regime;
-        document.getElementById('protocolRegimeBadge').textContent = `METODO: ${cfg.regime}`;
-      }
-      if (cfg.minRr && document.getElementById('protoMinRr')) {
-        document.getElementById('protoMinRr').value = String(cfg.minRr);
-      }
-      if (cfg.slMult && document.getElementById('protoSlMult')) {
-        document.getElementById('protoSlMult').value = String(cfg.slMult);
-      }
-      if (typeof cfg.requireHtf === 'boolean' && document.getElementById('chkRequireHtf')) {
-        document.getElementById('chkRequireHtf').checked = cfg.requireHtf;
-      }
-
-      updateEdgeSummary();
-      computeQtyFromCapital(true);
-      recomputeAnalysis();
-      logMsg(`Profilo "${cfg.label}" applicato: leva ${cfg.lev}x, margine min ${cfg.minMargin} USDT, SL ATR ${cfg.slMult}x, soglia ${cfg.minCert}%, 1H/4H: ${cfg.requireHtf ? 'ON' : 'OFF'}.`);
-    }
-
-    function getDesiredLeverageValue() {
-      const inpVal = parseLocaleNumber(document.getElementById('desiredLevInput')?.value);
-      const rngVal = parseLocaleNumber(document.getElementById('leverageRange')?.value);
-      const raw = Number.isFinite(inpVal) && inpVal >= 1 ? inpVal : (Number.isFinite(rngVal) && rngVal >= 1 ? rngVal : 3);
-      return Math.max(1, Math.min(20, Math.round(raw)));
-    }
-
-    function onDesiredLevChange(val) {
-      const cleaned = String(val ?? '').replace(/[^\d]/g, '');
-      const num = Math.max(1, Math.min(20, parseInt(cleaned, 10) || 1));
-      const inp = document.getElementById('desiredLevInput');
-      const rng = document.getElementById('leverageRange');
-      const protoLev = document.getElementById('protoMaxLev');
-      const disp = document.getElementById('levDisplay');
-
-      if (inp && document.activeElement !== inp) inp.value = String(num);
-      if (rng) {
-        if (num > Number(rng.max || 20)) rng.max = String(num);
-        rng.value = String(Math.min(num, Number(rng.max || 20)));
-      }
-      if (protoLev && document.activeElement !== protoLev) protoLev.value = String(num);
-      if (disp) disp.textContent = String(num);
-
-      state.computedLeverage = num;
-      computeQtyFromCapital(true);
-    }
-
-    function clearLockedSignal() {
-      const prev = state.lockedSignal;
-      state.lockedSignal = null;
-      if (prev) {
-        logMsg(`[SEGNALE SGANCIATO] Rimosso aggancio manuale su ${prev.symbol} ${prev.side}.`);
-      }
-      updateRadarVisibility();
-      recomputeAnalysis();
-    }
-
-    function lockCurrentSignalForOrder() {
-      if (state.lockedSignal && state.lockedSignal.isQualified) {
-        clearLockedSignal();
-        return;
-      }
-      const setup = state.currentSetup;
-      if (!setup || !setup.isQualified || setup.side === 'FLAT') {
-        logMsg(`Segnale non valido su ${state.activeSymbol}: ${setup?.rejectReason || 'condizioni non soddisfatte'}. Resta FLAT.`);
-        return;
-      }
-      state.lockedSignal = { ...setup, lockedAt: Date.now(), pinnedByUser: true };
-      applySetupObjectToStateAndTicket(setup);
-      updateRadarVisibility();
-      logMsg(`[SEGNALE FISSO AGGANCIATO] ${setup.symbol} ${setup.side} (${setup.playbookLabel} • WR ${setup.winRateEst}%) • SL ${setup.sl} • TP1 ${setup.tp1} — resta attivo finché non lo sganci.`);
-    }
-
-    function updateRadarVisibility(phaseText = null) {
-      const banner = document.getElementById('radarBanner');
-      const badge = document.getElementById('radarBadge');
-      const detail = document.getElementById('radarDetailText');
-      const cycleMeta = document.getElementById('radarCycleMeta');
-      const card = document.getElementById('signalCard');
-      const lockBtn = document.getElementById('lockSignalBtn');
-      if (!banner || !badge || !detail || !cycleMeta) return;
-
-      const isLocked = Boolean(state.lockedSignal && state.lockedSignal.isQualified);
-      banner.classList.toggle('locked', isLocked);
-      banner.classList.toggle('scanning', !isLocked && state.isScanningCategory);
-      if (card) {
-        card.classList.toggle('locked', isLocked);
-        card.classList.toggle('flat', !isLocked);
-      }
-      if (lockBtn) {
-        lockBtn.textContent = isLocked ? 'SGANCIA SEGNALE' : 'AGGANCIA SEGNALE';
-        lockBtn.className = isLocked ? 'btn btn-short' : 'btn btn-long';
-      }
-
-      cycleMeta.textContent = `Ciclo #${state.scanCycleCount} • Ultimo: ${state.lastScannedSymbol}`;
-
-      if (isLocked) {
-        const ls = state.lockedSignal;
-        const sizingNow = computeDynamicSizingForSymbol(ls.symbol, state.tickers[ls.symbol]?.price || ls.entry, ls.sl);
-        const activeSizing = sizingNow.valid ? sizingNow : ls.sizing;
-        const qStr = activeSizing?.qty > 0 ? formatQtyBySpec(activeSizing.qty, activeSizing) : '--';
-        badge.textContent = `FISSO • ${ls.side}`;
-        badge.className = 'radar-badge locked';
-        detail.innerHTML = `<span class="green">${ls.symbol}</span> • <strong>${ls.side}</strong> (${ls.playbookLabel}) • Qty <strong>${qStr}</strong> • Qualità <strong>${ls.certainty}%</strong> • WR <strong>${ls.winRateEst || '--'}%</strong> • TP1 ${ls.tp1} • SL ${ls.sl}`;
-      } else {
-        badge.textContent = 'AI MONITOR • 1H';
-        badge.className = 'radar-badge';
-        detail.textContent = phaseText || `In analisi su candele chiuse 1H (${state.activeSymbol}) • Filtro trend 1H/4H e SL ATR 1.35x attivi.`;
-      }
-    }
-
-    function formatQtyBySpec(qty, sizing) {
-      if (!Number.isFinite(qty) || qty <= 0) return '0.001';
-      const dec = sizing && Number.isInteger(sizing.dec) ? sizing.dec : 3;
-      return dec > 0 ? Number(qty).toFixed(dec) : String(Math.floor(Number(qty)));
-    }
-
-    function logMsg(text) {
-      const box = document.getElementById('systemLog');
+    const RECOMMENDATIONS = [
+      {
+        strategy: 'FUTURES_GRID',
+        symbol: 'LTC-USDT',
+        grids: 2,
+        margin: 2,
+        leverage: 3,
+        desc: 'Saldo ~5,70 USDT • Range laterale ordinato',
+      },
+      {
+        strategy: 'FUTURES_SHORT_GRID',
+        symbol: 'MANTA-USDT',
+        grids: 2,
+        margin: 2,
+        leverage: 3,
+        desc: 'Fasi ribassiste / pullback su altcoin',
+      },
+      {
+        strategy: 'SPOT_GRID',
+        symbol: 'XRP-USDT',
+        grids: 2,
+        margin: 2,
+        leverage: 1,
+        desc: 'Senza leva (1x) • Nessun rischio liquidazione',
+      },
+      {
+        strategy: 'SPOT_INFINITY',
+        symbol: 'ETH-USDT',
+        grids: 3,
+        margin: 3,
+        leverage: 1,
+        desc: 'Trend rialzista senza limite superiore rigido',
+      },
+    ];
+
+    function appendLog(text, isError = false) {
+      const box = document.getElementById('logBox');
+      if (!box) return;
       const now = new Date().toLocaleTimeString('it-IT');
-      box.innerHTML = `<div><span class="cyan">[${now}]</span> ${text}</div>` + box.innerHTML;
+      const div = document.createElement('div');
+      div.className = isError ? 'log-err' : 'log-info';
+      div.textContent = `[${now}] ${text}`;
+      box.prepend(div);
     }
 
-    async function safeJson(res) {
-      const rawText = await res.text();
-      if (!rawText || !rawText.trim()) {
-        return { ok: false, error: `Risposta vuota dal server (HTTP ${res.status})` };
+    function getDefaultPriceForSymbol(sym) {
+      const opt = Array.from(document.getElementById('symbolSelect').options).find((o) => o.value === sym);
+      return Number(opt?.dataset?.price || 36.38);
+    }
+
+    function applyAutoRange() {
+      const sym = document.getElementById('symbolSelect').value;
+      const strat = document.getElementById('strategySelect').value;
+      const price = getDefaultPriceForSymbol(sym);
+      const pct = strat === 'SPOT_INFINITY' ? 0.04 : strat === 'FUTURES_SHORT_GRID' ? 0.03 : 0.025;
+      const decimals = price < 1 ? 5 : 2;
+
+      document.getElementById('livePriceInput').value = price.toFixed(decimals);
+      document.getElementById('minPriceInput').value = (price * (1 - pct)).toFixed(decimals);
+      document.getElementById('maxPriceInput').value = (price * (1 + pct)).toFixed(decimals);
+    }
+
+    function onStrategyChange() {
+      const strat = document.getElementById('strategySelect').value;
+      const levInput = document.getElementById('leverageInput');
+      const isSpot = strat === 'SPOT_GRID' || strat === 'SPOT_INFINITY';
+      if (isSpot) {
+        levInput.value = '1';
+        levInput.disabled = true;
+      } else {
+        levInput.disabled = false;
+        if (Number(levInput.value) < 2) levInput.value = '3';
       }
-      try {
-        const parsed = JSON.parse(rawText);
-        if (!res.ok && parsed && parsed.ok === undefined) {
-          return { ok: false, error: `HTTP ${res.status}: ${rawText.slice(0, 200)}`, raw: parsed };
-        }
-        return parsed;
-      } catch (_) {
-        return { ok: false, error: `JSON non valido (HTTP ${res.status}): ${rawText.slice(0, 200)}` };
-      }
+      applyAutoRange();
     }
 
-    function parseLocaleNumber(val) {
-      if (val === undefined || val === null) return NaN;
-      const cleaned = String(val).trim().replace(',', '.');
-      const num = Number(cleaned);
-      return Number.isFinite(num) ? num : NaN;
+    function selectRecommendation(strategy, symbol, grids, margin, leverage) {
+      document.getElementById('strategySelect').value = strategy;
+      document.getElementById('symbolSelect').value = symbol;
+      document.getElementById('gridsInput').value = String(grids);
+      document.getElementById('marginInput').value = String(margin);
+      document.getElementById('leverageInput').value = String(leverage);
+      onStrategyChange();
+      appendLog(`Selezionata ${STRATEGY_LABELS[strategy]} su ${symbol} (${grids} griglie, margine ${margin} USDT, leva ${leverage}x).`);
     }
 
-    function decimalsFromStep(step) {
-      if (!step || Number.isNaN(step) || step >= 1) return 0;
-      const s = String(step);
-      if (s.includes('e-')) return parseInt(s.split('e-')[1], 10) || 0;
-      const parts = s.split('.');
-      return parts[1] ? parts[1].replace(/0+$/, '').length : 0;
-    }
-
-    function getEffectiveDecimals(spec) {
-      const stepDec = decimalsFromStep(spec?.stepSize);
-      const hasPrec = spec && Number.isInteger(spec.quantityPrecision) && spec.quantityPrecision >= 0;
-      const rawDec = hasPrec && stepDec > 0
-        ? Math.min(stepDec, spec.quantityPrecision)
-        : (hasPrec ? spec.quantityPrecision : stepDec);
-      return Math.max(0, Math.min(rawDec, 4));
-    }
-
-    function normalizeStepValue(val, step, maxDec = null) {
-      const validStep = step && step > 0 ? step : 0.001;
-      const dec = maxDec !== null && maxDec >= 0
-        ? Math.min(maxDec, 4)
-        : Math.min(Math.max(decimalsFromStep(validStep), 0), 4);
-      if (dec === 0) return Math.max(0, Math.floor(Number(val)));
-      const factor = Math.pow(10, dec);
-      const rounded = Math.floor(Number(val) * factor + 1e-9) / factor;
-      return Number(rounded.toFixed(dec));
-    }
-
-    function floorToStep(val, step, maxDec = null) {
-      const validStep = step && step > 0 ? step : 0.001;
-      const stepsCount = Math.floor((val + 1e-12) / validStep);
-      return normalizeStepValue(stepsCount * validStep, validStep, maxDec);
-    }
-
-    function getCategorySymbols(cat = state.activeCat) {
-      const merged = new Set([
-        ...state.contracts,
-        ...Object.keys(state.tickers),
-        ...COMMODITIES,
-        ...FOREX,
-        ...STOCKS,
-        ...INDICES
-      ]);
-      return Array.from(merged).filter((sym) => {
-        const specCat = state.contractSpecs[sym]?.category;
-        if (cat === 'MAJORS') return MAJORS.includes(sym) || specCat === 'MAJORS';
-        if (cat === 'MEME') return MEME.includes(sym) || specCat === 'MEME';
-        if (cat === 'COMMODITIES') return COMMODITIES.includes(sym) || specCat === 'COMMODITIES';
-        if (cat === 'FOREX') return FOREX.includes(sym) || specCat === 'FOREX';
-        if (cat === 'STOCKS') return STOCKS.includes(sym) || specCat === 'STOCKS';
-        if (cat === 'INDICES') return INDICES.includes(sym) || specCat === 'INDICES';
-        if (cat === 'ALTCOINS') {
-          return !MAJORS.includes(sym) && !MEME.includes(sym) &&
-            !COMMODITIES.includes(sym) && !FOREX.includes(sym) &&
-            !STOCKS.includes(sym) && !INDICES.includes(sym);
-        }
-        return true;
-      });
-    }
-
-    function computeDynamicSizingForSymbol(symbol, overridePrice = null, overrideSl = null) {
-      const tickerPrice = state.tickers[symbol]?.price;
-      const rawPrice = overridePrice ?? tickerPrice ?? (symbol === state.activeSymbol ? (parseLocaleNumber(document.getElementById('entryInput')?.value) || state.candles[state.candles.length - 1]?.close) : 0);
-      const price = parseLocaleNumber(rawPrice);
-      const slPrice = overrideSl ?? (symbol === state.activeSymbol ? parseLocaleNumber(document.getElementById('slInput')?.value) : NaN);
-
-      const desiredLev = getDesiredLeverageValue();
-      const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 0.5;
-      const capPctRaw = parseLocaleNumber(document.getElementById('capitalPctInput')?.value);
-      const capPct = Number.isFinite(capPctRaw) && capPctRaw > 0 ? Math.min(capPctRaw, 30) : 20;
-      const minUsdtRaw = parseLocaleNumber(document.getElementById('minOrderUsdtInput')?.value);
-      const minUsdt = Math.max(0.5, Number.isFinite(minUsdtRaw) && minUsdtRaw > 0 ? minUsdtRaw : 2);
-      const maxSingleMarginRaw = parseLocaleNumber(document.getElementById('maxSingleMarginUsdt')?.value);
-      const maxSingleMargin = Number.isFinite(maxSingleMarginRaw) && maxSingleMarginRaw > 0 ? maxSingleMarginRaw : 15;
-
-      const hasRealBalance = state.accountBalanceUsdt > 0;
-      const safeBalance = hasRealBalance ? state.accountBalanceUsdt * 0.94 : minUsdt;
-      const maxAllowedMargin = Math.min(safeBalance, maxSingleMargin);
-
-      const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, minNotional: 5, size: 1, quantityPrecision: 3 };
-      const contractSize = spec.size > 0 ? spec.size : 1;
-      const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
-      const minQty = spec.minTradeNum > 0 ? spec.minTradeNum : step;
-      const dec = getEffectiveDecimals(spec);
-
-      if (!Number.isFinite(price) || price <= 0) {
-        return { qty: 0, leverage: desiredLev, margin: 0, notional: 0, dec, step, valid: false };
-      }
-
-      const riskBudgetUsd = hasRealBalance ? safeBalance * (riskPct / 100) : Math.max(0.5, minUsdt * (riskPct / 2));
-      const slDist = Number.isFinite(slPrice) && slPrice > 0 && Math.abs(price - slPrice) > 0
-        ? Math.abs(price - slPrice)
-        : price * 0.012;
-
-      const riskUnits = riskBudgetUsd / (slDist * contractSize);
-      const marginBudget = Math.min(maxAllowedMargin, Math.max(minUsdt, safeBalance * (capPct / 100)));
-      const maxNotionalByLev = marginBudget * desiredLev;
-      const minNotionalReq = Math.max(spec.minNotional || 5, minQty * price * contractSize);
-
-      let desiredNotional = riskUnits * price * contractSize;
-      if (desiredNotional < minNotionalReq && minNotionalReq <= maxNotionalByLev) {
-        desiredNotional = minNotionalReq;
-      }
-      if (desiredNotional > maxNotionalByLev) {
-        desiredNotional = maxNotionalByLev;
-      }
-
-      let qty = floorToStep(desiredNotional / (price * contractSize), step, dec);
-      if (qty <= 0 && minQty * price * contractSize <= maxNotionalByLev) {
-        qty = normalizeStepValue(minQty, step, dec);
-      }
-
-      const actualNotional = qty * price * contractSize;
-      const actualMargin = actualNotional / desiredLev;
-      const minNotionalThreshold = (spec.minNotional || 5) * 0.95;
-      const valid = qty > 0 && actualNotional >= minNotionalThreshold && actualMargin <= maxAllowedMargin * 1.02;
-
-      return {
-        qty,
-        leverage: desiredLev,
-        margin: actualMargin,
-        notional: actualNotional,
-        riskBudgetUsd,
-        dec,
-        step,
-        valid
-      };
-    }
-
-    function computeQtyFromCapital(forceOverwrite = false) {
-      const sym = state.activeSymbol;
-      const sizing = computeDynamicSizingForSymbol(sym);
-      state.computedLeverage = sizing.leverage;
-
-      const riskPct = parseLocaleNumber(document.getElementById('protoRiskPct')?.value) || state.protocol.riskPerTradePct || 0.5;
-      const kpiR = document.getElementById('kpiRiskPerTrade');
-      if (kpiR) kpiR.textContent = `${riskPct.toFixed(2)}%`;
-
-      const levDisp = document.getElementById('levDisplay');
-      if (levDisp) levDisp.textContent = String(sizing.leverage);
-
-      const quickStake = document.getElementById('quickStakeLabel');
-      if (quickStake) {
-        quickStake.textContent = `Margine Calibrato: ${sizing.margin > 0 ? sizing.margin.toFixed(2) : '--'} USDT (Leva ${sizing.leverage}x)`;
-      }
-
-      const qtyInput = document.getElementById('orderQty');
-      if (qtyInput && sizing.qty > 0 && (forceOverwrite || document.activeElement !== qtyInput)) {
-        qtyInput.type = 'text';
-        qtyInput.inputMode = 'decimal';
-        qtyInput.value = formatQtyBySpec(sizing.qty, sizing);
-      }
-      updateTicketSummary();
-      return sizing;
-    }
-
-    function setFeedOnline(online, label) {
-      const dot = document.getElementById('feedDot');
-      const st = document.getElementById('feedStatus');
-      dot.classList.toggle('offline', !online);
-      st.textContent = label || (online ? 'BINGX API ONLINE' : 'BINGX API OFFLINE');
-    }
-
-    function updateAutoCounterLabel() {
-      const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 1;
-      document.getElementById('kpiAutoCount').textContent = `${state.autoExecCount} / ${maxTrades}`;
-    }
-
-    function updateEdgeSummary() {
-      const rrr = Number(state.protocol.minRiskReward || 2.0);
-      const minWinRate = ((1 / (1 + rrr)) * 100).toFixed(1);
-      const el = document.getElementById('proEdgeSummary');
-      if (el) el.textContent = `Win-rate breakeven RRR 1:${rrr.toFixed(1)} = ${minWinRate}%`;
-      updateWinRateDisplay();
-    }
-
-    function toggleAutoTrade() {
-      if (!state.autoTrade && state.killSwitch) {
-        logMsg('Impossibile attivare AUTO-TRADE mentre il KILL-SWITCH è attivo.');
-        return;
-      }
-      state.autoTrade = !state.autoTrade;
-      const btn = document.getElementById('autoTradeBtn');
-      btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
-      btn.classList.toggle('auto-armed', state.autoTrade);
-      logMsg(`Automazione Acquista/Vendi 1H su BingX: ${state.autoTrade ? 'ATTIVA' : 'DISATTIVATA'}.`);
-      if (state.autoTrade) {
-        computeQtyFromCapital(true);
-        scanCategoryMarkets(true);
-      }
-    }
-
-    function updateClocks() {
-      const now = new Date();
-      const zones = [
-        { label: 'LOCALE', tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
-        { label: 'UTC', tz: 'UTC' },
-        { label: 'NEW YORK', tz: 'America/New_York' },
-        { label: 'LONDON', tz: 'Europe/London' },
-        { label: 'TOKYO', tz: 'Asia/Tokyo' }
-      ];
-      document.getElementById('clocksBar').innerHTML = zones.map((z) => {
-        const t = now.toLocaleTimeString('it-IT', { timeZone: z.tz, hour12: false });
-        return `<div class="clock-pill"><span>${z.label}</span><span class="mono">${t}</span></div>`;
-      }).join('');
-
-      const tfMap = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
-      const tfSec = tfMap[document.getElementById('timeframeSelect').value] || 3600;
-      const rem = tfSec - (Math.floor(Date.now() / 1000) % tfSec);
-      document.getElementById('candleCountdown').textContent =
-        `Chiusura: ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
-    }
-
-    // --- GRID BOT CLIENT FUNCTIONS ---
-    function autoFillGridRangeFromChart() {
-      const sym = document.getElementById('gridSymbolInput').value.trim().toUpperCase() || state.activeSymbol;
-      document.getElementById('gridSymbolInput').value = sym;
-      const px = parseLocaleNumber(state.tickers[sym]?.price) || state.candles[state.candles.length - 1]?.close || 100;
-      const dec = px < 10 ? 4 : 2;
-      document.getElementById('gridLowerInput').value = String((px * 0.975).toFixed(dec));
-      document.getElementById('gridUpperInput').value = String((px * 1.025).toFixed(dec));
-    }
-
-    function renderGridStatus(g) {
-      const badge = document.getElementById('gridStatusBadge');
-      const pEl = document.getElementById('gridProfitVal');
-      const cEl = document.getElementById('gridCyclesVal');
-      const lEl = document.getElementById('gridLevelsCountVal');
-      const body = document.getElementById('gridLevelsBody');
-      if (!g || !badge) return;
-
-      badge.textContent = g.active ? `ATTIVA • ${g.symbol} (${g.leverage}x)` : 'STATO: FERMO';
-      badge.className = `mono ${g.active ? 'green' : 'muted'}`;
-      pEl.textContent = `${g.realizedProfitUsdt >= 0 ? '+' : ''}${Number(g.realizedProfitUsdt || 0).toFixed(4)} USDT`;
-      cEl.textContent = String(g.completedCycles || 0);
-      lEl.textContent = String((g.levels || []).length);
-
-      if (!g.levels || !g.levels.length) {
-        body.innerHTML = `<tr><td colspan="5" class="muted">Grid non attiva.</td></tr>`;
-        return;
-      }
-
-      body.innerHTML = g.levels.map((lvl) => `
-        <tr>
-          <td>#${lvl.index}</td>
-          <td>${lvl.price}</td>
-          <td class="${lvl.side === 'BUY' ? 'green' : 'red'}">${lvl.side}</td>
-          <td>${lvl.qty}</td>
-          <td>${lvl.hasPosition ? `<span class="gold">IN POS @ ${lvl.entryPrice}</span>` : '<span class="muted">IN ATTESA</span>'}</td>
-        </tr>
-      `).join('');
-    }
-
-    async function startGridBot() {
-      const symbol = (document.getElementById('gridSymbolInput').value || state.activeSymbol).trim().toUpperCase();
-      const lowerPrice = parseLocaleNumber(document.getElementById('gridLowerInput').value);
-      const upperPrice = parseLocaleNumber(document.getElementById('gridUpperInput').value);
-      const gridCount = parseInt(document.getElementById('gridCountInput').value, 10) || 6;
-      const totalMarginUsdt = parseLocaleNumber(document.getElementById('gridMarginInput').value) || 6;
-      const leverage = parseInt(document.getElementById('gridLevInput').value, 10) || 3;
-      const currentPrice = parseLocaleNumber(state.tickers[symbol]?.price) || state.candles[state.candles.length - 1]?.close || ((lowerPrice + upperPrice) / 2);
-
-      const res = await fetch('/api/grid/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ symbol, lowerPrice, upperPrice, gridCount, totalMarginUsdt, leverage, currentPrice })
-      });
-      const json = await safeJson(res);
-      if (!json.ok) {
-        logMsg(`[GRID BOT] Errore avvio: ${json.error}`);
-        return;
-      }
-      renderGridStatus(json.data);
-      logMsg(`[GRID BOT] Avviata su ${symbol} [${lowerPrice} - ${upperPrice}] (${gridCount} livelli, margine ${totalMarginUsdt} USDT, leva ${leverage}x).`);
-    }
-
-    async function tickGridBot(silent = true) {
-      const statusRes = await fetch('/api/grid/status');
-      const statusJson = await safeJson(statusRes);
-      if (!statusJson.ok || !statusJson.data?.active) {
-        if (statusJson.data) renderGridStatus(statusJson.data);
-        return;
-      }
-      const sym = statusJson.data.symbol;
-      const markPrice = parseLocaleNumber(state.tickers[sym]?.price);
-      if (!(markPrice > 0)) return;
-
-      const res = await fetch('/api/grid/tick', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          markPrice,
-          apiKey: state.apiKey,
-          secretKey: state.secretKey,
-          isDemo: state.isDemo
-        })
-      });
-      const json = await safeJson(res);
-      if (json.ok && json.data) {
-        renderGridStatus(json.data);
-        if (!silent) logMsg(`[GRID BOT] Tick eseguito su ${sym} @ ${markPrice}.`);
-      }
-    }
-
-    async function stopGridBot(closePositions = false) {
-      const res = await fetch('/api/grid/stop', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          closePositions,
-          apiKey: state.apiKey,
-          secretKey: state.secretKey,
-          isDemo: state.isDemo
-        })
-      });
-      const json = await safeJson(res);
-      if (json.ok && json.data) {
-        renderGridStatus(json.data);
-        logMsg(`[GRID BOT] Fermata su ${json.data.symbol}.`);
-      }
-    }
-
-    async function fetchProtocolState() {
-      try {
-        const res = await fetch('/api/protocol/state');
-        const json = await safeJson(res);
-        if (json.ok && json.data) {
-          applyProtocolToUI({
-            ...json.data,
-            atrMultiplierSl: Math.max(1.35, Number(json.data.atrMultiplierSl || 1.35)),
-            requireHtfTrend: json.data.requireHtfTrend ?? true,
-            minCertaintyPct: Math.max(75, Number(json.data.minCertaintyPct || 75)),
-            trailingStop: {
-              enabled: true,
-              activateAfterPct: Math.max(1.20, Number(json.data.trailingStop?.activateAfterPct || 1.20)),
-              trailDistancePct: Math.max(0.60, Number(json.data.trailingStop?.trailDistancePct || 0.60))
-            }
-          });
-        }
-      } catch (_) {}
-    }
-
-    function applyProtocolToUI(p) {
-      const trailCfg = {
-        ...state.protocol.trailingStop,
-        ...(p.trailingStop || {})
-      };
-      trailCfg.activateAfterPct = Math.max(1.20, Number(trailCfg.activateAfterPct || 1.20));
-      trailCfg.trailDistancePct = Math.max(0.60, Number(trailCfg.trailDistancePct || 0.60));
-
-      state.protocol = {
-        ...state.protocol,
-        ...p,
-        scalingOut: p.scalingOut || state.protocol.scalingOut,
-        trailingStop: trailCfg,
-        pyramiding: p.pyramiding || state.protocol.pyramiding,
-        weights: p.weights || state.protocol.weights
-      };
-
-      document.getElementById('protocolRegimeBadge').textContent = `METODO: ${state.protocol.regime}`;
-      document.getElementById('protoRegimeSelect').value = state.protocol.regime;
-      document.getElementById('protoRiskPct').value = String(state.protocol.riskPerTradePct ?? 0.5);
-      document.getElementById('protoSlMult').value = String(Math.max(1.20, state.protocol.atrMultiplierSl ?? 1.35));
-      document.getElementById('protoMinCert').value = String(Math.max(70, state.protocol.minCertaintyPct ?? 75));
-      document.getElementById('kpiRiskPerTrade').textContent = `${Number(state.protocol.riskPerTradePct ?? 0.5).toFixed(2)}%`;
-
-      const rrSel = document.getElementById('protoMinRr');
-      if (rrSel) {
-        const opts = ['1.5', '2.0', '2.5', '3.0'];
-        const best = opts.reduce((a, b) => Math.abs(Number(a) - state.protocol.minRiskReward) < Math.abs(Number(b) - state.protocol.minRiskReward) ? a : b);
-        rrSel.value = best;
-      }
-
-      document.getElementById('scaleTp1Pct').value = String(state.protocol.scalingOut.tp1ClosePct ?? 50);
-      document.getElementById('trailActivatePct').value = String(trailCfg.activateAfterPct);
-      document.getElementById('chkAntiHopping').checked = state.protocol.antiStrategyHopping !== false;
-      document.getElementById('chkRequireHtf').checked = p.requireHtfTrend !== undefined ? Boolean(p.requireHtfTrend) : true;
-
-      updateEdgeSummary();
-      computeQtyFromCapital(true);
-      recomputeAnalysis();
-    }
-
-    async function saveProtocolSettings(forceHopping = false) {
-      const regime = document.getElementById('protoRegimeSelect').value;
-      const riskPerTradePct = parseLocaleNumber(document.getElementById('protoRiskPct').value) || 0.5;
-      const maxSafeLeverage = getDesiredLeverageValue();
-      const slMult = Math.max(1.20, parseLocaleNumber(document.getElementById('protoSlMult').value) || 1.35);
-      const minCertaintyPct = Math.max(65, Math.min(98, parseLocaleNumber(document.getElementById('protoMinCert').value) || 75));
-      const minRiskReward = parseLocaleNumber(document.getElementById('protoMinRr').value) || 2.0;
-
-      const tp1ClosePct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct').value) || 50));
-      const activateAfterPct = Math.max(0.80, parseLocaleNumber(document.getElementById('trailActivatePct').value) || 1.20);
-      const trailDistancePct = Math.max(0.40, Number((activateAfterPct * 0.5).toFixed(2)));
-      const antiStrategyHopping = document.getElementById('chkAntiHopping').checked;
-      const requireHtfTrend = document.getElementById('chkRequireHtf').checked;
-
-      const tp1Mult = Number((slMult * minRiskReward).toFixed(2));
-      const tp2Mult = Number((slMult * Math.max(minRiskReward * 1.45, 2.8)).toFixed(2));
-      const tp3Mult = Number((slMult * Math.max(minRiskReward * 1.9, 3.6)).toFixed(2));
-
-      const res = await fetch('/api/protocol/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          regime,
-          forceHopping,
-          riskPerTradePct,
-          maxSafeLeverage,
-          atrMultiplierSl: slMult,
-          atrMultiplierTp1: tp1Mult,
-          atrMultiplierTp2: tp2Mult,
-          atrMultiplierTp3: tp3Mult,
-          minCertaintyPct,
-          minRiskReward,
-          requireHtfTrend,
-          antiStrategyHopping,
-          scalingOut: { ...state.protocol.scalingOut, enabled: true, tp1ClosePct },
-          trailingStop: { ...state.protocol.trailingStop, enabled: true, activateAfterPct, trailDistancePct }
-        })
-      });
-      const json = await safeJson(res);
-      if (res.status === 409 && json.code === 'STRATEGY_HOPPING_GUARD') {
-        const confirmHop = confirm(`${json.error}\n\nVuoi forzare comunque il cambio metodo?`);
-        if (confirmHop) await saveProtocolSettings(true);
-        else document.getElementById('protoRegimeSelect').value = state.protocol.regime;
-        return;
-      }
-      if (json.ok && json.data) {
-        applyProtocolToUI({
-          ...json.data,
-          requireHtfTrend,
-          trailingStop: { ...state.protocol.trailingStop, ...(json.data.trailingStop || {}), activateAfterPct, trailDistancePct }
-        });
-        logMsg(`Protocollo 1H salvato: ${json.data.regime} • Leva ${maxSafeLeverage}x • SL ATR ${slMult}x.`);
-      }
-    }
-
-    async function adaptProtocolDaily() {
-      const changes = Object.values(state.tickers)
-        .map((t) => Math.abs(Number(t?.change || 0)))
-        .filter((n) => Number.isFinite(n) && n > 0);
-      const avgChangeAbs = changes.length ? changes.reduce((a, b) => a + b, 0) / changes.length : 2.5;
-      const volRatio = Math.min(2.2, Math.max(0.5, avgChangeAbs / 2.6));
-
-      const res = await fetch('/api/protocol/adapt-daily', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ avgChangeAbs, volRatio, winRate: 0.58 })
-      });
-      const json = await safeJson(res);
-      if (json.ok && json.data) {
-        applyProtocolToUI({ ...json.data, atrMultiplierSl: Math.max(1.35, Number(json.data.atrMultiplierSl || 1.35)) });
-        logMsg(`Adattamento giornaliero ATR 1H: SL ${Math.max(1.35, Number(json.data.atrMultiplierSl || 1.35))}x.`);
-      }
-    }
-
-    async function fetchContracts() {
-      try {
-        const res = await fetch('/api/market/contracts');
-        const json = await safeJson(res);
-        if (json.ok && Array.isArray(json.data) && json.data.length) {
-          state.contracts = [];
-          state.contractSpecs = {};
-          json.data.forEach((c) => {
-            if (!c.symbol) return;
-            state.contracts.push(c.symbol);
-            state.contractSpecs[c.symbol] = c;
-          });
-          document.getElementById('contractCountBadge').textContent = `${state.contracts.length} PAIRS`;
-          computeQtyFromCapital(true);
-        }
-      } catch (err) {
-        logMsg(`Errore elenco contratti BingX: ${err.message}`);
-      }
-    }
-
-    function renderLivePositionsFromCache() {
-      const openPos = state.openPositions;
-      const tbody = document.getElementById('positionsBody');
-      if (!tbody) return;
-      document.getElementById('tabPosCount').textContent = String(openPos.length);
-
-      if (!openPos.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="muted">Nessuna posizione aperta sul conto BingX.</td></tr>`;
-        const uEl = document.getElementById('kpiUnrealized');
-        uEl.textContent = '0.00';
-        uEl.className = 'kpi-val green';
-        return;
-      }
-
-      let totalLivePnl = 0;
-      tbody.innerHTML = openPos.map((p) => {
-        const m = getPositionLiveMetrics(p);
-        totalLivePnl += m.pnl;
-        const moveDiff = m.entry > 0 ? (m.side === 'LONG' ? (m.mark - m.entry) : (m.entry - m.mark)) : 0;
-        const pp = state.contractSpecs[p.symbol]?.pricePrecision;
-        const pDec = Number.isInteger(pp) ? pp : (m.mark < 10 ? 4 : 2);
-
-        return `<tr>
-          <td><strong>${p.symbol}</strong></td>
-          <td class="${m.side === 'LONG' ? 'green' : 'red'}">${m.side}</td>
-          <td>${m.amt}</td>
-          <td>${m.entry.toFixed(pDec)}</td>
-          <td>${m.mark.toFixed(pDec)}</td>
-          <td class="${m.pnlPct >= 0 ? 'green' : 'red'}">${moveDiff >= 0 ? '+' : ''}${moveDiff.toFixed(pDec)} (${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}%)</td>
-          <td>${p.leverage || '--'}x</td>
-          <td class="${m.pnl >= 0 ? 'green' : 'red'}"><strong>${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)}</strong></td>
-        </tr>`;
-      }).join('');
-
-      const uEl = document.getElementById('kpiUnrealized');
-      uEl.textContent = `${totalLivePnl >= 0 ? '+' : ''}${totalLivePnl.toFixed(2)} USDT`;
-      uEl.className = `kpi-val ${totalLivePnl >= 0 ? 'green' : 'red'}`;
-    }
-
-    async function runLiveExitAndPyramidCycle(isAuto = true) {
-      if (!state.openPositions.length || state.killSwitch || state.isExecutingOrder) return;
-
-      for (const p of state.openPositions) {
-        const m = getPositionLiveMetrics(p);
-        if (!m.amt || !m.entry || !m.mark) continue;
-
-        const key = `${m.symbol}_${m.side}`;
-        const pp = state.contractSpecs[m.symbol]?.pricePrecision;
-        const pDec = Number.isInteger(pp) ? pp : (m.mark < 10 ? 4 : 2);
-
-        const trailCfg = state.protocol.trailingStop;
-        if (trailCfg.enabled && m.pnlPct >= trailCfg.activateAfterPct) {
-          const trailPrice = m.side === 'LONG'
-            ? +(m.mark * (1 - trailCfg.trailDistancePct / 100)).toFixed(pDec)
-            : +(m.mark * (1 + trailCfg.trailDistancePct / 100)).toFixed(pDec);
-
-          const prevTrail = state.trailingStateByKey.get(key);
-          const improved = !prevTrail || (m.side === 'LONG' ? trailPrice > prevTrail : trailPrice < prevTrail);
-
-          if (improved) {
-            state.trailingStateByKey.set(key, trailPrice);
-            logMsg(`[TRAILING STOP 1H] ${m.symbol} ${m.side} (+${m.pnlPct.toFixed(2)}%) -> nuovo stop a ${trailPrice}.`);
-            if (!isAuto || state.autoTrade) {
-              try {
-                await fetch('/api/trade/order', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    symbol: m.symbol,
-                    side: m.side === 'LONG' ? 'SELL' : 'BUY',
-                    positionSide: m.side,
-                    type: 'STOP_MARKET',
-                    quantity: m.amt,
-                    stopPrice: trailPrice,
-                    apiKey: state.apiKey,
-                    secretKey: state.secretKey,
-                    isDemo: state.isDemo
-                  })
-                });
-              } catch (_) {}
-            }
-          }
-        }
-      }
-
-      if (isAuto) {
-        await autoHarvestProfitOnMomentumFade();
-      }
-    }
-
-    async function fetchLiveTickers() {
-      const t0 = performance.now();
-      try {
-        const res = await fetch('/api/market/tickers');
-        const json = await safeJson(res);
-        document.getElementById('pingMs').textContent = `${Math.round(performance.now() - t0)} ms`;
-
-        if (json.ok && Array.isArray(json.data) && json.data.length) {
-          setFeedOnline(true, 'BINGX LIVE FEED');
-          json.data.forEach((item) => {
-            state.tickers[item.symbol] = {
-              price: parseLocaleNumber(item.lastPrice),
-              change: parseLocaleNumber(item.priceChangePercent)
-            };
-          });
-          if (!state.contracts.length) {
-            state.contracts = json.data.filter((i) => i.symbol.endsWith('-USDT')).map((i) => i.symbol);
-            document.getElementById('contractCountBadge').textContent = `${state.contracts.length} PAIRS`;
-          }
-          renderTickerTape();
-          renderMarketList();
-          updateActiveHeader();
-          updateWinRateDisplay();
-          renderLivePositionsFromCache();
-          trackPositionMovements(state.openPositions);
-          const tpBanner = monitorMultiTpMilestones(state.openPositions);
-          updateSignalProgressBar();
-          updateTicketSummary();
-          updateRadarVisibility();
-          updateAiMonitorHud(state.currentSetup);
-          if (tpBanner) {
-            const hud = document.getElementById('aiMonitorHud');
-            const txt = document.getElementById('aiMonitorText');
-            const badge = document.getElementById('aiMonitorScoreBadge');
-            if (hud && txt && badge) {
-              hud.className = 'ai-monitor-hud buy-mode';
-              badge.textContent = tpBanner.badge;
-              txt.innerHTML = tpBanner.html;
-            }
-          }
-          drawChart4K();
-          await runLiveExitAndPyramidCycle(true);
-          await tickGridBot(true);
-        } else {
-          setFeedOnline(false, 'BINGX FEED ERRORE');
-        }
-      } catch (err) {
-        setFeedOnline(false, 'RETE NON RAGGIUNGIBILE');
-        logMsg(`Errore fetch ticker BingX: ${err.message}`);
-      }
-    }
-
-    async function fetchOrderbook() {
-      try {
-        const res = await fetch(`/api/market/depth?symbol=${state.activeSymbol}&limit=8`);
-        const json = await safeJson(res);
-        if (json.ok && json.data?.bids?.length && json.data?.asks?.length) {
-          const bids = json.data.bids.slice(0, 6).map(([p, q]) => ({ p: parseLocaleNumber(p), q: parseLocaleNumber(q) }));
-          const asks = json.data.asks.slice(0, 6).map(([p, q]) => ({ p: parseLocaleNumber(p), q: parseLocaleNumber(q) }));
-          const bidVol = bids.reduce((s, x) => s + (x.q || 0), 0);
-          const askVol = asks.reduce((s, x) => s + (x.q || 0), 0);
-          const buyPct = Math.round((bidVol / ((bidVol + askVol) || 1)) * 100);
-          state.bidAskImbalance = buyPct;
-          document.getElementById('imbalanceLabel').textContent = `Sbilanciamento: ${buyPct}% / ${100 - buyPct}%`;
-          document.getElementById('imbalanceBar').style.width = `${buyPct}%`;
-          document.getElementById('bidsCol').innerHTML =
-            `<div class="green" style="font-weight:800;margin-bottom:3px;">ACQUISTI (BIDS)</div>` +
-            bids.map((b) => `<div class="book-line"><span class="green">${b.p}</span><span>${b.q}</span></div>`).join('');
-          document.getElementById('asksCol').innerHTML =
-            `<div class="red" style="font-weight:800;margin-bottom:3px;">VENDITE (ASKS)</div>` +
-            asks.map((a) => `<div class="book-line"><span class="red">${a.p}</span><span>${a.q}</span></div>`).join('');
-          recomputeAnalysis();
-        }
-      } catch (_) {}
-    }
-
-    function renderTickerTape() {
-      const featured = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XAU-USDT', 'BRENT-USDT', 'EURUSD-USDT', 'TSLA-USDT', 'SP500-USDT'];
-      document.getElementById('tickerBar').innerHTML = featured.map((sym) => {
-        const t = state.tickers[sym];
-        if (!t || Number.isNaN(t.price)) return '';
-        const cls = t.change >= 0 ? 'green' : 'red';
-        return `<div class="ticker-item" onclick="selectSymbol('${sym}')">
-          <strong>${sym.replace('-USDT', '')}</strong>
-          <span>${t.price}</span>
-          <span class="${cls}">${t.change >= 0 ? '+' : ''}${t.change}%</span>
-        </div>`;
-      }).join('') || 'Nessun ticker disponibile';
-    }
-
-    function renderMarketList() {
-      const q = document.getElementById('marketSearch').value.toUpperCase();
-      const sourceList = getCategorySymbols(state.activeCat);
-      const filtered = sourceList.filter((sym) => sym.includes(q)).slice(0, 120);
-
-      document.getElementById('marketList').innerHTML = filtered.map((sym) => {
-        const t = state.tickers[sym];
-        const active = sym === state.activeSymbol ? 'active' : '';
-        const catTag = state.contractSpecs[sym]?.category || '';
-        if (!t || Number.isNaN(t.price)) {
-          return `<div class="market-row ${active}" onclick="selectSymbol('${sym}')">
-            <div><div style="font-weight:700;">${sym}</div><div class="muted" style="font-size:9px;">${catTag}</div></div>
-            <div class="muted mono" style="font-size:10px;">--</div>
-          </div>`;
-        }
-        const cls = t.change >= 0 ? 'green' : 'red';
-        return `<div class="market-row ${active}" onclick="selectSymbol('${sym}')">
-          <div><div style="font-weight:700;">${sym}</div><div class="muted" style="font-size:9px;">${catTag}</div></div>
-          <div class="mono" style="text-align:right;">
-            <div style="font-weight:700;">${t.price}</div>
-            <div class="${cls}" style="font-size:10px;">${t.change >= 0 ? '+' : ''}${t.change}%</div>
-          </div>
-        </div>`;
-      }).join('');
-    }
-
-    async function selectSymbol(symbol) {
-      state.activeSymbol = symbol;
-      state.candles = [];
-      document.getElementById('activeSymbolTitle').textContent = symbol;
-      if (document.getElementById('gridSymbolInput')) {
-        document.getElementById('gridSymbolInput').value = symbol;
-      }
-      renderMarketList();
-      updateActiveHeader();
-      computeQtyFromCapital(true);
-      await Promise.all([loadRealKlines(), fetchFunding(), fetchOrderbook()]);
-      computeQtyFromCapital(true);
-    }
-
-    async function fetchFunding() {
-      try {
-        const res = await fetch(`/api/market/premium?symbol=${state.activeSymbol}`);
-        const json = await safeJson(res);
-        if (json.ok && json.data?.lastFundingRate !== undefined) {
-          const fr = (parseLocaleNumber(json.data.lastFundingRate) * 100).toFixed(4);
-          document.getElementById('fundingHeader').textContent = `Funding: ${fr}%`;
-        } else {
-          document.getElementById('fundingHeader').textContent = 'Funding: --';
-        }
-      } catch (_) {}
-    }
-
-    async function fetchKlinesForSymbol(symbol, tf, limit = 70) {
-      const res = await fetch(`/api/market/klines?symbol=${symbol}&interval=${tf}&limit=${limit}`);
-      const json = await safeJson(res);
-      if (json.ok && Array.isArray(json.data) && json.data.length > 20) {
-        const rows = json.data.map((k) => ({
-          time: Number(k.time),
-          open: parseLocaleNumber(k.open),
-          high: parseLocaleNumber(k.high),
-          low: parseLocaleNumber(k.low),
-          close: parseLocaleNumber(k.close),
-          vol: parseLocaleNumber(k.volume || 1)
-        })).filter((c) => Number.isFinite(c.close));
-        if (rows.length > 1 && rows[0].time > rows[rows.length - 1].time) {
-          rows.reverse();
-        }
-        return rows;
-      }
-      return null;
-    }
-
-    async function refreshMtfAndHtfBias(symbol) {
-      try {
-        const [h1, h4] = await Promise.all([
-          fetchKlinesForSymbol(symbol, '1h', 40),
-          fetchKlinesForSymbol(symbol, '4h', 40)
-        ]);
-        if (h1 && h1.length >= 25) {
-          const c1 = h1.slice(0, -1).map((c) => c.close);
-          const e9 = computeEMA(c1.slice(-25), 9);
-          const e21 = computeEMA(c1.slice(-35), 21);
-          const last1 = c1[c1.length - 1];
-          state.mtfBiasBySymbol[symbol] = (e9 >= e21 && last1 >= e21 * 0.996) ? 'LONG' : ((e9 < e21 && last1 < e21 * 1.004) ? 'SHORT' : 'FLAT');
-        }
-        if (h4 && h4.length >= 25) {
-          const c4 = h4.slice(0, -1).map((c) => c.close);
-          const e9 = computeEMA(c4.slice(-25), 9);
-          const e21 = computeEMA(c4.slice(-35), 21);
-          const last4 = c4[c4.length - 1];
-          state.htfTrendBySymbol[symbol] = (e9 >= e21 && last4 >= e21 * 0.996) ? 'LONG' : ((e9 < e21 && last4 < e21 * 1.004) ? 'SHORT' : 'FLAT');
-        }
-      } catch (_) {}
-    }
-
-    async function loadRealKlines() {
-      const tf = document.getElementById('timeframeSelect').value;
-      try {
-        const sym = state.activeSymbol;
-        const [rows] = await Promise.all([
-          fetchKlinesForSymbol(sym, tf, 100),
-          refreshMtfAndHtfBias(sym)
-        ]);
-        if (sym === state.activeSymbol && rows && rows.length > 5) {
-          state.candles = rows;
-          recomputeAnalysis();
-        }
-      } catch (err) {
-        logMsg(`Errore caricamento candele reali: ${err.message}`);
-      }
-    }
-
-    function computeEMA(arr, len) {
-      if (!arr.length) return 0;
-      const k = 2 / (len + 1);
-      let e = arr[0];
-      for (let i = 1; i < arr.length; i++) e = arr[i] * k + e * (1 - k);
-      return e;
-    }
-
-    function computeEMASeries(arr, len) {
-      if (!arr.length) return [];
-      const k = 2 / (len + 1);
-      const out = [arr[0]];
-      for (let i = 1; i < arr.length; i++) {
-        out.push(arr[i] * k + out[i - 1] * (1 - k));
-      }
-      return out;
-    }
-
-    function computeVWAP(candles) {
-      let pv = 0, vv = 0;
-      candles.forEach((c) => {
-        const typ = (c.high + c.low + c.close) / 3;
-        const v = c.vol || 1;
-        pv += typ * v;
-        vv += v;
-      });
-      return vv > 0 ? pv / vv : candles[candles.length - 1].close;
-    }
-
-    function computeRSI(closes, period = 14) {
-      if (closes.length <= period) return null;
-      let gains = 0, losses = 0;
-      for (let i = closes.length - period; i < closes.length; i++) {
-        const diff = closes[i] - closes[i - 1];
-        if (diff >= 0) gains += diff; else losses += Math.abs(diff);
-      }
-      if (losses === 0) return 100;
-      const rs = (gains / period) / (losses / period);
-      return +(100 - (100 / (1 + rs))).toFixed(1);
-    }
-
-    function detectSelectiveSetup(closedCandles, ema9, ema21, ema50, vwap, rsi, atr) {
-      const n = closedCandles.length;
-      const c1 = closedCandles[n - 1];
-      const c2 = closedCandles[n - 2];
-      const c3 = closedCandles[n - 3];
-      const close = c1.close;
-
-      const distFromEma21Atr = Math.abs(close - ema21) / Math.max(1e-9, atr);
-      if (distFromEma21Atr > 2.5) {
-        return {
-          side: 'FLAT',
-          code: 'WAIT_PULLBACK',
-          label: 'ATTENDERE • RIENTRO EMA',
-          structureNote: `Distanza EMA21 ${distFromEma21Atr.toFixed(1)}x ATR`,
-          rejectReason: 'Prezzo troppo esteso rispetto alla EMA21'
-        };
-      }
-
-      const bullCandle = c1.close >= c1.open;
-      const bearCandle = c1.close < c1.open;
-      const recentHigh = Math.max(...closedCandles.slice(-10, -1).map((c) => c.high));
-      const recentLow = Math.min(...closedCandles.slice(-10, -1).map((c) => c.low));
-
-      if (close > recentHigh && bullCandle && ema9 >= ema21 && close >= vwap) {
-        return {
-          side: 'LONG',
-          code: 'BREAKOUT_RETEST',
-          label: 'BREAKOUT CONFERMATO LONG',
-          structureNote: `Chiusura sopra massimo locale ${recentHigh.toFixed(4)}`,
-          rejectReason: null
-        };
-      }
-      if (close < recentLow && bearCandle && ema9 <= ema21 && close <= vwap) {
-        return {
-          side: 'SHORT',
-          code: 'BREAKOUT_RETEST',
-          label: 'BREAKDOWN CONFERMATO SHORT',
-          structureNote: `Chiusura sotto minimo locale ${recentLow.toFixed(4)}`,
-          rejectReason: null
-        };
-      }
-
-      const nearEmaOrVwapLong = Math.min(c1.low, c2.low) <= Math.max(ema9, ema21, vwap) * 1.003 && close >= ema21 * 0.996;
-      if (nearEmaOrVwapLong && bullCandle && ema9 >= ema50 * 0.996 && rsi >= 42) {
-        return {
-          side: 'LONG',
-          code: 'PULLBACK',
-          label: 'PULLBACK & RIMBALZO LONG',
-          structureNote: 'Reazione rialzista in area EMA/VWAP su candela chiusa',
-          rejectReason: null
-        };
-      }
-
-      const nearEmaOrVwapShort = Math.max(c1.high, c2.high) >= Math.min(ema9, ema21, vwap) * 0.997 && close <= ema21 * 1.004;
-      if (nearEmaOrVwapShort && bearCandle && ema9 <= ema50 * 1.004 && rsi <= 58) {
-        return {
-          side: 'SHORT',
-          code: 'PULLBACK',
-          label: 'PULLBACK & RESPINTO SHORT',
-          structureNote: 'Reazione ribassista in area EMA/VWAP su candela chiusa',
-          rejectReason: null
-        };
-      }
-
-      const bullStruct = (ema9 >= ema21 && close >= ema21) || (c1.high > c2.high && c2.high > c3.high && bullCandle && ema9 >= ema21 * 0.998);
-      const bearStruct = (ema9 <= ema21 && close <= ema21) || (c1.low < c2.low && c2.low < c3.low && bearCandle && ema9 <= ema21 * 1.002);
-
-      if (bullStruct && bullCandle && rsi >= 45 && rsi <= 74) {
-        return {
-          side: 'LONG',
-          code: 'TREND_FOLLOWING',
-          label: 'TREND STRUTTURATO LONG',
-          structureNote: 'Sequenza rialzista confermata su candela chiusa',
-          rejectReason: null
-        };
-      }
-      if (bearStruct && bearCandle && rsi >= 26 && rsi <= 55) {
-        return {
-          side: 'SHORT',
-          code: 'TREND_FOLLOWING',
-          label: 'TREND STRUTTURATO SHORT',
-          structureNote: 'Sequenza ribassista confermata su candela chiusa',
-          rejectReason: null
-        };
-      }
-
-      return {
-        side: 'FLAT',
-        code: 'NO_TRIGGER',
-        label: 'ATTENDERE • CONFERMA TREND',
-        structureNote: 'In attesa di struttura direzionale pulita',
-        rejectReason: 'Nessun setup allineato su candela chiusa'
-      };
-    }
-
-    function evaluateSetupFromCandles(symbol, candles, imbalancePct = 50) {
-      if (!candles || candles.length < 30) return null;
-      const closed = candles.slice(0, -1);
-      if (closed.length < 25) return null;
-
-      const closes = closed.map((c) => c.close);
-      const lastClosed = closed[closed.length - 1];
-      const livePrice = parseLocaleNumber(state.tickers[symbol]?.price) || candles[candles.length - 1].close;
-
-      const ema9 = computeEMA(closes.slice(-30), 9);
-      const ema21 = computeEMA(closes.slice(-55), 21);
-      const ema50 = computeEMA(closes, Math.min(50, closes.length));
-      const vwap = computeVWAP(closed.slice(-40));
-      const rsi = computeRSI(closes, 14) ?? 50;
-
-      let trSum = 0;
-      const atrLen = Math.min(14, closed.length);
-      for (let i = closed.length - atrLen; i < closed.length; i++) {
-        trSum += (closed[i].high - closed[i].low);
-      }
-      const atr = trSum / atrLen;
-      const atrPct = livePrice > 0 ? (atr / livePrice) * 100 : 0;
-
-      const setup = detectSelectiveSetup(closed, ema9, ema21, ema50, vwap, rsi, atr);
-      const selectedMode = document.getElementById('protoRegimeSelect')?.value || state.protocol.regime;
-      const modeMatches = selectedMode === 'AUTO_PLAYBOOK' || setup.code === selectedMode;
-
-      const pp = state.contractSpecs[symbol]?.pricePrecision;
-      const dec = Number.isInteger(pp) ? pp : (livePrice < 10 ? 4 : 2);
-
-      if (setup.side === 'FLAT') {
-        const estFlat = estimateSetupWinRate(null);
-        return {
-          symbol, side: 'FLAT', entry: livePrice, tp1: 0, tp2: 0, tp3: 0, sl: 0,
-          atr, atrPct: +atrPct.toFixed(2), rsi,
-          playbookCode: setup.code, playbookLabel: setup.label, structureNote: setup.structureNote,
-          rejectReason: setup.rejectReason, score: 0, certainty: 0, minScore: 75,
-          winRateEst: estFlat.expectedWinRate, breakevenWinRate: estFlat.breakevenWinRate,
-          isQualified: false, slSideValid: false,
-          sizing: { qty: 0, leverage: getDesiredLeverageValue(), margin: 0, notional: 0, dec: 3, valid: false },
-          dec, mtfAligned: false, mtfBias: state.mtfBiasBySymbol[symbol] || 'FLAT',
-          htfAligned: false, htfBias: state.htfTrendBySymbol[symbol] || 'FLAT',
-          bookAligned: false, rrRatio: 0, rrOk: false
-        };
-      }
-
-      const side = setup.side;
-      const isBull = side === 'LONG';
-      const dir = isBull ? 1 : -1;
-
-      const mtfBias = state.mtfBiasBySymbol[symbol] || 'FLAT';
-      const htfBias = state.htfTrendBySymbol[symbol] || 'FLAT';
-      const mtfAligned = mtfBias === side;
-      const htfAligned = htfBias === side;
-      const requireHtf = document.getElementById('chkRequireHtf') ? Boolean(document.getElementById('chkRequireHtf').checked) : true;
-
-      const counterTrendBlocked = (mtfBias !== 'FLAT' && mtfBias !== side) || (requireHtf && htfBias !== 'FLAT' && htfBias !== side);
-      const trendGateOk = !counterTrendBlocked && (!requireHtf || (mtfAligned && (htfAligned || htfBias === 'FLAT')));
-
-      const slMult = Math.max(1.20, Math.min(parseLocaleNumber(document.getElementById('protoSlMult')?.value) || state.protocol.atrMultiplierSl || 1.35, 2.2));
-      const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || state.protocol.minRiskReward || 2.0;
-
-      const swingLow = Math.min(...closed.slice(-5).map((c) => c.low));
-      const swingHigh = Math.max(...closed.slice(-5).map((c) => c.high));
-      const structuralSlDist = isBull
-        ? Math.max(atr * slMult, (livePrice - swingLow) + atr * 0.30)
-        : Math.max(atr * slMult, (swingHigh - livePrice) + atr * 0.30);
-
-      const dSl  = Math.max(livePrice * 0.0045, Math.min(structuralSlDist, livePrice * 0.025));
-      const dTp1 = dSl * minRr;
-      const dTp2 = dSl * (minRr * 1.45);
-      const dTp3 = dSl * (minRr * 1.90);
-
-      const sl  = +(livePrice - dir * dSl).toFixed(dec);
-      const tp1 = +(livePrice + dir * dTp1).toFixed(dec);
-      const tp2 = +(livePrice + dir * dTp2).toFixed(dec);
-      const tp3 = +(livePrice + dir * dTp3).toFixed(dec);
-
-      const slSideValid = isBull ? (sl < livePrice && tp1 > livePrice) : (sl > livePrice && tp1 < livePrice);
-      const driftAtr = Math.abs(livePrice - lastClosed.close) / Math.max(1e-9, atr);
-      const timingFresh = driftAtr <= 1.30;
-      const bookAligned = isBull ? imbalancePct >= 48 : imbalancePct <= 52;
-      const rrRatio = Math.abs(tp1 - livePrice) / (Math.abs(livePrice - sl) || 1);
-      const rrOk = rrRatio >= minRr * 0.98;
-
-      let certainty = 74;
-      if (modeMatches) certainty += 7; else certainty -= 15;
-      if (timingFresh) certainty += 6; else certainty -= 10;
-      if (htfAligned) certainty += 6;
-      if (mtfAligned) certainty += 4;
-      if (bookAligned) certainty += 3;
-      certainty = Math.max(10, Math.min(98, Math.round(certainty)));
-
-      const estWr = estimateSetupWinRate({ side, certainty, rrRatio, mtfAligned, htfAligned });
-      const minCert = Math.max(
-        parseInt(document.getElementById('minScoreSelect').value, 10) || 75,
-        parseInt(document.getElementById('protoMinCert')?.value, 10) || state.protocol.minCertaintyPct || 75
-      );
-      const sizing = computeDynamicSizingForSymbol(symbol, livePrice, sl);
-      const isQualified = !counterTrendBlocked && trendGateOk && slSideValid && timingFresh && certainty >= minCert && atr > 0 && sizing.valid && rrOk && modeMatches;
-
-      let rejectReason = null;
-      if (counterTrendBlocked) rejectReason = `Bloccato contro-trend (1H: ${mtfBias} • 4H: ${htfBias} vs ${side})`;
-      else if (!trendGateOk) rejectReason = `1H/4H non allineati (${mtfBias}/${htfBias})`;
-      else if (!timingFresh) rejectReason = 'Prezzo troppo distante dalla chiusura candela 1H';
-      else if (!sizing.valid) rejectReason = 'Margine/nozione fuori limite per il rischio impostato';
-      else if (certainty < minCert) rejectReason = `Qualità ${certainty}% sotto soglia ${minCert}%`;
-
-      return {
-        symbol, side: counterTrendBlocked ? 'FLAT' : side, entry: livePrice, tp1, tp2, tp3, sl, atr, atrPct: +atrPct.toFixed(2), rsi,
-        playbookCode: setup.code, playbookLabel: counterTrendBlocked ? `BLOCCATO CONTRO-TREND ${side}` : setup.label, structureNote: setup.structureNote,
-        rejectReason, score: certainty, certainty, minScore: minCert,
-        winRateEst: estWr.expectedWinRate, breakevenWinRate: estWr.breakevenWinRate,
-        isQualified, slSideValid, sizing, dec, slMult, mtfAligned, mtfBias, htfAligned, htfBias, bookAligned,
-        rrRatio: +rrRatio.toFixed(2), rrOk
-      };
-    }
-
-    function applySetupObjectToStateAndTicket(setup) {
-      state.currentSetup = setup;
-      const locked = (state.lockedSignal && state.lockedSignal.isQualified) ? state.lockedSignal : null;
-      const isPinnedForThisSymbol = locked && locked.symbol === setup.symbol;
-
-      const view = isPinnedForThisSymbol
-        ? {
-            ...locked,
-            entry: parseLocaleNumber(state.tickers[locked.symbol]?.price) || locked.entry,
-            rsi: setup.rsi,
-            atr: setup.atr > 0 ? setup.atr : locked.atr,
-            atrPct: setup.atrPct || locked.atrPct,
-            mtfBias: setup.mtfBias || locked.mtfBias,
-            htfBias: setup.htfBias || locked.htfBias,
-            winRateEst: setup.winRateEst || locked.winRateEst,
-            isQualified: true,
-            rejectReason: null
-          }
-        : setup;
-
-      document.getElementById('rsiHeader').textContent = `RSI(14): ${view.rsi}`;
-      document.getElementById('certaintyHeader').textContent = `${view.playbookLabel}`;
-      document.getElementById('kpiAtr').textContent = `${view.side} (${view.atrPct}%)`;
-      document.getElementById('kpiScore').textContent = view.side === 'FLAT' ? 'ATTESA' : `${view.certainty}% • 1:${view.rrRatio}`;
-      updateWinRateDisplay();
-      updateAiMonitorHud(view);
-
-      const badge = document.getElementById('signalBadge');
-      const card = document.getElementById('signalCard');
-
-      if (view.side === 'FLAT' || !view.isQualified) {
-        if (card) { card.classList.remove('locked'); card.classList.add('flat'); }
-        badge.style.background = 'var(--gold)';
-        badge.style.color = '#000000';
-        badge.textContent = view.side === 'FLAT' ? 'ATTENDERE (FLAT)' : `${view.side} NON CONFERMATO`;
-
-        document.getElementById('certaintyBreakdown').innerHTML = `
-          <span class="cert-tag gold">STATO: ${view.playbookLabel}</span>
-          <span class="cert-tag">1H: ${view.mtfBias} • 4H: ${view.htfBias}</span>
-          <span class="cert-tag green">WIN RATE ATTESO: ${view.winRateEst || '--'}%</span>
-          <span class="cert-tag red">MOTIVO: ${view.rejectReason || view.structureNote}</span>
+    function renderStrategyAdvisor() {
+      const bal = Number(document.getElementById('balanceInput').value) || 0;
+      const tbody = document.getElementById('advisorBody');
+      tbody.innerHTML = RECOMMENDATIONS.map((item) => {
+        const fit =
+          bal > 0 && bal < 10 && item.symbol === 'ETH-USDT'
+            ? 'Richiede margine adeguato sul saldo'
+            : item.desc;
+
+        return `
+          <tr>
+            <td><strong>${STRATEGY_LABELS[item.strategy]}</strong></td>
+            <td>${item.symbol}</td>
+            <td>${item.leverage}x • ${item.grids} griglie • ${item.margin} USDT</td>
+            <td>${fit}</td>
+            <td>
+              <button type="button" class="btn-cyan" onclick="selectRecommendation('${item.strategy}','${item.symbol}',${item.grids},${item.margin},${item.leverage})">
+                SCEGLI
+              </button>
+            </td>
+          </tr>
         `;
-        document.getElementById('signalHeadline').textContent = `${view.symbol}: ${view.rejectReason || view.structureNote}`;
-        document.getElementById('signalTargets').innerHTML = `
-          <div class="target-box"><div class="muted">AI Monitor</div><strong class="gold">ATTENDI</strong></div>
-          <div class="target-box"><div class="muted">Trend 1H</div><strong>${view.mtfBias}</strong></div>
-          <div class="target-box"><div class="muted">Trend 4H</div><strong>${view.htfBias}</strong></div>
-          <div class="target-box"><div class="muted">Win Rate Atteso</div><strong class="green">${view.winRateEst || '--'}%</strong></div>
+      }).join('');
+    }
+
+    function renderGrid(grid, levSync) {
+      const badge = document.getElementById('statusBadge');
+      const tbody = document.getElementById('levelsBody');
+      document.getElementById('activeStrategyLabel').textContent = STRATEGY_LABELS[grid.strategy] || grid.strategy;
+      document.getElementById('closedCyclesVal').textContent = String(grid.closedCycles || 0);
+      document.getElementById('realizedPnlVal').textContent = `+${Number(grid.realizedPnl || 0).toFixed(4)} USDT`;
+
+      if (levSync) {
+        document.getElementById('leverageSyncVal').textContent =
+          `${grid.leverage}x (${levSync.simulated ? 'Simulata' : 'BingX Live'})`;
+      }
+
+      if (!grid.active) {
+        badge.textContent = 'FERMO';
+        badge.className = 'badge';
+      } else {
+        badge.textContent = `ATTIVA · ${grid.symbol} (${grid.leverage}x)`;
+        badge.className = 'badge active';
+      }
+
+      if (!grid.levels || !grid.levels.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Nessun livello generato.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = grid.levels.map((lvl) => {
+        const actionCls = lvl.nextAction === 'BUY' ? 'buy' : 'sell';
+        const statusCls = String(lvl.status).startsWith('IN POS') ? 'pos' : 'wait';
+        return `
+          <tr>
+            <td>#${lvl.id}</td>
+            <td>${lvl.price}</td>
+            <td class="${actionCls}">${lvl.nextAction}</td>
+            <td>${lvl.qty}</td>
+            <td class="${statusCls}">${lvl.status}</td>
+          </tr>
         `;
-        updateRadarVisibility();
-        drawChart4K();
-        return;
-      }
-
-      if (card) { card.classList.remove('flat'); card.classList.add('locked'); }
-      badge.style.background = view.side === 'LONG' ? 'var(--green)' : 'var(--red)';
-      badge.style.color = view.side === 'SHORT' ? '#ffffff' : '#000000';
-      badge.textContent = `${isPinnedForThisSymbol ? 'FISSO ' : ''}${view.side} • WR ${view.winRateEst}% • 1:${view.rrRatio}`;
-
-      document.getElementById('certaintyBreakdown').innerHTML = `
-        <span class="cert-tag cyan">SETUP: ${view.playbookLabel}</span>
-        <span class="cert-tag green">MTF: 1H ${view.mtfBias} + 4H ${view.htfBias}</span>
-        <span class="cert-tag green">WIN RATE: ${view.winRateEst}% (BE ${view.breakevenWinRate}%)</span>
-        <span class="cert-tag green">RRR: 1:${view.rrRatio}</span>
-      `;
-
-      const dynSizing = computeDynamicSizingForSymbol(view.symbol, view.entry, view.sl);
-      const activeSizing = dynSizing.valid ? dynSizing : view.sizing;
-      const autoQtyStr = formatQtyBySpec(activeSizing?.qty, activeSizing);
-      document.getElementById('signalHeadline').textContent =
-        `${view.symbol} ${view.side} | Qty: ${autoQtyStr} | Qualità: ${view.certainty}% | WR: ${view.winRateEst}% | TP1: ${view.tp1} | SL: ${view.sl}`;
-
-      document.getElementById('signalTargets').innerHTML = `
-        <div class="target-box"><div class="red">SL (${view.slMult || 1.35}x ATR)</div><strong class="red">${view.sl}</strong></div>
-        <div class="target-box"><div class="green">TP1 • RRR 1:${view.rrRatio}</div><strong class="green">${view.tp1}</strong></div>
-        <div class="target-box"><div class="green">TP2 • Scaling</div><strong class="green">${view.tp2}</strong></div>
-        <div class="target-box"><div class="green">TP3 • WR ${view.winRateEst}%</div><strong class="green">${view.tp3}</strong></div>
-      `;
-
-      setOrderSide(view.side);
-      document.getElementById('slInput').value  = String(view.sl);
-      document.getElementById('tp1Input').value = String(view.tp1);
-      document.getElementById('tp2Input').value = String(view.tp2);
-      document.getElementById('tp3Input').value = String(view.tp3);
-      if (document.getElementById('orderType').value === 'LIMIT') {
-        document.getElementById('entryInput').value = String(view.entry);
-      }
-      computeQtyFromCapital(true);
-      updateSignalProgressBar();
-      updateRadarVisibility();
-      drawChart4K();
-
-      if (state.autoTrade && !state.isExecutingOrder) {
-        autoLockAndExecuteSignal(view);
-      }
+      }).join('');
     }
 
-    function recomputeAnalysis() {
-      const setup = evaluateSetupFromCandles(state.activeSymbol, state.candles, state.bidAskImbalance);
-      if (!setup) {
-        if (state.lockedSignal && state.lockedSignal.isQualified && state.lockedSignal.symbol === state.activeSymbol) {
-          applySetupObjectToStateAndTicket({
-            ...state.lockedSignal,
-            entry: parseLocaleNumber(state.tickers[state.activeSymbol]?.price) || state.lockedSignal.entry
-          });
-        }
-        return;
-      }
-      applySetupObjectToStateAndTicket(setup);
-    }
-
-    async function scanCategoryMarkets(allowAutoExecute = false) {
-      if (state.isScanningCategory || state.isExecutingOrder) return;
-      state.isScanningCategory = true;
-      state.scanCycleCount += 1;
-      updateRadarVisibility(`AI Monitor in scansione 1H/4H su ${state.activeCat}...`);
+    async function activateGrid() {
+      const payload = {
+        strategy: document.getElementById('strategySelect').value,
+        symbol: document.getElementById('symbolSelect').value,
+        minPrice: Number(document.getElementById('minPriceInput').value),
+        maxPrice: Number(document.getElementById('maxPriceInput').value),
+        grids: Number(document.getElementById('gridsInput').value),
+        margin: Number(document.getElementById('marginInput').value),
+        leverage: Number(document.getElementById('leverageInput').value),
+        side: 'BOTH',
+      };
 
       try {
-        const cat = state.activeCat;
-        const tf = document.getElementById('timeframeSelect').value;
-        let candidates = getCategorySymbols(cat).filter((s) => (state.tickers[s]?.price || 0) > 0);
-
-        if (cat === 'ALL') {
-          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XAU-USDT', 'BRENT-USDT', 'EURUSD-USDT', 'TSLA-USDT', 'SP500-USDT'];
-          candidates = [
-            ...priority.filter((s) => candidates.includes(s)),
-            ...candidates.filter((s) => !priority.includes(s))
-          ];
-        }
-
-        const startIdx = candidates.length > 8 ? (((state.scanCycleCount - 1) * 8) % candidates.length) : 0;
-        const batch = candidates.slice(startIdx, startIdx + 8);
-        if (batch.length < 8 && candidates.length > 8) {
-          batch.push(...candidates.slice(0, 8 - batch.length));
-        }
-
-        document.getElementById('scannerStatus').textContent =
-          `AI Monitor ${cat}: ciclo #${state.scanCycleCount} su ${batch.length} coppie (${tf.toUpperCase()})...`;
-
-        let bestQualified = null;
-
-        for (const sym of batch) {
-          try {
-            state.lastScannedSymbol = sym;
-            updateRadarVisibility(`Controllo allineamento 1H/4H ${sym}...`);
-            await refreshMtfAndHtfBias(sym);
-            const rows = sym === state.activeSymbol && state.candles.length > 25
-              ? state.candles
-              : await fetchKlinesForSymbol(sym, tf, 70);
-            const setup = evaluateSetupFromCandles(sym, rows, sym === state.activeSymbol ? state.bidAskImbalance : 50);
-            if (!setup || !setup.isQualified || setup.side === 'FLAT') continue;
-            if (!bestQualified || setup.certainty > bestQualified.certainty) {
-              bestQualified = setup;
-            }
-          } catch (_) {}
-        }
-
-        const hasPinnedSignal = Boolean(state.lockedSignal && state.lockedSignal.isQualified);
-
-        if (bestQualified) {
-          const chosenQtyStr = formatQtyBySpec(bestQualified.sizing?.qty, bestQualified.sizing);
-          document.getElementById('scannerStatus').textContent =
-            `AI MONITOR ALLINEATO: ${bestQualified.symbol} ${bestQualified.side} (${bestQualified.playbookLabel} • WR ${bestQualified.winRateEst}% • Qty ${chosenQtyStr})`;
-
-          if (!hasPinnedSignal) {
-            state.currentSetup = bestQualified;
-            if (bestQualified.symbol !== state.activeSymbol) {
-              state.activeSymbol = bestQualified.symbol;
-              state.candles = [];
-              document.getElementById('activeSymbolTitle').textContent = bestQualified.symbol;
-              renderMarketList();
-              updateActiveHeader();
-              applySetupObjectToStateAndTicket(bestQualified);
-              await loadRealKlines();
-            } else {
-              applySetupObjectToStateAndTicket(bestQualified);
-            }
-          }
-
-          if (allowAutoExecute && state.autoTrade && !state.killSwitch && !state.isExecutingOrder) {
-            const execSnap = hasPinnedSignal ? state.lockedSignal : bestQualified;
-            await autoLockAndExecuteSignal(execSnap);
-          }
-        } else {
-          document.getElementById('scannerStatus').textContent = hasPinnedSignal
-            ? `Segnale fisso ${state.lockedSignal.symbol} ${state.lockedSignal.side} attivo — scansione in corso.`
-            : `AI Monitor ${cat}: nessun setup allineato 1H/4H nel batch — rotazione attiva.`;
-          recomputeAnalysis();
-        }
-      } finally {
-        state.isScanningCategory = false;
-        updateRadarVisibility();
-      }
-    }
-
-    function toggleIndicator(key) {
-      state.indicators[key] = !state.indicators[key];
-      const map = { ema: 'btnIndEma', vwap: 'btnIndVwap', bb: 'btnIndBb' };
-      document.getElementById(map[key]).classList.toggle('active-toggle', state.indicators[key]);
-      drawChart4K();
-    }
-
-    function updateSignalProgressBar() {
-      const s = (state.lockedSignal && state.lockedSignal.isQualified && state.lockedSignal.symbol === state.activeSymbol)
-        ? state.lockedSignal
-        : state.currentSetup;
-      if (!s || s.side === 'FLAT' || !s.sl || !s.tp1) {
-        document.getElementById('signalProgressBar').style.width = '0%';
-        document.getElementById('progressLeftLabel').textContent = 'SL: --';
-        document.getElementById('progressRightLabel').textContent = 'TP1: --';
-        document.getElementById('progressCenterLabel').textContent = 'Nessun trade attivo consigliato (FLAT)';
-        return;
-      }
-      const livePrice = state.tickers[s.symbol]?.price ?? s.entry;
-      const totalSpan = Math.abs(s.tp1 - s.sl) || 1;
-      const movedFromSl = s.side === 'LONG' ? (livePrice - s.sl) : (s.sl - livePrice);
-      const pct = Math.max(0, Math.min(100, (movedFromSl / totalSpan) * 100));
-
-      document.getElementById('signalProgressBar').style.width = `${pct.toFixed(1)}%`;
-      document.getElementById('progressLeftLabel').textContent = `SL: ${s.sl}`;
-      document.getElementById('progressRightLabel').textContent = `TP1: ${s.tp1}`;
-      document.getElementById('progressCenterLabel').textContent =
-        `Avanzamento TP1: ${pct.toFixed(1)}% • ${s.side} • Live: ${livePrice}`;
-    }
-
-    function drawChart4K() {
-      const canvas = document.getElementById('chart4k');
-      if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = Math.max(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      const ctx = canvas.getContext('2d');
-      ctx.save();
-      ctx.scale(dpr, dpr);
-
-      const W = rect.width, H = rect.height;
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, W, H);
-
-      const sliceReal = state.candles.slice(-80);
-      if (!sliceReal.length) { ctx.restore(); return; }
-
-      let minP = Infinity, maxP = -Infinity;
-      sliceReal.forEach((c) => { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; });
-      const pad = (maxP - minP) * 0.14 || 1;
-      minP -= pad; maxP += pad;
-
-      const rightMargin = 82, chartW = W - rightMargin, chartH = H - 28;
-      const yOf = (p) => chartH - ((p - minP) / (maxP - minP)) * chartH + 10;
-
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-      ctx.lineWidth = 1;
-      ctx.font = '700 10px monospace';
-      ctx.fillStyle = '#94a3b8';
-      for (let i = 0; i <= 5; i++) {
-        const y = 10 + (chartH / 5) * i;
-        const val = maxP - ((maxP - minP) / 5) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
-        ctx.fillText(val.toFixed(val < 10 ? 4 : 2), chartW + 6, y + 3);
-      }
-
-      const stepX = chartW / sliceReal.length;
-
-      if (state.indicators.ema && sliceReal.length > 5) {
-        const emaArr = computeEMASeries(sliceReal.map((c) => c.close), 21);
-        ctx.save();
-        ctx.strokeStyle = '#ff9100';
-        ctx.shadowColor = 'rgba(255, 145, 0, 0.65)';
-        ctx.shadowBlur = 8;
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        emaArr.forEach((val, idx) => {
-          const x = idx * stepX + stepX / 2;
-          const y = yOf(val);
-          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (state.indicators.vwap && sliceReal.length > 2) {
-        let pv = 0, vv = 0;
-        ctx.save();
-        ctx.strokeStyle = '#d500f9';
-        ctx.shadowColor = 'rgba(213, 0, 249, 0.45)';
-        ctx.shadowBlur = 6;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        sliceReal.forEach((c, idx) => {
-          const typ = (c.high + c.low + c.close) / 3;
-          const v = c.vol || 1;
-          pv += typ * v; vv += v;
-          const x = idx * stepX + stepX / 2;
-          const y = yOf(pv / vv);
-          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (state.indicators.bb && sliceReal.length >= 20) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        sliceReal.forEach((c, idx) => {
-          if (idx < 19) return;
-          const win = sliceReal.slice(idx - 19, idx + 1).map((x) => x.close);
-          const mean = win.reduce((s, v) => s + v, 0) / 20;
-          const std = Math.sqrt(win.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / 20);
-          const x = idx * stepX + stepX / 2;
-          const y = yOf(mean + 2 * std);
-          if (idx === 19) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      const candleW = Math.max(3, stepX * 0.62);
-      sliceReal.forEach((c, idx) => {
-        const x = idx * stepX + stepX / 2;
-        const bull = c.close >= c.open;
-        const color = bull ? '#00e676' : '#ff1744';
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.fillStyle = color;
-        ctx.shadowColor = bull ? 'rgba(0, 230, 118, 0.45)' : 'rgba(255, 23, 68, 0.45)';
-        ctx.shadowBlur = 6;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(x, yOf(c.high));
-        ctx.lineTo(x, yOf(c.low));
-        ctx.stroke();
-        const yTop = yOf(Math.max(c.open, c.close));
-        const yBot = yOf(Math.min(c.open, c.close));
-        ctx.fillRect(x - candleW / 2, yTop, candleW, Math.max(2, yBot - yTop));
-        ctx.restore();
-      });
-
-      const s = (state.lockedSignal && state.lockedSignal.isQualified && state.lockedSignal.symbol === state.activeSymbol)
-        ? state.lockedSignal
-        : state.currentSetup;
-      const targetIdx = sliceReal.length - 2;
-      if (targetIdx >= 0) {
-        const tc = sliceReal[targetIdx];
-        const rx = targetIdx * stepX + stepX / 2;
-        const ry = yOf(tc.close);
-        const pulse = (Math.sin(Date.now() / 220) + 1) / 2;
-        const isValid = Boolean(s && s.isQualified && s.side !== 'FLAT');
-        const ringColor = isValid ? (s.side === 'LONG' ? '#00e676' : '#ff1744') : '#00f0ff';
-
-        ctx.save();
-        for (let r = 1; r <= 3; r++) {
-          ctx.beginPath();
-          ctx.arc(rx, ry, r * 8 + pulse * 4, 0, Math.PI * 2);
-          ctx.strokeStyle = ringColor;
-          ctx.globalAlpha = 0.85 - r * 0.22;
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 0.9;
-        ctx.beginPath();
-        ctx.moveTo(rx - 28, ry); ctx.lineTo(rx + 28, ry);
-        ctx.moveTo(rx, ry - 28); ctx.lineTo(rx, ry + 28);
-        ctx.strokeStyle = ringColor;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(rx, ry, 4, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.restore();
-      }
-
-      const activePos = state.openPositions.find((p) => p.symbol === state.activeSymbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
-      if (activePos) {
-        const m = getPositionLiveMetrics(activePos);
-        const lastX = (sliceReal.length - 1) * stepX + stepX / 2;
-        const markY = Math.max(32, Math.min(chartH - 22, yOf(m.mark)));
-        const tagText = `${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USD`;
-
-        ctx.save();
-        ctx.font = '900 12px monospace';
-        const tw = ctx.measureText(tagText).width + 18;
-        const bx = Math.max(8, Math.min(chartW - tw - 6, lastX - tw / 2));
-        const by = markY - 34;
-
-        ctx.fillStyle = m.pnl >= 0 ? '#00c853' : '#d50000';
-        ctx.shadowColor = m.pnl >= 0 ? 'rgba(0, 230, 118, 0.7)' : 'rgba(255, 23, 68, 0.7)';
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, tw, 24, 5);
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(tagText, bx + 9, by + 16);
-
-        if (m.entry >= minP && m.entry <= maxP) {
-          const ey = yOf(m.entry);
-          ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = m.side === 'LONG' ? '#00e676' : '#ff1744';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(0, ey);
-          ctx.lineTo(chartW, ey);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      ctx.restore();
-    }
-
-    function updateActiveHeader() {
-      const t = state.tickers[state.activeSymbol];
-      if (!t || Number.isNaN(t.price)) return;
-      document.getElementById('activePriceHeader').textContent = String(t.price);
-      const ch = document.getElementById('activeChangeHeader');
-      ch.textContent = `${t.change >= 0 ? '+' : ''}${t.change}%`;
-      ch.className = `mono ${t.change >= 0 ? 'green' : 'red'}`;
-    }
-
-    function togglePriceInput() {
-      const isLimit = document.getElementById('orderType').value === 'LIMIT';
-      const inp = document.getElementById('entryInput');
-      inp.disabled = !isLimit;
-      if (isLimit && !inp.value && state.tickers[state.activeSymbol]?.price) {
-        inp.value = String(state.tickers[state.activeSymbol].price);
-      }
-    }
-
-    function setOrderSide(side) {
-      state.orderSide = side;
-      const isLong = side === 'LONG';
-      document.getElementById('sideLongBtn').className = isLong ? 'btn btn-long' : 'btn';
-      document.getElementById('sideShortBtn').className = !isLong ? 'btn btn-short' : 'btn';
-      const sub = document.getElementById('submitOrderBtn');
-      sub.className = isLong ? 'btn btn-long' : 'btn btn-short';
-      sub.textContent = `APRI ORDINE ${side} + TP1/TP2/TP3 & SL SU BINGX`;
-      updateTicketSummary();
-    }
-
-    function applySetupToTicket() {
-      const target = (state.lockedSignal && state.lockedSignal.isQualified && state.lockedSignal.symbol === state.activeSymbol)
-        ? state.lockedSignal
-        : state.currentSetup;
-      if (!target || target.side === 'FLAT') {
-        logMsg(`Nessun setup allineato da caricare su ${state.activeSymbol}.`);
-        return;
-      }
-      applySetupObjectToStateAndTicket(target);
-    }
-
-    function updateTicketSummary() {
-      const lev = getDesiredLeverageValue();
-      const levDisp = document.getElementById('levDisplay');
-      if (levDisp) levDisp.textContent = String(lev);
-
-      const entryVal = parseLocaleNumber(document.getElementById('entryInput')?.value);
-      const tickerPrice = parseLocaleNumber(state.tickers[state.activeSymbol]?.price);
-      const price = Number.isFinite(entryVal) && entryVal > 0 ? entryVal : (Number.isFinite(tickerPrice) ? tickerPrice : 0);
-      const qty = parseLocaleNumber(document.getElementById('orderQty')?.value);
-      const tp1 = parseLocaleNumber(document.getElementById('tp1Input')?.value);
-      const sl  = parseLocaleNumber(document.getElementById('slInput')?.value);
-
-      const validQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
-      const notional = price * validQty;
-      const margin = notional / lev;
-      const riskUsd = Number.isFinite(sl) && sl > 0 && price > 0 ? Math.abs(price - sl) * validQty : 0;
-      const rewardUsd = Number.isFinite(tp1) && tp1 > 0 && price > 0 ? Math.abs(tp1 - price) * validQty : 0;
-      const rrr = riskUsd > 0 ? (rewardUsd / riskUsd).toFixed(2) : '--';
-
-      document.getElementById('calcNotionalMargin').textContent = `${notional.toFixed(2)} / ${margin.toFixed(2)} USDT`;
-      document.getElementById('calcRiskUsd').textContent = riskUsd > 0 ? `-${riskUsd.toFixed(2)}` : '--';
-      document.getElementById('calcRewardUsd').textContent = rewardUsd > 0 ? `+${rewardUsd.toFixed(2)}` : '--';
-      document.getElementById('calcRrrRatio').textContent = rrr !== '--' ? `1:${rrr}` : '--';
-      updateWinRateDisplay();
-    }
-
-    async function executeOrderWithAllTpSl(isAutomatic = false, snapshotSetup = null) {
-      if (state.killSwitch) {
-        logMsg('KILL-SWITCH ATTIVO: apertura ordine bloccata.');
-        return;
-      }
-      if (state.isExecutingOrder) return;
-
-      const snap = snapshotSetup || ((state.lockedSignal && state.lockedSignal.isQualified) ? state.lockedSignal : state.currentSetup);
-      if (isAutomatic && (!snap || !snap.isQualified || snap.side === 'FLAT')) {
-        return;
-      }
-
-      const symbol = isAutomatic && snap?.symbol ? snap.symbol : state.activeSymbol;
-      const positionSide = isAutomatic && snap?.side ? snap.side : state.orderSide;
-      const side = positionSide === 'LONG' ? 'BUY' : 'SELL';
-      const closeSide = positionSide === 'LONG' ? 'SELL' : 'BUY';
-      const leverage = getDesiredLeverageValue();
-      state.computedLeverage = leverage;
-
-      const type = document.getElementById('orderType').value;
-      const livePrice = parseLocaleNumber(state.tickers[symbol]?.price) || parseLocaleNumber(snap?.entry) || 0;
-
-      const slRaw  = isAutomatic && snap?.sl ? snap.sl : parseLocaleNumber(document.getElementById('slInput').value);
-      const tp1Raw = isAutomatic && snap?.tp1 ? snap.tp1 : parseLocaleNumber(document.getElementById('tp1Input').value);
-      const tp2Raw = isAutomatic && snap?.tp2 ? snap.tp2 : parseLocaleNumber(document.getElementById('tp2Input').value);
-      const tp3Raw = isAutomatic && snap?.tp3 ? snap.tp3 : parseLocaleNumber(document.getElementById('tp3Input').value);
-
-      const sl  = Number.isFinite(slRaw) && slRaw > 0 ? slRaw : undefined;
-      const tp1 = Number.isFinite(tp1Raw) && tp1Raw > 0 ? tp1Raw : undefined;
-      const tp2 = Number.isFinite(tp2Raw) && tp2Raw > 0 ? tp2Raw : undefined;
-      const tp3 = Number.isFinite(tp3Raw) && tp3Raw > 0 ? tp3Raw : undefined;
-
-      if (!sl) {
-        logMsg(`Ordine ${symbol} ${positionSide} bloccato: Stop Loss obbligatorio (> 0).`);
-        return;
-      }
-      if (livePrice > 0) {
-        const directionOk = positionSide === 'LONG' ? (sl < livePrice) : (sl > livePrice);
-        if (!directionOk) {
-          logMsg(`Ordine ${symbol} ${positionSide} bloccato: SL (${sl}) incoerente con prezzo ${livePrice} e lato ${positionSide}.`);
-          return;
-        }
-      }
-
-      const autoSizing = computeDynamicSizingForSymbol(symbol, livePrice, sl);
-      const manualQty = parseLocaleNumber(document.getElementById('orderQty')?.value);
-      let quantity = isAutomatic
-        ? (autoSizing.qty > 0 ? autoSizing.qty : 0)
-        : (Number.isFinite(manualQty) && manualQty > 0 ? manualQty : autoSizing.qty);
-
-      const price = parseLocaleNumber(document.getElementById('entryInput').value);
-
-      if (!Number.isFinite(quantity) || quantity <= 0) {
-        logMsg(`Quantità non valida per ${symbol} (saldo=${state.accountBalanceUsdt || 0} USDT, leva=${leverage}x).`);
-        return;
-      }
-
-      const tp1Pct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct')?.value) || 50));
-      const tp2Pct = Math.max(10, Math.round((100 - tp1Pct) * 0.6));
-      const tp3Pct = Math.max(10, 100 - tp1Pct - tp2Pct);
-
-      state.isExecutingOrder = true;
-      if (isAutomatic) {
-        state.autoExecCount += 1;
-        state.lastAutoExecTs = Date.now();
-        updateAutoCounterLabel();
-      }
-      logMsg(`${isAutomatic ? '[AUTO] ' : ''}Invio ${symbol} ${positionSide} (${side}) qty=${quantity} lev=${leverage}x SL=${sl} TP1=${tp1 || '--'}...`);
-
-      try {
-        const levRes = await fetch('/api/trade/leverage', {
+        appendLog(`Attivazione ${STRATEGY_LABELS[payload.strategy]} su ${payload.symbol}...`);
+        const res = await fetch('/api/grid/activate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            symbol, side: positionSide, leverage,
-            apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
-          })
+          body: JSON.stringify(payload),
         });
-        const levJson = await safeJson(levRes);
-        if (!levJson.ok) {
-          logMsg(`Avviso leva ${leverage}x: ${levJson.error || levJson.raw?.msg || 'controlla modalità posizione'}`);
-        }
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Errore attivazione');
 
-        const mainRes = await fetch('/api/trade/order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            symbol, side, positionSide, type, quantity,
-            price: type === 'LIMIT' && Number.isFinite(price) && price > 0 ? price : undefined,
-            takeProfitPrice: tp1,
-            stopLossPrice: sl,
-            tp1ClosePct: tp1Pct,
-            apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
-          })
-        });
-        const mainJson = await safeJson(mainRes);
-
-        if (!mainJson.ok) {
-          logMsg(`Errore apertura ordine BingX: ${mainJson.error || mainJson.raw?.msg || JSON.stringify(mainJson.raw)}`);
-          return;
-        }
-
-        logMsg(`Ordine ${symbol} ${positionSide} eseguito su BingX.`);
-        if (Array.isArray(mainJson.conditionals)) {
-          mainJson.conditionals.forEach((c) => {
-            logMsg(c.ok ? `${c.label} piazzato su BingX.` : `Nota ${c.label}: ${c.error || c.raw?.msg || 'controlla parametri'}`);
-          });
-        }
-
-        const spec = state.contractSpecs[symbol] || { stepSize: 0.001, minTradeNum: 0.001, quantityPrecision: 3 };
-        const step = spec.stepSize > 0 ? spec.stepSize : 0.001;
-        const dec = getEffectiveDecimals(spec);
-        const extraTargets = [
-          { tpPrice: tp2, label: `TP2 (${tp2Pct}%)`, frac: tp2Pct / 100 },
-          { tpPrice: tp3, label: `TP3 (${tp3Pct}%)`, frac: tp3Pct / 100 }
-        ].filter((t) => Number.isFinite(t.tpPrice) && t.tpPrice > 0);
-
-        for (const t of extraTargets) {
-          let partQty = floorToStep(quantity * t.frac, step, dec);
-          if (partQty <= 0 && spec.minTradeNum > 0) partQty = normalizeStepValue(spec.minTradeNum, step, dec);
-          if (partQty <= 0) continue;
-
-          const tpRes = await fetch('/api/trade/order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              symbol, side: closeSide, positionSide, type: 'TAKE_PROFIT_MARKET',
-              quantity: partQty, stopPrice: t.tpPrice,
-              apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo
-            })
-          });
-          const tpJson = await safeJson(tpRes);
-          logMsg(tpJson.ok ? `${t.label} (${t.tpPrice}) piazzato.` : `Nota ${t.label}: ${tpJson.error || tpJson.raw?.msg || ''}`);
-        }
-
-        await syncRealAccount(true);
+        renderGrid(data.grid, data.leverageSync);
+        appendLog(`Attiva ${payload.symbol} a leva ${data.grid.leverage}x.`);
       } catch (err) {
-        logMsg(`Errore esecuzione ordine: ${err.message}`);
-      } finally {
-        state.isExecutingOrder = false;
+        appendLog(err.message, true);
       }
     }
 
-    function trackPositionMovements(openPos) {
-      const nextMap = new Map();
-      for (const p of openPos) {
-        const m = getPositionLiveMetrics(p);
-        const key = `${m.symbol}_${m.side}`;
-        nextMap.set(key, m);
-        const prev = state.lastPositionsSnapshot.get(key);
-        if (prev && Math.abs(m.pnlPct - prev.pnlPct) >= 0.45) {
-          logMsg(`[MOVIMENTO LIVE] ${m.symbol} ${m.side}: ${m.pnlPct >= 0 ? '+' : ''}${m.pnlPct.toFixed(2)}% • PnL ${m.pnl >= 0 ? '+' : ''}${m.pnl.toFixed(2)} USDT.`);
-        }
-      }
-
-      for (const [key, prev] of state.lastPositionsSnapshot.entries()) {
-        if (!nextMap.has(key)) {
-          const latestTicker = parseLocaleNumber(state.tickers[prev.symbol]?.price) || prev.mark;
-          const approxPnl = prev.entry > 0 && latestTicker > 0
-            ? (prev.side === 'LONG' ? (latestTicker - prev.entry) : (prev.entry - latestTicker)) * prev.amt
-            : prev.pnl;
-          recordClosedTradeOutcome(key, approxPnl);
-          if (approxPnl > 0) {
-            const msg = `Posizione ${prev.symbol} ${prev.side} chiusa IN PROFITTO: +${approxPnl.toFixed(2)} USDT`;
-            state.lastProfitClosureNotice = {
-              symbol: prev.symbol,
-              side: prev.side,
-              earnedUsdt: +approxPnl.toFixed(2),
-              ts: Date.now(),
-              text: msg
-            };
-            logMsg(`[CHIUSURA IN PROFITTO] ${msg}`);
-          } else {
-            logMsg(`[CHIUSURA POSIZIONE] ${prev.symbol} ${prev.side} chiusa (${approxPnl >= 0 ? '+' : ''}${approxPnl.toFixed(2)} USDT).`);
-          }
-          state.trailingStateByKey.delete(key);
-          state.tpMilestonesByKey.delete(key);
-        }
-      }
-
-      state.lastPositionsSnapshot = nextMap;
-    }
-
-    async function syncRealAccount(silent = false) {
-      if (state.isSyncingAccount) return;
-      state.isSyncingAccount = true;
+    async function executeTick() {
+      const price = Number(document.getElementById('livePriceInput').value);
       try {
-        const [balRes, posRes, incRes] = await Promise.all([
-          fetch('/api/account/balance', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
-          }),
-          fetch('/api/account/positions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
-          }),
-          fetch('/api/account/income', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ limit: 30, apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
-          })
-        ]);
-
-        const [balJson, posJson, incJson] = await Promise.all([safeJson(balRes), safeJson(posRes), safeJson(incRes)]);
-
-        if (balJson.ok && balJson.data) {
-          const b = balJson.data.balance || balJson.data;
-          const eq = parseLocaleNumber(b.equity ?? b.balance ?? b.availableMargin ?? 0);
-          state.accountBalanceUsdt = Number.isFinite(eq) ? eq : 0;
-          document.getElementById('kpiBalance').textContent = state.accountBalanceUsdt.toFixed(2);
-          computeQtyFromCapital(true);
-        } else if (!silent && balJson.error) {
-          logMsg(`Saldo BingX: ${balJson.error}`);
-        }
-
-        if (posJson.ok && Array.isArray(posJson.data)) {
-          state.openPositions = posJson.data.filter((p) => Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
-          renderLivePositionsFromCache();
-          trackPositionMovements(state.openPositions);
-          const tpBanner = monitorMultiTpMilestones(state.openPositions);
-          updateAiMonitorHud(state.currentSetup);
-          if (tpBanner) {
-            const hud = document.getElementById('aiMonitorHud');
-            const txt = document.getElementById('aiMonitorText');
-            const badge = document.getElementById('aiMonitorScoreBadge');
-            if (hud && txt && badge) {
-              hud.className = 'ai-monitor-hud buy-mode';
-              badge.textContent = tpBanner.badge;
-              txt.innerHTML = tpBanner.html;
-            }
-          }
-          drawChart4K();
-        }
-
-        if (incJson.ok && Array.isArray(incJson.data)) {
-          const rows = incJson.data;
-          document.getElementById('historyBody').innerHTML = rows.length ? rows.map((r) => {
-            const amt = parseLocaleNumber(r.income || 0);
-            return `<tr>
-              <td>${new Date(Number(r.time || Date.now())).toLocaleString('it-IT')}</td>
-              <td>${r.symbol || '--'}</td>
-              <td>${r.incomeType || '--'}</td>
-              <td class="${amt >= 0 ? 'green' : 'red'}">${amt >= 0 ? '+' : ''}${amt.toFixed(4)}</td>
-            </tr>`;
-          }).join('') : `<tr><td colspan="4" class="muted">Nessun movimento registrato su BingX.</td></tr>`;
-        }
-      } catch (err) {
-        if (!silent) logMsg(`Errore sincronizzazione conto BingX: ${err.message}`);
-      } finally {
-        state.isSyncingAccount = false;
-      }
-    }
-
-    async function closeAllRealPositions() {
-      if (state.isExecutingOrder) return;
-      state.isExecutingOrder = true;
-      try {
-        const res = await fetch('/api/trade/close-all', {
+        const res = await fetch('/api/grid/tick', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiKey: state.apiKey, secretKey: state.secretKey, isDemo: state.isDemo })
+          body: JSON.stringify({ price }),
         });
-        const json = await safeJson(res);
-        logMsg(json.ok ? 'Richiesta chiusura totale posizioni inviata a BingX.' : `Errore chiusura posizioni: ${json.error || json.raw?.msg || ''}`);
-        await syncRealAccount(true);
-      } finally {
-        state.isExecutingOrder = false;
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Errore tick');
+
+        renderGrid(data.grid);
+        appendLog(data.message);
+      } catch (err) {
+        appendLog(err.message, true);
       }
     }
 
-    function toggleAccountMode() {
-      state.isDemo = !state.isDemo;
-      document.getElementById('modeBtn').textContent = `MODE: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}`;
-      logMsg(`Modalità account impostata su: ${state.isDemo ? 'VST DEMO' : 'USDT LIVE'}.`);
-      syncRealAccount(true);
-    }
-
-    function toggleKillSwitch() {
-      state.killSwitch = !state.killSwitch;
-      const btn = document.getElementById('killSwitchBtn');
-      btn.textContent = `KILL-SWITCH: ${state.killSwitch ? 'ON' : 'OFF'}`;
-      btn.classList.toggle('active', state.killSwitch);
-      if (state.killSwitch && state.autoTrade) {
-        state.autoTrade = false;
-        const autoBtn = document.getElementById('autoTradeBtn');
-        autoBtn.textContent = 'AUTO-TRADE: OFF';
-        autoBtn.classList.remove('auto-armed');
+    async function stopGrid() {
+      try {
+        const res = await fetch('/api/grid/stop', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Errore stop');
+        renderGrid(data.grid);
+        appendLog('Grid Bot fermato.');
+      } catch (err) {
+        appendLog(err.message, true);
       }
-      logMsg(`KILL-SWITCH ${state.killSwitch ? 'ATTIVATO: ordini bloccati' : 'DISATTIVATO'}.`);
     }
 
-    function switchBottomTab(tab) {
-      const isPos = tab === 'POSITIONS';
-      document.getElementById('tabPosBtn').classList.toggle('active', isPos);
-      document.getElementById('tabHistBtn').classList.toggle('active', !isPos);
-      document.getElementById('positionsView').style.display = isPos ? 'block' : 'none';
-      document.getElementById('historyView').style.display = isPos ? 'none' : 'block';
-    }
-
-    function openApiModal() {
-      document.getElementById('modalApiKey').value = state.apiKey;
-      document.getElementById('modalSecretKey').value = state.secretKey;
-      document.getElementById('apiModal').classList.add('open');
-    }
-    function closeApiModal() { document.getElementById('apiModal').classList.remove('open'); }
-    function saveApiKeys() {
-      state.apiKey = document.getElementById('modalApiKey').value.trim();
-      state.secretKey = document.getElementById('modalSecretKey').value.trim();
-      localStorage.setItem('bx_api_key', state.apiKey);
-      localStorage.setItem('bx_secret_key', state.secretKey);
-      closeApiModal();
-      logMsg('Chiavi API BingX salvate in locale. Sincronizzazione saldo e posizioni in corso...');
-      syncRealAccount(false);
-    }
-
-    document.getElementById('catTabs').addEventListener('click', (e) => {
-      const tab = e.target.closest('.cat-tab');
-      if (!tab) return;
-      document.querySelectorAll('.cat-tab').forEach((t) => t.classList.remove('active'));
-      tab.classList.add('active');
-      state.activeCat = tab.dataset.cat;
-      renderMarketList();
-      scanCategoryMarkets(false);
-    });
-
-    async function init() {
-      updateClocks();
-      setInterval(updateClocks, 1000);
-      setOrderSide('LONG');
-      updateAutoCounterLabel();
-      updateEdgeSummary();
-      updateWinRateDisplay();
-      onDesiredLevChange(3);
-      updateRadarVisibility();
-
-      await fetchProtocolState();
-      await fetchContracts();
-      await fetchLiveTickers();
-      autoFillGridRangeFromChart();
-      const gRes = await fetch('/api/grid/status').then((r) => safeJson(r)).catch(() => null);
-      if (gRes?.ok && gRes.data) renderGridStatus(gRes.data);
-
-      await Promise.all([loadRealKlines(), fetchFunding(), fetchOrderbook()]);
-      computeQtyFromCapital(true);
-      await syncRealAccount(true);
-      await scanCategoryMarkets(false);
-
-      setInterval(fetchLiveTickers, 3000);
-      setInterval(() => syncRealAccount(true), 3000);
-      setInterval(() => {
-        if (!state.isScanningCategory && !state.isExecutingOrder) {
-          scanCategoryMarkets(state.autoTrade);
+    async function loadInitialState() {
+      renderStrategyAdvisor();
+      onStrategyChange();
+      try {
+        const res = await fetch('/api/grid/state');
+        const data = await res.json();
+        if (data.ok && data.grid) {
+          renderGrid(data.grid);
+          (data.grid.logs || []).slice().reverse().forEach((l) => appendLog(l.message, l.level === 'ERROR'));
         }
-      }, 25000);
-      setInterval(() => {
-        if (!state.isExecutingOrder) {
-          loadRealKlines();
-          fetchOrderbook();
-        }
-      }, 15000);
-      setInterval(drawChart4K, 120);
-      window.addEventListener('resize', drawChart4K);
+      } catch (_) {}
     }
 
-    init();
+    loadInitialState();
   </script>
 </body>
 </html>
