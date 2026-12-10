@@ -74,6 +74,17 @@ function pushLog(message, level = 'INFO') {
   return entry;
 }
 
+function normalizeSpotSymbol(symbol) {
+  const clean = String(symbol || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '');
+  if (!clean) return '';
+  if (clean.includes('-')) return clean;
+  if (clean.endsWith('USDT')) return `${clean.slice(0, -4)}-USDT`;
+  return clean;
+}
+
 function buildSignedQuery(params = {}) {
   const sorted = Object.entries({
     ...params,
@@ -184,7 +195,6 @@ async function syncBingxLeverage({ symbol, leverage, side = 'BOTH' }) {
     };
   }
 
-  // Fallback se non è possibile leggere dualSidePosition: prova prima BOTH, poi LONG/SHORT
   try {
     const resp = await bingxPrivateCall('POST', '/openApi/swap/v2/trade/leverage', {
       symbol: cleanSymbol,
@@ -218,6 +228,52 @@ async function syncBingxLeverage({ symbol, leverage, side = 'BOTH' }) {
       applied,
     };
   }
+}
+
+async function placeBingxSpotOrder({ symbol, side, qty, price, type = 'LIMIT' }) {
+  const spotSymbol = normalizeSpotSymbol(symbol);
+  const orderSide = String(side).toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
+  const safeQty = Number(qty);
+  const safePrice = Number(price);
+
+  if (!spotSymbol || !Number.isFinite(safeQty) || safeQty <= 0) {
+    throw new Error(`Parametri ordine Spot non validi per ${spotSymbol}`);
+  }
+
+  if (!BINGX_LIVE_ORDERS) {
+    return {
+      ok: true,
+      simulated: true,
+      symbol: spotSymbol,
+      side: orderSide,
+      type,
+      quantity: safeQty,
+      price: safePrice,
+    };
+  }
+
+  const params = {
+    symbol: spotSymbol,
+    side: orderSide,
+    type,
+    quantity: safeQty,
+  };
+
+  if (type === 'LIMIT' && Number.isFinite(safePrice) && safePrice > 0) {
+    params.price = safePrice;
+  }
+
+  const resp = await bingxPrivateCall('POST', '/openApi/spot/v1/trade/order', params);
+  return {
+    ok: true,
+    simulated: false,
+    symbol: spotSymbol,
+    side: orderSide,
+    type,
+    quantity: safeQty,
+    price: safePrice,
+    order: resp.data || resp,
+  };
 }
 
 function generateGridLevels({ minPrice, maxPrice, grids, margin, leverage, strategy }) {
@@ -283,11 +339,9 @@ app.get('/api/bingx/tickers', async (req, res) => {
       const arr = Array.isArray(spotJson?.data) ? spotJson.data : [];
 
       for (const row of arr) {
-        const rawSym = String(row?.symbol || '').trim().toUpperCase();
-        if (!rawSym) continue;
-        const sym = rawSym.includes('-') ? rawSym : rawSym.replace(/USDT$/, '-USDT');
+        const sym = normalizeSpotSymbol(row?.symbol);
         const price = Number(row?.price ?? row?.trades?.[0]?.price);
-        if (!Number.isFinite(price) || price <= 0) continue;
+        if (!sym || !Number.isFinite(price) || price <= 0) continue;
         if (onlyUsdt && !sym.endsWith('-USDT')) continue;
         items.push({ symbol: sym, price, market: 'SPOT' });
       }
@@ -329,12 +383,14 @@ app.post('/api/grid/activate', async (req, res) => {
     } = req.body || {};
 
     const stratObj = STRATEGY_CONFIGS[strategy] || STRATEGY_CONFIGS.FUTURES_GRID;
-    const cleanSymbol = String(symbol).trim().toUpperCase();
+    const isSpot = stratObj.market === 'SPOT';
+    const cleanSymbol = isSpot
+      ? normalizeSpotSymbol(symbol)
+      : String(symbol).trim().toUpperCase();
     const minP = Number(minPrice);
     const maxP = Number(maxPrice);
     const count = Math.max(2, Math.min(30, Number(grids) || 2));
     const totalMargin = Number(margin) || 2;
-    const isSpot = stratObj.market === 'SPOT';
     const effLev = isSpot ? 1 : Math.max(1, Math.min(125, Math.trunc(Number(leverage) || 3)));
 
     if (!cleanSymbol || !Number.isFinite(minP) || !Number.isFinite(maxP) || minP <= 0 || maxP <= minP) {
@@ -359,7 +415,10 @@ app.post('/api/grid/activate', async (req, res) => {
       active: true,
       strategy: stratObj.id,
       symbol: cleanSymbol,
-      livePrice: Number.isFinite(Number(livePrice)) && Number(livePrice) > 0 ? Number(livePrice) : Number(((minP + maxP) / 2).toFixed(6)),
+      livePrice:
+        Number.isFinite(Number(livePrice)) && Number(livePrice) > 0
+          ? Number(livePrice)
+          : Number(((minP + maxP) / 2).toFixed(6)),
       minPrice: minP,
       maxPrice: maxP,
       grids: count,
@@ -380,7 +439,7 @@ app.post('/api/grid/activate', async (req, res) => {
   }
 });
 
-app.post('/api/grid/tick', (req, res) => {
+app.post('/api/grid/tick', async (req, res) => {
   if (!gridState.active || !gridState.levels.length) {
     return res.status(400).json({ ok: false, error: 'Nessuna griglia attiva' });
   }
@@ -391,35 +450,77 @@ app.post('/api/grid/tick', (req, res) => {
   }
 
   gridState.livePrice = price;
+  const isSpotStrategy = gridState.strategy === 'SPOT_GRID' || gridState.strategy === 'SPOT_INFINITY';
   let triggered = null;
 
-  for (const lvl of gridState.levels) {
-    const tolerance = Math.max(lvl.price * 0.015, (gridState.maxPrice - gridState.minPrice) / (gridState.grids * 2));
-    if (Math.abs(price - lvl.price) <= tolerance) {
-      if (lvl.status === 'IN ATTESA') {
-        lvl.status = `IN POS @ ${lvl.price}`;
-        lvl.entryPrice = price;
-        lvl.nextAction = lvl.nextAction === 'BUY' ? 'SELL' : 'BUY';
-        triggered = `Livello #${lvl.id} (${lvl.price}) attivato a prezzo ${price}`;
-        break;
-      } else if (lvl.entryPrice !== null && Math.abs(price - lvl.entryPrice) > tolerance * 0.6) {
-        const cyclePnl = Number((Math.abs(price - lvl.entryPrice) * lvl.qty).toFixed(4));
-        gridState.realizedPnl = Number((gridState.realizedPnl + cyclePnl).toFixed(4));
-        gridState.closedCycles += 1;
-        lvl.status = 'IN ATTESA';
-        lvl.entryPrice = null;
-        lvl.nextAction = lvl.nextAction === 'BUY' ? 'SELL' : 'BUY';
-        triggered = `Ciclo chiuso su livello #${lvl.id} a ${price} (+${cyclePnl} USDT)`;
-        break;
+  try {
+    for (const lvl of gridState.levels) {
+      const tolerance = Math.max(
+        lvl.price * 0.015,
+        (gridState.maxPrice - gridState.minPrice) / (gridState.grids * 2)
+      );
+
+      if (Math.abs(price - lvl.price) <= tolerance) {
+        if (lvl.status === 'IN ATTESA') {
+          const actionToSend = lvl.nextAction;
+          let spotInfo = '';
+
+          if (isSpotStrategy) {
+            const spotRes = await placeBingxSpotOrder({
+              symbol: gridState.symbol,
+              side: actionToSend,
+              qty: lvl.qty,
+              price: lvl.price,
+              type: 'LIMIT',
+            });
+            spotInfo = spotRes.simulated
+              ? ' [Spot simulato]'
+              : ` [Spot reale inviato: ${actionToSend} ${lvl.qty} @ ${lvl.price}]`;
+          }
+
+          lvl.status = `IN POS @ ${lvl.price}`;
+          lvl.entryPrice = price;
+          lvl.nextAction = actionToSend === 'BUY' ? 'SELL' : 'BUY';
+          triggered = `Livello #${lvl.id} (${lvl.price}) attivato a ${price}${spotInfo}`;
+          break;
+        } else if (lvl.entryPrice !== null && Math.abs(price - lvl.entryPrice) > tolerance * 0.6) {
+          const closeAction = lvl.nextAction;
+          let spotInfo = '';
+
+          if (isSpotStrategy) {
+            const spotRes = await placeBingxSpotOrder({
+              symbol: gridState.symbol,
+              side: closeAction,
+              qty: lvl.qty,
+              price: lvl.price,
+              type: 'LIMIT',
+            });
+            spotInfo = spotRes.simulated
+              ? ' [Chiusura Spot simulata]'
+              : ` [Chiusura Spot reale: ${closeAction} ${lvl.qty} @ ${lvl.price}]`;
+          }
+
+          const cyclePnl = Number((Math.abs(price - lvl.entryPrice) * lvl.qty).toFixed(4));
+          gridState.realizedPnl = Number((gridState.realizedPnl + cyclePnl).toFixed(4));
+          gridState.closedCycles += 1;
+          lvl.status = 'IN ATTESA';
+          lvl.entryPrice = null;
+          lvl.nextAction = closeAction === 'BUY' ? 'SELL' : 'BUY';
+          triggered = `Ciclo chiuso su livello #${lvl.id} a ${price} (+${cyclePnl} USDT)${spotInfo}`;
+          break;
+        }
       }
     }
+
+    gridState.updatedAt = new Date().toISOString();
+    const msg = triggered || `Tick a ${price}: nessun livello attraversato`;
+    pushLog(msg);
+
+    return res.json({ ok: true, message: msg, grid: gridState });
+  } catch (err) {
+    pushLog(err.message, 'ERROR');
+    return res.status(500).json({ ok: false, error: err.message });
   }
-
-  gridState.updatedAt = new Date().toISOString();
-  const msg = triggered || `Tick a ${price}: nessun livello attraversato`;
-  pushLog(msg);
-
-  return res.json({ ok: true, message: msg, grid: gridState });
 });
 
 app.post('/api/grid/stop', (_req, res) => {
