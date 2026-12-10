@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Quant & Hedge-Fund Desk 4K — Black Neon Playbook Edition</title>
+  <title>BingX Quant & Hedge-Fund Desk 4K — AI Monitor Edition</title>
   <style>
     :root {
       --bg-0: #000000;
@@ -299,10 +299,118 @@
     .canvas-wrap {
       position: relative;
       width: 100%;
-      height: 305px;
+      height: 345px;
       background: #000000;
+      overflow: hidden;
     }
     canvas#chart4k { width: 100%; height: 100%; display: block; }
+
+    /* AI MONITOR HUD OVERLAY (STILE VIDEO) */
+    .ai-monitor-hud {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 92px;
+      max-width: 390px;
+      background: rgba(10, 15, 24, 0.90);
+      border: 1.5px solid rgba(0, 240, 255, 0.55);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.22);
+      border-radius: 8px;
+      overflow: hidden;
+      z-index: 12;
+      backdrop-filter: blur(5px);
+      transition: all 0.2s ease;
+    }
+    .ai-monitor-hud.buy-mode {
+      border-color: var(--green);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), var(--neon-green);
+    }
+    .ai-monitor-hud.sell-mode {
+      border-color: var(--red);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), var(--neon-red);
+    }
+    .ai-monitor-title {
+      background: linear-gradient(90deg, #f8fafc, #e2e8f0);
+      color: #090d16;
+      padding: 5px 12px;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ai-monitor-sub {
+      padding: 6px 12px;
+      background: rgba(15, 23, 42, 0.94);
+      color: var(--text-0);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* PULSANTI RAPIDI SELL / BUY SOTTO AL GRAFICO */
+    .quick-trade-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #070b12 0%, #030508 100%);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .quick-action-group {
+      display: flex;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+    .btn-quick-sell, .btn-quick-buy {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1.5px solid transparent;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-quick-sell {
+      background: linear-gradient(180deg, #e53935, #b71c1c);
+      color: #ffffff;
+      border-color: #ff5252;
+    }
+    .btn-quick-buy {
+      background: linear-gradient(180deg, #2e7d32, #1b5e20);
+      color: #ffffff;
+      border-color: #00e676;
+    }
+    .btn-quick-sell.recommended {
+      box-shadow: 0 0 20px rgba(255, 23, 68, 0.85);
+      transform: scale(1.02);
+      animation: pulseBtnRed 1.4s infinite;
+    }
+    .btn-quick-buy.recommended {
+      box-shadow: 0 0 20px rgba(0, 230, 118, 0.85);
+      transform: scale(1.02);
+      animation: pulseBtnGreen 1.4s infinite;
+    }
+    @keyframes pulseBtnGreen {
+      0%, 100% { box-shadow: 0 0 12px rgba(0, 230, 118, 0.55); }
+      50% { box-shadow: 0 0 24px rgba(0, 230, 118, 0.95); }
+    }
+    @keyframes pulseBtnRed {
+      0%, 100% { box-shadow: 0 0 12px rgba(255, 23, 68, 0.55); }
+      50% { box-shadow: 0 0 24px rgba(255, 23, 68, 0.95); }
+    }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
     @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -487,10 +595,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">BINGX QUANT 4K • SELECTIVE</span>
+      <span class="brand-badge">BINGX QUANT 4K • AI MONITOR</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">Candele Chiuse · Filtro Anti-Inseguimento · Stato FLAT/ATTESA</div>
-        <div class="muted" style="font-size:10px;">Nessun Segnale Forzato · Conferma MTF 1H/4H · Stop Strutturale</div>
+        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Candele Chiuse · Tag PnL Live</div>
+        <div class="muted" style="font-size:10px;">Mirino Entry/Exit sul Grafico · Pulsanti Rapidi Buy/Sell · Protezione Conto Reale</div>
       </div>
     </div>
 
@@ -529,8 +637,8 @@
           <button class="cat-tab" data-cat="STOCKS">AZIONI</button>
           <button class="cat-tab" data-cat="INDICES">INDICI</button>
         </div>
-        <div class="muted mono" style="font-size:10px;" id="scannerStatus">Scanner selettivo: in attesa...</div>
-        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, ETH, SOL, XAU, EURUSD, NVDA..." oninput="renderMarketList()" />
+        <div class="muted mono" style="font-size:10px;" id="scannerStatus">AI Monitor scanner: in attesa...</div>
+        <input type="text" id="marketSearch" class="search-input" placeholder="Cerca BTC, ETH, SOL, XAU, EURUSD, TSLA, NVDA..." oninput="renderMarketList()" />
         <div class="market-list" id="marketList"></div>
 
         <div>
@@ -550,8 +658,8 @@
     <section style="display:flex;flex-direction:column;gap:10px;">
       <div class="radar-banner scanning" id="radarBanner">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="radar-badge" id="radarBadge">ANALISI SELETTIVA</span>
-          <strong class="mono" id="radarDetailText" style="font-size:11px;">Verifica candele chiuse e trend 1H/4H...</strong>
+          <span class="radar-badge" id="radarBadge">AI MONITOR ATTIVO</span>
+          <strong class="mono" id="radarDetailText" style="font-size:11px;">Analisi candele chiuse e linea EMA in corso...</strong>
           <span class="muted mono" id="radarCycleMeta" style="font-size:10px;">Ciclo #0 • Ultimo: --</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -571,6 +679,7 @@
             <span class="purple mono" id="certaintyHeader">STATO: --</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button class="btn active-toggle" id="btnIndEma" onclick="toggleIndicator('ema')">EMA</button>
             <button class="btn active-toggle" id="btnIndVwap" onclick="toggleIndicator('vwap')">VWAP</button>
             <button class="btn active-toggle" id="btnIndBb" onclick="toggleIndicator('bb')">BB</button>
             <select id="timeframeSelect" style="width:auto;" onchange="loadRealKlines()">
@@ -583,8 +692,36 @@
             <span class="pill-status mono" id="candleCountdown">Chiusura: --:--</span>
           </div>
         </div>
+
         <div class="canvas-wrap">
+          <!-- AI MONITOR BANNER IN SOVRAIMPRESSIONE SUL GRAFICO -->
+          <div class="ai-monitor-hud" id="aiMonitorHud">
+            <div class="ai-monitor-title">
+              <span>AI Monitor</span>
+              <span class="mono" style="font-size:10px;color:#334155;" id="aiMonitorScoreBadge">SCANNING</span>
+            </div>
+            <div class="ai-monitor-sub">
+              <span id="aiMonitorText">Scanning candles &amp; EMA trend...</span>
+              <span class="mono cyan" style="font-size:10px;" id="aiMonitorSubInfo">15m</span>
+            </div>
+          </div>
           <canvas id="chart4k"></canvas>
+        </div>
+
+        <!-- PULSANTI RAPIDI SELL / BUY STILE AI MONITOR -->
+        <div class="quick-trade-bar">
+          <div>
+            <div class="gold mono" style="font-size:11px;font-weight:800;" id="quickStakeLabel">Margine Calibrato: -- USDT (Leva 3x)</div>
+            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Esecuzione immediata con TP1/TP2/TP3 e Stop Loss protettivo</div>
+          </div>
+          <div class="quick-action-group">
+            <button class="btn-quick-sell" id="quickSellBtn" onclick="quickExecuteDirection('SHORT')">
+              <span>&#8601;</span> Sell
+            </button>
+            <button class="btn-quick-buy" id="quickBuyBtn" onclick="quickExecuteDirection('LONG')">
+              <span>&#8599;</span> Buy
+            </button>
+          </div>
         </div>
       </div>
 
@@ -959,7 +1096,7 @@
         </button>
 
         <div>
-          <div class="label-sm">LOG ANALISI, FILTRI & ESECUZIONE REALE</div>
+          <div class="label-sm">LOG AI MONITOR, FILTRI & ESECUZIONE REALE</div>
           <div class="log-box mono" id="systemLog"></div>
         </div>
       </div>
@@ -1027,7 +1164,8 @@
       candles: [],
       currentSetup: null,
       computedLeverage: 3,
-      indicators: { vwap: true, bb: true },
+      radarPhase: 0,
+      indicators: { ema: true, vwap: true, bb: true },
       protocol: {
         regime: 'AUTO_PLAYBOOK',
         riskPerTradePct: 0.5,
@@ -1066,6 +1204,129 @@
       apiKey: localStorage.getItem('bx_api_key') || '',
       secretKey: localStorage.getItem('bx_secret_key') || ''
     };
+
+    function updateAiMonitorHud(setup) {
+      const hud = document.getElementById('aiMonitorHud');
+      const txt = document.getElementById('aiMonitorText');
+      const badge = document.getElementById('aiMonitorScoreBadge');
+      const subInfo = document.getElementById('aiMonitorSubInfo');
+      const buyBtn = document.getElementById('quickBuyBtn');
+      const sellBtn = document.getElementById('quickSellBtn');
+      if (!hud || !txt || !badge || !subInfo) return;
+
+      const tf = document.getElementById('timeframeSelect')?.value || '15m';
+      subInfo.textContent = `${state.activeSymbol} • ${tf}`;
+
+      // Controlla se esiste già una posizione aperta sul simbolo attivo che ha raggiunto un buon profitto o un segnale contrario
+      const activePos = state.openPositions.find((p) => p.symbol === state.activeSymbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
+      if (activePos) {
+        const amt = Math.abs(parseLocaleNumber(activePos.positionAmt || 0));
+        const entry = parseLocaleNumber(activePos.avgPrice || 0);
+        const posSide = activePos.positionSide || (parseLocaleNumber(activePos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+        const mark = parseLocaleNumber(state.tickers[state.activeSymbol]?.price) || parseLocaleNumber(activePos.markPrice) || entry;
+        const spec = state.contractSpecs[state.activeSymbol] || { size: 1 };
+        const pnl = (posSide === 'LONG' ? (mark - entry) : (entry - mark)) * amt * (spec.size || 1);
+        const oppositeSignal = setup && setup.isQualified && setup.side !== 'FLAT' && setup.side !== posSide;
+
+        if (oppositeSignal) {
+          hud.className = `ai-monitor-hud ${posSide === 'LONG' ? 'sell-mode' : 'buy-mode'}`;
+          badge.textContent = `EXIT ${posSide}`;
+          txt.innerHTML = posSide === 'LONG'
+            ? `Recommended to <span class="red" style="font-weight:900;">sell</span> now (close LONG ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`
+            : `Recommended to <span class="green" style="font-weight:900;">buy</span> now (close SHORT ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`;
+          if (buyBtn) buyBtn.classList.toggle('recommended', posSide === 'SHORT');
+          if (sellBtn) sellBtn.classList.toggle('recommended', posSide === 'LONG');
+          return;
+        }
+      }
+
+      if (!setup || setup.side === 'FLAT' || !setup.isQualified) {
+        hud.className = 'ai-monitor-hud';
+        badge.textContent = 'WAIT / FLAT';
+        txt.innerHTML = `<span class="gold">Waiting for confirmation</span> — ${setup?.rejectReason || 'scanning EMA & closed candles'}`;
+        if (buyBtn) buyBtn.classList.remove('recommended');
+        if (sellBtn) sellBtn.classList.remove('recommended');
+        return;
+      }
+
+      if (setup.side === 'LONG') {
+        hud.className = 'ai-monitor-hud buy-mode';
+        badge.textContent = `${setup.certainty}% • 1:${setup.rrRatio}`;
+        txt.innerHTML = `Recommended to <span class="green" style="font-weight:900;">buy</span> now`;
+        if (buyBtn) buyBtn.classList.add('recommended');
+        if (sellBtn) sellBtn.classList.remove('recommended');
+      } else {
+        hud.className = 'ai-monitor-hud sell-mode';
+        badge.textContent = `${setup.certainty}% • 1:${setup.rrRatio}`;
+        txt.innerHTML = `Recommended to <span class="red" style="font-weight:900;">sell</span> now`;
+        if (sellBtn) sellBtn.classList.add('recommended');
+        if (buyBtn) buyBtn.classList.remove('recommended');
+      }
+    }
+
+    async function quickExecuteDirection(direction) {
+      // Se c'è già una posizione aperta nel senso opposto, la chiude immediatamente al mercato
+      const oppositeSide = direction === 'LONG' ? 'SHORT' : 'LONG';
+      const existingOpp = state.openPositions.find((p) => {
+        const amt = parseLocaleNumber(p.positionAmt || 0);
+        const s = p.positionSide || (amt >= 0 ? 'LONG' : 'SHORT');
+        return p.symbol === state.activeSymbol && Math.abs(amt) > 0 && s === oppositeSide;
+      });
+
+      if (existingOpp) {
+        const closeQty = Math.abs(parseLocaleNumber(existingOpp.positionAmt || 0));
+        logMsg(`[AI MONITOR EXIT] Chiusura rapida ${state.activeSymbol} ${oppositeSide} (qty=${closeQty})...`);
+        try {
+          const res = await fetch('/api/trade/order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              symbol: state.activeSymbol,
+              side: oppositeSide === 'LONG' ? 'SELL' : 'BUY',
+              positionSide: oppositeSide,
+              type: 'MARKET',
+              quantity: closeQty,
+              apiKey: state.apiKey,
+              secretKey: state.secretKey,
+              isDemo: state.isDemo
+            })
+          });
+          const j = await safeJson(res);
+          if (j.ok) {
+            logMsg(`Posizione ${state.activeSymbol} ${oppositeSide} chiusa con successo.`);
+            await syncRealAccount(true);
+          } else {
+            logMsg(`Errore chiusura rapida: ${j.error || j.raw?.msg || 'verifica parametri'}`);
+          }
+        } catch (err) {
+          logMsg(`Errore rete chiusura rapida: ${err.message}`);
+        }
+        return;
+      }
+
+      // Altrimenti imposta la direzione scelta con SL strutturale e TP1..TP3 e apre l'ordine
+      setOrderSide(direction);
+      const livePrice = parseLocaleNumber(state.tickers[state.activeSymbol]?.price) || state.candles[state.candles.length - 1]?.close || 0;
+      const pp = state.contractSpecs[state.activeSymbol]?.pricePrecision;
+      const dec = Number.isInteger(pp) ? pp : (livePrice < 10 ? 4 : 2);
+      const atr = state.currentSetup?.atr > 0 ? state.currentSetup.atr : livePrice * 0.006;
+      const slMult = Math.max(1.0, parseLocaleNumber(document.getElementById('protoSlMult')?.value) || 1.2);
+      const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || 2.0;
+      const dir = direction === 'LONG' ? 1 : -1;
+
+      const dSl = Math.max(livePrice * 0.0035, Math.min(atr * slMult, livePrice * 0.018));
+      const sl = +(livePrice - dir * dSl).toFixed(dec);
+      const tp1 = +(livePrice + dir * dSl * minRr).toFixed(dec);
+      const tp2 = +(livePrice + dir * dSl * (minRr * 1.45)).toFixed(dec);
+      const tp3 = +(livePrice + dir * dSl * (minRr * 1.90)).toFixed(dec);
+
+      document.getElementById('slInput').value = String(sl);
+      document.getElementById('tp1Input').value = String(tp1);
+      document.getElementById('tp2Input').value = String(tp2);
+      document.getElementById('tp3Input').value = String(tp3);
+      computeQtyFromCapital(true);
+      await executeOrderWithAllTpSl(false);
+    }
 
     function applyCapitalPreset(lev, minMargin, capPct, riskPctStr) {
       onDesiredLevChange(lev);
@@ -1129,13 +1390,13 @@
       if (isLocked) {
         const ls = state.lockedSignal;
         const qStr = ls.sizing?.qty > 0 ? (ls.sizing.dec > 0 ? ls.sizing.qty.toFixed(ls.sizing.dec) : String(ls.sizing.qty)) : '--';
-        badge.textContent = `SETUP VALIDO ${ls.side}`;
+        badge.textContent = `AI MONITOR ${ls.side}`;
         badge.className = 'radar-badge locked';
         detail.innerHTML = `<span class="green">${ls.symbol}</span> • <strong>${ls.side}</strong> (${ls.playbookLabel}) • Qty <strong>${qStr}</strong> • Qualità <strong>${ls.certainty}%</strong> • TP1 ${ls.tp1} • SL ${ls.sl}`;
       } else {
-        badge.textContent = 'ATTENDERE • NESSUN SETUP';
+        badge.textContent = 'AI MONITOR • ATTESA';
         badge.className = 'radar-badge';
-        detail.textContent = phaseText || `Mercato non allineato: nessuna operazione consigliata finché 15m/1H/4H e pullback/breakout non coincidono.`;
+        detail.textContent = phaseText || `Mercato non allineato: il mirino AI Monitor segnala l'ingresso solo quando EMA, candela chiusa e 1H/4H coincidono.`;
       }
     }
 
@@ -1326,6 +1587,11 @@
 
       const levDisp = document.getElementById('levDisplay');
       if (levDisp) levDisp.textContent = String(sizing.leverage);
+
+      const quickStake = document.getElementById('quickStakeLabel');
+      if (quickStake) {
+        quickStake.textContent = `Margine Calibrato: ${sizing.margin > 0 ? sizing.margin.toFixed(2) : '--'} USDT (Leva ${sizing.leverage}x)`;
+      }
 
       const qtyInput = document.getElementById('orderQty');
       if (qtyInput && sizing.qty > 0 && (forceOverwrite || document.activeElement !== qtyInput)) {
@@ -1673,6 +1939,8 @@
           renderLivePositionsFromCache();
           updateSignalProgressBar();
           updateTicketSummary();
+          updateAiMonitorHud(state.currentSetup);
+          drawChart4K();
           await runLiveExitAndPyramidCycle(true);
         } else {
           setFeedOnline(false, 'BINGX FEED ERRORE');
@@ -1708,7 +1976,7 @@
     }
 
     function renderTickerTape() {
-      const featured = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'XAU-USDT', 'EURUSD-USDT', 'NVDA-USDT', 'SP500-USDT', 'PEPE-USDT'];
+      const featured = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'TSLA-USDT', 'XAU-USDT', 'EURUSD-USDT', 'NVDA-USDT', 'SP500-USDT'];
       document.getElementById('tickerBar').innerHTML = featured.map((sym) => {
         const t = state.tickers[sym];
         if (!t || Number.isNaN(t.price)) return '';
@@ -1798,7 +2066,6 @@
           fetchKlinesForSymbol(symbol, '1h', 40),
           fetchKlinesForSymbol(symbol, '4h', 40)
         ]);
-        // Usa solo candele chiuse (esclude l'ultima candela in formazione)
         if (h1 && h1.length >= 25) {
           const c1 = h1.slice(0, -1).map((c) => c.close);
           const e9 = computeEMA(c1.slice(-25), 9);
@@ -1841,6 +2108,16 @@
       return e;
     }
 
+    function computeEMASeries(arr, len) {
+      if (!arr.length) return [];
+      const k = 2 / (len + 1);
+      const out = [arr[0]];
+      for (let i = 1; i < arr.length; i++) {
+        out.push(arr[i] * k + out[i - 1] * (1 - k));
+      }
+      return out;
+    }
+
     function computeVWAP(candles) {
       let pv = 0, vv = 0;
       candles.forEach((c) => {
@@ -1866,7 +2143,7 @@
 
     function detectSelectiveSetup(closedCandles, ema9, ema21, ema50, vwap, rsi, atr) {
       const n = closedCandles.length;
-      const c1 = closedCandles[n - 1]; // Ultima candela CHIUSA
+      const c1 = closedCandles[n - 1];
       const c2 = closedCandles[n - 2];
       const c3 = closedCandles[n - 3];
       const close = c1.close;
@@ -1874,18 +2151,16 @@
       const emaSpreadPct = Math.abs(ema9 - ema21) / Math.max(1e-9, close) * 100;
       const distFromEma21Atr = Math.abs(close - ema21) / Math.max(1e-9, atr);
 
-      // 1. Filtro Anti-Inseguimento (No FOMO): se il prezzo è già corso oltre 1.6 ATR da EMA21, non entrare sul picco
       if (distFromEma21Atr > 1.6) {
         return {
           side: 'FLAT',
           code: 'WAIT_PULLBACK',
           label: 'ATTENDERE • PREZZO ESTESO',
           structureNote: `Distanza EMA21 ${distFromEma21Atr.toFixed(1)}x ATR (no FOMO)`,
-          rejectReason: 'Prezzo troppo lontano dalla media: rischio ritracciamento immediato'
+          rejectReason: 'Prezzo troppo lontano dalla media: attendi rientro su EMA'
         };
       }
 
-      // 2. Filtro mercato laterale stretto (choppy)
       if (emaSpreadPct < 0.08) {
         const highs = closedCandles.slice(-16).map((c) => c.high);
         const lows = closedCandles.slice(-16).map((c) => c.low);
@@ -1917,7 +2192,7 @@
           code: 'CHOPPY_MARKET',
           label: 'ATTENDERE • MERCATO LATERALE',
           structureNote: 'Medie piatte senza direzionalità',
-          rejectReason: 'Mercato laterale nel mezzo del range: alta probabilità di falsi segnali'
+          rejectReason: 'Mercato laterale: alta probabilità di falsi segnali'
         };
       }
 
@@ -1927,7 +2202,6 @@
       const recentHigh = Math.max(...closedCandles.slice(-15, -1).map((c) => c.high));
       const recentLow = Math.min(...closedCandles.slice(-15, -1).map((c) => c.low));
 
-      // 3. Break & Retest confermato su candela chiusa
       if (bullTrend && close > recentHigh && c2.close <= recentHigh * 1.002 && c1.close > c1.open && rsi >= 52 && rsi <= 68) {
         return {
           side: 'LONG',
@@ -1947,7 +2221,6 @@
         };
       }
 
-      // 4. Pullback ordinato su EMA9/EMA21/VWAP con ripartenza confermata dalla candela chiusa
       const touchedPullbackZoneLong = Math.min(c1.low, c2.low) <= Math.max(ema9, vwap) * 1.002 && Math.min(c1.low, c2.low) >= ema50 * 0.997;
       if (bullTrend && touchedPullbackZoneLong && c1.close > c1.open && c1.close > c2.high && rsi >= 46 && rsi <= 66) {
         return {
@@ -1970,7 +2243,6 @@
         };
       }
 
-      // 5. Trend strutturato con massimi e minimi allineati (HH/HL o LH/LL)
       const hhHl = c1.high > c2.high && c2.high > c3.high && c1.low > c2.low;
       const lhLl = c1.low < c2.low && c2.low < c3.low && c1.high < c2.high;
 
@@ -2004,7 +2276,6 @@
 
     function evaluateSetupFromCandles(symbol, candles, imbalancePct = 50) {
       if (!candles || candles.length < 30) return null;
-      // Usa solo candele chiuse per la decisione direzionale
       const closed = candles.slice(0, -1);
       if (closed.length < 25) return null;
 
@@ -2062,7 +2333,6 @@
       const slMult = Math.max(1.0, Math.min(parseLocaleNumber(document.getElementById('protoSlMult')?.value) || state.protocol.atrMultiplierSl || 1.20, 2.0));
       const minRr = parseLocaleNumber(document.getElementById('protoMinRr')?.value) || state.protocol.minRiskReward || 2.0;
 
-      // Stop strutturale dietro lo swing recente delle ultime 5 candele chiuse (con cuscinetto ATR)
       const swingLow = Math.min(...closed.slice(-5).map((c) => c.low));
       const swingHigh = Math.max(...closed.slice(-5).map((c) => c.high));
       const structuralSlDist = isBull
@@ -2081,7 +2351,6 @@
 
       const slSideValid = isBull ? (sl < livePrice && tp1 > livePrice) : (sl > livePrice && tp1 < livePrice);
 
-      // Verifica che il prezzo live non sia già scappato oltre lo 0.35 ATR rispetto alla chiusura della candela segnale
       const driftAtr = Math.abs(livePrice - lastClosed.close) / Math.max(1e-9, atr);
       const timingFresh = driftAtr <= 0.45;
 
@@ -2138,6 +2407,8 @@
       document.getElementById('kpiAtr').textContent = `${setup.side} (${setup.atrPct}%)`;
       document.getElementById('kpiScore').textContent = setup.side === 'FLAT' ? 'ATTESA' : `${setup.certainty}% • 1:${setup.rrRatio}`;
 
+      updateAiMonitorHud(setup);
+
       const badge = document.getElementById('signalBadge');
       const card = document.getElementById('signalCard');
 
@@ -2158,7 +2429,7 @@
         document.getElementById('signalHeadline').textContent =
           `${setup.symbol}: ${setup.rejectReason || setup.structureNote}`;
         document.getElementById('signalTargets').innerHTML = `
-          <div class="target-box"><div class="muted">Azione Consigliata</div><strong class="gold">NESSUN ORDINE</strong></div>
+          <div class="target-box"><div class="muted">AI Monitor</div><strong class="gold">ATTENDI</strong></div>
           <div class="target-box"><div class="muted">Trend 1H</div><strong>${setup.mtfBias}</strong></div>
           <div class="target-box"><div class="muted">Trend 4H</div><strong>${setup.htfBias}</strong></div>
           <div class="target-box"><div class="muted">RSI(14)</div><strong>${setup.rsi}</strong></div>
@@ -2218,7 +2489,7 @@
       if (state.isScanningCategory || state.isExecutingOrder) return;
       state.isScanningCategory = true;
       state.scanCycleCount += 1;
-      updateRadarVisibility(`Verifica candele chiuse su ${state.activeCat}...`);
+      updateRadarVisibility(`AI Monitor in scansione su ${state.activeCat}...`);
 
       try {
         const cat = state.activeCat;
@@ -2226,7 +2497,7 @@
         let candidates = getCategorySymbols(cat).filter((s) => (state.tickers[s]?.price || 0) > 0);
 
         if (cat === 'ALL') {
-          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'BNB-USDT', 'XRP-USDT', 'LINK-USDT', 'XAU-USDT', 'EURUSD-USDT'];
+          const priority = ['BTC-USDT', 'ETH-USDT', 'SOL-USDT', 'TSLA-USDT', 'BNB-USDT', 'XRP-USDT', 'XAU-USDT', 'EURUSD-USDT'];
           candidates = [
             ...priority.filter((s) => candidates.includes(s)),
             ...candidates.filter((s) => !priority.includes(s))
@@ -2235,7 +2506,7 @@
 
         const batch = candidates.slice(0, 8);
         document.getElementById('scannerStatus').textContent =
-          `Scanner ${cat}: controllo ${batch.length} coppie (${tf})...`;
+          `AI Monitor ${cat}: controllo ${batch.length} coppie (${tf})...`;
 
         let bestQualified = null;
 
@@ -2258,7 +2529,7 @@
         if (bestQualified) {
           const chosenQtyStr = formatQtyBySpec(bestQualified.sizing?.qty, bestQualified.sizing);
           document.getElementById('scannerStatus').textContent =
-            `SETUP CONFERMATO: ${bestQualified.symbol} ${bestQualified.side} (${bestQualified.playbookLabel} • Qty ${chosenQtyStr})`;
+            `AI MONITOR CONFERMATO: ${bestQualified.symbol} ${bestQualified.side} (${bestQualified.playbookLabel} • Qty ${chosenQtyStr})`;
 
           state.lockedSignal = { ...bestQualified, lockedAt: Date.now() };
           if (bestQualified.symbol !== state.activeSymbol) {
@@ -2283,7 +2554,7 @@
           }
         } else {
           state.lockedSignal = null;
-          document.getElementById('scannerStatus').textContent = `Scanner ${cat}: nessun setup valido — restare FLAT (zero operazioni forzate).`;
+          document.getElementById('scannerStatus').textContent = `AI Monitor ${cat}: nessun setup valido — restare FLAT.`;
           recomputeAnalysis();
         }
       } finally {
@@ -2294,8 +2565,8 @@
 
     function toggleIndicator(key) {
       state.indicators[key] = !state.indicators[key];
-      document.getElementById(key === 'vwap' ? 'btnIndVwap' : 'btnIndBb')
-        .classList.toggle('active-toggle', state.indicators[key]);
+      const map = { ema: 'btnIndEma', vwap: 'btnIndVwap', bb: 'btnIndBb' };
+      document.getElementById(map[key]).classList.toggle('active-toggle', state.indicators[key]);
       drawChart4K();
     }
 
@@ -2322,6 +2593,7 @@
 
     function drawChart4K() {
       const canvas = document.getElementById('chart4k');
+      if (!canvas) return;
       const rect = canvas.parentElement.getBoundingClientRect();
       const dpr = Math.max(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(rect.width * dpr);
@@ -2339,13 +2611,13 @@
 
       let minP = Infinity, maxP = -Infinity;
       sliceReal.forEach((c) => { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; });
-      const pad = (maxP - minP) * 0.08 || 1;
+      const pad = (maxP - minP) * 0.14 || 1;
       minP -= pad; maxP += pad;
 
-      const rightMargin = 78, chartW = W - rightMargin, chartH = H - 28;
+      const rightMargin = 82, chartW = W - rightMargin, chartH = H - 28;
       const yOf = (p) => chartH - ((p - minP) / (maxP - minP)) * chartH + 10;
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
       ctx.lineWidth = 1;
       ctx.font = '700 10px monospace';
       ctx.fillStyle = '#94a3b8';
@@ -2358,13 +2630,31 @@
 
       const stepX = chartW / sliceReal.length;
 
+      // Linea guida EMA 21 arancione stile video
+      if (state.indicators.ema && sliceReal.length > 5) {
+        const emaArr = computeEMASeries(sliceReal.map((c) => c.close), 21);
+        ctx.save();
+        ctx.strokeStyle = '#ff9100';
+        ctx.shadowColor = 'rgba(255, 145, 0, 0.65)';
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        emaArr.forEach((val, idx) => {
+          const x = idx * stepX + stepX / 2;
+          const y = yOf(val);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
       if (state.indicators.vwap && sliceReal.length > 2) {
         let pv = 0, vv = 0;
         ctx.save();
         ctx.strokeStyle = '#d500f9';
-        ctx.shadowColor = 'rgba(213, 0, 249, 0.55)';
-        ctx.shadowBlur = 8;
-        ctx.lineWidth = 1.8;
+        ctx.shadowColor = 'rgba(213, 0, 249, 0.45)';
+        ctx.shadowBlur = 6;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         sliceReal.forEach((c, idx) => {
           const typ = (c.high + c.low + c.close) / 3;
@@ -2380,10 +2670,8 @@
 
       if (state.indicators.bb && sliceReal.length >= 20) {
         ctx.save();
-        ctx.strokeStyle = '#00f0ff';
-        ctx.shadowColor = 'rgba(0, 240, 255, 0.45)';
-        ctx.shadowBlur = 6;
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         sliceReal.forEach((c, idx) => {
           if (idx < 19) return;
@@ -2418,6 +2706,89 @@
         ctx.fillRect(x - candleW / 2, yTop, candleW, Math.max(2, yBot - yTop));
         ctx.restore();
       });
+
+      // MIRINO RADAR ANIMATO SUL PUNTO DI SEGNALE AI MONITOR
+      const s = state.currentSetup;
+      const targetIdx = sliceReal.length - 2; // Ultima candela chiusa analizzata
+      if (targetIdx >= 0) {
+        const tc = sliceReal[targetIdx];
+        const rx = targetIdx * stepX + stepX / 2;
+        const ry = yOf(tc.close);
+        const pulse = (Math.sin(Date.now() / 220) + 1) / 2;
+        const isValid = Boolean(s && s.isQualified && s.side !== 'FLAT');
+        const ringColor = isValid ? (s.side === 'LONG' ? '#00e676' : '#ff1744') : '#00f0ff';
+
+        ctx.save();
+        // Cerchi concentrici mirino
+        for (let r = 1; r <= 3; r++) {
+          ctx.beginPath();
+          ctx.arc(rx, ry, r * 8 + pulse * 4, 0, Math.PI * 2);
+          ctx.strokeStyle = ringColor;
+          ctx.globalAlpha = 0.85 - r * 0.22;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        // Croce mirino
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(rx - 28, ry); ctx.lineTo(rx + 28, ry);
+        ctx.moveTo(rx, ry - 28); ctx.lineTo(rx, ry + 28);
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Punto centrale
+        ctx.beginPath();
+        ctx.arc(rx, ry, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // ETICHETTA FLOTTANTE PNL LIVE SUL GRAFICO (STILE +2077 USD / -683 USD DEL VIDEO)
+      const activePos = state.openPositions.find((p) => p.symbol === state.activeSymbol && Math.abs(parseLocaleNumber(p.positionAmt || 0)) > 0);
+      if (activePos) {
+        const amt = Math.abs(parseLocaleNumber(activePos.positionAmt || 0));
+        const entry = parseLocaleNumber(activePos.avgPrice || 0);
+        const posSide = activePos.positionSide || (parseLocaleNumber(activePos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+        const mark = parseLocaleNumber(state.tickers[state.activeSymbol]?.price) || parseLocaleNumber(activePos.markPrice) || entry;
+        const spec = state.contractSpecs[state.activeSymbol] || { size: 1 };
+        const pnl = (posSide === 'LONG' ? (mark - entry) : (entry - mark)) * amt * (spec.size || 1);
+
+        const lastX = (sliceReal.length - 1) * stepX + stepX / 2;
+        const markY = Math.max(32, Math.min(chartH - 22, yOf(mark)));
+        const tagText = `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD`;
+
+        ctx.save();
+        ctx.font = '900 12px monospace';
+        const tw = ctx.measureText(tagText).width + 18;
+        const bx = Math.max(8, Math.min(chartW - tw - 6, lastX - tw / 2));
+        const by = markY - 34;
+
+        ctx.fillStyle = pnl >= 0 ? '#00c853' : '#d50000';
+        ctx.shadowColor = pnl >= 0 ? 'rgba(0, 230, 118, 0.7)' : 'rgba(255, 23, 68, 0.7)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, tw, 24, 5);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(tagText, bx + 9, by + 16);
+
+        // Linea orizzontale entry price
+        if (entry >= minP && entry <= maxP) {
+          const ey = yOf(entry);
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = posSide === 'LONG' ? '#00e676' : '#ff1744';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, ey);
+          ctx.lineTo(chartW, ey);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       ctx.restore();
     }
@@ -2724,6 +3095,8 @@
           state.openPositions = openPos;
           trackPositionMovements(openPos);
           renderLivePositionsFromCache();
+          updateAiMonitorHud(state.currentSetup);
+          drawChart4K();
           await runLiveExitAndPyramidCycle(true);
         }
 
@@ -2822,7 +3195,8 @@
       setInterval(fetchOrderbook, 4500);
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
-      logMsg('Terminale BingX Quant 4K avviato con motore selettivo (candele chiuse, stato FLAT/ATTESA e filtro anti-FOMO).');
+      setInterval(drawChart4K, 900);
+      logMsg('Terminale BingX Quant 4K avviato con AI Monitor HUD, mirino radar su candele chiuse e pulsanti rapidi Sell/Buy.');
     })();
   </script>
 </body>
