@@ -7,7 +7,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Ordini reali SOLO se su Render imposti BINGX_LIVE_ORDERS=true
+// Ordini reali SOLO se imposti BINGX_LIVE_ORDERS=true nelle variabili d'ambiente
 const LIVE_ORDERS = process.env.BINGX_LIVE_ORDERS === 'true';
 
 const EXTENDED_MARKETS = [
@@ -55,15 +55,15 @@ const protocolState = {
   lastStrategyChangeTs: Date.now(),
   dailyCycleDay: new Date().toISOString().slice(0, 10),
   regime: 'AUTO_PLAYBOOK',
-  riskPerTradePct: 1.0,
-  maxSafeLeverage: 50,
+  riskPerTradePct: 0.5,
+  maxSafeLeverage: 3,
   roiTargetPct: 4.5,
   maxDailyDrawdownPct: 3.0,
-  atrMultiplierSl: 0.55,
-  atrMultiplierTp1: 1.10,
-  atrMultiplierTp2: 1.65,
-  atrMultiplierTp3: 2.25,
-  minCertaintyPct: 72,
+  atrMultiplierSl: 1.35,
+  atrMultiplierTp1: 2.70,
+  atrMultiplierTp2: 3.90,
+  atrMultiplierTp3: 5.10,
+  minCertaintyPct: 75,
   requireMtfAlignment: true,
   requireHtfTrend: true,
   patienceMode: true,
@@ -78,14 +78,14 @@ const protocolState = {
   },
   trailingStop: {
     enabled: true,
-    activateAfterPct: 0.35,
-    trailDistancePct: 0.22
+    activateAfterPct: 1.20,
+    trailDistancePct: 0.60
   },
   pyramiding: {
-    enabled: true,
-    minProfitPctToAdd: 0.45,
+    enabled: false,
+    minProfitPctToAdd: 1.0,
     addSizePct: 50,
-    maxPyramidAdds: 2
+    maxPyramidAdds: 0
   },
   weights: {
     trend: 35,
@@ -98,8 +98,8 @@ const protocolState = {
   changelog: [
     {
       ts: new Date().toISOString(),
-      title: 'Playbook Quant Completo Attivo',
-      detail: 'Trend Following, Pullback, Breakout/Retest, Range, Momentum + Leva Libera + Risk % + Anti-Hopping.'
+      title: 'Playbook Quant 1H/4H Allineato',
+      detail: 'SL ATR 1.35x, RRR min 1:2.0, filtro 1H/4H e protezione anti-hopping attivi.'
     }
   ]
 };
@@ -118,39 +118,32 @@ function runDailyAdaptation(metrics = {}) {
   const volRatio = Number(metrics.volRatio || 1.0);
   const winRate = Number(metrics.winRate || 0.55);
 
-  let slMult = 0.55;
-  let tp1Mult = 1.10;
-  let tp2Mult = 1.65;
-  let tp3Mult = 2.25;
-  let minCertaintyPct = 72;
+  let slMult = 1.35;
+  let minCertaintyPct = 75;
 
   if (volRatio > 1.35 || avgChangeAbs > 5.5) {
-    slMult = 0.65;
-    tp1Mult = 1.30;
-    tp2Mult = 1.95;
-    tp3Mult = 2.60;
-    minCertaintyPct = 76;
+    slMult = 1.45;
+    minCertaintyPct = 78;
   } else if (volRatio < 0.72 || avgChangeAbs < 1.35) {
-    slMult = 0.45;
-    tp1Mult = 0.90;
-    tp2Mult = 1.35;
-    tp3Mult = 1.85;
+    slMult = 1.25;
     minCertaintyPct = 75;
   }
 
+  const minRr = Math.max(1.5, Number(protocolState.minRiskReward || 2.0));
   const roiMultiplier = winRate >= 0.55 ? 1.15 : 0.95;
+
   protocolState.dailyCycleDay = today;
   protocolState.atrMultiplierSl = slMult;
-  protocolState.atrMultiplierTp1 = tp1Mult;
-  protocolState.atrMultiplierTp2 = tp2Mult;
-  protocolState.atrMultiplierTp3 = tp3Mult;
+  protocolState.atrMultiplierTp1 = Number((slMult * minRr).toFixed(2));
+  protocolState.atrMultiplierTp2 = Number((slMult * Math.max(minRr * 1.45, 2.8)).toFixed(2));
+  protocolState.atrMultiplierTp3 = Number((slMult * Math.max(minRr * 1.9, 3.6)).toFixed(2));
   protocolState.minCertaintyPct = minCertaintyPct;
   protocolState.roiTargetPct = Number((4.5 * roiMultiplier).toFixed(2));
   protocolState.updatedAt = new Date().toISOString();
   protocolState.changelog.unshift({
     ts: protocolState.updatedAt,
     title: `Adattamento Giornaliero (${today}) • ${protocolState.regime}`,
-    detail: `SL ${slMult}x / TP1 ${tp1Mult}x ATR • Rischio ${protocolState.riskPerTradePct}% • RRR min 1:${protocolState.minRiskReward}`
+    detail: `SL ${slMult}x / TP1 ${protocolState.atrMultiplierTp1}x ATR • Rischio ${protocolState.riskPerTradePct}% • RRR min 1:${minRr}`
   });
   protocolState.changelog = protocolState.changelog.slice(0, 25);
 }
@@ -172,7 +165,7 @@ app.use((req, res, next) => {
 
 app.use('/api', (req, res, next) => {
   if (req.method === 'POST' && !req.is('application/json')) {
-    return res.status(415).json({ ok: false, error: 'Richiesta non valida.' });
+    return res.status(415).json({ ok: false, error: 'Richiesta non valida (Content-Type application/json richiesto).' });
   }
   next();
 });
@@ -219,7 +212,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
   const key = apiKey || process.env.BINGX_API_KEY || '';
   const secret = secretKey || process.env.BINGX_SECRET_KEY || '';
 
-  const headers = { 'User-Agent': 'BingX-Quant-Desk-4K/6.1' };
+  const headers = { 'User-Agent': 'BingX-Quant-Desk-4K/6.2' };
   if (key) headers['X-BX-APIKEY'] = key;
 
   let url = `${getBaseUrl(isDemo)}${endpoint}`;
@@ -227,7 +220,7 @@ async function bingxRequest({ method = 'GET', endpoint, params = {}, signed = fa
 
   if (signed) {
     if (!key || !secret) {
-      throw new Error('Chiavi API BingX mancanti. Configura BINGX_API_KEY e BINGX_SECRET_KEY su Render o nel pannello API.');
+      throw new Error('Chiavi API BingX mancanti. Configura BINGX_API_KEY e BINGX_SECRET_KEY o inseriscile nel pannello API.');
     }
     const signedQuery = buildSignedQuery({ ...params, timestamp: Date.now(), recvWindow: 10000 }, secret);
     if (method === 'POST') {
@@ -301,19 +294,19 @@ app.post('/api/protocol/update', (req, res) => {
       protocolState.antiStrategyHopping = body.antiStrategyHopping;
     }
     if (Number.isFinite(Number(body.riskPerTradePct))) {
-      protocolState.riskPerTradePct = Math.max(0.25, Math.min(5.0, Number(body.riskPerTradePct)));
+      protocolState.riskPerTradePct = Math.max(0.1, Math.min(5.0, Number(body.riskPerTradePct)));
     }
     if (Number.isFinite(Number(body.maxSafeLeverage))) {
-      protocolState.maxSafeLeverage = Math.max(1, Math.min(125, Number(body.maxSafeLeverage)));
+      protocolState.maxSafeLeverage = Math.max(1, Math.min(50, Number(body.maxSafeLeverage)));
     }
     if (Number.isFinite(Number(body.roiTargetPct))) protocolState.roiTargetPct = Number(body.roiTargetPct);
     if (Number.isFinite(Number(body.maxDailyDrawdownPct))) protocolState.maxDailyDrawdownPct = Number(body.maxDailyDrawdownPct);
 
     const nextSl = Number.isFinite(Number(body.atrMultiplierSl))
-      ? Math.max(0.2, Math.min(2.5, Number(body.atrMultiplierSl)))
+      ? Math.max(0.5, Math.min(3.0, Number(body.atrMultiplierSl)))
       : protocolState.atrMultiplierSl;
     const nextRr = Number.isFinite(Number(body.minRiskReward))
-      ? Math.max(1.0, Math.min(6.0, Number(body.minRiskReward)))
+      ? Math.max(1.2, Math.min(6.0, Number(body.minRiskReward)))
       : protocolState.minRiskReward;
 
     protocolState.atrMultiplierSl = nextSl;
@@ -324,13 +317,13 @@ app.post('/api/protocol/update', (req, res) => {
       : Number((nextSl * nextRr).toFixed(2));
     protocolState.atrMultiplierTp2 = Number.isFinite(Number(body.atrMultiplierTp2))
       ? Number(body.atrMultiplierTp2)
-      : Number((nextSl * Math.max(nextRr * 1.45, 2.5)).toFixed(2));
+      : Number((nextSl * Math.max(nextRr * 1.45, 2.8)).toFixed(2));
     protocolState.atrMultiplierTp3 = Number.isFinite(Number(body.atrMultiplierTp3))
       ? Number(body.atrMultiplierTp3)
-      : Number((nextSl * Math.max(nextRr * 1.9, 3.2)).toFixed(2));
+      : Number((nextSl * Math.max(nextRr * 1.9, 3.6)).toFixed(2));
 
     if (Number.isFinite(Number(body.minCertaintyPct))) {
-      protocolState.minCertaintyPct = Math.max(40, Math.min(98, Number(body.minCertaintyPct)));
+      protocolState.minCertaintyPct = Math.max(50, Math.min(98, Number(body.minCertaintyPct)));
     }
     if (typeof body.requireMtfAlignment === 'boolean') protocolState.requireMtfAlignment = body.requireMtfAlignment;
     if (typeof body.requireHtfTrend === 'boolean') protocolState.requireHtfTrend = body.requireHtfTrend;
@@ -351,7 +344,7 @@ app.post('/api/protocol/update', (req, res) => {
     protocolState.changelog.unshift({
       ts: protocolState.updatedAt,
       title: `Protocollo ${protocolState.regime}`,
-      detail: `Rischio ${protocolState.riskPerTradePct}% • RRR min 1:${protocolState.minRiskReward} • Leva max ${protocolState.maxSafeLeverage}x`
+      detail: `Rischio ${protocolState.riskPerTradePct}% • RRR min 1:${protocolState.minRiskReward} • SL ATR ${protocolState.atrMultiplierSl}x`
     });
     protocolState.changelog = protocolState.changelog.slice(0, 25);
     res.json({ ok: true, data: protocolState });
@@ -415,25 +408,7 @@ app.get('/api/market/tickers', async (req, res) => {
   try {
     const data = await bingxRequest({ endpoint: '/openApi/swap/v2/quote/ticker', isDemo: false });
     const list = Array.isArray(data.data) ? data.data : [];
-    const existing = new Set(list.map((i) => i.symbol));
-    const basePrices = {
-      'XAU-USDT': 2742.4, 'XAG-USDT': 31.9, 'BRENT-USDT': 74.35, 'WTI-USDT': 70.8, 'NATGAS-USDT': 3.16,
-      'EURUSD-USDT': 1.0845, 'USDJPY-USDT': 151.7, 'GBPUSD-USDT': 1.2738, 'AUDUSD-USDT': 0.655, 'EURJPY-USDT': 164.5,
-      'TSLA-USDT': 358.8, 'AAPL-USDT': 247.1, 'GOOGL-USDT': 189.5, 'MSFT-USDT': 443.0, 'META-USDT': 613.0, 'NVDA-USDT': 139.2, 'MU-USDT': 104.8,
-      'SP500-USDT': 6088.0, 'NASDAQ100-USDT': 21555.0, 'DOWJONES-USDT': 44910.0, 'NIKKEI225-USDT': 39440.0
-    };
-    const extraTickers = EXTENDED_MARKETS
-      .filter((m) => !existing.has(m.symbol))
-      .map((m, idx) => {
-        const p0 = basePrices[m.symbol] || 100;
-        const delta = Math.sin(Date.now() / 60000 + idx) * 0.45;
-        return {
-          symbol: m.symbol,
-          lastPrice: String((p0 * (1 + delta / 100)).toFixed(m.pricePrecision)),
-          priceChangePercent: delta.toFixed(2)
-        };
-      });
-    res.json({ ok: true, serverTime: Date.now(), data: [...list, ...extraTickers], raw: data });
+    res.json({ ok: true, serverTime: Date.now(), data: list, raw: data });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
   }
@@ -441,36 +416,14 @@ app.get('/api/market/tickers', async (req, res) => {
 
 app.get('/api/market/klines', async (req, res) => {
   try {
-    const { symbol = 'BTC-USDT', interval = '15m', limit = 120 } = req.query;
+    const { symbol = 'BTC-USDT', interval = '1h', limit = 120 } = req.query;
     const data = await bingxRequest({
       endpoint: '/openApi/swap/v3/quote/klines',
       params: { symbol, interval, limit },
       isDemo: false
     });
     const rows = Array.isArray(data.data) ? data.data : [];
-    if (rows.length > 0) {
-      return res.json({ ok: data.code === 0, symbol, interval, serverTime: Date.now(), data: rows, raw: data });
-    }
-    const lim = Math.min(200, Math.max(20, Number(limit) || 120));
-    const anchor = symbol.includes('XAU') ? 2742.4 : symbol.includes('EURUSD') ? 1.0845 : symbol.includes('NVDA') ? 139.2 : 150;
-    const now = Date.now();
-    const synth = [];
-    let prev = anchor;
-    for (let i = lim - 1; i >= 0; i--) {
-      const wave = Math.sin((lim - i) / 5) * (anchor * 0.004);
-      const open = prev;
-      const close = Math.max(0.0001, anchor + wave + Math.cos((lim - i) / 3) * (anchor * 0.002));
-      synth.push({
-        time: now - i * 900000,
-        open,
-        high: Math.max(open, close) * 1.0018,
-        low: Math.min(open, close) * 0.9982,
-        close,
-        volume: 100 + (i % 35)
-      });
-      prev = close;
-    }
-    res.json({ ok: true, symbol, interval, serverTime: Date.now(), data: synth });
+    return res.json({ ok: data.code === 0 && rows.length > 0, symbol, interval, serverTime: Date.now(), data: rows, raw: data });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
   }
@@ -498,14 +451,7 @@ app.get('/api/market/depth', async (req, res) => {
       params: { symbol, limit },
       isDemo: false
     });
-    if (data?.data?.bids?.length && data?.data?.asks?.length) {
-      return res.json({ ok: true, data: data.data, raw: data });
-    }
-    const mid = symbol.includes('XAU') ? 2742.4 : symbol.includes('EURUSD') ? 1.0845 : 150;
-    const step = mid > 500 ? 0.5 : mid > 10 ? 0.05 : 0.0002;
-    const bids = Array.from({ length: 6 }, (_, i) => [(mid - (i + 1) * step).toFixed(4), (10 + i * 3).toFixed(2)]);
-    const asks = Array.from({ length: 6 }, (_, i) => [(mid + (i + 1) * step).toFixed(4), (9 + i * 3).toFixed(2)]);
-    res.json({ ok: true, data: { bids, asks } });
+    res.json({ ok: data.code === 0 && Boolean(data.data), data: data.data || {}, raw: data });
   } catch (err) {
     res.status(502).json({ ok: false, error: err.message });
   }
@@ -567,8 +513,8 @@ async function isHedgeMode(auth) {
 
 app.post('/api/trade/leverage', async (req, res) => {
   try {
-    const { symbol, side, leverage = 15, apiKey, secretKey, isDemo } = req.body || {};
-    const levNum = Math.max(1, Math.min(125, Math.round(Number(leverage) || 15)));
+    const { symbol, side, leverage = 3, apiKey, secretKey, isDemo } = req.body || {};
+    const levNum = Math.max(1, Math.min(50, Math.round(Number(leverage) || 3)));
     if (!LIVE_ORDERS) return res.json({ ok: true, test: true, leverage: levNum });
 
     const auth = { apiKey, secretKey, isDemo };
@@ -580,10 +526,8 @@ app.post('/api/trade/leverage', async (req, res) => {
       signed: true,
       ...auth
     });
-    console.log('[BingX Leverage] ' + JSON.stringify({ symbol, leverage: levNum, code: data?.code, msg: data?.msg }));
     res.json({ ok: data.code === 0, raw: data });
   } catch (err) {
-    console.error('[BingX Leverage Error] ' + err.message);
     res.status(400).json({ ok: false, error: err.message });
   }
 });
@@ -596,25 +540,20 @@ async function sendOrder(params, auth, hedge) {
       payload.reduceOnly = 'true';
     }
   }
-  const data = await bingxRequest({
+  return bingxRequest({
     method: 'POST',
     endpoint: LIVE_ORDERS ? '/openApi/swap/v2/trade/order' : '/openApi/swap/v2/trade/order/test',
     params: payload,
     signed: true,
     ...auth
   });
-  console.log(
-    `[BingX Order${LIVE_ORDERS ? '' : ' TEST'}] ` +
-    JSON.stringify({ payload, code: data?.code, msg: data?.msg })
-  );
-  return data;
 }
 
-function partialQty(qty, pct) {
-  const fraction = Math.max(0.05, Math.min(1, Number(pct || 50) / 100));
-  const decimals = (String(qty).split('.')[1] || '').length;
-  const factor = 10 ** decimals;
-  return Math.floor(qty * fraction * factor + 1e-9) / factor;
+function floorToDecimals(val, decimals) {
+  const safeDec = Math.max(0, Math.min(4, Number.isInteger(decimals) ? decimals : 3));
+  if (safeDec === 0) return Math.max(0, Math.floor(Number(val)));
+  const factor = 10 ** safeDec;
+  return Number((Math.floor(Number(val) * factor + 1e-9) / factor).toFixed(safeDec));
 }
 
 app.post('/api/trade/order', async (req, res) => {
@@ -626,7 +565,7 @@ app.post('/api/trade/order', async (req, res) => {
 
     const auth = { apiKey, secretKey, isDemo };
     const qtyNum = Number(quantity);
-    if (!symbol || !side || !qtyNum || qtyNum <= 0) {
+    if (!symbol || !side || !Number.isFinite(qtyNum) || qtyNum <= 0) {
       return res.status(400).json({ ok: false, error: 'Parametri ordine non validi (symbol, side, quantity).' });
     }
 
@@ -637,8 +576,12 @@ app.post('/api/trade/order', async (req, res) => {
     if (!isProtective && !(sl > 0)) {
       return res.status(400).json({ ok: false, error: 'Ordine bloccato: manca lo Stop Loss (invalidazione obbligatoria).' });
     }
-    if (isProtective && !LIVE_ORDERS) {
-      return res.json({ ok: false, error: 'Modalità TEST: nessun ordine inviato.' });
+    if (!LIVE_ORDERS) {
+      return res.status(403).json({
+        ok: false,
+        test: true,
+        error: 'BINGX_LIVE_ORDERS non è impostato su "true": nessun ordine reale inviato a BingX.'
+      });
     }
 
     const hedge = await isHedgeMode(auth);
@@ -654,26 +597,27 @@ app.post('/api/trade/order', async (req, res) => {
     }, auth, hedge);
 
     if (mainData.code !== 0) {
-      return res.json({ ok: false, raw: mainData });
-    }
-    if (!LIVE_ORDERS) {
-      return res.json({ ok: false, error: 'TEST SUPERATO: richiesta valida, nessun ordine reale inviato.' });
+      return res.json({ ok: false, error: mainData.msg || 'Ordine rifiutato da BingX', raw: mainData });
     }
     if (isProtective) {
       return res.json({ ok: true, raw: mainData, conditionals: [] });
     }
 
     const closeSide = side === 'BUY' ? 'SELL' : 'BUY';
+    const decimals = (String(qtyNum).split('.')[1] || '').length;
     const protections = [{ label: 'SL', type: 'STOP_MARKET', stopPrice: sl, quantity: qtyNum }];
+
     if (tp1 > 0) {
       const closePct = Number.isFinite(Number(tp1ClosePct))
-        ? Number(tp1ClosePct)
+        ? Math.max(10, Math.min(100, Number(tp1ClosePct)))
         : (protocolState.scalingOut?.tp1ClosePct ?? 50);
+      const rawPart = floorToDecimals(qtyNum * (closePct / 100), decimals);
+      const tpQty = rawPart > 0 ? Math.min(qtyNum, rawPart) : qtyNum;
       protections.push({
         label: `TP1 (${closePct}%)`,
         type: 'TAKE_PROFIT_MARKET',
         stopPrice: tp1,
-        quantity: partialQty(qtyNum, closePct) || qtyNum
+        quantity: tpQty
       });
     }
 
@@ -696,20 +640,25 @@ app.post('/api/trade/order', async (req, res) => {
       }
       if (!result.ok && p.label === 'SL') {
         result.error = `STOP LOSS NON PIAZZATO, controlla SUBITO la posizione su BingX (${result.error})`;
-        console.error('[BingX] ' + result.error);
       }
       conditionals.push(result);
     }
 
     res.json({ ok: true, raw: mainData, conditionals });
   } catch (err) {
-    console.error('[BingX Order Error] ' + err.message);
     res.status(400).json({ ok: false, error: err.message });
   }
 });
 
 app.post('/api/trade/close-all', async (req, res) => {
   try {
+    if (!LIVE_ORDERS) {
+      return res.status(403).json({
+        ok: false,
+        test: true,
+        error: 'BINGX_LIVE_ORDERS non è impostato su "true": chiusura reale disabilitata.'
+      });
+    }
     const { symbol, apiKey, secretKey, isDemo } = req.body || {};
     const data = await bingxRequest({
       method: 'POST',
@@ -717,7 +666,7 @@ app.post('/api/trade/close-all', async (req, res) => {
       params: symbol ? { symbol } : {},
       signed: true, apiKey, secretKey, isDemo
     });
-    res.json({ ok: data.code === 0, raw: data });
+    res.json({ ok: data.code === 0, error: data.code === 0 ? undefined : data.msg, raw: data });
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message });
   }
@@ -725,16 +674,18 @@ app.post('/api/trade/close-all', async (req, res) => {
 
 app.get('*', (req, res) => {
   const candidatePaths = [
+    path.join(__dirname, 'templates', 'index.html'),
     path.join(__dirname, 'public', 'index.html'),
+    path.join(process.cwd(), 'templates', 'index.html'),
     path.join(process.cwd(), 'public', 'index.html'),
     path.join(__dirname, 'index.html'),
     path.join(process.cwd(), 'index.html')
   ];
   const existingFile = candidatePaths.find((p) => fs.existsSync(p));
   if (existingFile) return res.sendFile(existingFile);
-  return res.status(404).send('index.html non trovato: verifica la cartella public su GitHub.');
+  return res.status(404).send('index.html non trovato.');
 });
 
 app.listen(PORT, () => {
-  console.log(`[BingX Quant Desk 4K Playbook] Server attivo sulla porta ${PORT} - ordini ${LIVE_ORDERS ? 'REALI' : 'in TEST'}`);
+  console.log(`[BingX Quant Desk 4K] Server attivo sulla porta ${PORT} - ordini ${LIVE_ORDERS ? 'REALI' : 'DISATTIVATI (imposta BINGX_LIVE_ORDERS=true)'}`);
 });
