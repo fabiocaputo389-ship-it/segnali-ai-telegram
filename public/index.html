@@ -310,7 +310,7 @@
       top: 12px;
       left: 14px;
       right: 92px;
-      max-width: 420px;
+      max-width: 440px;
       background: rgba(10, 15, 24, 0.90);
       border: 1.5px solid rgba(0, 240, 255, 0.55);
       box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.22);
@@ -599,8 +599,8 @@
     <div class="brand">
       <span class="brand-badge">BINGX QUANT 4K • AI MONITOR</span>
       <div>
-        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Guida Dinamica Buy/Sell · Tag PnL Live</div>
-        <div class="muted" style="font-size:10px;">Mirino Entry/Exit sul Grafico · Pulsanti Rapidi Buy/Sell · Segnale Fisso su Richiesta</div>
+        <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Guida Dinamica Compra/Vendi · Tag PnL Live</div>
+        <div class="muted" style="font-size:10px;">Mirino Entry/Exit sul Grafico · Pulsanti Rapidi Vendi/Compra · Segnale Fisso su Richiesta</div>
       </div>
     </div>
 
@@ -609,7 +609,7 @@
     <div class="status-controls">
       <div class="pill-status">
         <span class="dot" id="feedDot"></span>
-        <span id="feedStatus">CONNECTING...</span>
+        <span id="feedStatus">CONNESSIONE...</span>
         <span class="mono cyan" id="pingMs">-- ms</span>
       </div>
       <button class="btn" id="autoTradeBtn" onclick="toggleAutoTrade()">AUTO-TRADE: OFF</button>
@@ -646,12 +646,12 @@
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <strong class="cyan">ORDERBOOK L2 (BINGX)</strong>
-            <span class="mono" style="font-size:10px;" id="imbalanceLabel">Imbalance: --</span>
+            <span class="mono" style="font-size:10px;" id="imbalanceLabel">Sbilanciamento: --</span>
           </div>
           <div class="imbalance-bar"><div class="imbalance-fill" id="imbalanceBar" style="width:50%;"></div></div>
           <div class="book-grid mono" style="margin-top:6px;">
-            <div class="book-col" id="bidsCol"><div class="green" style="font-weight:800;margin-bottom:3px;">BIDS</div></div>
-            <div class="book-col" id="asksCol"><div class="red" style="font-weight:800;margin-bottom:3px;">ASKS</div></div>
+            <div class="book-col" id="bidsCol"><div class="green" style="font-weight:800;margin-bottom:3px;">ACQUISTI (BIDS)</div></div>
+            <div class="book-col" id="asksCol"><div class="red" style="font-weight:800;margin-bottom:3px;">VENDITE (ASKS)</div></div>
           </div>
         </div>
       </div>
@@ -699,10 +699,10 @@
           <div class="ai-monitor-hud" id="aiMonitorHud">
             <div class="ai-monitor-title">
               <span>AI Monitor</span>
-              <span class="mono" style="font-size:10px;color:#334155;" id="aiMonitorScoreBadge">SCANNING</span>
+              <span class="mono" style="font-size:10px;color:#334155;" id="aiMonitorScoreBadge">SCANSIONE</span>
             </div>
             <div class="ai-monitor-sub">
-              <span id="aiMonitorText">Scanning candles &amp; EMA trend...</span>
+              <span id="aiMonitorText">Analisi candele e trend EMA in corso...</span>
               <span class="mono cyan" style="font-size:10px;" id="aiMonitorSubInfo">15m</span>
             </div>
           </div>
@@ -712,14 +712,14 @@
         <div class="quick-trade-bar">
           <div>
             <div class="gold mono" style="font-size:11px;font-weight:800;" id="quickStakeLabel">Margine Calibrato: -- USDT (Leva 3x)</div>
-            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Segui l'AI Monitor durante il movimento: Buy per entrare/chiudere short, Sell per vendere/chiudere long</div>
+            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Segui l'AI Monitor durante il movimento: Compra per entrare/chiudere short, Vendi per vendere/chiudere long</div>
           </div>
           <div class="quick-action-group">
             <button class="btn-quick-sell" id="quickSellBtn" onclick="quickExecuteDirection('SHORT')">
-              <span>&#8601;</span> Sell
+              <span>&#8601;</span> Vendi
             </button>
             <button class="btn-quick-buy" id="quickBuyBtn" onclick="quickExecuteDirection('LONG')">
-              <span>&#8599;</span> Buy
+              <span>&#8599;</span> Compra
             </button>
           </div>
         </div>
@@ -1012,8 +1012,8 @@
       </div>
       <div class="panel-body">
         <div class="form-row">
-          <button class="btn btn-long" id="sideLongBtn" onclick="setOrderSide('LONG')">LONG / BUY</button>
-          <button class="btn" id="sideShortBtn" onclick="setOrderSide('SHORT')">SHORT / SELL</button>
+          <button class="btn btn-long" id="sideLongBtn" onclick="setOrderSide('LONG')">LONG / COMPRA</button>
+          <button class="btn" id="sideShortBtn" onclick="setOrderSide('SHORT')">SHORT / VENDI</button>
         </div>
 
         <div class="form-row-3">
@@ -1273,10 +1273,10 @@
       if (takeProfitNow && pnl > 0) {
         return {
           modeClass: posSide === 'LONG' ? 'sell-mode' : 'buy-mode',
-          badge: `TAKE PROFIT • ${posSide}`,
+          badge: `INCASSA PROFITTO • ${posSide}`,
           html: posSide === 'LONG'
-            ? `Recommended to <span class="red" style="font-weight:900;">sell</span> now to lock profit (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`
-            : `Recommended to <span class="green" style="font-weight:900;">buy</span> now to lock profit (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`,
+            ? `Consigliato <span class="red" style="font-weight:900;">vendere</span> ora per bloccare il profitto (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`
+            : `Consigliato <span class="green" style="font-weight:900;">comprare</span> ora per bloccare il profitto (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`,
           highlightBuy: posSide === 'SHORT',
           highlightSell: posSide === 'LONG'
         };
@@ -1285,10 +1285,10 @@
       if (momentumReversed) {
         return {
           modeClass: posSide === 'LONG' ? 'sell-mode' : 'buy-mode',
-          badge: `EXIT ${posSide}`,
+          badge: `ESCI ${posSide}`,
           html: posSide === 'LONG'
-            ? `Recommended to <span class="red" style="font-weight:900;">sell</span> now (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`
-            : `Recommended to <span class="green" style="font-weight:900;">buy</span> now (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`,
+            ? `Consigliato <span class="red" style="font-weight:900;">vendere</span> ora (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`
+            : `Consigliato <span class="green" style="font-weight:900;">comprare</span> ora (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`,
           highlightBuy: posSide === 'SHORT',
           highlightSell: posSide === 'LONG'
         };
@@ -1296,8 +1296,8 @@
 
       return {
         modeClass: 'hold-mode',
-        badge: `RIDE ${posSide} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`,
-        html: `Move in progress (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — hold or <span class="${posSide === 'LONG' ? 'red' : 'green'}">${posSide === 'LONG' ? 'sell' : 'buy'}</span> to take profit`,
+        badge: `SEGUI ${posSide} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`,
+        html: `Movimento in corso (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD) — mantieni o <span class="${posSide === 'LONG' ? 'red' : 'green'}">${posSide === 'LONG' ? 'vendi' : 'compra'}</span> per incassare`,
         highlightBuy: false,
         highlightSell: false
       };
@@ -1332,8 +1332,8 @@
 
       if (!activeView || activeView.side === 'FLAT' || !activeView.isQualified) {
         hud.className = 'ai-monitor-hud';
-        badge.textContent = 'WAIT / FLAT';
-        txt.innerHTML = `<span class="gold">Waiting for confirmation</span> — ${activeView?.rejectReason || 'scanning candles & EMA'}`;
+        badge.textContent = 'ATTESA / FLAT';
+        txt.innerHTML = `<span class="gold">In attesa di conferma</span> — ${activeView?.rejectReason || 'analisi candele e EMA in corso'}`;
         return;
       }
 
@@ -1341,12 +1341,12 @@
       if (activeView.side === 'LONG') {
         hud.className = 'ai-monitor-hud buy-mode';
         badge.textContent = `${pinPrefix}${activeView.certainty}% • 1:${activeView.rrRatio}`;
-        txt.innerHTML = `Recommended to <span class="green" style="font-weight:900;">buy</span> now`;
+        txt.innerHTML = `Consigliato <span class="green" style="font-weight:900;">comprare</span> ora`;
         if (buyBtn) buyBtn.classList.add('recommended');
       } else {
         hud.className = 'ai-monitor-hud sell-mode';
         badge.textContent = `${pinPrefix}${activeView.certainty}% • 1:${activeView.rrRatio}`;
-        txt.innerHTML = `Recommended to <span class="red" style="font-weight:900;">sell</span> now`;
+        txt.innerHTML = `Consigliato <span class="red" style="font-weight:900;">vendere</span> ora`;
         if (sellBtn) sellBtn.classList.add('recommended');
       }
     }
@@ -2121,13 +2121,13 @@
           const askVol = asks.reduce((s, x) => s + (x.q || 0), 0);
           const buyPct = Math.round((bidVol / ((bidVol + askVol) || 1)) * 100);
           state.bidAskImbalance = buyPct;
-          document.getElementById('imbalanceLabel').textContent = `Imbalance: ${buyPct}% / ${100 - buyPct}%`;
+          document.getElementById('imbalanceLabel').textContent = `Sbilanciamento: ${buyPct}% / ${100 - buyPct}%`;
           document.getElementById('imbalanceBar').style.width = `${buyPct}%`;
           document.getElementById('bidsCol').innerHTML =
-            `<div class="green" style="font-weight:800;margin-bottom:3px;">BIDS</div>` +
+            `<div class="green" style="font-weight:800;margin-bottom:3px;">ACQUISTI (BIDS)</div>` +
             bids.map((b) => `<div class="book-line"><span class="green">${b.p}</span><span>${b.q}</span></div>`).join('');
           document.getElementById('asksCol').innerHTML =
-            `<div class="red" style="font-weight:800;margin-bottom:3px;">ASKS</div>` +
+            `<div class="red" style="font-weight:800;margin-bottom:3px;">VENDITE (ASKS)</div>` +
             asks.map((a) => `<div class="book-line"><span class="red">${a.p}</span><span>${a.q}</span></div>`).join('');
           recomputeAnalysis();
         }
@@ -3372,7 +3372,7 @@
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
       setInterval(drawChart4K, 900);
-      logMsg('Terminale BingX Quant 4K avviato con guida dinamica Buy/Sell, segnale fisso e preset 1-click.');
+      logMsg('Terminale BingX Quant 4K avviato con interfaccia in italiano, guida dinamica Compra/Vendi e segnale fisso.');
     })();
   </script>
 </body>
