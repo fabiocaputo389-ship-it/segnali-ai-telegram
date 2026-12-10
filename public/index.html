@@ -52,6 +52,7 @@
       cursor: pointer;
     }
     button:hover { border-color: #38bdf8; }
+    button.btn-auto-on { background: #0369a1; border-color: #38bdf8; color: #fff; }
     .btn-green { background: #15803d; border-color: #16a34a; color: #fff; }
     .btn-red { background: #b91c1c; border-color: #dc2626; color: #fff; }
     .btn-cyan { background: transparent; border-color: #38bdf8; color: #38bdf8; padding: 4px 8px; font-size: 11px; }
@@ -148,6 +149,11 @@
           <button type="button" onclick="applyAutoRange()">AUTO RANGE</button>
           <button type="button" class="btn-green" onclick="activateGrid()">ATTIVA GRID</button>
           <button type="button" onclick="executeTick()">ESEGUI TICK</button>
+          <button type="button" id="autoTickBtn" onclick="toggleAutoTick()">AUTO TICK: OFF</button>
+          <label style="flex-direction:row;align-items:center;gap:4px;margin:0;">
+            <span>Ogni (s):</span>
+            <input id="autoTickSecInput" type="number" min="3" max="120" value="10" style="width:54px;padding:4px 6px;" onchange="restartAutoTickIfRunning()" />
+          </label>
           <button type="button" class="btn-red" onclick="stopGrid()">FERMA GRID</button>
         </div>
       </div>
@@ -324,6 +330,9 @@
       'ETH-USDT': 1472.29,
       'BTC-USDT': 47483.6,
     };
+
+    let autoTickTimer = null;
+    let isTickRunning = false;
 
     function formatPrice(val) {
       const n = Number(val);
@@ -545,6 +554,108 @@
       }).join('');
     }
 
+    function stopAutoTick(silent = false) {
+      if (autoTickTimer) {
+        clearInterval(autoTickTimer);
+        autoTickTimer = null;
+      }
+      const btn = document.getElementById('autoTickBtn');
+      if (btn) {
+        btn.textContent = 'AUTO TICK: OFF';
+        btn.classList.remove('btn-auto-on');
+      }
+      if (!silent) {
+        appendLog('Auto Tick disattivato.');
+      }
+    }
+
+    async function fetchLatestPriceForActiveSymbol() {
+      const sym = document.getElementById('symbolSelect')?.value || 'LTC-USDT';
+      const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
+      const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
+      const querySym = encodeURIComponent(sym.replace('-USDT', ''));
+
+      const res = await fetch(`/api/bingx/tickers?market=${market}&usdtOnly=1&q=${querySym}`);
+      const data = await res.json();
+      if (res.ok && data.ok && Array.isArray(data.tickers)) {
+        const match = data.tickers.find((t) => t.symbol === sym) || data.tickers[0];
+        if (match && Number(match.price) > 0) {
+          const p = Number(match.price);
+          pricesBySymbol[sym] = p;
+          document.getElementById('livePriceInput').value = p.toFixed(decimalsForPrice(p));
+          updatePriceBanner();
+          return p;
+        }
+      }
+      const fallback = Number(document.getElementById('livePriceInput')?.value);
+      return Number.isFinite(fallback) && fallback > 0 ? fallback : null;
+    }
+
+    async function runAutoTickCycle() {
+      if (isTickRunning) return;
+      const badgeText = document.getElementById('statusBadge')?.textContent || '';
+      if (!badgeText.startsWith('ATTIVA')) {
+        stopAutoTick(true);
+        appendLog('Auto Tick fermato: nessuna griglia attiva.');
+        return;
+      }
+
+      isTickRunning = true;
+      try {
+        const price = await fetchLatestPriceForActiveSymbol();
+        if (!price) return;
+
+        const res = await fetch('/api/grid/tick', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ price }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Errore tick automatico');
+
+        renderGrid(data.grid);
+        if (!String(data.message || '').startsWith('Tick a ')) {
+          appendLog(`[AUTO] ${data.message}`);
+        }
+      } catch (err) {
+        appendLog(`[AUTO] ${err.message}`, true);
+      } finally {
+        isTickRunning = false;
+      }
+    }
+
+    function startAutoTick() {
+      stopAutoTick(true);
+      const secs = Math.max(3, Math.min(120, Number(document.getElementById('autoTickSecInput')?.value) || 10));
+      const btn = document.getElementById('autoTickBtn');
+      if (btn) {
+        btn.textContent = `AUTO TICK: ON (${secs}s)`;
+        btn.classList.add('btn-auto-on');
+      }
+      appendLog(`Auto Tick attivato ogni ${secs}s sul prezzo live.`);
+      runAutoTickCycle();
+      autoTickTimer = setInterval(runAutoTickCycle, secs * 1000);
+    }
+
+    function toggleAutoTick() {
+      if (autoTickTimer) {
+        stopAutoTick(false);
+        return;
+      }
+      const badgeText = document.getElementById('statusBadge')?.textContent || '';
+      if (!badgeText.startsWith('ATTIVA')) {
+        appendLog('Attiva prima la griglia con ATTIVA GRID, poi avvia Auto Tick.', true);
+        return;
+      }
+      startAutoTick();
+    }
+
+    function restartAutoTickIfRunning() {
+      if (autoTickTimer) {
+        startAutoTick();
+      }
+    }
+
     async function activateGrid() {
       const payload = {
         strategy: document.getElementById('strategySelect').value,
@@ -576,8 +687,10 @@
     }
 
     async function executeTick() {
-      const price = Number(document.getElementById('livePriceInput').value);
+      if (isTickRunning) return;
+      isTickRunning = true;
       try {
+        const price = Number(document.getElementById('livePriceInput').value);
         const res = await fetch('/api/grid/tick', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -590,16 +703,19 @@
         appendLog(data.message);
       } catch (err) {
         appendLog(err.message, true);
+      } finally {
+        isTickRunning = false;
       }
     }
 
     async function stopGrid() {
+      stopAutoTick(true);
       try {
         const res = await fetch('/api/grid/stop', { method: 'POST' });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Errore stop');
         renderGrid(data.grid);
-        appendLog('Grid Bot fermato.');
+        appendLog('Grid Bot e Auto Tick fermati.');
       } catch (err) {
         appendLog(err.message, true);
       }
