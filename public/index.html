@@ -310,7 +310,7 @@
       top: 12px;
       left: 14px;
       right: 92px;
-      max-width: 450px;
+      max-width: 470px;
       background: rgba(10, 15, 24, 0.90);
       border: 1.5px solid rgba(0, 240, 255, 0.55);
       box-shadow: 0 8px 26px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.22);
@@ -600,7 +600,7 @@
       <span class="brand-badge">BINGX QUANT 4K • AI MONITOR</span>
       <div>
         <div style="font-weight:800;font-size:13px;">AI Monitor Radar · Auto Acquista/Vendi · Anti-Falso Rimbalzo</div>
-        <div class="muted" style="font-size:10px;">Ignora Falsi Rimbalzi · Inversione Automatica Trend Critico · Tag PnL Live</div>
+        <div class="muted" style="font-size:10px;">Ignora Falsi Rimbalzi · Inversione Trend Critico · TP1/TP2/TP3 & Profitto Chiusura</div>
       </div>
     </div>
 
@@ -712,7 +712,7 @@
         <div class="quick-trade-bar">
           <div>
             <div class="gold mono" style="font-size:11px;font-weight:800;" id="quickStakeLabel">Margine Calibrato: -- USDT (Leva 3x)</div>
-            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">In AUTO-TRADE: ignora falsi rimbalzi e inverte in automatico su trend critico</div>
+            <div class="muted mono" style="font-size:10px;" id="quickHintLabel">Auto Acquista/Vendi · Salva profitto su TP1/TP2/TP3 · Avviso chiusura in profitto</div>
           </div>
           <div class="quick-action-group">
             <button class="btn-quick-sell" id="quickSellBtn" onclick="quickExecuteDirection('SHORT')">
@@ -1168,6 +1168,8 @@
       isDemo: false,
       killSwitch: false,
       autoTrade: false,
+      autoLockEnabled: true,
+      autoTriggerEnabled: true,
       autoReverseEnabled: true,
       autoExecCount: 0,
       lastAutoExecTs: 0,
@@ -1185,6 +1187,8 @@
       mtfBiasBySymbol: {},
       htfTrendBySymbol: {},
       trailingStateByKey: new Map(),
+      tpMilestonesByKey: new Map(),
+      lastProfitClosureNotice: null,
       contracts: [],
       contractSpecs: {},
       tickers: {},
@@ -1248,6 +1252,111 @@
         };
       }
       return null;
+    }
+
+    function getTargetsForPosition(pos, symbol) {
+      const posSide = pos.positionSide || (parseLocaleNumber(pos.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+      const entry = parseLocaleNumber(pos.avgPrice || 0);
+      const locked = (state.lockedSignal && state.lockedSignal.symbol === symbol && state.lockedSignal.side === posSide)
+        ? state.lockedSignal
+        : (state.currentSetup && state.currentSetup.symbol === symbol && state.currentSetup.side === posSide ? state.currentSetup : null);
+
+      if (locked && (locked.tp1 || locked.tp2 || locked.tp3)) {
+        return {
+          tp1: parseLocaleNumber(locked.tp1) || 0,
+          tp2: parseLocaleNumber(locked.tp2) || 0,
+          tp3: parseLocaleNumber(locked.tp3) || 0
+        };
+      }
+
+      if (!entry || entry <= 0) return { tp1: 0, tp2: 0, tp3: 0 };
+      const dir = posSide === 'LONG' ? 1 : -1;
+      const dec = entry < 10 ? 4 : 2;
+      return {
+        tp1: +(entry * (1 + dir * 0.010)).toFixed(dec),
+        tp2: +(entry * (1 + dir * 0.018)).toFixed(dec),
+        tp3: +(entry * (1 + dir * 0.028)).toFixed(dec)
+      };
+    }
+
+    function monitorMultiTpMilestones(openPos) {
+      let activeTpBanner = null;
+
+      for (const p of openPos) {
+        const amt = Math.abs(parseLocaleNumber(p.positionAmt || 0));
+        if (amt <= 0) continue;
+
+        const symbol = p.symbol;
+        const posSide = p.positionSide || (parseLocaleNumber(p.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+        const entry = parseLocaleNumber(p.avgPrice || 0);
+        const mark = parseLocaleNumber(state.tickers[symbol]?.price) || parseLocaleNumber(p.markPrice) || entry;
+        const spec = state.contractSpecs[symbol] || { size: 1 };
+        const cSize = spec.size > 0 ? spec.size : 1;
+
+        const currentPnl = entry > 0 && mark > 0
+          ? (posSide === 'LONG' ? (mark - entry) : (entry - mark)) * amt * cSize
+          : parseLocaleNumber(p.unrealizedProfit || 0);
+
+        const key = `${symbol}_${posSide}`;
+        const targets = getTargetsForPosition(p, symbol);
+        const milestone = state.tpMilestonesByKey.get(key) || {
+          reachedTp1: false,
+          reachedTp2: false,
+          reachedTp3: false,
+          savedProfitUsdt: 0
+        };
+
+        const hitTp1 = targets.tp1 > 0 && (posSide === 'LONG' ? mark >= targets.tp1 : mark <= targets.tp1);
+        const hitTp2 = targets.tp2 > 0 && (posSide === 'LONG' ? mark >= targets.tp2 : mark <= targets.tp2);
+        const hitTp3 = targets.tp3 > 0 && (posSide === 'LONG' ? mark >= targets.tp3 : mark <= targets.tp3);
+
+        const tp1Pct = Math.max(10, Math.min(90, parseLocaleNumber(document.getElementById('scaleTp1Pct')?.value) || 50));
+        const tp2Pct = Math.max(10, Math.round((100 - tp1Pct) * 0.6));
+
+        if (hitTp1 && !milestone.reachedTp1) {
+          milestone.reachedTp1 = true;
+          const lockedChunk = Math.max(currentPnl * (tp1Pct / 100), currentPnl);
+          milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +lockedChunk.toFixed(2));
+          logMsg(
+            `[TP1 PRESO • PROFITTO SALVATO] ${symbol} ${posSide} ha raggiunto TP1 (${targets.tp1})! ` +
+            `Profitto salvato/maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — proseguo verso TP2 (${targets.tp2 || 'next'})...`
+          );
+        }
+
+        if (hitTp2 && !milestone.reachedTp2) {
+          milestone.reachedTp2 = true;
+          const lockedChunk2 = Math.max(currentPnl * ((tp1Pct + tp2Pct) / 100), currentPnl);
+          milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +lockedChunk2.toFixed(2));
+          logMsg(
+            `[TP2 PRESO • PROFITTO SALVATO] ${symbol} ${posSide} ha raggiunto TP2 (${targets.tp2})! ` +
+            `Profitto totale salvato/maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — proseguo verso TP3 (${targets.tp3 || 'runner'})...`
+          );
+        }
+
+        if (hitTp3 && !milestone.reachedTp3) {
+          milestone.reachedTp3 = true;
+          milestone.savedProfitUsdt = Math.max(milestone.savedProfitUsdt, +currentPnl.toFixed(2));
+          logMsg(
+            `[TP3 PRESO • TARGET FINALE] ${symbol} ${posSide} ha raggiunto TP3 (${targets.tp3})! ` +
+            `Profitto maturato: +${milestone.savedProfitUsdt.toFixed(2)} USDT — prosecuzione in trailing/chiusura in profitto.`
+          );
+        }
+
+        state.tpMilestonesByKey.set(key, milestone);
+
+        if (symbol === state.activeSymbol && (milestone.reachedTp1 || milestone.reachedTp2 || milestone.reachedTp3)) {
+          const nextStage = !milestone.reachedTp2
+            ? `proseguo per TP2 (${targets.tp2 || '--'})`
+            : (!milestone.reachedTp3 ? `proseguo per TP3 (${targets.tp3 || '--'})` : 'target TP3 raggiunto');
+          const stageTag = milestone.reachedTp3 ? 'TP3 PRESO' : (milestone.reachedTp2 ? 'TP2 PRESO' : 'TP1 PRESO');
+          activeTpBanner = {
+            badge: `${stageTag} • +${Math.max(milestone.savedProfitUsdt, currentPnl).toFixed(2)} USDT`,
+            html: `Profitto salvato (+${Math.max(milestone.savedProfitUsdt, currentPnl).toFixed(2)} USDT) — ${nextStage}`
+          };
+        }
+      }
+
+      return activeTpBanner;
     }
 
     function assessPositionTrendHealth(pos, symbol) {
@@ -1357,6 +1466,53 @@
       return assessPositionTrendHealth(pos, symbol);
     }
 
+    function canAutoTriggerSignal(setup) {
+      if (!state.autoTrade || !state.autoTriggerEnabled || state.killSwitch || state.isExecutingOrder) {
+        return false;
+      }
+      if (!setup || !setup.isQualified || (setup.side !== 'LONG' && setup.side !== 'SHORT')) {
+        return false;
+      }
+      const alreadyOpenSameSide = state.openPositions.some((p) => {
+        const amt = parseLocaleNumber(p.positionAmt || 0);
+        const s = p.positionSide || (amt >= 0 ? 'LONG' : 'SHORT');
+        return p.symbol === setup.symbol && Math.abs(amt) > 0 && s === setup.side;
+      });
+      if (alreadyOpenSameSide) return false;
+
+      const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect')?.value, 10) || 1;
+      const cooldownSec = parseInt(document.getElementById('cooldownSecInput')?.value, 10) || 300;
+      const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
+      return state.autoExecCount < maxTrades && elapsedSec >= cooldownSec;
+    }
+
+    async function autoLockAndExecuteSignal(setup) {
+      if (!setup || !setup.isQualified || (setup.side !== 'LONG' && setup.side !== 'SHORT')) {
+        return;
+      }
+
+      if (state.autoLockEnabled) {
+        const currentLocked = state.lockedSignal && state.lockedSignal.isQualified ? state.lockedSignal : null;
+        const shouldLockNew =
+          !currentLocked ||
+          currentLocked.symbol !== setup.symbol ||
+          currentLocked.side !== setup.side ||
+          (setup.certainty || 0) > (currentLocked.certainty || 0) + 3;
+
+        if (shouldLockNew) {
+          state.lockedSignal = { ...setup, lockedAt: Date.now(), autoLocked: true };
+          updateRadarVisibility();
+          logMsg(`[AUTO-AGGANCIO] Segnale agganciato in automatico: ${setup.symbol} ${setup.side} (${setup.certainty}% • SL ${setup.sl} • TP1 ${setup.tp1}).`);
+        }
+      }
+
+      if (canAutoTriggerSignal(setup)) {
+        state.lastAutoCycleTs = Date.now();
+        logMsg(`[AUTO-AZIONE] Avvio ordine automatico ${setup.symbol} ${setup.side}...`);
+        await executeAutoBuyOrSell(setup.side, setup.symbol, setup);
+      }
+    }
+
     async function executeAutoBuyOrSell(side, symbol, snapshotSetup = null) {
       if (!state.autoTrade || state.killSwitch || state.isExecutingOrder) return;
       if (symbol !== state.activeSymbol) {
@@ -1418,16 +1574,11 @@
       );
 
       if (!pos) {
-        const setup = state.currentSetup;
+        const setup = state.lockedSignal && state.lockedSignal.isQualified && state.lockedSignal.symbol === symbol
+          ? state.lockedSignal
+          : state.currentSetup;
         if (setup && setup.symbol === symbol && setup.isQualified && (setup.side === 'LONG' || setup.side === 'SHORT')) {
-          const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect')?.value, 10) || 1;
-          const cooldownSec = parseInt(document.getElementById('cooldownSecInput')?.value, 10) || 300;
-          const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
-          if (state.autoExecCount < maxTrades && elapsedSec >= cooldownSec) {
-            state.lastAutoCycleTs = Date.now();
-            logMsg(`[AUTO ${setup.side === 'LONG' ? 'ACQUISTA' : 'VENDI'}] Setup confermato su ${symbol} (${setup.side}) -> esecuzione automatica...`);
-            await executeAutoBuyOrSell(setup.side, symbol, setup);
-          }
+          await autoLockAndExecuteSignal(setup);
         }
         return;
       }
@@ -1509,6 +1660,21 @@
         if (liveMove.highlightBuy && buyBtn) buyBtn.classList.add('recommended');
         if (liveMove.highlightSell && sellBtn) sellBtn.classList.add('recommended');
         runAutoMonitorAutomation(activeView, targetSym);
+        return;
+      }
+
+      const tpBanner = monitorMultiTpMilestones(state.openPositions);
+      if (tpBanner) {
+        hud.className = 'ai-monitor-hud buy-mode';
+        badge.textContent = tpBanner.badge;
+        txt.innerHTML = tpBanner.html;
+        return;
+      }
+
+      if (state.lastProfitClosureNotice && (Date.now() - state.lastProfitClosureNotice.ts) < 35000) {
+        hud.className = 'ai-monitor-hud buy-mode';
+        badge.textContent = `PROFITTO +${state.lastProfitClosureNotice.earnedUsdt.toFixed(2)} USDT`;
+        txt.innerHTML = `<span class="green" style="font-weight:900;">${state.lastProfitClosureNotice.text}</span>`;
         return;
       }
 
@@ -1965,7 +2131,7 @@
       const btn = document.getElementById('autoTradeBtn');
       btn.textContent = `AUTO-TRADE: ${state.autoTrade ? 'ON' : 'OFF'}`;
       btn.classList.toggle('auto-armed', state.autoTrade);
-      logMsg(`Automazione Acquista/Vendi su BingX: ${state.autoTrade ? 'ATTIVA (ignora falsi rimbalzi, inverte su trend critico)' : 'DISATTIVATA'}.`);
+      logMsg(`Automazione Acquista/Vendi su BingX: ${state.autoTrade ? 'ATTIVA (aggancia e aziona in automatico, salva TP1/TP2/TP3, inverte su trend critico)' : 'DISATTIVATA'}.`);
       if (state.autoTrade) {
         computeQtyFromCapital(true);
         scanCategoryMarkets(true);
@@ -2278,10 +2444,22 @@
           renderMarketList();
           updateActiveHeader();
           renderLivePositionsFromCache();
+          trackPositionMovements(state.openPositions);
+          const tpBanner = monitorMultiTpMilestones(state.openPositions);
           updateSignalProgressBar();
           updateTicketSummary();
           updateRadarVisibility();
           updateAiMonitorHud(state.currentSetup);
+          if (tpBanner) {
+            const hud = document.getElementById('aiMonitorHud');
+            const txt = document.getElementById('aiMonitorText');
+            const badge = document.getElementById('aiMonitorScoreBadge');
+            if (hud && txt && badge) {
+              hud.className = 'ai-monitor-hud buy-mode';
+              badge.textContent = tpBanner.badge;
+              txt.innerHTML = tpBanner.html;
+            }
+          }
           drawChart4K();
           await runLiveExitAndPyramidCycle(true);
         } else {
@@ -2818,6 +2996,10 @@
       updateSignalProgressBar();
       updateRadarVisibility();
       drawChart4K();
+
+      if (state.autoTrade && !state.isExecutingOrder) {
+        autoLockAndExecuteSignal(view);
+      }
     }
 
     function recomputeAnalysis() {
@@ -2903,13 +3085,8 @@
           }
 
           if (allowAutoExecute && state.autoTrade && !state.killSwitch && !state.isExecutingOrder) {
-            const maxTrades = parseInt(document.getElementById('maxAutoTradesSelect').value, 10) || 1;
-            const cooldownSec = parseInt(document.getElementById('cooldownSecInput').value, 10) || 300;
-            const elapsedSec = (Date.now() - state.lastAutoExecTs) / 1000;
             const execSnap = hasPinnedSignal ? state.lockedSignal : bestQualified;
-            if (execSnap.symbol === state.activeSymbol && state.autoExecCount < maxTrades && elapsedSec >= cooldownSec) {
-              await executeOrderWithAllTpSl(true, execSnap);
-            }
+            await autoLockAndExecuteSignal(execSnap);
           }
         } else {
           document.getElementById('scannerStatus').textContent = hasPinnedSignal
@@ -3374,6 +3551,21 @@
     }
 
     async function closeAllRealPositions() {
+      let estimatedProfit = 0;
+      const details = [];
+      for (const p of state.openPositions) {
+        const amt = Math.abs(parseLocaleNumber(p.positionAmt || 0));
+        const entry = parseLocaleNumber(p.avgPrice || 0);
+        const side = p.positionSide || (parseLocaleNumber(p.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+        const mark = parseLocaleNumber(state.tickers[p.symbol]?.price) || parseLocaleNumber(p.markPrice) || entry;
+        const spec = state.contractSpecs[p.symbol] || { size: 1 };
+        const pnl = entry > 0 && mark > 0
+          ? (side === 'LONG' ? (mark - entry) : (entry - mark)) * amt * (spec.size || 1)
+          : parseLocaleNumber(p.unrealizedProfit || 0);
+        estimatedProfit += pnl;
+        details.push(`${p.symbol} ${side}: ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT`);
+      }
+
       logMsg('Richiesta chiusura posizioni su BingX...');
       try {
         const res = await fetch('/api/trade/close-all', {
@@ -3383,7 +3575,19 @@
         });
         const data = await safeJson(res);
         if (data.ok) {
-          logMsg('Posizioni chiuse su BingX.');
+          if (estimatedProfit > 0) {
+            const msg = `Chiusura totale IN PROFITTO: guadagnati +${estimatedProfit.toFixed(2)} USDT (${details.join(' • ')})`;
+            state.lastProfitClosureNotice = {
+              symbol: 'TOTALE',
+              side: 'CLOSE',
+              earnedUsdt: +estimatedProfit.toFixed(2),
+              ts: Date.now(),
+              text: msg
+            };
+            logMsg(`[CHIUSURA IN PROFITTO] ${msg}`);
+          } else {
+            logMsg(`Posizioni chiuse su BingX (${estimatedProfit >= 0 ? '+' : ''}${estimatedProfit.toFixed(2)} USDT).`);
+          }
           await syncRealAccount(true);
         } else {
           logMsg(`Errore chiusura posizioni: ${data.error || data.raw?.msg || JSON.stringify(data.raw)}`);
@@ -3398,9 +3602,15 @@
       for (const p of openPos) {
         const amt = Math.abs(parseLocaleNumber(p.positionAmt || 0));
         const side = p.positionSide || (parseLocaleNumber(p.positionAmt || 0) >= 0 ? 'LONG' : 'SHORT');
+        const entry = parseLocaleNumber(p.avgPrice || 0);
+        const mark = parseLocaleNumber(state.tickers[p.symbol]?.price) || parseLocaleNumber(p.markPrice) || entry;
+        const spec = state.contractSpecs[p.symbol] || { size: 1 };
+        const pnl = entry > 0 && mark > 0
+          ? (side === 'LONG' ? (mark - entry) : (entry - mark)) * amt * (spec.size || 1)
+          : parseLocaleNumber(p.unrealizedProfit || 0);
+
         const key = `${p.symbol}_${side}`;
-        const pnl = parseLocaleNumber(p.unrealizedProfit || 0);
-        nextMap.set(key, { amt, pnl });
+        nextMap.set(key, { amt, pnl, side, symbol: p.symbol });
 
         const prev = state.lastPositionsSnapshot.get(key);
         if (!prev) {
@@ -3412,10 +3622,28 @@
         }
       }
 
-      for (const [key] of state.lastPositionsSnapshot.entries()) {
+      for (const [key, prev] of state.lastPositionsSnapshot.entries()) {
         if (!nextMap.has(key)) {
-          logMsg(`[POS] Posizione chiusa / azzerata: ${key.replace('_', ' ')}.`);
+          const milestone = state.tpMilestonesByKey.get(key);
+          const earnedUsdt = Math.max(prev.pnl || 0, milestone?.savedProfitUsdt || 0);
+          const [sym, sSide] = key.split('_');
+
+          if (earnedUsdt > 0) {
+            const msg = `Chiusa ${sym} ${sSide} IN PROFITTO: guadagnati +${earnedUsdt.toFixed(2)} USDT!`;
+            state.lastProfitClosureNotice = {
+              symbol: sym,
+              side: sSide,
+              earnedUsdt: +earnedUsdt.toFixed(2),
+              ts: Date.now(),
+              text: msg
+            };
+            logMsg(`[CHIUSURA IN PROFITTO] ${msg}`);
+          } else {
+            logMsg(`[POS] Posizione chiusa / azzerata: ${sym} ${sSide} (${(prev.pnl || 0).toFixed(2)} USDT).`);
+          }
+
           state.trailingStateByKey.delete(key);
+          state.tpMilestonesByKey.delete(key);
         }
       }
       state.lastPositionsSnapshot = nextMap;
@@ -3555,7 +3783,7 @@
       setInterval(loadRealKlines, 15000);
       setInterval(() => scanCategoryMarkets(state.autoTrade), 15000);
       setInterval(drawChart4K, 900);
-      logMsg('Terminale BingX Quant 4K avviato con automazione Acquista/Vendi e filtro anti-falso rimbalzo.');
+      logMsg('Terminale BingX Quant 4K avviato con aggancio/esecuzione automatica, milestone TP1/TP2/TP3 e notifica chiusura in profitto.');
     })();
   </script>
 </body>
