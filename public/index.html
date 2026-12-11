@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BINGX FUTURES BEAST — 4K HFT &amp; Risk Terminal</title>
+  <title>BINGX FUTURES BEAST — 4K HFT, Trailing Stop &amp; Risk Sizing</title>
   <style>
     :root {
       --bg: #040811;
@@ -25,7 +25,7 @@
       color: var(--text);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    .shell { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .shell { max-width: 1540px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .card {
       background: rgba(10, 18, 32, 0.95);
       border: 1px solid var(--border);
@@ -52,6 +52,7 @@
     }
     .pill.live { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35); }
     .pill.kill { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .pill.trail { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); margin-left: 0; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button {
       border: 1px solid #2f4563;
@@ -82,6 +83,20 @@
       background: var(--panel);
       color: #fff;
       font-family: inherit;
+      font-size: 12px;
+    }
+    input:disabled { opacity: 0.5; cursor: not-allowed; }
+    .sizing-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #07101f;
+      border: 1px solid #1b3352;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
       font-size: 12px;
     }
     .kpi-grid {
@@ -118,7 +133,7 @@
     th, td { padding: 8px 10px; border-bottom: 1px solid #132236; text-align: left; white-space: nowrap; }
     th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
     .logs {
-      max-height: 210px;
+      max-height: 220px;
       overflow-y: auto;
       background: var(--panel);
       border: 1px solid #15253b;
@@ -143,6 +158,7 @@
           <span id="execModePill" class="pill">PAPER / SIM</span>
         </div>
         <div class="actions">
+          <button type="button" onclick="syncBalanceFromBingx()">LEGGI SALDO BINGX</button>
           <button type="button" class="btn-go" onclick="startEngine()">AVVIA MOTORE</button>
           <button type="button" class="btn-stop" onclick="stopEngine()">FERMA</button>
           <button type="button" class="btn-kill" onclick="triggerKillSwitch()">KILL-SWITCH</button>
@@ -153,7 +169,7 @@
         <label>
           Modalità Futures
           <select id="modeSelect">
-            <option value="GRID_PRO">GRID PRO (Dinamica + TP/SL)</option>
+            <option value="GRID_PRO">GRID PRO (Dinamica + Trailing)</option>
             <option value="MOMENTUM_SCALPER">MOMENTUM SCALPER (Breakout)</option>
             <option value="MEAN_REVERSION">MEAN REVERSION (Rientro Media)</option>
           </select>
@@ -168,40 +184,74 @@
         </label>
         <label>
           Leva (1x - 125x)
-          <input id="leverageInput" type="number" min="1" max="125" value="10" />
+          <input id="leverageInput" type="number" min="1" max="125" value="10" oninput="updateRiskSizingPreview()" />
         </label>
         <label>
-          Margine / Trade (USDT)
-          <input id="marginInput" type="number" min="0.5" step="0.5" value="5" />
+          Saldo Futures (USDT)
+          <input id="balanceInput" type="number" min="1" step="0.5" value="50" oninput="updateRiskSizingPreview()" />
+        </label>
+        <label>
+          Size Mode
+          <select id="sizingModeSelect" onchange="onSizingModeChange()">
+            <option value="AUTO_RISK">Auto Size (Rischio % Saldo)</option>
+            <option value="MANUAL">Margine Fisso (USDT)</option>
+          </select>
+        </label>
+        <label>
+          Rischio / Trade (%)
+          <input id="riskPctInput" type="number" min="0.1" max="25" step="0.1" value="1.5" oninput="updateRiskSizingPreview()" />
+        </label>
+        <label>
+          Margine Fisso (USDT)
+          <input id="marginInput" type="number" min="0.5" step="0.5" value="5" disabled oninput="updateRiskSizingPreview()" />
         </label>
         <label>
           Griglie / Max Posizioni
           <input id="gridsInput" type="number" min="2" max="40" value="4" />
         </label>
         <label>
-          Range Min
-          <input id="minPriceInput" type="number" step="any" placeholder="Auto" />
-        </label>
-        <label>
-          Range Max
-          <input id="maxPriceInput" type="number" step="any" placeholder="Auto" />
-        </label>
-        <label>
           Take Profit (%)
-          <input id="tpPctInput" type="number" min="0.05" step="0.05" value="1.2" />
+          <input id="tpPctInput" type="number" min="0.05" step="0.05" value="1.5" />
         </label>
         <label>
           Stop Loss (%)
-          <input id="slPctInput" type="number" min="0.05" step="0.05" value="0.8" />
+          <input id="slPctInput" type="number" min="0.05" step="0.05" value="0.8" oninput="updateRiskSizingPreview()" />
+        </label>
+        <label>
+          Trailing Stop
+          <select id="trailingSelect" onchange="onTrailingToggle()">
+            <option value="ON">ATTIVO (Dinamico)</option>
+            <option value="OFF">DISATTIVO</option>
+          </select>
+        </label>
+        <label>
+          Trailing Attivazione (%)
+          <input id="trailActInput" type="number" min="0.05" step="0.05" value="0.6" />
+        </label>
+        <label>
+          Trailing Distanza (%)
+          <input id="trailCbInput" type="number" min="0.05" step="0.05" value="0.35" />
         </label>
         <label>
           Max Drawdown (USDT)
-          <input id="ddInput" type="number" min="0.5" step="0.5" value="2.5" />
+          <input id="ddInput" type="number" min="0.5" step="0.5" value="5.0" />
         </label>
         <label>
           Loop Speed (ms)
           <input id="intervalInput" type="number" min="800" max="30000" step="100" value="1500" />
         </label>
+      </div>
+
+      <div class="sizing-banner">
+        <div>
+          <strong>Anteprima Position Sizing:</strong>
+          <span id="sizingPreviewText" style="color:var(--cyan);">Calcolo in corso...</span>
+        </div>
+        <div style="color:var(--muted);font-size:11px;">
+          Range opzionale:
+          <input id="minPriceInput" type="number" step="any" placeholder="Min Auto" style="width:105px;padding:4px 6px;" />
+          <input id="maxPriceInput" type="number" step="any" placeholder="Max Auto" style="width:105px;padding:4px 6px;" />
+        </div>
       </div>
 
       <div class="kpi-grid">
@@ -231,21 +281,22 @@
 
     <div class="two-col">
       <div class="card">
-        <div class="top"><span class="brand">POSIZIONI FUTURES APERTE</span></div>
+        <div class="top"><span class="brand">POSIZIONI FUTURES APERTE &amp; TRAILING STOP</span></div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
                 <th>Side</th>
                 <th>Entry</th>
-                <th>Qty</th>
-                <th>TP / SL</th>
+                <th>Qty / Margine</th>
+                <th>TP / SL Dinamico</th>
+                <th>Trailing</th>
                 <th>PnL Live</th>
                 <th>Azione</th>
               </tr>
             </thead>
             <tbody id="posBody">
-              <tr><td colspan="6" style="color:var(--muted);">Nessuna posizione aperta.</td></tr>
+              <tr><td colspan="7" style="color:var(--muted);">Nessuna posizione aperta.</td></tr>
             </tbody>
           </table>
         </div>
@@ -260,6 +311,7 @@
 
   <script>
     let allTickers = [];
+    let tickerMap = {};
     let candles = [];
     let tf = '1m';
     let lastState = null;
@@ -286,9 +338,66 @@
       return 'neu';
     }
 
+    function onSizingModeChange() {
+      const isAuto = document.getElementById('sizingModeSelect').value === 'AUTO_RISK';
+      document.getElementById('riskPctInput').disabled = !isAuto;
+      document.getElementById('marginInput').disabled = isAuto;
+      updateRiskSizingPreview();
+    }
+
+    function onTrailingToggle() {
+      const isOn = document.getElementById('trailingSelect').value === 'ON';
+      document.getElementById('trailActInput').disabled = !isOn;
+      document.getElementById('trailCbInput').disabled = !isOn;
+    }
+
+    function updateRiskSizingPreview() {
+      const sym = document.getElementById('symbolSelect').value || 'BTC-USDT';
+      const px = Number(tickerMap[sym]) || Number(lastState?.livePrice) || 100;
+      const lev = Math.max(1, Number(document.getElementById('leverageInput').value) || 10);
+      const bal = Math.max(1, Number(document.getElementById('balanceInput').value) || 50);
+      const slRatio = Math.max(0.05, Number(document.getElementById('slPctInput').value) || 0.8) / 100;
+      const isAuto = document.getElementById('sizingModeSelect').value === 'AUTO_RISK';
+
+      let notional = 0;
+      let margin = 0;
+      let riskUsdt = 0;
+
+      if (isAuto) {
+        const riskPct = Math.max(0.1, Number(document.getElementById('riskPctInput').value) || 1.5);
+        riskUsdt = bal * (riskPct / 100);
+        notional = riskUsdt / slRatio;
+        margin = notional / lev;
+        if (margin > bal * 0.85) {
+          margin = bal * 0.85;
+          notional = margin * lev;
+          riskUsdt = notional * slRatio;
+        }
+      } else {
+        margin = Math.max(0.5, Number(document.getElementById('marginInput').value) || 5);
+        notional = margin * lev;
+        riskUsdt = notional * slRatio;
+      }
+
+      const qty = px > 0 ? notional / px : 0;
+      document.getElementById('sizingPreviewText').textContent =
+        `Size stimata: ${qty.toFixed(4)} ${sym.replace('-USDT', '')} | Margine: ${margin.toFixed(2)} USDT | Nozionale: ${notional.toFixed(2)} USDT | Perdita max su SL: -${riskUsdt.toFixed(2)} USDT`;
+    }
+
     function setTf(nextTf) {
       tf = nextTf;
       loadKlines();
+    }
+
+    async function syncBalanceFromBingx() {
+      try {
+        const res = await fetch('/api/futures/balance');
+        const data = await res.json();
+        if (data.ok && Number(data.balance) > 0) {
+          document.getElementById('balanceInput').value = Number(data.balance).toFixed(2);
+          updateRiskSizingPreview();
+        }
+      } catch (_) {}
     }
 
     async function loadTickers() {
@@ -296,7 +405,10 @@
       const data = await res.json();
       if (data.ok && Array.isArray(data.tickers)) {
         allTickers = data.tickers;
+        tickerMap = {};
+        allTickers.forEach((t) => { tickerMap[t.symbol] = t.price; });
         filterFutures();
+        updateRiskSizingPreview();
       }
     }
 
@@ -308,9 +420,11 @@
       sel.innerHTML = list.map((t) => `<option value="${t.symbol}">${t.symbol} — ${fmtPrice(t.price)}</option>`).join('');
       if (prev && list.some((t) => t.symbol === prev)) sel.value = prev;
       else if (list.length) sel.value = list[0].symbol;
+      updateRiskSizingPreview();
     }
 
     function onSymbolChange() {
+      updateRiskSizingPreview();
       loadKlines();
     }
 
@@ -350,11 +464,13 @@
 
       const levels = lastState?.gridLevels || [];
       const signals = lastState?.signals || [];
+      const positions = lastState?.positions || [];
       const pool = [
         ...list.flatMap((c) => [c.high, c.low]),
         liveP,
         ...levels.map((l) => l.price),
         ...signals.map((s) => s.price),
+        ...positions.flatMap((p) => [p.tpPrice, p.slPrice]),
       ].filter((x) => Number.isFinite(x) && x > 0);
 
       let yMin = Math.min(...pool);
@@ -384,10 +500,24 @@
         ctx.fillText(fmtPrice(gp), right + 6, gy + 3);
       }
 
+      // Linee TP e Trailing SL delle posizioni aperte
+      for (const p of positions) {
+        const ySl = yOf(p.slPrice);
+        ctx.strokeStyle = p.trailingArmed ? '#fbbf24' : '#f87171';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(left, ySl);
+        ctx.lineTo(right, ySl);
+        ctx.stroke();
+        ctx.fillStyle = p.trailingArmed ? '#fbbf24' : '#f87171';
+        ctx.fillText(`${p.trailingArmed ? 'TRAIL SL' : 'SL'} ${fmtPrice(p.slPrice)}`, left + 6, ySl - 3);
+        ctx.setLineDash([]);
+      }
+
       for (const lvl of levels) {
         const ly = yOf(lvl.price);
-        ctx.strokeStyle = lvl.action === 'BUY' ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)';
-        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = lvl.action === 'BUY' ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)';
+        ctx.setLineDash([2, 3]);
         ctx.beginPath();
         ctx.moveTo(left, ly);
         ctx.lineTo(right, ly);
@@ -413,13 +543,13 @@
       });
 
       signals.slice(-10).forEach((s, idx) => {
-        const x = right - 24 - idx * 56;
+        const x = right - 26 - idx * 58;
         if (x < left + 20) return;
         const y = yOf(s.price);
         const isLong = s.type === 'LONG';
         const isClose = s.type === 'CLOSE';
         ctx.fillStyle = isClose ? '#d97706' : isLong ? '#15803d' : '#b91c1c';
-        ctx.fillRect(x - 24, y - 9, 52, 16);
+        ctx.fillRect(x - 24, y - 9, 54, 16);
         ctx.fillStyle = '#fff';
         ctx.font = '700 9px ui-monospace, monospace';
         ctx.fillText(`${s.type} ${fmtPrice(s.price)}`, x - 21, y + 2);
@@ -474,17 +604,21 @@
       const posBody = document.getElementById('posBody');
       const positions = eng.positions || [];
       if (!positions.length) {
-        posBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Nessuna posizione aperta.</td></tr>';
+        posBody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">Nessuna posizione aperta.</td></tr>';
       } else {
         posBody.innerHTML = positions.map((p) => {
           const diff = p.side === 'LONG' ? (eng.livePrice - p.entryPrice) : (p.entryPrice - eng.livePrice);
           const lpnl = diff * p.qty;
+          const trailBadge = p.trailingArmed
+            ? `<span class="pill trail">ARMATO @ ${fmtPrice(p.peakPrice)}</span>`
+            : `<span style="color:var(--muted);">In attesa</span>`;
           return `
             <tr>
               <td class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</td>
               <td>${fmtPrice(p.entryPrice)}</td>
-              <td>${p.qty}</td>
-              <td>${fmtPrice(p.tpPrice)} / ${fmtPrice(p.slPrice)}</td>
+              <td>${p.qty} (${Number(p.margin || 0).toFixed(2)} USDT)</td>
+              <td>${fmtPrice(p.tpPrice)} / <strong>${fmtPrice(p.slPrice)}</strong></td>
+              <td>${trailBadge}</td>
               <td class="${pnlCls(lpnl)}">${fmtPnl(lpnl)}</td>
               <td><button type="button" class="btn-sm" onclick="closePos('${p.id}')">CHIUDI</button></td>
             </tr>
@@ -506,12 +640,18 @@
         mode: document.getElementById('modeSelect').value,
         symbol: document.getElementById('symbolSelect').value,
         leverage: Number(document.getElementById('leverageInput').value),
+        accountBalance: Number(document.getElementById('balanceInput').value),
+        useAutoRiskSizing: document.getElementById('sizingModeSelect').value === 'AUTO_RISK',
+        riskPerTradePct: Number(document.getElementById('riskPctInput').value),
         marginPerTrade: Number(document.getElementById('marginInput').value),
         grids: Number(document.getElementById('gridsInput').value),
         minPrice: Number(document.getElementById('minPriceInput').value) || 0,
         maxPrice: Number(document.getElementById('maxPriceInput').value) || 0,
         tpPct: Number(document.getElementById('tpPctInput').value),
         slPct: Number(document.getElementById('slPctInput').value),
+        trailingEnabled: document.getElementById('trailingSelect').value === 'ON',
+        trailingActivationPct: Number(document.getElementById('trailActInput').value),
+        trailingCallbackPct: Number(document.getElementById('trailCbInput').value),
         maxDrawdownUsdt: Number(document.getElementById('ddInput').value),
         tickIntervalMs: Number(document.getElementById('intervalInput').value),
       };
@@ -557,7 +697,10 @@
     window.addEventListener('resize', renderChart);
 
     (async function init() {
+      onSizingModeChange();
+      onTrailingToggle();
       await loadTickers();
+      await syncBalanceFromBingx();
       await loadKlines();
       await pollState();
       setInterval(pollState, 1200);
