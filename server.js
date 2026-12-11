@@ -7,11 +7,11 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const BINGX_BASE_URL = (process.env.BINGX_BASE_URL || 'https://open-api.bingx.com').replace(/\/+$/, '');
-const BINGX_API_KEY = (process.env.BINGX_API_KEY || '').trim();
-const BINGX_API_SECRET = (process.env.BINGX_API_SECRET || '').trim();
-const BINGX_LIVE_FUTURES = String(process.env.BINGX_LIVE_FUTURES || 'false').toLowerCase() === 'true';
+const ENV_API_KEY = (process.env.BINGX_API_KEY || '').trim();
+const ENV_API_SECRET = (process.env.BINGX_API_SECRET || '').trim();
+const ENV_LIVE_FUTURES = String(process.env.BINGX_LIVE_FUTURES || 'false').toLowerCase() === 'true';
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
 function normalizeFuturesSymbol(raw) {
   const cleaned = String(raw || '')
@@ -40,21 +40,21 @@ function createInitialEngineState() {
   return {
     running: false,
     killSwitchTriggered: false,
-    mode: 'GRID_PRO', // 'GRID_PRO' | 'MOMENTUM_SCALPER' | 'MEAN_REVERSION'
+    mode: 'GRID_PRO',
     symbol: 'BTC-USDT',
     leverage: 10,
     accountBalance: 50,
-    riskPerTradePct: 1.5,     // % del saldo da rischiare per singolo trade
-    useAutoRiskSizing: true,  // Se true calcola automaticamente size e margine dal rischio %
-    marginPerTrade: 5,        // Usato come fallback manuale o tetto massimo per singolo trade
+    riskPerTradePct: 1.5,
+    useAutoRiskSizing: true,
+    marginPerTrade: 5,
     grids: 4,
     minPrice: 0,
     maxPrice: 0,
     tpPct: 1.5,
     slPct: 0.8,
     trailingEnabled: true,
-    trailingActivationPct: 0.6, // Si arma quando il trade raggiunge +0.6% di movimento favorevole
-    trailingCallbackPct: 0.35,  // Insegue il prezzo mantenendo uno stop a 0.35% dal picco
+    trailingActivationPct: 0.6,
+    trailingCallbackPct: 0.35,
     maxDrawdownUsdt: 5.0,
     tickIntervalMs: 1500,
     hedgeMode: false,
@@ -74,8 +74,25 @@ function createInitialEngineState() {
 }
 
 let engine = createInitialEngineState();
+let runtimeCredentials = {
+  apiKey: '',
+  apiSecret: '',
+  demoMode: false,
+  sendRealOrders: ENV_LIVE_FUTURES,
+};
 let loopTimer = null;
 let isLoopBusy = false;
+
+function getActiveCredentials(override = {}) {
+  const apiKey = String(override.apiKey ?? runtimeCredentials.apiKey ?? ENV_API_KEY).trim();
+  const apiSecret = String(override.apiSecret ?? runtimeCredentials.apiSecret ?? ENV_API_SECRET).trim();
+  const demoMode = override.demoMode !== undefined ? Boolean(override.demoMode) : Boolean(runtimeCredentials.demoMode);
+  const sendRealOrders =
+    override.sendRealOrders !== undefined
+      ? Boolean(override.sendRealOrders)
+      : Boolean(runtimeCredentials.sendRealOrders || ENV_LIVE_FUTURES);
+  return { apiKey, apiSecret, demoMode, sendRealOrders };
+}
 
 function logEvent(message, level = 'INFO') {
   const entry = {
@@ -101,36 +118,45 @@ function pushSignal({ type, price, qty, reason = '', pnl = null }) {
   return sig;
 }
 
-function signBingxQuery(paramsObj) {
+function signBingxQuery(paramsObj, apiSecret) {
   const sorted = Object.keys(paramsObj)
     .filter((k) => paramsObj[k] !== undefined && paramsObj[k] !== null && paramsObj[k] !== '')
     .sort();
   const qs = sorted.map((k) => `${k}=${encodeURIComponent(String(paramsObj[k]))}`).join('&');
-  const signature = crypto.createHmac('sha256', BINGX_API_SECRET).update(qs).digest('hex');
+  const signature = crypto.createHmac('sha256', apiSecret).update(qs).digest('hex');
   return `${qs}&signature=${signature}`;
 }
 
-async function bingxSwapPrivate(method, endpoint, params = {}) {
-  if (!BINGX_API_KEY || !BINGX_API_SECRET) {
-    throw new Error('BINGX_API_KEY o BINGX_API_SECRET mancanti nelle variabili ambiente.');
+async function bingxSwapPrivate(method, endpoint, params = {}, credsOverride = {}) {
+  const { apiKey, apiSecret } = getActiveCredentials(credsOverride);
+  if (!apiKey || !apiSecret) {
+    throw new Error('API Key o API Secret BingX mancanti.');
   }
   const fullParams = {
     ...params,
     timestamp: Date.now(),
     recvWindow: 10000,
   };
-  const signed = signBingxQuery(fullParams);
+  const signed = signBingxQuery(fullParams, apiSecret);
   const url = `${BINGX_BASE_URL}${endpoint}?${signed}`;
   const resp = await fetch(url, {
     method,
     headers: {
-      'X-BX-APIKEY': BINGX_API_KEY,
+      'X-BX-APIKEY': apiKey,
       'Content-Type': 'application/json',
     },
   });
-  const data = await resp.json().catch(() => ({}));
+  const text = await resp.text();
+  let data = {};
+  try {
+    data = JSON.parse(text);
+  } catch (_) {
+    throw new Error(`BingX [${endpoint}] risposta non JSON (HTTP ${resp.status})`);
+  }
   if (!resp.ok || (data && data.code !== undefined && Number(data.code) !== 0)) {
-    throw new Error(`BingX [${endpoint}] ${data?.msg || data?.message || resp.statusText} (code=${data?.code ?? resp.status})`);
+    throw new Error(
+      `BingX [${endpoint}] ${data?.msg || data?.message || resp.statusText} (code=${data?.code ?? resp.status})`
+    );
   }
   return data;
 }
@@ -139,7 +165,13 @@ async function fetchFuturesTicker(symbol) {
   const sym = normalizeFuturesSymbol(symbol);
   const url = `${BINGX_BASE_URL}/openApi/swap/v2/quote/ticker?symbol=${encodeURIComponent(sym)}`;
   const resp = await fetch(url);
-  const raw = await resp.json().catch(() => ({}));
+  const text = await resp.text();
+  let raw = {};
+  try {
+    raw = JSON.parse(text);
+  } catch (_) {
+    throw new Error(`Ticker BingX non JSON per ${sym}`);
+  }
   const d = Array.isArray(raw?.data) ? raw.data[0] : raw?.data || raw;
   const lastPrice = Number(d?.lastPrice ?? d?.price ?? d?.close ?? 0);
   const markPrice = Number(d?.markPrice ?? lastPrice);
@@ -157,31 +189,33 @@ async function fetchFuturesTicker(symbol) {
   };
 }
 
-async function fetchFuturesAccountBalance() {
-  if (!BINGX_API_KEY || !BINGX_API_SECRET) {
-    return null;
+async function fetchFuturesAccountBalance(credsOverride = {}) {
+  const { apiKey, apiSecret } = getActiveCredentials(credsOverride);
+  if (!apiKey || !apiSecret) {
+    return { balance: null, simulated: true, reason: 'Credenziali API non impostate' };
   }
-  try {
-    const data = await bingxSwapPrivate('GET', '/openApi/swap/v2/user/balance');
-    const balObj = data?.data?.balance || data?.data || {};
-    const available = Number(balObj?.availableMargin ?? balObj?.balance ?? 0);
-    return Number.isFinite(available) && available > 0 ? available : null;
-  } catch (_) {
-    return null;
-  }
+  const data = await bingxSwapPrivate('GET', '/openApi/swap/v2/user/balance', {}, credsOverride);
+  const balObj = data?.data?.balance || data?.data || {};
+  const available = Number(balObj?.availableMargin ?? balObj?.balance ?? balObj?.equity ?? 0);
+  return {
+    balance: Number.isFinite(available) && available >= 0 ? available : null,
+    simulated: false,
+    raw: balObj,
+  };
 }
 
-async function syncPositionModeAndLeverage(symbol, leverage) {
+async function syncPositionModeAndLeverage(symbol, leverage, credsOverride = {}) {
   const sym = normalizeFuturesSymbol(symbol);
   const lev = Math.max(1, Math.min(125, Math.trunc(Number(leverage) || 10)));
+  const { apiKey, apiSecret, sendRealOrders } = getActiveCredentials(credsOverride);
 
-  if (!BINGX_LIVE_FUTURES || !BINGX_API_KEY || !BINGX_API_SECRET) {
+  if (!sendRealOrders || !apiKey || !apiSecret) {
     return { simulated: true, hedgeMode: engine.hedgeMode, leverage: lev };
   }
 
   let isHedge = false;
   try {
-    const dual = await bingxSwapPrivate('GET', '/openApi/swap/v2/user/dualSidePosition');
+    const dual = await bingxSwapPrivate('GET', '/openApi/swap/v2/user/dualSidePosition', {}, credsOverride);
     isHedge = Boolean(dual?.data?.dualSidePosition);
   } catch (_) {
     isHedge = false;
@@ -191,11 +225,12 @@ async function syncPositionModeAndLeverage(symbol, leverage) {
   const sidesToSync = isHedge ? ['LONG', 'SHORT'] : ['BOTH'];
 
   for (const side of sidesToSync) {
-    await bingxSwapPrivate('POST', '/openApi/swap/v2/trade/leverage', {
-      symbol: sym,
-      side,
-      leverage: lev,
-    });
+    await bingxSwapPrivate(
+      'POST',
+      '/openApi/swap/v2/trade/leverage',
+      { symbol: sym, side, leverage: lev },
+      credsOverride
+    );
   }
 
   return { simulated: false, hedgeMode: isHedge, leverage: lev };
@@ -222,7 +257,6 @@ function computeRiskBasedOrderSize(price, cfg = engine) {
   const riskPct = Math.max(0.1, Math.min(25, Number(cfg.riskPerTradePct) || 1.5));
   const targetRiskUsdt = effectiveBalance * (riskPct / 100);
 
-  // Per far sì che qty * (px * slRatio) == targetRiskUsdt -> notional = targetRiskUsdt / slRatio
   let targetNotional = targetRiskUsdt / slRatio;
   const maxAllowedMargin = effectiveBalance * 0.85;
   let requiredMargin = targetNotional / lev;
@@ -245,7 +279,7 @@ function computeRiskBasedOrderSize(price, cfg = engine) {
   };
 }
 
-async function executeFuturesOrder({ symbol, side, action, qty, price }) {
+async function executeFuturesOrder({ symbol, side, action, qty, price, orderType = 'MARKET', tpPrice = null, slPrice = null, credsOverride = {} }) {
   const sym = normalizeFuturesSymbol(symbol);
   const safeQty = Number(qty);
   if (!Number.isFinite(safeQty) || safeQty <= 0) {
@@ -258,16 +292,18 @@ async function executeFuturesOrder({ symbol, side, action, qty, price }) {
       : (side === 'LONG' ? 'SELL' : 'BUY');
 
   const positionSide = engine.hedgeMode ? side : 'BOTH';
+  const { apiKey, apiSecret, sendRealOrders } = getActiveCredentials(credsOverride);
 
-  if (!BINGX_LIVE_FUTURES) {
+  if (!sendRealOrders || !apiKey || !apiSecret) {
     return {
       simulated: true,
       symbol: sym,
       side: orderSide,
       positionSide,
-      type: 'MARKET',
+      type: orderType,
       quantity: safeQty,
       price,
+      reason: !sendRealOrders ? 'Invio API Reale non attivo' : 'API Key/Secret non configurate',
     };
   }
 
@@ -275,17 +311,27 @@ async function executeFuturesOrder({ symbol, side, action, qty, price }) {
     symbol: sym,
     side: orderSide,
     positionSide,
-    type: 'MARKET',
+    type: orderType === 'LIMIT' ? 'LIMIT' : 'MARKET',
     quantity: safeQty,
   };
 
-  const resp = await bingxSwapPrivate('POST', '/openApi/swap/v2/trade/order', params);
+  if (params.type === 'LIMIT' && Number(price) > 0) {
+    params.price = Number(price);
+  }
+  if (action === 'OPEN' && Number(tpPrice) > 0) {
+    params.takeProfit = JSON.stringify({ type: 'TAKE_PROFIT_MARKET', stopPrice: Number(tpPrice), workingType: 'MARK_PRICE' });
+  }
+  if (action === 'OPEN' && Number(slPrice) > 0) {
+    params.stopLoss = JSON.stringify({ type: 'STOP_MARKET', stopPrice: Number(slPrice), workingType: 'MARK_PRICE' });
+  }
+
+  const resp = await bingxSwapPrivate('POST', '/openApi/swap/v2/trade/order', params, credsOverride);
   return {
     simulated: false,
     symbol: sym,
     side: orderSide,
     positionSide,
-    type: 'MARKET',
+    type: params.type,
     quantity: safeQty,
     price,
     order: resp.data || resp,
@@ -327,64 +373,81 @@ function calcFloatingPnl(price) {
   }, 0);
 }
 
-async function openPosition(side, price, reason) {
+async function openPosition(side, price, reason, customQty = null, customTp = null, customSl = null, orderType = 'MARKET', credsOverride = {}) {
   const dec = priceDecimals(price);
   const sizing = computeRiskBasedOrderSize(price, engine);
-  if (sizing.qty <= 0) return;
+  const qty = customQty && Number(customQty) > 0 ? Number(Number(customQty).toFixed(4)) : sizing.qty;
+  if (qty <= 0) return;
 
   const usedMarginTotal = (engine.positions || []).reduce((s, p) => s + (Number(p.margin) || 0), 0);
   const effectiveBalance = Math.max(1, Number(engine.accountBalance) + Number(engine.realizedPnl || 0));
-  if (usedMarginTotal + sizing.marginUsed > effectiveBalance * 0.95) {
+  const marginUsed = customQty && Number(customQty) > 0
+    ? Number(((qty * price) / Math.max(1, Number(engine.leverage) || 10)).toFixed(4))
+    : sizing.marginUsed;
+
+  if (usedMarginTotal + marginUsed > effectiveBalance * 0.95) {
     logEvent(`Ingresso ${side} saltato: margine impegnato (${usedMarginTotal.toFixed(2)} USDT) vicino al saldo (${effectiveBalance.toFixed(2)} USDT).`, 'WARN');
     return;
   }
+
+  const tpFactor = Math.max(0.05, Number(engine.tpPct) || 1.5) / 100;
+  const slFactor = Math.max(0.05, Number(engine.slPct) || 0.8) / 100;
+  const tpPrice = customTp && Number(customTp) > 0
+    ? Number(Number(customTp).toFixed(dec))
+    : Number((side === 'LONG' ? price * (1 + tpFactor) : price * (1 - tpFactor)).toFixed(dec));
+  const slPrice = customSl && Number(customSl) > 0
+    ? Number(Number(customSl).toFixed(dec))
+    : Number((side === 'LONG' ? price * (1 - slFactor) : price * (1 + slFactor)).toFixed(dec));
 
   const res = await executeFuturesOrder({
     symbol: engine.symbol,
     side,
     action: 'OPEN',
-    qty: sizing.qty,
+    qty,
     price,
+    orderType,
+    tpPrice,
+    slPrice,
+    credsOverride,
   });
-
-  const tpFactor = Math.max(0.05, Number(engine.tpPct) || 1.5) / 100;
-  const slFactor = Math.max(0.05, Number(engine.slPct) || 0.8) / 100;
-  const tpPrice = Number((side === 'LONG' ? price * (1 + tpFactor) : price * (1 - tpFactor)).toFixed(dec));
-  const slPrice = Number((side === 'LONG' ? price * (1 - slFactor) : price * (1 + slFactor)).toFixed(dec));
 
   const pos = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    symbol: engine.symbol,
     side,
     entryPrice: price,
-    qty: sizing.qty,
-    margin: sizing.marginUsed,
+    qty,
+    margin: marginUsed,
     riskUsdt: sizing.riskUsdt,
     leverage: Number(engine.leverage) || 10,
     tpPrice,
     slPrice,
     peakPrice: price,
     trailingArmed: false,
+    simulated: Boolean(res.simulated),
     openedAt: new Date().toISOString(),
     reason,
   };
 
   engine.positions = [...engine.positions, pos];
-  pushSignal({ type: side, price, qty: sizing.qty, reason: `${reason}${res.simulated ? ' [SIM]' : ' [LIVE]'}` });
+  pushSignal({ type: side, price, qty, reason: `${reason}${res.simulated ? ' [SIM]' : ' [LIVE]'}` });
   logEvent(
-    `${side} ${sizing.qty} ${engine.symbol} @ ${price} | Margine ${sizing.marginUsed} USDT (Rischio ${sizing.riskUsdt} USDT) | TP ${tpPrice} / SL ${slPrice}`
+    `${side} ${qty} ${engine.symbol} @ ${price} (${res.simulated ? 'SIM' : 'LIVE'}) | TP ${tpPrice} / SL ${slPrice} — ${reason}`
   );
+  return { pos, execution: res };
 }
 
-async function closePositionAtIndex(idx, price, reason) {
+async function closePositionAtIndex(idx, price, reason, credsOverride = {}) {
   const pos = engine.positions[idx];
   if (!pos) return;
 
   const res = await executeFuturesOrder({
-    symbol: engine.symbol,
+    symbol: pos.symbol || engine.symbol,
     side: pos.side,
     action: 'CLOSE',
     qty: pos.qty,
     price,
+    credsOverride,
   });
 
   const rawDiff = pos.side === 'LONG' ? (price - pos.entryPrice) : (pos.entryPrice - price);
@@ -403,7 +466,7 @@ async function closePositionAtIndex(idx, price, reason) {
     pnl,
   });
   logEvent(
-    `CHIUSO ${pos.side} ${pos.qty} ${engine.symbol} @ ${price} | PnL: ${pnl >= 0 ? '+' : ''}${pnl} USDT (${reason})`,
+    `CHIUSO ${pos.side} ${pos.qty} ${pos.symbol || engine.symbol} @ ${price} | PnL: ${pnl >= 0 ? '+' : ''}${pnl} USDT (${reason})`,
     pnl < 0 ? 'WARN' : 'INFO'
   );
 }
@@ -417,7 +480,6 @@ async function evaluateRiskAndExits(price) {
   for (let i = engine.positions.length - 1; i >= 0; i--) {
     const pos = engine.positions[i];
 
-    // Aggiornamento Trailing Stop Dinamico
     if (trailOn) {
       if (pos.side === 'LONG') {
         if (price > (pos.peakPrice || pos.entryPrice)) {
@@ -452,7 +514,6 @@ async function evaluateRiskAndExits(price) {
       }
     }
 
-    // Verifica uscita su TP o SL / Trailing SL
     if (pos.side === 'LONG') {
       if (price >= pos.tpPrice) {
         await closePositionAtIndex(i, price, `TP raggiunto (${pos.tpPrice})`);
@@ -470,7 +531,6 @@ async function evaluateRiskAndExits(price) {
     }
   }
 
-  // Kill-Switch su Max Drawdown
   const totalPnl = engine.realizedPnl + calcFloatingPnl(price);
   const maxLoss = Math.abs(Number(engine.maxDrawdownUsdt) || 5.0);
   if (totalPnl <= -maxLoss) {
@@ -594,7 +654,13 @@ app.get('/api/futures/tickers', async (req, res) => {
     const q = String(req.query.q || '').trim().toUpperCase();
     const url = `${BINGX_BASE_URL}/openApi/swap/v2/quote/ticker`;
     const resp = await fetch(url);
-    const raw = await resp.json().catch(() => ({}));
+    const text = await resp.text();
+    let raw = {};
+    try {
+      raw = JSON.parse(text);
+    } catch (_) {
+      return res.status(502).json({ ok: false, error: 'Risposta tickers BingX non JSON' });
+    }
     const list = Array.isArray(raw?.data) ? raw.data : [];
 
     const tickers = list
@@ -620,7 +686,13 @@ app.get('/api/futures/klines', async (req, res) => {
     const limit = Math.max(20, Math.min(150, Number(req.query.limit) || 60));
     const url = `${BINGX_BASE_URL}/openApi/swap/v3/quote/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(interval)}&limit=${limit}`;
     const resp = await fetch(url);
-    const raw = await resp.json().catch(() => ({}));
+    const text = await resp.text();
+    let raw = {};
+    try {
+      raw = JSON.parse(text);
+    } catch (_) {
+      return res.status(502).json({ ok: false, error: 'Risposta klines BingX non JSON' });
+    }
     const rows = Array.isArray(raw?.data) ? raw.data : [];
 
     const candles = rows
@@ -651,17 +723,120 @@ app.get('/api/futures/klines', async (req, res) => {
 });
 
 app.get('/api/futures/balance', async (req, res) => {
-  const liveBal = await fetchFuturesAccountBalance();
-  return res.json({ ok: true, balance: liveBal });
+  try {
+    const info = await fetchFuturesAccountBalance();
+    return res.json({ ok: true, ...info });
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/account/sync', async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (typeof body.apiKey === 'string' && body.apiKey.trim()) {
+      runtimeCredentials.apiKey = body.apiKey.trim();
+    }
+    if (typeof body.apiSecret === 'string' && body.apiSecret.trim()) {
+      runtimeCredentials.apiSecret = body.apiSecret.trim();
+    }
+    if (body.demoMode !== undefined) {
+      runtimeCredentials.demoMode = Boolean(body.demoMode);
+    }
+    if (body.sendRealOrders !== undefined) {
+      runtimeCredentials.sendRealOrders = Boolean(body.sendRealOrders);
+    }
+
+    const creds = getActiveCredentials(body);
+    if (!creds.apiKey || !creds.apiSecret) {
+      return res.json({
+        ok: true,
+        synced: false,
+        liveExecutionEnabled: creds.sendRealOrders,
+        demoMode: creds.demoMode,
+        message: 'Credenziali locali aggiornate (inserisci API Key e Secret per leggere il saldo reale BingX).',
+      });
+    }
+
+    const balInfo = await fetchFuturesAccountBalance(creds);
+    if (Number(balInfo.balance) > 0) {
+      engine.accountBalance = Number(balInfo.balance);
+    }
+
+    logEvent(
+      `Sincronizzazione BingX completata (${creds.demoMode ? 'VST DEMO' : 'USDT LIVE'} | Invio Reale: ${creds.sendRealOrders ? 'ON' : 'OFF'})`
+    );
+
+    return res.json({
+      ok: true,
+      synced: true,
+      balance: balInfo.balance,
+      liveExecutionEnabled: creds.sendRealOrders,
+      demoMode: creds.demoMode,
+    });
+  } catch (err) {
+    logEvent(`Errore sincronizzazione: ${err.message}`, 'ERROR');
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/futures/order', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const symbol = normalizeFuturesSymbol(body.symbol || engine.symbol);
+    const side = String(body.side || 'LONG').toUpperCase() === 'SHORT' ? 'SHORT' : 'LONG';
+    const orderType = String(body.orderType || 'MARKET').toUpperCase() === 'LIMIT' ? 'LIMIT' : 'MARKET';
+    const leverage = Math.max(1, Math.min(125, Math.trunc(Number(body.leverage) || engine.leverage || 10)));
+    const ticker = await fetchFuturesTicker(symbol);
+    const execPrice = orderType === 'LIMIT' && Number(body.price) > 0 ? Number(body.price) : ticker.lastPrice;
+
+    const creds = getActiveCredentials({
+      apiKey: body.apiKey,
+      apiSecret: body.apiSecret,
+      demoMode: body.demoMode,
+      sendRealOrders: body.sendRealOrders,
+    });
+
+    engine.symbol = symbol;
+    engine.leverage = leverage;
+    engine.livePrice = ticker.lastPrice;
+    engine.markPrice = ticker.markPrice;
+
+    await syncPositionModeAndLeverage(symbol, leverage, creds);
+
+    const qty = Number(body.qty);
+    const created = await openPosition(
+      side,
+      execPrice,
+      body.reason || 'Ordine manuale terminale',
+      Number.isFinite(qty) && qty > 0 ? qty : null,
+      Number(body.tpPrice) || null,
+      Number(body.slPrice) || null,
+      orderType,
+      creds
+    );
+
+    return res.json({
+      ok: true,
+      simulated: Boolean(created?.execution?.simulated),
+      position: created?.pos || null,
+      execution: created?.execution || null,
+    });
+  } catch (err) {
+    logEvent(`Errore ordine: ${err.message}`, 'ERROR');
+    return res.status(400).json({ ok: false, error: err.message });
+  }
 });
 
 app.get('/api/engine/state', (req, res) => {
   const floatingPnl = Number(calcFloatingPnl(engine.livePrice).toFixed(4));
   const totalPnl = Number((engine.realizedPnl + floatingPnl).toFixed(4));
   const previewSizing = engine.livePrice > 0 ? computeRiskBasedOrderSize(engine.livePrice, engine) : null;
+  const creds = getActiveCredentials();
   return res.json({
     ok: true,
-    liveExecutionEnabled: BINGX_LIVE_FUTURES,
+    liveExecutionEnabled: Boolean(creds.sendRealOrders && creds.apiKey && creds.apiSecret),
+    demoMode: creds.demoMode,
     engine: {
       ...engine,
       floatingPnl,
@@ -691,7 +866,8 @@ app.post('/api/engine/start', async (req, res) => {
     const minPrice = Number(body.minPrice) > 0 ? Number(body.minPrice) : Number((livePrice * 0.985).toFixed(dec));
     const maxPrice = Number(body.maxPrice) > minPrice ? Number(body.maxPrice) : Number((livePrice * 1.015).toFixed(dec));
 
-    const levSync = await syncPositionModeAndLeverage(symbol, leverage);
+    const creds = getActiveCredentials(body);
+    const levSync = await syncPositionModeAndLeverage(symbol, leverage, creds);
 
     const nextCfg = {
       ...createInitialEngineState(),
@@ -726,13 +902,13 @@ app.post('/api/engine/start', async (req, res) => {
 
     const sizing = computeRiskBasedOrderSize(livePrice, engine);
     logEvent(
-      `AVVIO FUTURES [${mode}] ${symbol} @ ${livePrice} | Leva ${leverage}x | Size ${sizing.qty} (Margine ${sizing.marginUsed} USDT, Rischio ${sizing.riskUsdt} USDT) | Trail ${engine.trailingEnabled ? `ON (${engine.trailingActivationPct}%/${engine.trailingCallbackPct}%)` : 'OFF'}`
+      `AVVIO FUTURES [${mode}] ${symbol} @ ${livePrice} | Leva ${leverage}x | Size ${sizing.qty} (Margine ${sizing.marginUsed} USDT, Rischio ${sizing.riskUsdt} USDT)`
     );
     startEngineLoop();
 
     return res.json({
       ok: true,
-      liveExecutionEnabled: BINGX_LIVE_FUTURES,
+      liveExecutionEnabled: Boolean(creds.sendRealOrders && creds.apiKey && creds.apiSecret),
       leverageSync: levSync,
       engine,
     });
@@ -781,10 +957,15 @@ app.post('/api/engine/close-position', async (req, res) => {
   }
 });
 
+// Qualsiasi rotta /api/* non trovata risponde SEMPRE in JSON (mai in HTML)
+app.use('/api', (req, res) => {
+  return res.status(404).json({ ok: false, error: `Endpoint API non trovato: ${req.method} ${req.originalUrl}` });
+});
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'templates', 'index.html'));
 });
 
 app.listen(PORT, () => {
-  console.log(`BingX Futures Beast Engine running on port ${PORT} (LIVE=${BINGX_LIVE_FUTURES})`);
+  console.log(`BingX Futures Beast Engine running on port ${PORT}`);
 });
