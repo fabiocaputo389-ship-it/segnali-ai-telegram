@@ -95,13 +95,63 @@
     .price-pill { color: #34d399; font-weight: 700; font-size: 13px; }
     .metrics {
       display: flex;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
       font-size: 12px;
       color: #cbd5e1;
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid #182638;
+    }
+    .live-telemetry {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: #08101c;
+      border: 1px solid #1a2d46;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .pnl-pos { color: #34d399; font-weight: 700; }
+    .pnl-neg { color: #f87171; font-weight: 700; }
+    .pnl-neu { color: #cbd5e1; font-weight: 700; }
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    .chart-box {
+      width: 100%;
+      background: #070c14;
+      border: 1px solid #19273b;
+      border-radius: 8px;
+      padding: 6px;
+    }
+    svg.grid-chart {
+      width: 100%;
+      height: 310px;
+      display: block;
+    }
+    .markers-strip {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .marker-chip {
+      padding: 4px 9px;
+      border-radius: 5px;
+      border: 1px solid #23354d;
+      background: #09111d;
     }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -114,6 +164,7 @@
     th { color: #94a3b8; font-size: 11px; }
     .buy { color: #34d399; font-weight: 700; }
     .sell { color: #f87171; font-weight: 700; }
+    .close-tag { color: #fbbf24; font-weight: 700; }
     .wait { color: #fbbf24; }
     .pos { color: #38bdf8; font-weight: 700; }
     .log-box {
@@ -143,9 +194,9 @@
         <div class="controls-bar">
           <label style="flex-direction:row;align-items:center;gap:6px;margin:0;">
             <span>Saldo (USDT):</span>
-            <input id="balanceInput" type="number" step="0.1" value="5.70" style="width:74px;padding:4px 6px;" onchange="renderStrategyAdvisor()" />
+            <input id="balanceInput" type="number" step="0.1" value="5.70" style="width:74px;padding:4px 6px;" onchange="renderStrategyAdvisor(); updateLiveTelemetry();" />
           </label>
-          <button type="button" onclick="loadBingxTickers()">AGGIORNA PREZZI</button>
+          <button type="button" onclick="refreshAllMarketData()">AGGIORNA PREZZI</button>
           <button type="button" onclick="applyAutoRange()">AUTO RANGE</button>
           <button type="button" class="btn-green" onclick="activateGrid()">ATTIVA GRID</button>
           <button type="button" onclick="executeTick()">ESEGUI TICK</button>
@@ -181,17 +232,17 @@
 
         <label>
           Prezzo Live Attuale
-          <input id="livePriceInput" type="number" step="any" />
+          <input id="livePriceInput" type="number" step="any" oninput="onManualLivePriceChange()" />
         </label>
 
         <label>
           Prezzo Min
-          <input id="minPriceInput" type="number" step="any" />
+          <input id="minPriceInput" type="number" step="any" oninput="renderChart(); updateLiveTelemetry();" />
         </label>
 
         <label>
           Prezzo Max
-          <input id="maxPriceInput" type="number" step="any" />
+          <input id="maxPriceInput" type="number" step="any" oninput="renderChart(); updateLiveTelemetry();" />
         </label>
 
         <label>
@@ -221,8 +272,37 @@
       <div class="metrics">
         <div>Strategia Attiva: <strong id="activeStrategyLabel">-</strong></div>
         <div>Cicli Chiusi: <strong id="closedCyclesVal">0</strong></div>
-        <div>Profitto Grid Realizzato: <strong id="realizedPnlVal">+0.0000 USDT</strong></div>
+        <div>Profitto Realizzato: <strong id="realizedPnlVal" class="pnl-neu">+0.0000 USDT</strong></div>
+        <div>PnL Latente (Live): <strong id="floatingPnlVal" class="pnl-neu">+0.0000 USDT</strong></div>
+        <div>Guadagno Totale Live: <strong id="totalLivePnlVal" class="pnl-neu">+0.0000 USDT</strong></div>
         <div>Stato Leva: <strong id="leverageSyncVal">In attesa</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-top" style="margin-bottom:8px;">
+        <span id="chartTitle" class="title">GRAFICO COIN ATTIVA — PREZZO, LIVELLI &amp; BUY / SELL</span>
+        <span id="chartSubInfo" style="font-size:11px;color:#94a3b8;">5m • Live BingX</span>
+      </div>
+
+      <div class="live-telemetry">
+        <div>Movimento vs Start: <strong id="moveFromStartVal" class="pnl-neu">0.00% (0.0000)</strong></div>
+        <div>Ultimo Scatto: <strong id="moveLastStepVal" class="pnl-neu">0.00%</strong></div>
+        <div>Posizione nel Range: <strong id="rangePositionVal" style="color:#38bdf8;">-</strong></div>
+        <div>Guadagno Live: <strong id="chartLiveGainVal" class="pnl-neu">+0.0000 USDT</strong></div>
+      </div>
+
+      <div class="chart-legend">
+        <span class="leg-item"><i class="dot" style="background:#38bdf8;"></i>Prezzo Coin</span>
+        <span class="leg-item"><i class="dot" style="background:#22c55e;"></i>▲ BUY Eseguito</span>
+        <span class="leg-item"><i class="dot" style="background:#ef4444;"></i>▼ SELL Eseguito</span>
+        <span class="leg-item"><i class="dot" style="background:#eab308;"></i>★ Chiusura Ciclo</span>
+      </div>
+      <div class="chart-box">
+        <svg id="coinChartSvg" class="grid-chart" viewBox="0 0 920 310" preserveAspectRatio="none"></svg>
+      </div>
+      <div id="markersList" class="markers-strip">
+        <span class="marker-chip" style="color:#94a3b8;">Nessun BUY / SELL eseguito sul grafico finora.</span>
       </div>
     </div>
 
@@ -259,11 +339,12 @@
               <th>Prezzo Livello</th>
               <th>Prossima Azione</th>
               <th>Qty</th>
+              <th>PnL Live Livello</th>
               <th>Stato</th>
             </tr>
           </thead>
           <tbody id="levelsBody">
-            <tr><td colspan="5" style="color:#64748b;">Nessuna griglia attiva.</td></tr>
+            <tr><td colspan="6" style="color:#64748b;">Nessuna griglia attiva.</td></tr>
           </tbody>
         </table>
       </div>
@@ -288,49 +369,43 @@
     };
 
     const RECOMMENDATIONS = [
-      {
-        strategy: 'FUTURES_GRID',
-        symbol: 'LTC-USDT',
-        grids: 2,
-        margin: 2,
-        leverage: 3,
-        desc: 'Saldo ~5,70 USDT • Range laterale ordinato',
-      },
-      {
-        strategy: 'FUTURES_SHORT_GRID',
-        symbol: 'MANTA-USDT',
-        grids: 2,
-        margin: 2,
-        leverage: 3,
-        desc: 'Fasi ribassiste / pullback su altcoin',
-      },
-      {
-        strategy: 'SPOT_GRID',
-        symbol: 'XRP-USDT',
-        grids: 2,
-        margin: 2,
-        leverage: 1,
-        desc: 'Senza leva (1x) • Nessun rischio liquidazione',
-      },
-      {
-        strategy: 'SPOT_INFINITY',
-        symbol: 'ETH-USDT',
-        grids: 3,
-        margin: 3,
-        leverage: 1,
-        desc: 'Trend rialzista senza limite superiore rigido',
-      },
+      { strategy: 'FUTURES_GRID', symbol: 'LTC-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Range laterale ordinato • Leva contenuta' },
+      { strategy: 'SPOT_GRID', symbol: 'XRP-USDT', grids: 2, margin: 2, leverage: 1, desc: 'Spot 1x • Nessun rischio liquidazione' },
+      { strategy: 'FUTURES_GRID', symbol: 'SOL-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Volatilità attiva • Ottimo per tick frequenti' },
+      { strategy: 'SPOT_GRID', symbol: 'DOGE-USDT', grids: 2, margin: 2, leverage: 1, desc: 'Spot 1x • Micro-step su oscillazioni rapide' },
+      { strategy: 'FUTURES_GRID', symbol: 'SUI-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Momentum altcoin • Range stretto 2 griglie' },
+      { strategy: 'SPOT_GRID', symbol: 'TRX-USDT', grids: 2, margin: 2, leverage: 1, desc: 'Spot 1x • Movimenti graduali' },
+      { strategy: 'FUTURES_GRID', symbol: 'LINK-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Struttura tecnica pulita su range brevi' },
+      { strategy: 'FUTURES_GRID', symbol: 'AVAX-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Oscillazioni intragiornaliere contenute' },
+      { strategy: 'SPOT_GRID', symbol: 'ADA-USDT', grids: 2, margin: 2, leverage: 1, desc: 'Spot 1x • Adatto a range stretti' },
+      { strategy: 'FUTURES_SHORT_GRID', symbol: 'MANTA-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Fasi ribassiste / pullback su altcoin' },
+      { strategy: 'SPOT_INFINITY', symbol: 'ETH-USDT', grids: 3, margin: 3, leverage: 1, desc: 'Trend rialzista senza limite superiore rigido' },
+      { strategy: 'SPOT_INFINITY', symbol: 'BTC-USDT', grids: 3, margin: 3, leverage: 1, desc: 'Major coin • Trend di medio periodo' },
     ];
 
     let allTickers = [];
     let pricesBySymbol = {
-      'LTC-USDT': 36.38,
+      'LTC-USDT': 36.7,
       'XRP-USDT': 0.7887,
       'MANTA-USDT': 0.0297,
       'ETH-USDT': 1472.29,
       'BTC-USDT': 47483.6,
     };
 
+    let currentGrid = {
+      active: false,
+      strategy: 'FUTURES_GRID',
+      symbol: 'LTC-USDT',
+      minPrice: null,
+      maxPrice: null,
+      realizedPnl: 0,
+      closedCycles: 0,
+      levels: [],
+      tradeMarkers: [],
+    };
+    let chartSeries = [];
+    let sessionStartPrice = null;
+    let lastObservedPrice = null;
     let autoTickTimer = null;
     let isTickRunning = false;
 
@@ -343,11 +418,38 @@
       return n.toFixed(2);
     }
 
+    function formatSignedUsdt(val) {
+      const n = Number(val) || 0;
+      const sign = n > 0 ? '+' : n < 0 ? '-' : '+';
+      return `${sign}${Math.abs(n).toFixed(4)} USDT`;
+    }
+
+    function formatSignedPct(val) {
+      const n = Number(val) || 0;
+      const sign = n > 0 ? '+' : '';
+      return `${sign}${n.toFixed(2)}%`;
+    }
+
+    function pnlClass(val) {
+      const n = Number(val) || 0;
+      if (n > 0.00001) return 'pnl-pos';
+      if (n < -0.00001) return 'pnl-neg';
+      return 'pnl-neu';
+    }
+
     function decimalsForPrice(n) {
       if (n < 0.01) return 6;
       if (n < 1) return 5;
       if (n < 100) return 4;
       return 2;
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function appendLog(text, isError = false) {
@@ -360,6 +462,13 @@
       box.prepend(div);
     }
 
+    function getActiveCoinSymbol() {
+      if (currentGrid && currentGrid.active && currentGrid.symbol) {
+        return currentGrid.symbol;
+      }
+      return document.getElementById('symbolSelect')?.value || 'LTC-USDT';
+    }
+
     function getCurrentSymbolPrice(sym) {
       const p = Number(pricesBySymbol[sym]);
       if (Number.isFinite(p) && p > 0) return p;
@@ -367,11 +476,333 @@
       return Number.isFinite(inp) && inp > 0 ? inp : 1;
     }
 
+    function computeLevelFloatingPnl(lvl, currentPrice, strategy) {
+      if (!lvl || !String(lvl.status || '').startsWith('IN POS') || lvl.entryPrice === null || lvl.entryPrice === undefined) {
+        return 0;
+      }
+      const entry = Number(lvl.entryPrice);
+      const qty = Number(lvl.qty) || 0;
+      const px = Number(currentPrice) || 0;
+      if (!Number.isFinite(entry) || entry <= 0 || !Number.isFinite(px) || px <= 0 || qty <= 0) {
+        return 0;
+      }
+      const isLongLeg = strategy === 'FUTURES_SHORT_GRID' ? false : lvl.nextAction === 'SELL';
+      const diff = isLongLeg ? (px - entry) : (entry - px);
+      return diff * qty;
+    }
+
     function updatePriceBanner() {
-      const sym = document.getElementById('symbolSelect').value || 'LTC-USDT';
+      const sym = getActiveCoinSymbol();
       const price = getCurrentSymbolPrice(sym);
       document.getElementById('selectedSymbolLabel').textContent = sym;
       document.getElementById('selectedLivePriceLabel').textContent = `${formatPrice(price)} USDT`;
+    }
+
+    function updateLiveTelemetry(stepDeltaPct = null) {
+      const sym = getActiveCoinSymbol();
+      const liveP = Number(document.getElementById('livePriceInput')?.value) || getCurrentSymbolPrice(sym);
+
+      if (!Number.isFinite(sessionStartPrice) || sessionStartPrice <= 0) {
+        sessionStartPrice = chartSeries.length > 0 && Number(chartSeries[0].close) > 0
+          ? Number(chartSeries[0].close)
+          : liveP;
+      }
+
+      const startRef = sessionStartPrice > 0 ? sessionStartPrice : liveP;
+      const diffAbs = liveP - startRef;
+      const diffPct = startRef > 0 ? (diffAbs / startRef) * 100 : 0;
+
+      const moveStartEl = document.getElementById('moveFromStartVal');
+      moveStartEl.textContent = `${formatSignedPct(diffPct)} (${formatSignedUsdt(diffAbs)})`;
+      moveStartEl.className = pnlClass(diffAbs);
+
+      const moveStepEl = document.getElementById('moveLastStepVal');
+      if (stepDeltaPct !== null && Number.isFinite(stepDeltaPct)) {
+        moveStepEl.textContent = formatSignedPct(stepDeltaPct);
+        moveStepEl.className = pnlClass(stepDeltaPct);
+      } else {
+        moveStepEl.textContent = '0.00%';
+        moveStepEl.className = 'pnl-neu';
+      }
+
+      const minInp = Number(document.getElementById('minPriceInput')?.value);
+      const maxInp = Number(document.getElementById('maxPriceInput')?.value);
+      const minB = currentGrid.active && Number(currentGrid.minPrice) > 0 ? Number(currentGrid.minPrice) : minInp;
+      const maxB = currentGrid.active && Number(currentGrid.maxPrice) > 0 ? Number(currentGrid.maxPrice) : maxInp;
+      const rangePosEl = document.getElementById('rangePositionVal');
+      if (Number.isFinite(minB) && Number.isFinite(maxB) && maxB > minB && liveP > 0) {
+        const pctInRange = Math.max(0, Math.min(100, ((liveP - minB) / (maxB - minB)) * 100));
+        rangePosEl.textContent = `${pctInRange.toFixed(1)}% del range`;
+      } else {
+        rangePosEl.textContent = '-';
+      }
+
+      const levels = Array.isArray(currentGrid.levels) ? currentGrid.levels : [];
+      const floatingPnl = levels.reduce(
+        (sum, lvl) => sum + computeLevelFloatingPnl(lvl, liveP, currentGrid.strategy),
+        0
+      );
+      const realizedPnl = Number(currentGrid.realizedPnl) || 0;
+      const totalLivePnl = realizedPnl + floatingPnl;
+
+      const realEl = document.getElementById('realizedPnlVal');
+      realEl.textContent = formatSignedUsdt(realizedPnl);
+      realEl.className = pnlClass(realizedPnl);
+
+      const floatEl = document.getElementById('floatingPnlVal');
+      floatEl.textContent = formatSignedUsdt(floatingPnl);
+      floatEl.className = pnlClass(floatingPnl);
+
+      const totEl = document.getElementById('totalLivePnlVal');
+      totEl.textContent = formatSignedUsdt(totalLivePnl);
+      totEl.className = pnlClass(totalLivePnl);
+
+      const chartGainEl = document.getElementById('chartLiveGainVal');
+      chartGainEl.textContent = `${formatSignedUsdt(totalLivePnl)} (Latente: ${formatSignedUsdt(floatingPnl)})`;
+      chartGainEl.className = pnlClass(totalLivePnl);
+
+      levels.forEach((lvl, idx) => {
+        const cell = document.getElementById(`lvl-pnl-${idx}`);
+        if (!cell) return;
+        if (!String(lvl.status || '').startsWith('IN POS')) {
+          cell.textContent = '0.0000';
+          cell.className = 'pnl-neu';
+          return;
+        }
+        const lpnl = computeLevelFloatingPnl(lvl, liveP, currentGrid.strategy);
+        cell.textContent = formatSignedUsdt(lpnl);
+        cell.className = pnlClass(lpnl);
+      });
+    }
+
+    function onManualLivePriceChange() {
+      const p = Number(document.getElementById('livePriceInput')?.value);
+      const sym = getActiveCoinSymbol();
+      if (Number.isFinite(p) && p > 0) {
+        const prev = Number.isFinite(lastObservedPrice) && lastObservedPrice > 0 ? lastObservedPrice : p;
+        const stepPct = prev > 0 ? ((p - prev) / prev) * 100 : 0;
+        lastObservedPrice = p;
+        pricesBySymbol[sym] = p;
+        updatePriceBanner();
+        updateLiveTelemetry(stepPct);
+        renderChart();
+      }
+    }
+
+    function renderMarkersStrip() {
+      const strip = document.getElementById('markersList');
+      const markers = Array.isArray(currentGrid.tradeMarkers) ? currentGrid.tradeMarkers : [];
+      if (!markers.length) {
+        strip.innerHTML = '<span class="marker-chip" style="color:#94a3b8;">Nessun BUY / SELL / chiusura registrato sul grafico finora.</span>';
+        return;
+      }
+
+      strip.innerHTML = markers
+        .slice(-10)
+        .reverse()
+        .map((m) => {
+          const isBuy = m.type === 'BUY' || (m.type === 'CLOSE' && m.side === 'BUY');
+          const cls = m.type === 'CLOSE' ? 'close-tag' : isBuy ? 'buy' : 'sell';
+          const tag = m.type === 'CLOSE' ? `CLOSE ${m.side}` : m.type;
+          const ora = new Date(m.time).toLocaleTimeString('it-IT');
+          return `<span class="marker-chip"><span class="${cls}">${tag}</span> @ ${formatPrice(m.price)} USDT • qty ${m.qty} • ${ora}</span>`;
+        })
+        .join('');
+    }
+
+    function renderChart() {
+      const svg = document.getElementById('coinChartSvg');
+      if (!svg) return;
+
+      const sym = getActiveCoinSymbol();
+      const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
+      const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
+      const liveP = Number(document.getElementById('livePriceInput')?.value) || getCurrentSymbolPrice(sym);
+
+      const minInp = Number(document.getElementById('minPriceInput')?.value);
+      const maxInp = Number(document.getElementById('maxPriceInput')?.value);
+      const minBound = currentGrid.active && Number(currentGrid.minPrice) > 0
+        ? Number(currentGrid.minPrice)
+        : Number.isFinite(minInp) && minInp > 0
+          ? minInp
+          : null;
+      const maxBound = currentGrid.active && Number(currentGrid.maxPrice) > 0
+        ? Number(currentGrid.maxPrice)
+        : Number.isFinite(maxInp) && maxInp > 0
+          ? maxInp
+          : null;
+
+      document.getElementById('chartTitle').textContent = `GRAFICO ${sym} — PREZZO, LIVELLI & BUY / SELL`;
+      document.getElementById('chartSubInfo').textContent = `${market} • Live: ${formatPrice(liveP)} USDT`;
+
+      const candles = chartSeries.length
+        ? chartSeries.map((c) => ({
+            time: Number(c.time) || Date.now(),
+            close: Number(c.close),
+          })).filter((c) => Number.isFinite(c.close) && c.close > 0)
+        : [
+            { time: Date.now() - 120000, close: liveP * 0.997 },
+            { time: Date.now() - 60000, close: liveP * 0.999 },
+            { time: Date.now(), close: liveP },
+          ];
+
+      if (liveP > 0) {
+        candles[candles.length - 1] = {
+          time: Date.now(),
+          close: liveP,
+        };
+      }
+
+      const points = candles.map((c) => c.close);
+      const levels = Array.isArray(currentGrid.levels) ? currentGrid.levels : [];
+      const markers = Array.isArray(currentGrid.tradeMarkers) ? currentGrid.tradeMarkers : [];
+
+      const candidatePrices = [
+        ...points,
+        liveP,
+        ...levels.map((l) => Number(l.price)),
+        ...markers.map((m) => Number(m.price)),
+      ];
+      if (minBound) candidatePrices.push(minBound);
+      if (maxBound) candidatePrices.push(maxBound);
+
+      const validPrices = candidatePrices.filter((n) => Number.isFinite(n) && n > 0);
+      let yMin = Math.min(...validPrices);
+      let yMax = Math.max(...validPrices);
+      const pad = Math.max((yMax - yMin) * 0.16, yMax * 0.0025, 0.0001);
+      yMin -= pad;
+      yMax += pad;
+
+      const left = 14;
+      const right = 825;
+      const top = 22;
+      const bottom = 282;
+      const plotW = right - left;
+      const plotH = bottom - top;
+
+      const yPos = (val) => {
+        const ratio = (val - yMin) / (yMax - yMin || 1);
+        return bottom - ratio * plotH;
+      };
+      const xPos = (idx, total) => {
+        if (total <= 1) return left + plotW / 2;
+        return left + (idx / (total - 1)) * plotW;
+      };
+
+      const parts = [];
+
+      // Griglia di sfondo e prezzi asse destro
+      for (let g = 0; g <= 4; g++) {
+        const gy = top + (g / 4) * plotH;
+        const gPrice = yMax - (g / 4) * (yMax - yMin);
+        parts.push(`<line x1="${left}" y1="${gy.toFixed(1)}" x2="${right}" y2="${gy.toFixed(1)}" stroke="#162234" stroke-dasharray="3 3" />`);
+        parts.push(`<text x="${right + 8}" y="${(gy + 4).toFixed(1)}" fill="#64748b" font-size="10">${formatPrice(gPrice)}</text>`);
+      }
+
+      // Range Min / Max
+      if (minBound) {
+        const yMinLine = yPos(minBound);
+        parts.push(`<line x1="${left}" y1="${yMinLine.toFixed(1)}" x2="${right}" y2="${yMinLine.toFixed(1)}" stroke="#64748b" stroke-dasharray="5 4" stroke-width="1.1" />`);
+        parts.push(`<text x="${left + 6}" y="${(yMinLine - 4).toFixed(1)}" fill="#94a3b8" font-size="10">MIN ${formatPrice(minBound)}</text>`);
+      }
+      if (maxBound) {
+        const yMaxLine = yPos(maxBound);
+        parts.push(`<line x1="${left}" y1="${yMaxLine.toFixed(1)}" x2="${right}" y2="${yMaxLine.toFixed(1)}" stroke="#64748b" stroke-dasharray="5 4" stroke-width="1.1" />`);
+        parts.push(`<text x="${left + 6}" y="${(yMaxLine - 4).toFixed(1)}" fill="#94a3b8" font-size="10">MAX ${formatPrice(maxBound)}</text>`);
+      }
+
+      // Linee dei livelli griglia in attesa
+      for (const lvl of levels) {
+        const lp = Number(lvl.price);
+        if (!Number.isFinite(lp) || lp <= 0) continue;
+        const ly = yPos(lp);
+        const isBuy = lvl.nextAction === 'BUY';
+        const strokeCol = isBuy ? 'rgba(34,197,94,0.38)' : 'rgba(239,68,68,0.38)';
+        parts.push(`<line x1="${left}" y1="${ly.toFixed(1)}" x2="${right}" y2="${ly.toFixed(1)}" stroke="${strokeCol}" stroke-width="1.1" />`);
+        parts.push(`<text x="${right - 155}" y="${(ly - 3).toFixed(1)}" fill="${isBuy ? '#34d399' : '#f87171'}" font-size="10">Liv.#${lvl.id} ${lvl.nextAction} ${formatPrice(lp)}</text>`);
+      }
+
+      // Linea prezzo coin
+      const coords = points.map((p, idx) => `${xPos(idx, points.length).toFixed(1)},${yPos(p).toFixed(1)}`);
+      if (coords.length > 1) {
+        parts.push(`<polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="${coords.join(' ')}" />`);
+      }
+
+      // Punto live attuale
+      if (liveP > 0) {
+        const lastX = xPos(points.length - 1, points.length);
+        const lastY = yPos(liveP);
+        parts.push(`<circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="4.5" fill="#38bdf8" stroke="#070c14" stroke-width="1.5" />`);
+      }
+
+      // Scritte BUY / SELL / CLOSE eseguite sul grafico
+      const firstTs = candles[0]?.time || Date.now();
+      const lastTs = candles[candles.length - 1]?.time || Date.now();
+      const spanTs = Math.max(1, lastTs - firstTs);
+      const visibleMarkers = markers.slice(-14);
+
+      visibleMarkers.forEach((m, i) => {
+        const mp = Number(m.price);
+        if (!Number.isFinite(mp) || mp <= 0) return;
+
+        const mTs = new Date(m.time).getTime();
+        let ratioX;
+        if (Number.isFinite(mTs) && lastTs > firstTs && mTs >= firstTs) {
+          ratioX = Math.max(0.08, Math.min(0.92, (mTs - firstTs) / spanTs));
+        } else {
+          ratioX = visibleMarkers.length === 1
+            ? 0.82
+            : 0.25 + (i / Math.max(1, visibleMarkers.length - 1)) * 0.65;
+        }
+
+        const mx = left + ratioX * plotW;
+        const my = yPos(mp);
+
+        const isBuySide = m.type === 'BUY' || (m.type === 'CLOSE' && m.side === 'BUY');
+        const isClose = m.type === 'CLOSE';
+        const bgColor = isClose ? '#ca8a04' : isBuySide ? '#15803d' : '#b91c1c';
+        const borderColor = isClose ? '#fde047' : isBuySide ? '#4ade80' : '#fca5a5';
+        const arrow = isBuySide ? '▲' : '▼';
+        const actionWord = isClose ? `CLOSE ${m.side}` : m.type;
+        const labelText = `${arrow} ${actionWord} ${formatPrice(mp)}`;
+
+        // Linea verticale di esecuzione sul grafico
+        parts.push(`<line x1="${mx.toFixed(1)}" y1="${top}" x2="${mx.toFixed(1)}" y2="${bottom}" stroke="${borderColor}" stroke-opacity="0.35" stroke-dasharray="2 3" />`);
+
+        // Punto sul prezzo eseguito
+        parts.push(`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="5.5" fill="${borderColor}" stroke="#070c14" stroke-width="1.5" />`);
+
+        // Riquadro + scritta BUY / SELL ben leggibile
+        const boxW = Math.max(96, labelText.length * 6.5 + 12);
+        const boxH = 18;
+        // Sfalsamento verticale per evitare sovrapposizioni tra marker vicini
+        const stackOffset = (i % 3) * 20;
+        let boxY = isBuySide ? my + 10 + stackOffset : my - 26 - stackOffset;
+        boxY = Math.max(top + 2, Math.min(bottom - boxH - 2, boxY));
+        const boxX = Math.max(left + 4, Math.min(right - boxW - 4, mx - boxW / 2));
+
+        parts.push(`<rect x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${boxW.toFixed(1)}" height="${boxH}" rx="4" fill="${bgColor}" stroke="${borderColor}" stroke-width="1" />`);
+        parts.push(`<text x="${(boxX + boxW / 2).toFixed(1)}" y="${(boxY + 12.5).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700">${escapeXml(labelText)}</text>`);
+      });
+
+      svg.innerHTML = parts.join('');
+      renderMarkersStrip();
+    }
+
+    async function loadCoinKlines(symbol) {
+      const sym = symbol || getActiveCoinSymbol();
+      const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
+      const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
+      try {
+        const res = await fetch(`/api/bingx/klines?market=${market}&symbol=${encodeURIComponent(sym)}&interval=5m&limit=45`);
+        const data = await res.json();
+        if (res.ok && data.ok && Array.isArray(data.candles) && data.candles.length) {
+          chartSeries = data.candles;
+          sessionStartPrice = Number(chartSeries[0].close) || sessionStartPrice;
+        }
+      } catch (_) {}
+      updateLiveTelemetry();
+      renderChart();
     }
 
     function applyAutoRange() {
@@ -384,10 +815,14 @@
       document.getElementById('livePriceInput').value = price.toFixed(dec);
       document.getElementById('minPriceInput').value = (price * (1 - pct)).toFixed(dec);
       document.getElementById('maxPriceInput').value = (price * (1 + pct)).toFixed(dec);
+      lastObservedPrice = price;
       updatePriceBanner();
+      updateLiveTelemetry(0);
+      loadCoinKlines(sym);
     }
 
     function onSymbolChanged() {
+      sessionStartPrice = null;
       applyAutoRange();
     }
 
@@ -402,7 +837,7 @@
         levInput.disabled = false;
         if (Number(levInput.value) < 2) levInput.value = '3';
       }
-      loadBingxTickers();
+      refreshAllMarketData();
     }
 
     function filterSymbolsDropdown() {
@@ -465,7 +900,13 @@
       }
     }
 
+    async function refreshAllMarketData() {
+      await loadBingxTickers();
+      await loadCoinKlines(getActiveCoinSymbol());
+    }
+
     function selectRecommendation(strategy, symbol, grids, margin, leverage) {
+      sessionStartPrice = null;
       document.getElementById('strategySelect').value = strategy;
       const levInput = document.getElementById('leverageInput');
       const isSpot = strategy === 'SPOT_GRID' || strategy === 'SPOT_INFINITY';
@@ -493,7 +934,7 @@
       tbody.innerHTML = RECOMMENDATIONS.map((item) => {
         const liveP = pricesBySymbol[item.symbol];
         const fit =
-          bal > 0 && bal < 10 && item.symbol === 'ETH-USDT'
+          bal > 0 && bal < 10 && (item.symbol === 'ETH-USDT' || item.symbol === 'BTC-USDT')
             ? 'Richiede margine adeguato sul saldo'
             : item.desc;
 
@@ -515,11 +956,17 @@
     }
 
     function renderGrid(grid, levSync) {
+      currentGrid = {
+        ...currentGrid,
+        ...grid,
+        levels: Array.isArray(grid.levels) ? grid.levels : [],
+        tradeMarkers: Array.isArray(grid.tradeMarkers) ? grid.tradeMarkers : [],
+      };
+
       const badge = document.getElementById('statusBadge');
       const tbody = document.getElementById('levelsBody');
       document.getElementById('activeStrategyLabel').textContent = STRATEGY_LABELS[grid.strategy] || grid.strategy;
       document.getElementById('closedCyclesVal').textContent = String(grid.closedCycles || 0);
-      document.getElementById('realizedPnlVal').textContent = `+${Number(grid.realizedPnl || 0).toFixed(4)} USDT`;
 
       if (levSync) {
         document.getElementById('leverageSyncVal').textContent =
@@ -534,24 +981,32 @@
         badge.className = 'badge active';
       }
 
+      const liveP = Number(document.getElementById('livePriceInput')?.value) || Number(grid.livePrice) || 0;
+
       if (!grid.levels || !grid.levels.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">Nessun livello generato.</td></tr>';
-        return;
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Nessun livello generato.</td></tr>';
+      } else {
+        tbody.innerHTML = grid.levels.map((lvl, idx) => {
+          const actionCls = lvl.nextAction === 'BUY' ? 'buy' : 'sell';
+          const isInPos = String(lvl.status).startsWith('IN POS');
+          const statusCls = isInPos ? 'pos' : 'wait';
+          const lpnl = isInPos ? computeLevelFloatingPnl(lvl, liveP, grid.strategy) : 0;
+          return `
+            <tr>
+              <td>#${lvl.id}</td>
+              <td>${lvl.price}</td>
+              <td class="${actionCls}">${lvl.nextAction}</td>
+              <td>${lvl.qty}</td>
+              <td id="lvl-pnl-${idx}" class="${pnlClass(lpnl)}">${formatSignedUsdt(lpnl)}</td>
+              <td class="${statusCls}">${lvl.status}</td>
+            </tr>
+          `;
+        }).join('');
       }
 
-      tbody.innerHTML = grid.levels.map((lvl) => {
-        const actionCls = lvl.nextAction === 'BUY' ? 'buy' : 'sell';
-        const statusCls = String(lvl.status).startsWith('IN POS') ? 'pos' : 'wait';
-        return `
-          <tr>
-            <td>#${lvl.id}</td>
-            <td>${lvl.price}</td>
-            <td class="${actionCls}">${lvl.nextAction}</td>
-            <td>${lvl.qty}</td>
-            <td class="${statusCls}">${lvl.status}</td>
-          </tr>
-        `;
-      }).join('');
+      updatePriceBanner();
+      updateLiveTelemetry();
+      renderChart();
     }
 
     function stopAutoTick(silent = false) {
@@ -570,7 +1025,7 @@
     }
 
     async function fetchLatestPriceForActiveSymbol() {
-      const sym = document.getElementById('symbolSelect')?.value || 'LTC-USDT';
+      const sym = getActiveCoinSymbol();
       const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
       const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
       const querySym = encodeURIComponent(sym.replace('-USDT', ''));
@@ -581,9 +1036,21 @@
         const match = data.tickers.find((t) => t.symbol === sym) || data.tickers[0];
         if (match && Number(match.price) > 0) {
           const p = Number(match.price);
+          const prev = Number.isFinite(lastObservedPrice) && lastObservedPrice > 0 ? lastObservedPrice : p;
+          const stepPct = prev > 0 ? ((p - prev) / prev) * 100 : 0;
+          lastObservedPrice = p;
           pricesBySymbol[sym] = p;
           document.getElementById('livePriceInput').value = p.toFixed(decimalsForPrice(p));
+          if (chartSeries.length) {
+            chartSeries[chartSeries.length - 1] = {
+              ...chartSeries[chartSeries.length - 1],
+              close: p,
+              time: Date.now(),
+            };
+          }
           updatePriceBanner();
+          updateLiveTelemetry(stepPct);
+          renderChart();
           return p;
         }
       }
@@ -670,6 +1137,8 @@
       };
 
       try {
+        sessionStartPrice = payload.livePrice > 0 ? payload.livePrice : sessionStartPrice;
+        lastObservedPrice = payload.livePrice > 0 ? payload.livePrice : lastObservedPrice;
         appendLog(`Attivazione ${STRATEGY_LABELS[payload.strategy]} su ${payload.symbol} (Live: ${payload.livePrice})...`);
         const res = await fetch('/api/grid/activate', {
           method: 'POST',
@@ -680,6 +1149,7 @@
         if (!res.ok || !data.ok) throw new Error(data.error || 'Errore attivazione');
 
         renderGrid(data.grid, data.leverageSync);
+        await loadCoinKlines(payload.symbol);
         appendLog(`Attiva ${payload.symbol} a leva ${data.grid.leverage}x.`);
       } catch (err) {
         appendLog(err.message, true);
@@ -733,6 +1203,7 @@
           (data.grid.logs || []).slice().reverse().forEach((l) => appendLog(l.message, l.level === 'ERROR'));
         }
       } catch (_) {}
+      await loadCoinKlines(getActiveCoinSymbol());
     }
 
     initApp();
