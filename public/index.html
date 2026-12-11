@@ -158,7 +158,7 @@
           <span id="execModePill" class="pill">PAPER / SIM</span>
         </div>
         <div class="actions">
-          <button type="button" onclick="syncBalanceFromBingx()">LEGGI SALDO BINGX</button>
+          <button type="button" onclick="syncBalanceFromBingx(true)">LEGGI SALDO BINGX</button>
           <button type="button" class="btn-go" onclick="startEngine()">AVVIA MOTORE</button>
           <button type="button" class="btn-stop" onclick="stopEngine()">FERMA</button>
           <button type="button" class="btn-kill" onclick="triggerKillSwitch()">KILL-SWITCH</button>
@@ -316,6 +316,31 @@
     let tf = '1m';
     let lastState = null;
 
+    function pushUiLog(msg, level = 'INFO') {
+      const box = document.getElementById('logBox');
+      if (!box) return;
+      const div = document.createElement('div');
+      if (level === 'ERROR') div.className = 'err';
+      else if (level === 'WARN') div.className = 'warn';
+      div.textContent = `[${new Date().toLocaleTimeString('it-IT')}] ${msg}`;
+      box.prepend(div);
+    }
+
+    async function safeJsonFetch(url, options = {}) {
+      const res = await fetch(url, options);
+      const rawText = await res.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (_) {
+        throw new Error(`HTTP ${res.status} su ${url}: risposta HTML/non-JSON (verifica che server.js sia riavviato)`);
+      }
+      if (!res.ok || parsed.ok === false) {
+        throw new Error(parsed.error || parsed.msg || `Errore HTTP ${res.status} su ${url}`);
+      }
+      return parsed;
+    }
+
     function fmtPrice(v) {
       const n = Number(v);
       if (!Number.isFinite(n) || n <= 0) return '-';
@@ -389,26 +414,33 @@
       loadKlines();
     }
 
-    async function syncBalanceFromBingx() {
+    async function syncBalanceFromBingx(showFeedback = false) {
       try {
-        const res = await fetch('/api/futures/balance');
-        const data = await res.json();
-        if (data.ok && Number(data.balance) > 0) {
+        const data = await safeJsonFetch('/api/futures/balance');
+        if (Number(data.balance) > 0) {
           document.getElementById('balanceInput').value = Number(data.balance).toFixed(2);
           updateRiskSizingPreview();
+          if (showFeedback) pushUiLog(`Saldo BingX sincronizzato: ${Number(data.balance).toFixed(2)} USDT`);
+        } else if (showFeedback) {
+          pushUiLog('Saldo reale non disponibile o chiavi non configurate: mantengo saldo manuale.', 'WARN');
         }
-      } catch (_) {}
+      } catch (err) {
+        if (showFeedback) pushUiLog(`Errore sincronizzazione saldo: ${err.message}`, 'ERROR');
+      }
     }
 
     async function loadTickers() {
-      const res = await fetch('/api/futures/tickers');
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.tickers)) {
-        allTickers = data.tickers;
-        tickerMap = {};
-        allTickers.forEach((t) => { tickerMap[t.symbol] = t.price; });
-        filterFutures();
-        updateRiskSizingPreview();
+      try {
+        const data = await safeJsonFetch('/api/futures/tickers');
+        if (Array.isArray(data.tickers)) {
+          allTickers = data.tickers;
+          tickerMap = {};
+          allTickers.forEach((t) => { tickerMap[t.symbol] = t.price; });
+          filterFutures();
+          updateRiskSizingPreview();
+        }
+      } catch (err) {
+        pushUiLog(err.message, 'ERROR');
       }
     }
 
@@ -429,12 +461,15 @@
     }
 
     async function loadKlines() {
-      const sym = document.getElementById('symbolSelect').value || 'BTC-USDT';
-      const res = await fetch(`/api/futures/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(tf)}&limit=65`);
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.candles)) {
-        candles = data.candles;
-        renderChart();
+      try {
+        const sym = document.getElementById('symbolSelect').value || 'BTC-USDT';
+        const data = await safeJsonFetch(`/api/futures/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(tf)}&limit=65`);
+        if (Array.isArray(data.candles)) {
+          candles = data.candles;
+          renderChart();
+        }
+      } catch (err) {
+        pushUiLog(err.message, 'ERROR');
       }
     }
 
@@ -500,7 +535,6 @@
         ctx.fillText(fmtPrice(gp), right + 6, gy + 3);
       }
 
-      // Linee TP e Trailing SL delle posizioni aperte
       for (const p of positions) {
         const ySl = yOf(p.slPrice);
         ctx.strokeStyle = p.trailingArmed ? '#fbbf24' : '#f87171';
@@ -627,71 +661,89 @@
       }
 
       const logBox = document.getElementById('logBox');
-      logBox.innerHTML = (eng.logs || []).map((l) => {
-        const cls = l.level === 'ERROR' ? 'err' : l.level === 'WARN' ? 'warn' : '';
-        return `<div class="${cls}">[${new Date(l.time).toLocaleTimeString('it-IT')}] ${l.message}</div>`;
-      }).join('');
+      if ((eng.logs || []).length) {
+        logBox.innerHTML = eng.logs.map((l) => {
+          const cls = l.level === 'ERROR' ? 'err' : l.level === 'WARN' ? 'warn' : '';
+          return `<div class="${cls}">[${new Date(l.time).toLocaleTimeString('it-IT')}] ${l.message}</div>`;
+        }).join('');
+      }
 
       renderChart();
     }
 
     async function startEngine() {
-      const payload = {
-        mode: document.getElementById('modeSelect').value,
-        symbol: document.getElementById('symbolSelect').value,
-        leverage: Number(document.getElementById('leverageInput').value),
-        accountBalance: Number(document.getElementById('balanceInput').value),
-        useAutoRiskSizing: document.getElementById('sizingModeSelect').value === 'AUTO_RISK',
-        riskPerTradePct: Number(document.getElementById('riskPctInput').value),
-        marginPerTrade: Number(document.getElementById('marginInput').value),
-        grids: Number(document.getElementById('gridsInput').value),
-        minPrice: Number(document.getElementById('minPriceInput').value) || 0,
-        maxPrice: Number(document.getElementById('maxPriceInput').value) || 0,
-        tpPct: Number(document.getElementById('tpPctInput').value),
-        slPct: Number(document.getElementById('slPctInput').value),
-        trailingEnabled: document.getElementById('trailingSelect').value === 'ON',
-        trailingActivationPct: Number(document.getElementById('trailActInput').value),
-        trailingCallbackPct: Number(document.getElementById('trailCbInput').value),
-        maxDrawdownUsdt: Number(document.getElementById('ddInput').value),
-        tickIntervalMs: Number(document.getElementById('intervalInput').value),
-      };
-      const res = await fetch('/api/engine/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        await loadKlines();
-        pollState();
+      try {
+        const payload = {
+          mode: document.getElementById('modeSelect').value,
+          symbol: document.getElementById('symbolSelect').value,
+          leverage: Number(document.getElementById('leverageInput').value),
+          accountBalance: Number(document.getElementById('balanceInput').value),
+          useAutoRiskSizing: document.getElementById('sizingModeSelect').value === 'AUTO_RISK',
+          riskPerTradePct: Number(document.getElementById('riskPctInput').value),
+          marginPerTrade: Number(document.getElementById('marginInput').value),
+          grids: Number(document.getElementById('gridsInput').value),
+          minPrice: Number(document.getElementById('minPriceInput').value) || 0,
+          maxPrice: Number(document.getElementById('maxPriceInput').value) || 0,
+          tpPct: Number(document.getElementById('tpPctInput').value),
+          slPct: Number(document.getElementById('slPctInput').value),
+          trailingEnabled: document.getElementById('trailingSelect').value === 'ON',
+          trailingActivationPct: Number(document.getElementById('trailActInput').value),
+          trailingCallbackPct: Number(document.getElementById('trailCbInput').value),
+          maxDrawdownUsdt: Number(document.getElementById('ddInput').value),
+          tickIntervalMs: Number(document.getElementById('intervalInput').value),
+        };
+        const data = await safeJsonFetch('/api/engine/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (data.ok) {
+          await loadKlines();
+          await pollState();
+        }
+      } catch (err) {
+        pushUiLog(`Avvio fallito: ${err.message}`, 'ERROR');
       }
     }
 
     async function stopEngine() {
-      await fetch('/api/engine/stop', { method: 'POST' });
-      pollState();
+      try {
+        await safeJsonFetch('/api/engine/stop', { method: 'POST' });
+        await pollState();
+      } catch (err) {
+        pushUiLog(err.message, 'ERROR');
+      }
     }
 
     async function triggerKillSwitch() {
-      await fetch('/api/engine/kill-switch', { method: 'POST' });
-      pollState();
+      try {
+        await safeJsonFetch('/api/engine/kill-switch', { method: 'POST' });
+        await pollState();
+      } catch (err) {
+        pushUiLog(err.message, 'ERROR');
+      }
     }
 
     async function closePos(id) {
-      await fetch('/api/engine/close-position', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
-      pollState();
+      try {
+        await safeJsonFetch('/api/engine/close-position', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id }),
+        });
+        await pollState();
+      } catch (err) {
+        pushUiLog(err.message, 'ERROR');
+      }
     }
 
     async function pollState() {
       try {
-        const res = await fetch('/api/engine/state');
-        const data = await res.json();
+        const data = await safeJsonFetch('/api/engine/state');
         if (data.ok) renderState(data);
-      } catch (_) {}
+      } catch (err) {
+        pushUiLog(err.message, 'WARN');
+      }
     }
 
     window.addEventListener('resize', renderChart);
@@ -700,7 +752,7 @@
       onSizingModeChange();
       onTrailingToggle();
       await loadTickers();
-      await syncBalanceFromBingx();
+      await syncBalanceFromBingx(false);
       await loadKlines();
       await pollState();
       setInterval(pollState, 1200);
