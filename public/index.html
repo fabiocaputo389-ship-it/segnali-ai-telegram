@@ -3,48 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grid Bot 4K — Candlestick Terminal, Live PnL &amp; Strategie</title>
+  <title>BINGX FUTURES BEAST — 4K HFT &amp; Risk Terminal</title>
   <style>
     :root {
-      --bg-app: #050911;
-      --bg-card: #0b1320;
-      --bg-panel: #070d17;
-      --border: #1b2d45;
-      --border-soft: #132033;
-      --text: #e6edf3;
-      --muted: #8fa3bd;
-      --accent: #38bdf8;
+      --bg: #040811;
+      --card: #0a1220;
+      --panel: #060b14;
+      --border: #1b2f4a;
+      --muted: #8aa2c0;
+      --text: #e8eef6;
+      --cyan: #22d3ee;
       --green: #22c55e;
-      --green-soft: #34d399;
       --red: #ef4444;
-      --red-soft: #f87171;
-      --gold: #eab308;
+      --amber: #f59e0b;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 16px;
-      background: radial-gradient(circle at top, #0b1628 0%, var(--bg-app) 55%);
+      background: radial-gradient(circle at 50% 0%, #0d1d36 0%, var(--bg) 60%);
       color: var(--text);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: geometricPrecision;
     }
-    .wrap {
-      max-width: 1440px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
+    .shell { max-width: 1520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .card {
-      background: rgba(11, 19, 32, 0.94);
+      background: rgba(10, 18, 32, 0.95);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
-    .row-top {
+    .top {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -52,204 +40,88 @@
       gap: 10px;
       margin-bottom: 12px;
     }
-    .title {
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      color: var(--accent);
-    }
-    .badge {
+    .brand { font-size: 16px; font-weight: 900; color: var(--cyan); letter-spacing: 0.6px; }
+    .pill {
       padding: 4px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 800;
-      background: #1e293b;
-      color: #94a3b8;
       margin-left: 8px;
+      background: #172438;
+      color: var(--muted);
     }
-    .badge.active {
-      background: rgba(16, 185, 129, 0.16);
-      color: var(--green-soft);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-    }
-    .controls-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .pill.live { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35); }
+    .pill.kill { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button {
-      border: 1px solid #334155;
-      background: #152236;
-      color: #f8fafc;
-      padding: 7px 11px;
+      border: 1px solid #2f4563;
+      background: #122035;
+      color: #fff;
+      padding: 7px 12px;
       border-radius: 7px;
       font-family: inherit;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.1s ease;
     }
-    button:hover { border-color: var(--accent); }
-    button:active { transform: scale(0.99); }
-    button.btn-auto-on {
-      background: #0369a1;
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-    .btn-green { background: #15803d; border-color: #22c55e; color: #fff; }
-    .btn-red { background: #b91c1c; border-color: #ef4444; color: #fff; }
-    .btn-cyan {
-      background: rgba(56, 189, 248, 0.08);
-      border-color: var(--accent);
-      color: var(--accent);
-      padding: 5px 10px;
-      font-size: 11px;
-    }
-    .tf-group {
-      display: inline-flex;
-      gap: 4px;
-      background: var(--bg-panel);
-      padding: 3px;
-      border-radius: 7px;
-      border: 1px solid var(--border-soft);
-    }
-    .tf-btn {
-      padding: 4px 8px;
-      font-size: 11px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-    }
-    .tf-btn.active {
-      background: #13263f;
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-    .grid-form {
+    button:hover { border-color: var(--cyan); }
+    .btn-go { background: #15803d; border-color: #22c55e; }
+    .btn-stop { background: #334155; border-color: #64748b; }
+    .btn-kill { background: #b91c1c; border-color: #ef4444; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .params {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
     }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 11px;
-      color: var(--muted);
-    }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
     input, select {
-      width: 100%;
-      padding: 8px 9px;
+      padding: 8px;
       border-radius: 7px;
-      border: 1px solid #283c56;
-      background: var(--bg-panel);
-      color: #f8fafc;
+      border: 1px solid #263b57;
+      background: var(--panel);
+      color: #fff;
       font-family: inherit;
       font-size: 12px;
     }
-    input:disabled { opacity: 0.55; cursor: not-allowed; }
-    .live-banner {
+    .kpi-grid {
       margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--bg-panel);
-      border: 1px solid #192d47;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 12px;
-    }
-    .price-pill { color: var(--green-soft); font-weight: 800; font-size: 14px; }
-    .metrics {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 10px;
-      font-size: 12px;
-      color: #cbd5e1;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border-soft);
     }
-    .metric-box {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-soft);
+    .kpi {
+      background: var(--panel);
+      border: 1px solid #15253b;
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 10px;
     }
-    .metric-lbl { display: block; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
-    .live-telemetry {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 10px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-      padding: 9px 12px;
-      margin-bottom: 10px;
-      font-size: 12px;
-    }
-    .pnl-pos { color: var(--green-soft); font-weight: 800; }
-    .pnl-neg { color: var(--red-soft); font-weight: 800; }
-    .pnl-neu { color: #cbd5e1; font-weight: 700; }
-    .chart-legend {
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-      font-size: 11px;
-      color: #cbd5e1;
-      margin-bottom: 8px;
-    }
-    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
-    .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
-    .chart-box {
-      width: 100%;
-      height: 420px;
-      background: #050a12;
-      border: 1px solid #182a42;
+    .kpi span { display: block; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+    .kpi strong { font-size: 14px; }
+    .pos { color: #4ade80; }
+    .neg { color: #f87171; }
+    .neu { color: var(--text); }
+    .chart-wrap {
+      height: 430px;
+      background: #040810;
+      border: 1px solid #162840;
       border-radius: 10px;
       overflow: hidden;
-      position: relative;
     }
-    canvas#candleCanvas4k {
-      width: 100%;
-      height: 100%;
-      display: block;
+    canvas#futuresChart { width: 100%; height: 100%; display: block; }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 14px;
     }
-    .markers-strip {
-      margin-top: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      font-size: 11px;
-    }
-    .marker-chip {
-      padding: 4px 9px;
-      border-radius: 6px;
-      border: 1px solid #223650;
-      background: var(--bg-panel);
-    }
-    .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td {
-      padding: 9px 10px;
-      text-align: left;
-      border-bottom: 1px solid var(--border-soft);
-      white-space: nowrap;
-    }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #132236; text-align: left; white-space: nowrap; }
     th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
-    .buy { color: var(--green-soft); font-weight: 800; }
-    .sell { color: var(--red-soft); font-weight: 800; }
-    .close-tag { color: var(--gold); font-weight: 800; }
-    .wait { color: #fbbf24; }
-    .pos { color: var(--accent); font-weight: 800; }
-    .log-box {
-      max-height: 180px;
+    .logs {
+      max-height: 210px;
       overflow-y: auto;
-      background: #050911;
-      border: 1px solid var(--border-soft);
+      background: var(--panel);
+      border: 1px solid #15253b;
       border-radius: 8px;
       padding: 10px;
       font-size: 11px;
@@ -257,268 +129,143 @@
       flex-direction: column;
       gap: 4px;
     }
-    .log-err { color: var(--red-soft); }
-    .log-info { color: #cbd5e1; }
+    .err { color: #f87171; }
+    .warn { color: #fbbf24; }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="shell">
     <div class="card">
-      <div class="row-top">
+      <div class="top">
         <div>
-          <span class="title">GRID BOT 4K PRO</span>
-          <span id="statusBadge" class="badge">FERMO</span>
+          <span class="brand">BINGX FUTURES BEAST</span>
+          <span id="enginePill" class="pill">STANDBY</span>
+          <span id="execModePill" class="pill">PAPER / SIM</span>
         </div>
-        <div class="controls-bar">
-          <label style="flex-direction:row;align-items:center;gap:6px;margin:0;">
-            <span>Saldo (USDT):</span>
-            <input id="balanceInput" type="number" step="0.1" value="5.70" style="width:76px;padding:5px 7px;" onchange="renderStrategyAdvisor(); updateLiveTelemetry();" />
-          </label>
-          <button type="button" onclick="refreshAllMarketData()">AGGIORNA PREZZI</button>
-          <button type="button" onclick="applyAutoRange()">AUTO RANGE</button>
-          <button type="button" class="btn-green" onclick="activateGrid()">ATTIVA GRID</button>
-          <button type="button" onclick="executeTick()">ESEGUI TICK</button>
-          <button type="button" id="autoTickBtn" onclick="toggleAutoTick()">AUTO TICK: OFF</button>
-          <label style="flex-direction:row;align-items:center;gap:4px;margin:0;">
-            <span>Ogni (s):</span>
-            <input id="autoTickSecInput" type="number" min="3" max="120" value="10" style="width:56px;padding:5px 7px;" onchange="restartAutoTickIfRunning()" />
-          </label>
-          <button type="button" class="btn-red" onclick="stopGrid()">FERMA GRID</button>
+        <div class="actions">
+          <button type="button" class="btn-go" onclick="startEngine()">AVVIA MOTORE</button>
+          <button type="button" class="btn-stop" onclick="stopEngine()">FERMA</button>
+          <button type="button" class="btn-kill" onclick="triggerKillSwitch()">KILL-SWITCH</button>
         </div>
       </div>
 
-      <div class="grid-form">
+      <div class="params">
         <label>
-          Strategia Grid
-          <select id="strategySelect" onchange="onStrategyChange()">
-            <option value="FUTURES_GRID">Griglia Futures (Leva)</option>
-            <option value="FUTURES_SHORT_GRID">Griglia Futures Ribassista</option>
-            <option value="SPOT_GRID">Griglia Spot (1x)</option>
-            <option value="SPOT_INFINITY">Griglia Spot Infinity (1x)</option>
+          Modalità Futures
+          <select id="modeSelect">
+            <option value="GRID_PRO">GRID PRO (Dinamica + TP/SL)</option>
+            <option value="MOMENTUM_SCALPER">MOMENTUM SCALPER (Breakout)</option>
+            <option value="MEAN_REVERSION">MEAN REVERSION (Rientro Media)</option>
           </select>
         </label>
-
         <label>
-          Cerca Valuta
-          <input id="symbolSearchInput" type="text" placeholder="Es. XRP, LTC, SOL..." oninput="filterSymbolsDropdown()" />
+          Cerca Futures
+          <input id="searchInput" type="text" placeholder="BTC, ETH, SOL, XRP..." oninput="filterFutures()" />
         </label>
-
         <label>
-          Simbolo &amp; Prezzo Reale
-          <select id="symbolSelect" onchange="onSymbolChanged()"></select>
+          Coppia Perpetual
+          <select id="symbolSelect" onchange="onSymbolChange()"></select>
         </label>
-
         <label>
-          Prezzo Live Attuale
-          <input id="livePriceInput" type="number" step="any" oninput="onManualLivePriceChange()" />
+          Leva (1x - 125x)
+          <input id="leverageInput" type="number" min="1" max="125" value="10" />
         </label>
-
         <label>
-          Prezzo Min
-          <input id="minPriceInput" type="number" step="any" oninput="renderCandlestick4K(); updateLiveTelemetry();" />
+          Margine / Trade (USDT)
+          <input id="marginInput" type="number" min="0.5" step="0.5" value="5" />
         </label>
-
         <label>
-          Prezzo Max
-          <input id="maxPriceInput" type="number" step="any" oninput="renderCandlestick4K(); updateLiveTelemetry();" />
+          Griglie / Max Posizioni
+          <input id="gridsInput" type="number" min="2" max="40" value="4" />
         </label>
-
         <label>
-          N° Griglie (2-30)
-          <input id="gridsInput" type="number" min="2" max="30" value="2" />
+          Range Min
+          <input id="minPriceInput" type="number" step="any" placeholder="Auto" />
         </label>
-
         <label>
-          Margine (USDT)
-          <input id="marginInput" type="number" min="0.5" step="0.5" value="2" />
+          Range Max
+          <input id="maxPriceInput" type="number" step="any" placeholder="Auto" />
         </label>
-
         <label>
-          Leva Grid
-          <input id="leverageInput" type="number" min="1" max="20" value="3" />
+          Take Profit (%)
+          <input id="tpPctInput" type="number" min="0.05" step="0.05" value="1.2" />
+        </label>
+        <label>
+          Stop Loss (%)
+          <input id="slPctInput" type="number" min="0.05" step="0.05" value="0.8" />
+        </label>
+        <label>
+          Max Drawdown (USDT)
+          <input id="ddInput" type="number" min="0.5" step="0.5" value="2.5" />
+        </label>
+        <label>
+          Loop Speed (ms)
+          <input id="intervalInput" type="number" min="800" max="30000" step="100" value="1500" />
         </label>
       </div>
 
-      <div class="live-banner">
-        <div>
-          Valuta selezionata: <strong id="selectedSymbolLabel">LTC-USDT</strong> —
-          Prezzo reale: <span id="selectedLivePriceLabel" class="price-pill">-</span>
-        </div>
-        <div id="tickersCountLabel" style="color:var(--muted);font-size:11px;">Caricamento coppie BingX...</div>
-      </div>
-
-      <div class="metrics">
-        <div class="metric-box">
-          <span class="metric-lbl">Strategia Attiva</span>
-          <strong id="activeStrategyLabel">-</strong>
-        </div>
-        <div class="metric-box">
-          <span class="metric-lbl">Cicli Chiusi</span>
-          <strong id="closedCyclesVal">0</strong>
-        </div>
-        <div class="metric-box">
-          <span class="metric-lbl">Profitto Realizzato</span>
-          <strong id="realizedPnlVal" class="pnl-neu">+0.0000 USDT</strong>
-        </div>
-        <div class="metric-box">
-          <span class="metric-lbl">PnL Latente (Live)</span>
-          <strong id="floatingPnlVal" class="pnl-neu">+0.0000 USDT</strong>
-        </div>
-        <div class="metric-box">
-          <span class="metric-lbl">Guadagno Totale Live</span>
-          <strong id="totalLivePnlVal" class="pnl-neu">+0.0000 USDT</strong>
-        </div>
-        <div class="metric-box">
-          <span class="metric-lbl">Stato Leva</span>
-          <strong id="leverageSyncVal">In attesa</strong>
-        </div>
+      <div class="kpi-grid">
+        <div class="kpi"><span>PREZZO LAST / MARK</span><strong id="kpiPrice" class="neu">-</strong></div>
+        <div class="kpi"><span>PNL LATENTE</span><strong id="kpiFloat" class="neu">+0.0000 USDT</strong></div>
+        <div class="kpi"><span>PNL REALIZZATO</span><strong id="kpiReal" class="neu">+0.0000 USDT</strong></div>
+        <div class="kpi"><span>PNL TOTALE</span><strong id="kpiTotal" class="neu">+0.0000 USDT</strong></div>
+        <div class="kpi"><span>TRADE CHIUSI / WIN</span><strong id="kpiStats" class="neu">0 (0W / 0L)</strong></div>
+        <div class="kpi"><span>POSITION MODE</span><strong id="kpiMode" class="neu">ONE-WAY</strong></div>
       </div>
     </div>
 
     <div class="card">
-      <div class="row-top" style="margin-bottom:8px;">
-        <div>
-          <span id="chartTitle" class="title">CANDLESTICK 4K — COIN ATTIVA, LIVELLI &amp; BUY / SELL</span>
-          <span id="chartSubInfo" style="font-size:11px;color:var(--muted);margin-left:8px;">5m • Live BingX</span>
-        </div>
-        <div class="tf-group" aria-label="Timeframe">
-          <button type="button" class="tf-btn" data-tf="1m" onclick="setChartTimeframe('1m')">1m</button>
-          <button type="button" class="tf-btn active" data-tf="5m" onclick="setChartTimeframe('5m')">5m</button>
-          <button type="button" class="tf-btn" data-tf="15m" onclick="setChartTimeframe('15m')">15m</button>
-          <button type="button" class="tf-btn" data-tf="1h" onclick="setChartTimeframe('1h')">1h</button>
+      <div class="top">
+        <span id="chartHeader" class="brand">4K FUTURES CANDLESTICK &amp; SIGNALS</span>
+        <div class="actions">
+          <button type="button" class="btn-sm" onclick="setTf('1m')">1m</button>
+          <button type="button" class="btn-sm" onclick="setTf('5m')">5m</button>
+          <button type="button" class="btn-sm" onclick="setTf('15m')">15m</button>
+          <button type="button" class="btn-sm" onclick="setTf('1h')">1h</button>
         </div>
       </div>
-
-      <div class="live-telemetry">
-        <div>Movimento vs Start: <strong id="moveFromStartVal" class="pnl-neu">0.00% (+0.0000 USDT)</strong></div>
-        <div>Ultimo Scatto: <strong id="moveLastStepVal" class="pnl-neu">0.00%</strong></div>
-        <div>Posizione nel Range: <strong id="rangePositionVal" style="color:var(--accent);">-</strong></div>
-        <div>Guadagno Live: <strong id="chartLiveGainVal" class="pnl-neu">+0.0000 USDT</strong></div>
-      </div>
-
-      <div class="chart-legend">
-        <span class="leg-item"><i class="dot" style="background:var(--green);"></i>Candela Rialzista</span>
-        <span class="leg-item"><i class="dot" style="background:var(--red);"></i>Candela Ribassista</span>
-        <span class="leg-item"><i class="dot" style="background:var(--green-soft);"></i>▲ BUY Eseguito</span>
-        <span class="leg-item"><i class="dot" style="background:var(--red-soft);"></i>▼ SELL Eseguito</span>
-        <span class="leg-item"><i class="dot" style="background:var(--gold);"></i>★ Chiusura Ciclo</span>
-      </div>
-
-      <div class="chart-box">
-        <canvas id="candleCanvas4k"></canvas>
-      </div>
-
-      <div id="markersList" class="markers-strip">
-        <span class="marker-chip" style="color:var(--muted);">Nessun BUY / SELL eseguito sul grafico finora.</span>
+      <div class="chart-wrap">
+        <canvas id="futuresChart"></canvas>
       </div>
     </div>
 
-    <div class="card">
-      <div class="row-top" style="margin-bottom:8px;">
-        <span class="title">CONSIGLIO STRATEGIA &amp; COIN AL MOMENTO</span>
+    <div class="two-col">
+      <div class="card">
+        <div class="top"><span class="brand">POSIZIONI FUTURES APERTE</span></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Side</th>
+                <th>Entry</th>
+                <th>Qty</th>
+                <th>TP / SL</th>
+                <th>PnL Live</th>
+                <th>Azione</th>
+              </tr>
+            </thead>
+            <tbody id="posBody">
+              <tr><td colspan="6" style="color:var(--muted);">Nessuna posizione aperta.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Strategia</th>
-              <th>Coin</th>
-              <th>Prezzo Live</th>
-              <th>Parametri</th>
-              <th>Motivo</th>
-              <th>Scegli</th>
-            </tr>
-          </thead>
-          <tbody id="advisorBody"></tbody>
-        </table>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="row-top" style="margin-bottom:8px;">
-        <span class="title">LIVELLI GRIGLIA</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Prezzo Livello</th>
-              <th>Prossima Azione</th>
-              <th>Qty</th>
-              <th>PnL Live Livello</th>
-              <th>Stato</th>
-            </tr>
-          </thead>
-          <tbody id="levelsBody">
-            <tr><td colspan="6" style="color:#64748b;">Nessuna griglia attiva.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="row-top" style="margin-bottom:8px;">
-        <span class="title">LOG GRID BOT</span>
-      </div>
-      <div id="logBox" class="log-box">
-        <div class="log-info">Pronto. Seleziona una valuta con prezzo reale e premi ATTIVA GRID.</div>
+      <div class="card">
+        <div class="top"><span class="brand">LIVE ENGINE LOG</span></div>
+        <div id="logBox" class="logs"></div>
       </div>
     </div>
   </div>
 
   <script>
-    const STRATEGY_LABELS = {
-      FUTURES_GRID: 'Griglia Futures',
-      FUTURES_SHORT_GRID: 'Griglia Futures Ribassista',
-      SPOT_GRID: 'Griglia Spot',
-      SPOT_INFINITY: 'Griglia Spot Infinity',
-    };
-
-    const RECOMMENDATIONS = [
-      { strategy: 'FUTURES_GRID', symbol: 'LTC-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Range laterale ordinato • Leva contenuta' },
-      { strategy: 'SPOT_GRID', symbol: 'XRP-USDT', grids: 2, margin: 2, leverage: 1, desc: 'Spot 1x • Nessun rischio liquidazione' },
-      { strategy: 'FUTURES_GRID', symbol: 'SOL-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Volatilità attiva • Ottimo per tick frequenti' },
-      { strategy: 'SPOT_GRID', symbol: 'DOGE-USDT', grids: 2, margin: 2, leverage: 1, desc: 'Spot 1x • Micro-step su oscillazioni rapide' },
-      { strategy: 'FUTURES_GRID', symbol: 'SUI-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Momentum altcoin • Range stretto 2 griglie' },
-      { strategy: 'SPOT_GRID', symbol: 'TRX-USDT', grids: 2, margin: 2, leverage: 1, desc: 'Spot 1x • Movimenti graduali' },
-      { strategy: 'FUTURES_GRID', symbol: 'LINK-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Struttura tecnica pulita su range brevi' },
-      { strategy: 'FUTURES_GRID', symbol: 'AVAX-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Oscillazioni intragiornaliere contenute' },
-      { strategy: 'SPOT_GRID', symbol: 'ADA-USDT', grids: 2, margin: 2, leverage: 1, desc: 'Spot 1x • Adatto a range stretti' },
-      { strategy: 'FUTURES_SHORT_GRID', symbol: 'MANTA-USDT', grids: 2, margin: 2, leverage: 3, desc: 'Fasi ribassiste / pullback su altcoin' },
-      { strategy: 'SPOT_INFINITY', symbol: 'ETH-USDT', grids: 3, margin: 3, leverage: 1, desc: 'Trend rialzista senza limite superiore rigido' },
-      { strategy: 'SPOT_INFINITY', symbol: 'BTC-USDT', grids: 3, margin: 3, leverage: 1, desc: 'Major coin • Trend di medio periodo' },
-    ];
-
     let allTickers = [];
-    let pricesBySymbol = {
-      'LTC-USDT': 36.7,
-      'XRP-USDT': 0.7887,
-      'MANTA-USDT': 0.0297,
-      'ETH-USDT': 1472.29,
-      'BTC-USDT': 47483.6,
-    };
+    let candles = [];
+    let tf = '1m';
+    let lastState = null;
 
-    let currentGrid = {
-      active: false,
-      strategy: 'FUTURES_GRID',
-      symbol: 'LTC-USDT',
-      minPrice: null,
-      maxPrice: null,
-      realizedPnl: 0,
-      closedCycles: 0,
-      levels: [],
-      tradeMarkers: [],
-    };
-    let chartSeries = [];
-    let chartTimeframe = '5m';
-    let sessionStartPrice = null;
-    let lastObservedPrice = null;
-    let autoTickTimer = null;
-    let isTickRunning = false;
-
-    function formatPrice(val) {
-      const n = Number(val);
+    function fmtPrice(v) {
+      const n = Number(v);
       if (!Number.isFinite(n) || n <= 0) return '-';
       if (n < 0.01) return n.toFixed(6);
       if (n < 1) return n.toFixed(5);
@@ -526,911 +273,295 @@
       return n.toFixed(2);
     }
 
-    function formatSignedUsdt(val) {
-      const n = Number(val) || 0;
-      const sign = n > 0 ? '+' : n < 0 ? '-' : '+';
-      return `${sign}${Math.abs(n).toFixed(4)} USDT`;
+    function fmtPnl(v) {
+      const n = Number(v) || 0;
+      const s = n > 0 ? '+' : n < 0 ? '-' : '+';
+      return `${s}${Math.abs(n).toFixed(4)} USDT`;
     }
 
-    function formatSignedPct(val) {
-      const n = Number(val) || 0;
-      const sign = n > 0 ? '+' : '';
-      return `${sign}${n.toFixed(2)}%`;
+    function pnlCls(v) {
+      const n = Number(v) || 0;
+      if (n > 0.00001) return 'pos';
+      if (n < -0.00001) return 'neg';
+      return 'neu';
     }
 
-    function pnlClass(val) {
-      const n = Number(val) || 0;
-      if (n > 0.00001) return 'pnl-pos';
-      if (n < -0.00001) return 'pnl-neg';
-      return 'pnl-neu';
+    function setTf(nextTf) {
+      tf = nextTf;
+      loadKlines();
     }
 
-    function decimalsForPrice(n) {
-      if (n < 0.01) return 6;
-      if (n < 1) return 5;
-      if (n < 100) return 4;
-      return 2;
-    }
-
-    function appendLog(text, isError = false) {
-      const box = document.getElementById('logBox');
-      if (!box) return;
-      const now = new Date().toLocaleTimeString('it-IT');
-      const div = document.createElement('div');
-      div.className = isError ? 'log-err' : 'log-info';
-      div.textContent = `[${now}] ${text}`;
-      box.prepend(div);
-    }
-
-    function getActiveCoinSymbol() {
-      if (currentGrid && currentGrid.active && currentGrid.symbol) {
-        return currentGrid.symbol;
-      }
-      return document.getElementById('symbolSelect')?.value || 'LTC-USDT';
-    }
-
-    function getCurrentSymbolPrice(sym) {
-      const p = Number(pricesBySymbol[sym]);
-      if (Number.isFinite(p) && p > 0) return p;
-      const inp = Number(document.getElementById('livePriceInput')?.value);
-      return Number.isFinite(inp) && inp > 0 ? inp : 1;
-    }
-
-    function computeLevelFloatingPnl(lvl, currentPrice, strategy) {
-      if (!lvl || !String(lvl.status || '').startsWith('IN POS') || lvl.entryPrice === null || lvl.entryPrice === undefined) {
-        return 0;
-      }
-      const entry = Number(lvl.entryPrice);
-      const qty = Number(lvl.qty) || 0;
-      const px = Number(currentPrice) || 0;
-      if (!Number.isFinite(entry) || entry <= 0 || !Number.isFinite(px) || px <= 0 || qty <= 0) {
-        return 0;
-      }
-      const isLongLeg = strategy === 'FUTURES_SHORT_GRID' ? false : lvl.nextAction === 'SELL';
-      const diff = isLongLeg ? (px - entry) : (entry - px);
-      return diff * qty;
-    }
-
-    function updatePriceBanner() {
-      const sym = getActiveCoinSymbol();
-      const price = getCurrentSymbolPrice(sym);
-      document.getElementById('selectedSymbolLabel').textContent = sym;
-      document.getElementById('selectedLivePriceLabel').textContent = `${formatPrice(price)} USDT`;
-    }
-
-    function updateLiveTelemetry(stepDeltaPct = null) {
-      const sym = getActiveCoinSymbol();
-      const liveP = Number(document.getElementById('livePriceInput')?.value) || getCurrentSymbolPrice(sym);
-
-      if (!Number.isFinite(sessionStartPrice) || sessionStartPrice <= 0) {
-        sessionStartPrice = chartSeries.length > 0 && Number(chartSeries[0].close) > 0
-          ? Number(chartSeries[0].close)
-          : liveP;
-      }
-
-      const startRef = sessionStartPrice > 0 ? sessionStartPrice : liveP;
-      const diffAbs = liveP - startRef;
-      const diffPct = startRef > 0 ? (diffAbs / startRef) * 100 : 0;
-
-      const moveStartEl = document.getElementById('moveFromStartVal');
-      moveStartEl.textContent = `${formatSignedPct(diffPct)} (${formatSignedUsdt(diffAbs)})`;
-      moveStartEl.className = pnlClass(diffAbs);
-
-      const moveStepEl = document.getElementById('moveLastStepVal');
-      if (stepDeltaPct !== null && Number.isFinite(stepDeltaPct)) {
-        moveStepEl.textContent = formatSignedPct(stepDeltaPct);
-        moveStepEl.className = pnlClass(stepDeltaPct);
-      } else {
-        moveStepEl.textContent = '0.00%';
-        moveStepEl.className = 'pnl-neu';
-      }
-
-      const minInp = Number(document.getElementById('minPriceInput')?.value);
-      const maxInp = Number(document.getElementById('maxPriceInput')?.value);
-      const minB = currentGrid.active && Number(currentGrid.minPrice) > 0 ? Number(currentGrid.minPrice) : minInp;
-      const maxB = currentGrid.active && Number(currentGrid.maxPrice) > 0 ? Number(currentGrid.maxPrice) : maxInp;
-      const rangePosEl = document.getElementById('rangePositionVal');
-      if (Number.isFinite(minB) && Number.isFinite(maxB) && maxB > minB && liveP > 0) {
-        const pctInRange = Math.max(0, Math.min(100, ((liveP - minB) / (maxB - minB)) * 100));
-        rangePosEl.textContent = `${pctInRange.toFixed(1)}% del range`;
-      } else {
-        rangePosEl.textContent = '-';
-      }
-
-      const levels = Array.isArray(currentGrid.levels) ? currentGrid.levels : [];
-      const floatingPnl = levels.reduce(
-        (sum, lvl) => sum + computeLevelFloatingPnl(lvl, liveP, currentGrid.strategy),
-        0
-      );
-      const realizedPnl = Number(currentGrid.realizedPnl) || 0;
-      const totalLivePnl = realizedPnl + floatingPnl;
-
-      const realEl = document.getElementById('realizedPnlVal');
-      realEl.textContent = formatSignedUsdt(realizedPnl);
-      realEl.className = pnlClass(realizedPnl);
-
-      const floatEl = document.getElementById('floatingPnlVal');
-      floatEl.textContent = formatSignedUsdt(floatingPnl);
-      floatEl.className = pnlClass(floatingPnl);
-
-      const totEl = document.getElementById('totalLivePnlVal');
-      totEl.textContent = formatSignedUsdt(totalLivePnl);
-      totEl.className = pnlClass(totalLivePnl);
-
-      const chartGainEl = document.getElementById('chartLiveGainVal');
-      chartGainEl.textContent = `${formatSignedUsdt(totalLivePnl)} (Latente: ${formatSignedUsdt(floatingPnl)})`;
-      chartGainEl.className = pnlClass(totalLivePnl);
-
-      levels.forEach((lvl, idx) => {
-        const cell = document.getElementById(`lvl-pnl-${idx}`);
-        if (!cell) return;
-        if (!String(lvl.status || '').startsWith('IN POS')) {
-          cell.textContent = '0.0000';
-          cell.className = 'pnl-neu';
-          return;
-        }
-        const lpnl = computeLevelFloatingPnl(lvl, liveP, currentGrid.strategy);
-        cell.textContent = formatSignedUsdt(lpnl);
-        cell.className = pnlClass(lpnl);
-      });
-    }
-
-    function onManualLivePriceChange() {
-      const p = Number(document.getElementById('livePriceInput')?.value);
-      const sym = getActiveCoinSymbol();
-      if (Number.isFinite(p) && p > 0) {
-        const prev = Number.isFinite(lastObservedPrice) && lastObservedPrice > 0 ? lastObservedPrice : p;
-        const stepPct = prev > 0 ? ((p - prev) / prev) * 100 : 0;
-        lastObservedPrice = p;
-        pricesBySymbol[sym] = p;
-        if (chartSeries.length) {
-          const last = chartSeries[chartSeries.length - 1];
-          last.close = p;
-          last.high = Math.max(Number(last.high) || p, p);
-          last.low = Math.min(Number(last.low) || p, p);
-        }
-        updatePriceBanner();
-        updateLiveTelemetry(stepPct);
-        renderCandlestick4K();
+    async function loadTickers() {
+      const res = await fetch('/api/futures/tickers');
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.tickers)) {
+        allTickers = data.tickers;
+        filterFutures();
       }
     }
 
-    function renderMarkersStrip() {
-      const strip = document.getElementById('markersList');
-      const markers = Array.isArray(currentGrid.tradeMarkers) ? currentGrid.tradeMarkers : [];
-      if (!markers.length) {
-        strip.innerHTML = '<span class="marker-chip" style="color:var(--muted);">Nessun BUY / SELL eseguito sul grafico finora.</span>';
-        return;
-      }
-
-      strip.innerHTML = markers
-        .slice(-12)
-        .reverse()
-        .map((m) => {
-          const isBuy = m.type === 'BUY' || (m.type === 'CLOSE' && m.side === 'BUY');
-          const cls = m.type === 'CLOSE' ? 'close-tag' : isBuy ? 'buy' : 'sell';
-          const tag = m.type === 'CLOSE' ? `CLOSE ${m.side}` : m.type;
-          const ora = new Date(m.time).toLocaleTimeString('it-IT');
-          return `<span class="marker-chip"><span class="${cls}">${tag}</span> @ ${formatPrice(m.price)} USDT • qty ${m.qty} • ${ora}</span>`;
-        })
-        .join('');
+    function filterFutures() {
+      const q = (document.getElementById('searchInput').value || '').trim().toUpperCase();
+      const sel = document.getElementById('symbolSelect');
+      const prev = sel.value;
+      const list = q ? allTickers.filter((t) => t.symbol.includes(q)) : allTickers;
+      sel.innerHTML = list.map((t) => `<option value="${t.symbol}">${t.symbol} — ${fmtPrice(t.price)}</option>`).join('');
+      if (prev && list.some((t) => t.symbol === prev)) sel.value = prev;
+      else if (list.length) sel.value = list[0].symbol;
     }
 
-    function buildFallbackCandles(liveP) {
-      const base = liveP > 0 ? liveP : 36.7;
-      const now = Date.now();
-      const out = [];
-      let prev = base * 0.994;
-      for (let i = 0; i < 36; i++) {
-        const wave = Math.sin(i * 0.45) * (base * 0.0022);
-        const open = prev;
-        const close = i === 35 ? base : Math.max(0.000001, open + wave);
-        const high = Math.max(open, close) * 1.0012;
-        const low = Math.min(open, close) * 0.9988;
-        out.push({ time: now - (35 - i) * 300000, open, high, low, close });
-        prev = close;
-      }
-      return out;
+    function onSymbolChange() {
+      loadKlines();
     }
 
-    function renderCandlestick4K() {
-      const canvas = document.getElementById('candleCanvas4k');
-      if (!canvas) return;
-      const parent = canvas.parentElement;
-      const cssW = Math.max(320, parent ? parent.clientWidth : 920);
-      const cssH = Math.max(260, parent ? parent.clientHeight : 420);
+    async function loadKlines() {
+      const sym = document.getElementById('symbolSelect').value || 'BTC-USDT';
+      const res = await fetch(`/api/futures/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(tf)}&limit=65`);
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.candles)) {
+        candles = data.candles;
+        renderChart();
+      }
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById('futuresChart');
+      const rect = canvas.parentElement.getBoundingClientRect();
       const dpr = Math.min(4, Math.max(2, window.devicePixelRatio || 2));
-
-      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
-        canvas.width = Math.round(cssW * dpr);
-        canvas.height = Math.round(cssH * dpr);
-      }
-
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
       const ctx = canvas.getContext('2d');
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      const sym = getActiveCoinSymbol();
-      const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
-      const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
-      const liveP = Number(document.getElementById('livePriceInput')?.value) || getCurrentSymbolPrice(sym);
+      const w = rect.width;
+      const h = rect.height;
+      ctx.fillStyle = '#040810';
+      ctx.fillRect(0, 0, w, h);
 
-      document.getElementById('chartTitle').textContent = `CANDLESTICK 4K — ${sym}`;
-      document.getElementById('chartSubInfo').textContent = `${market} • ${chartTimeframe} • Live: ${formatPrice(liveP)} USDT`;
-
-      const candles = (chartSeries.length ? chartSeries : buildFallbackCandles(liveP))
-        .map((c) => {
-          const close = Number(c.close) > 0 ? Number(c.close) : liveP;
-          const open = Number(c.open) > 0 ? Number(c.open) : close;
-          const high = Number(c.high) > 0 ? Number(c.high) : Math.max(open, close);
-          const low = Number(c.low) > 0 ? Number(c.low) : Math.min(open, close);
-          return { time: Number(c.time) || Date.now(), open, high, low, close };
-        })
-        .slice(-55);
-
-      if (candles.length > 0 && liveP > 0) {
-        const last = candles[candles.length - 1];
+      const liveP = Number(lastState?.livePrice) || (candles[candles.length - 1]?.close) || 100;
+      const list = candles.length ? candles.slice(-60) : [{ open: liveP, high: liveP * 1.002, low: liveP * 0.998, close: liveP }];
+      if (liveP > 0 && list.length) {
+        const last = list[list.length - 1];
         last.close = liveP;
         last.high = Math.max(last.high, liveP);
         last.low = Math.min(last.low, liveP);
       }
 
-      const minInp = Number(document.getElementById('minPriceInput')?.value);
-      const maxInp = Number(document.getElementById('maxPriceInput')?.value);
-      const minBound = currentGrid.active && Number(currentGrid.minPrice) > 0
-        ? Number(currentGrid.minPrice)
-        : Number.isFinite(minInp) && minInp > 0 ? minInp : null;
-      const maxBound = currentGrid.active && Number(currentGrid.maxPrice) > 0
-        ? Number(currentGrid.maxPrice)
-        : Number.isFinite(maxInp) && maxInp > 0 ? maxInp : null;
-
-      const levels = Array.isArray(currentGrid.levels) ? currentGrid.levels : [];
-      const markers = Array.isArray(currentGrid.tradeMarkers) ? currentGrid.tradeMarkers : [];
-
-      const pricePool = [
-        ...candles.flatMap((c) => [c.high, c.low, c.open, c.close]),
+      const levels = lastState?.gridLevels || [];
+      const signals = lastState?.signals || [];
+      const pool = [
+        ...list.flatMap((c) => [c.high, c.low]),
         liveP,
-        ...levels.map((l) => Number(l.price)),
-        ...markers.map((m) => Number(m.price)),
-      ];
-      if (minBound) pricePool.push(minBound);
-      if (maxBound) pricePool.push(maxBound);
+        ...levels.map((l) => l.price),
+        ...signals.map((s) => s.price),
+      ].filter((x) => Number.isFinite(x) && x > 0);
 
-      const valid = pricePool.filter((n) => Number.isFinite(n) && n > 0);
-      let yMin = Math.min(...valid);
-      let yMax = Math.max(...valid);
-      const pad = Math.max((yMax - yMin) * 0.14, yMax * 0.002, 0.0001);
+      let yMin = Math.min(...pool);
+      let yMax = Math.max(...pool);
+      const pad = Math.max((yMax - yMin) * 0.14, yMax * 0.0015, 0.0001);
       yMin -= pad;
       yMax += pad;
 
-      const left = 14;
-      const right = cssW - 92;
-      const top = 18;
-      const bottom = cssH - 28;
-      const plotW = Math.max(120, right - left);
-      const plotH = Math.max(120, bottom - top);
+      const left = 12;
+      const right = w - 90;
+      const top = 16;
+      const bottom = h - 26;
+      const plotW = right - left;
+      const plotH = bottom - top;
+      const yOf = (v) => bottom - ((v - yMin) / (yMax - yMin || 1)) * plotH;
 
-      const yPos = (val) => bottom - ((val - yMin) / (yMax - yMin || 1)) * plotH;
-      const xCenter = (idx) => {
-        if (candles.length <= 1) return left + plotW * 0.5;
-        const step = plotW / candles.length;
-        return left + idx * step + step * 0.5;
-      };
-
-      // Sfondo e griglia orizzontale/verticale
-      ctx.fillStyle = '#050a12';
-      ctx.fillRect(0, 0, cssW, cssH);
-
-      ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-      for (let g = 0; g <= 5; g++) {
-        const gy = top + (g / 5) * plotH;
-        const gPrice = yMax - (g / 5) * (yMax - yMin);
-        ctx.strokeStyle = '#122034';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 3]);
+      ctx.font = '600 10px ui-monospace, monospace';
+      for (let i = 0; i <= 5; i++) {
+        const gy = top + (i / 5) * plotH;
+        const gp = yMax - (i / 5) * (yMax - yMin);
+        ctx.strokeStyle = '#102036';
         ctx.beginPath();
         ctx.moveTo(left, gy);
         ctx.lineTo(right, gy);
         ctx.stroke();
-
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#7c93b0';
-        ctx.fillText(formatPrice(gPrice), right + 8, gy + 3.5);
+        ctx.fillStyle = '#7e97b6';
+        ctx.fillText(fmtPrice(gp), right + 6, gy + 3);
       }
 
-      // Range MIN / MAX
-      const drawHorizontalBandLine = (val, label, color) => {
-        if (!Number.isFinite(val) || val <= 0) return;
-        const y = yPos(val);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        ctx.moveTo(left, y);
-        ctx.lineTo(right, y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = color;
-        ctx.fillText(`${label} ${formatPrice(val)}`, left + 6, y - 4);
-      };
-
-      drawHorizontalBandLine(minBound, 'MIN', '#94a3b8');
-      drawHorizontalBandLine(maxBound, 'MAX', '#94a3b8');
-
-      // Linee livelli griglia
       for (const lvl of levels) {
-        const lp = Number(lvl.price);
-        if (!Number.isFinite(lp) || lp <= 0) continue;
-        const ly = yPos(lp);
-        const isBuy = lvl.nextAction === 'BUY';
-        ctx.strokeStyle = isBuy ? 'rgba(34, 197, 94, 0.42)' : 'rgba(239, 68, 68, 0.42)';
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([2, 2]);
+        const ly = yOf(lvl.price);
+        ctx.strokeStyle = lvl.action === 'BUY' ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)';
+        ctx.setLineDash([3, 3]);
         ctx.beginPath();
         ctx.moveTo(left, ly);
         ctx.lineTo(right, ly);
         ctx.stroke();
         ctx.setLineDash([]);
-
-        ctx.fillStyle = isBuy ? '#34d399' : '#f87171';
-        ctx.fillText(`#${lvl.id} ${lvl.nextAction} ${formatPrice(lp)}`, right - 148, ly - 4);
       }
 
-      // Candele OHLC
-      const slotW = plotW / Math.max(1, candles.length);
-      const bodyW = Math.max(3, Math.min(18, slotW * 0.62));
-
-      candles.forEach((c, idx) => {
-        const cx = xCenter(idx);
-        const yOpen = yPos(c.open);
-        const yClose = yPos(c.close);
-        const yHigh = yPos(c.high);
-        const yLow = yPos(c.low);
+      const step = plotW / Math.max(1, list.length);
+      const bw = Math.max(3, Math.min(16, step * 0.62));
+      list.forEach((c, idx) => {
+        const cx = left + idx * step + step * 0.5;
         const bull = c.close >= c.open;
-        const color = bull ? '#22c55e' : '#ef4444';
-
-        // Stoppino High-Low
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.3;
+        const col = bull ? '#22c55e' : '#ef4444';
+        ctx.strokeStyle = col;
         ctx.beginPath();
-        ctx.moveTo(cx, yHigh);
-        ctx.lineTo(cx, yLow);
+        ctx.moveTo(cx, yOf(c.high));
+        ctx.lineTo(cx, yOf(c.low));
         ctx.stroke();
-
-        // Corpo candela Open-Close
-        const boxTop = Math.min(yOpen, yClose);
-        const boxH = Math.max(2, Math.abs(yClose - yOpen));
-        ctx.fillStyle = color;
-        ctx.fillRect(cx - bodyW / 2, boxTop, bodyW, boxH);
+        const y1 = yOf(c.open);
+        const y2 = yOf(c.close);
+        ctx.fillStyle = col;
+        ctx.fillRect(cx - bw / 2, Math.min(y1, y2), bw, Math.max(2, Math.abs(y2 - y1)));
       });
 
-      // Linea prezzo live corrente
-      if (liveP > 0) {
-        const yLive = yPos(liveP);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.moveTo(left, yLive);
-        ctx.lineTo(right, yLive);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(right + 2, yLive - 9, 86, 18);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-        ctx.fillText(formatPrice(liveP), right + 7, yLive + 3.5);
-      }
-
-      // Marker BUY / SELL / CLOSE sul grafico
-      const firstTs = candles[0]?.time || Date.now();
-      const lastTs = candles[candles.length - 1]?.time || Date.now();
-      const spanTs = Math.max(1, lastTs - firstTs);
-      const visibleMarkers = markers.slice(-14);
-
-      visibleMarkers.forEach((m, i) => {
-        const mp = Number(m.price);
-        if (!Number.isFinite(mp) || mp <= 0) return;
-
-        const mTs = new Date(m.time).getTime();
-        let mx;
-        if (Number.isFinite(mTs) && lastTs > firstTs && mTs >= firstTs) {
-          const ratio = Math.max(0.08, Math.min(0.94, (mTs - firstTs) / spanTs));
-          mx = left + ratio * plotW;
-        } else {
-          const idxAnchor = Math.max(0, candles.length - 1 - (visibleMarkers.length - 1 - i) * 2);
-          mx = xCenter(idxAnchor);
-        }
-
-        const my = yPos(mp);
-        const isBuySide = m.type === 'BUY' || (m.type === 'CLOSE' && m.side === 'BUY');
-        const isClose = m.type === 'CLOSE';
-        const bg = isClose ? '#ca8a04' : isBuySide ? '#15803d' : '#b91c1c';
-        const stroke = isClose ? '#fde047' : isBuySide ? '#4ade80' : '#fca5a5';
-        const arrow = isBuySide ? '▲' : '▼';
-        const word = isClose ? `CLOSE ${m.side}` : m.type;
-        const text = `${arrow} ${word} ${formatPrice(mp)}`;
-
-        ctx.strokeStyle = stroke;
-        ctx.globalAlpha = 0.35;
-        ctx.setLineDash([2, 3]);
-        ctx.beginPath();
-        ctx.moveTo(mx, top);
-        ctx.lineTo(mx, bottom);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = stroke;
-        ctx.beginPath();
-        ctx.arc(mx, my, 5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-        const tagW = Math.max(96, ctx.measureText(text).width + 14);
-        const tagH = 19;
-        const stack = (i % 3) * 22;
-        let tagY = isBuySide ? my + 10 + stack : my - 28 - stack;
-        tagY = Math.max(top + 2, Math.min(bottom - tagH - 2, tagY));
-        const tagX = Math.max(left + 4, Math.min(right - tagW - 4, mx - tagW / 2));
-
-        ctx.fillStyle = bg;
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.roundRect(tagX, tagY, tagW, tagH, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(text, tagX + 7, tagY + 12.5);
+      signals.slice(-10).forEach((s, idx) => {
+        const x = right - 24 - idx * 56;
+        if (x < left + 20) return;
+        const y = yOf(s.price);
+        const isLong = s.type === 'LONG';
+        const isClose = s.type === 'CLOSE';
+        ctx.fillStyle = isClose ? '#d97706' : isLong ? '#15803d' : '#b91c1c';
+        ctx.fillRect(x - 24, y - 9, 52, 16);
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 9px ui-monospace, monospace';
+        ctx.fillText(`${s.type} ${fmtPrice(s.price)}`, x - 21, y + 2);
       });
 
       ctx.restore();
-      renderMarkersStrip();
     }
 
-    function setChartTimeframe(tf) {
-      chartTimeframe = tf;
-      document.querySelectorAll('.tf-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.tf === tf);
-      });
-      loadCoinKlines(getActiveCoinSymbol());
-    }
+    function renderState(data) {
+      if (!data?.engine) return;
+      const eng = data.engine;
+      lastState = eng;
 
-    async function loadCoinKlines(symbol) {
-      const sym = symbol || getActiveCoinSymbol();
-      const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
-      const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
-      try {
-        const res = await fetch(`/api/bingx/klines?market=${market}&symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(chartTimeframe)}&limit=55`);
-        const data = await res.json();
-        if (res.ok && data.ok && Array.isArray(data.candles) && data.candles.length) {
-          chartSeries = data.candles;
-          sessionStartPrice = Number(chartSeries[0].close) || sessionStartPrice;
-        }
-      } catch (_) {}
-      updateLiveTelemetry();
-      renderCandlestick4K();
-    }
-
-    function applyAutoRange() {
-      const sym = document.getElementById('symbolSelect').value || 'LTC-USDT';
-      const strat = document.getElementById('strategySelect').value;
-      const price = getCurrentSymbolPrice(sym);
-      const pct = strat === 'SPOT_INFINITY' ? 0.04 : strat === 'FUTURES_SHORT_GRID' ? 0.03 : 0.025;
-      const dec = decimalsForPrice(price);
-
-      document.getElementById('livePriceInput').value = price.toFixed(dec);
-      document.getElementById('minPriceInput').value = (price * (1 - pct)).toFixed(dec);
-      document.getElementById('maxPriceInput').value = (price * (1 + pct)).toFixed(dec);
-      lastObservedPrice = price;
-      updatePriceBanner();
-      updateLiveTelemetry(0);
-      loadCoinKlines(sym);
-    }
-
-    function onSymbolChanged() {
-      sessionStartPrice = null;
-      applyAutoRange();
-    }
-
-    function onStrategyChange() {
-      const strat = document.getElementById('strategySelect').value;
-      const levInput = document.getElementById('leverageInput');
-      const isSpot = strat === 'SPOT_GRID' || strat === 'SPOT_INFINITY';
-      if (isSpot) {
-        levInput.value = '1';
-        levInput.disabled = true;
+      const pill = document.getElementById('enginePill');
+      if (eng.killSwitchTriggered) {
+        pill.textContent = 'KILL-SWITCH';
+        pill.className = 'pill kill';
+      } else if (eng.running) {
+        pill.textContent = `RUNNING · ${eng.mode}`;
+        pill.className = 'pill live';
       } else {
-        levInput.disabled = false;
-        if (Number(levInput.value) < 2) levInput.value = '3';
+        pill.textContent = 'STANDBY';
+        pill.className = 'pill';
       }
-      refreshAllMarketData();
-    }
 
-    function filterSymbolsDropdown() {
-      const q = (document.getElementById('symbolSearchInput')?.value || '').trim().toUpperCase();
-      const sel = document.getElementById('symbolSelect');
-      const prev = sel.value;
-      const list = q ? allTickers.filter((t) => t.symbol.includes(q)) : allTickers;
+      const modePill = document.getElementById('execModePill');
+      modePill.textContent = data.liveExecutionEnabled ? 'LIVE FUTURES' : 'PAPER / SIM';
+      modePill.className = data.liveExecutionEnabled ? 'pill live' : 'pill';
 
-      sel.innerHTML = list
-        .map(
-          (t) =>
-            `<option value="${t.symbol}" data-price="${t.price}">${t.symbol} — ${formatPrice(t.price)} USDT</option>`
-        )
-        .join('');
+      document.getElementById('chartHeader').textContent =
+        `4K FUTURES CANDLESTICK — ${eng.symbol} (${eng.leverage}x) • ${tf}`;
 
-      if (prev && list.some((t) => t.symbol === prev)) {
-        sel.value = prev;
-      } else if (list.length > 0) {
-        sel.value = list[0].symbol;
-      }
-      applyAutoRange();
-    }
+      const pEl = document.getElementById('kpiPrice');
+      pEl.textContent = eng.livePrice > 0 ? `${fmtPrice(eng.livePrice)} / ${fmtPrice(eng.markPrice)}` : '-';
 
-    async function loadBingxTickers() {
-      const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
-      const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
-      const desiredSym = document.getElementById('symbolSelect')?.value || 'LTC-USDT';
+      const flEl = document.getElementById('kpiFloat');
+      flEl.textContent = fmtPnl(eng.floatingPnl);
+      flEl.className = pnlCls(eng.floatingPnl);
 
-      try {
-        const res = await fetch(`/api/bingx/tickers?market=${market}&usdtOnly=1`);
-        const data = await res.json();
-        if (!res.ok || !data.ok || !Array.isArray(data.tickers)) return;
+      const rlEl = document.getElementById('kpiReal');
+      rlEl.textContent = fmtPnl(eng.realizedPnl);
+      rlEl.className = pnlCls(eng.realizedPnl);
 
-        allTickers = data.tickers;
-        for (const t of allTickers) {
-          pricesBySymbol[t.symbol] = t.price;
-        }
+      const ttEl = document.getElementById('kpiTotal');
+      ttEl.textContent = fmtPnl(eng.totalPnl);
+      ttEl.className = pnlCls(eng.totalPnl);
 
-        const sel = document.getElementById('symbolSelect');
-        sel.innerHTML = allTickers
-          .map(
-            (t) =>
-              `<option value="${t.symbol}" data-price="${t.price}">${t.symbol} — ${formatPrice(t.price)} USDT</option>`
-          )
-          .join('');
+      document.getElementById('kpiStats').textContent =
+        `${eng.closedTrades || 0} (${eng.wins || 0}W / ${eng.losses || 0}L)`;
+      document.getElementById('kpiMode').textContent = eng.hedgeMode ? 'HEDGE' : 'ONE-WAY';
 
-        if (allTickers.some((t) => t.symbol === desiredSym)) {
-          sel.value = desiredSym;
-        } else if (allTickers.length > 0) {
-          sel.value = allTickers[0].symbol;
-        }
-
-        document.getElementById('tickersCountLabel').textContent =
-          `${allTickers.length} coppie USDT live (${market})`;
-
-        filterSymbolsDropdown();
-        renderStrategyAdvisor();
-      } catch (err) {
-        appendLog(`Errore caricamento prezzi BingX: ${err.message}`, true);
-      }
-    }
-
-    async function refreshAllMarketData() {
-      await loadBingxTickers();
-      await loadCoinKlines(getActiveCoinSymbol());
-    }
-
-    function selectRecommendation(strategy, symbol, grids, margin, leverage) {
-      sessionStartPrice = null;
-      document.getElementById('strategySelect').value = strategy;
-      const levInput = document.getElementById('leverageInput');
-      const isSpot = strategy === 'SPOT_GRID' || strategy === 'SPOT_INFINITY';
-      levInput.value = String(isSpot ? 1 : leverage);
-      levInput.disabled = isSpot;
-
-      document.getElementById('gridsInput').value = String(grids);
-      document.getElementById('marginInput').value = String(margin);
-
-      const sel = document.getElementById('symbolSelect');
-      if (Array.from(sel.options).some((o) => o.value === symbol)) {
-        sel.value = symbol;
+      const posBody = document.getElementById('posBody');
+      const positions = eng.positions || [];
+      if (!positions.length) {
+        posBody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Nessuna posizione aperta.</td></tr>';
       } else {
-        document.getElementById('symbolSearchInput').value = symbol.replace('-USDT', '');
-        filterSymbolsDropdown();
-      }
-
-      applyAutoRange();
-      appendLog(`Selezionata ${STRATEGY_LABELS[strategy]} su ${symbol} (${grids} griglie, margine ${margin} USDT, leva ${levInput.value}x).`);
-    }
-
-    function renderStrategyAdvisor() {
-      const bal = Number(document.getElementById('balanceInput').value) || 0;
-      const tbody = document.getElementById('advisorBody');
-      tbody.innerHTML = RECOMMENDATIONS.map((item) => {
-        const liveP = pricesBySymbol[item.symbol];
-        const fit =
-          bal > 0 && bal < 10 && (item.symbol === 'ETH-USDT' || item.symbol === 'BTC-USDT')
-            ? 'Richiede margine adeguato sul saldo'
-            : item.desc;
-
-        return `
-          <tr>
-            <td><strong>${STRATEGY_LABELS[item.strategy]}</strong></td>
-            <td>${item.symbol}</td>
-            <td class="price-pill">${formatPrice(liveP)} USDT</td>
-            <td>${item.leverage}x • ${item.grids} griglie • ${item.margin} USDT</td>
-            <td>${fit}</td>
-            <td>
-              <button type="button" class="btn-cyan" onclick="selectRecommendation('${item.strategy}','${item.symbol}',${item.grids},${item.margin},${item.leverage})">
-                SCEGLI
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function renderGrid(grid, levSync) {
-      currentGrid = {
-        ...currentGrid,
-        ...grid,
-        levels: Array.isArray(grid.levels) ? grid.levels : [],
-        tradeMarkers: Array.isArray(grid.tradeMarkers) ? grid.tradeMarkers : [],
-      };
-
-      const badge = document.getElementById('statusBadge');
-      const tbody = document.getElementById('levelsBody');
-      document.getElementById('activeStrategyLabel').textContent = STRATEGY_LABELS[grid.strategy] || grid.strategy;
-      document.getElementById('closedCyclesVal').textContent = String(grid.closedCycles || 0);
-
-      if (levSync) {
-        document.getElementById('leverageSyncVal').textContent =
-          `${grid.leverage}x (${levSync.simulated ? 'Simulata' : `BingX ${levSync.mode || 'Live'}`})`;
-      }
-
-      if (!grid.active) {
-        badge.textContent = 'FERMO';
-        badge.className = 'badge';
-      } else {
-        badge.textContent = `ATTIVA · ${grid.symbol} (${grid.leverage}x)`;
-        badge.className = 'badge active';
-      }
-
-      const liveP = Number(document.getElementById('livePriceInput')?.value) || Number(grid.livePrice) || 0;
-
-      if (!grid.levels || !grid.levels.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Nessun livello generato.</td></tr>';
-      } else {
-        tbody.innerHTML = grid.levels.map((lvl, idx) => {
-          const actionCls = lvl.nextAction === 'BUY' ? 'buy' : 'sell';
-          const isInPos = String(lvl.status).startsWith('IN POS');
-          const statusCls = isInPos ? 'pos' : 'wait';
-          const lpnl = isInPos ? computeLevelFloatingPnl(lvl, liveP, grid.strategy) : 0;
+        posBody.innerHTML = positions.map((p) => {
+          const diff = p.side === 'LONG' ? (eng.livePrice - p.entryPrice) : (p.entryPrice - eng.livePrice);
+          const lpnl = diff * p.qty;
           return `
             <tr>
-              <td>#${lvl.id}</td>
-              <td>${lvl.price}</td>
-              <td class="${actionCls}">${lvl.nextAction}</td>
-              <td>${lvl.qty}</td>
-              <td id="lvl-pnl-${idx}" class="${pnlClass(lpnl)}">${formatSignedUsdt(lpnl)}</td>
-              <td class="${statusCls}">${lvl.status}</td>
+              <td class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</td>
+              <td>${fmtPrice(p.entryPrice)}</td>
+              <td>${p.qty}</td>
+              <td>${fmtPrice(p.tpPrice)} / ${fmtPrice(p.slPrice)}</td>
+              <td class="${pnlCls(lpnl)}">${fmtPnl(lpnl)}</td>
+              <td><button type="button" class="btn-sm" onclick="closePos('${p.id}')">CHIUDI</button></td>
             </tr>
           `;
         }).join('');
       }
 
-      updatePriceBanner();
-      updateLiveTelemetry();
-      renderCandlestick4K();
+      const logBox = document.getElementById('logBox');
+      logBox.innerHTML = (eng.logs || []).map((l) => {
+        const cls = l.level === 'ERROR' ? 'err' : l.level === 'WARN' ? 'warn' : '';
+        return `<div class="${cls}">[${new Date(l.time).toLocaleTimeString('it-IT')}] ${l.message}</div>`;
+      }).join('');
+
+      renderChart();
     }
 
-    function stopAutoTick(silent = false) {
-      if (autoTickTimer) {
-        clearInterval(autoTickTimer);
-        autoTickTimer = null;
-      }
-      const btn = document.getElementById('autoTickBtn');
-      if (btn) {
-        btn.textContent = 'AUTO TICK: OFF';
-        btn.classList.remove('btn-auto-on');
-      }
-      if (!silent) {
-        appendLog('Auto Tick disattivato.');
-      }
-    }
-
-    async function fetchLatestPriceForActiveSymbol() {
-      const sym = getActiveCoinSymbol();
-      const strat = document.getElementById('strategySelect')?.value || 'FUTURES_GRID';
-      const market = strat.startsWith('SPOT') ? 'SPOT' : 'FUTURES';
-      const querySym = encodeURIComponent(sym.replace('-USDT', ''));
-
-      const res = await fetch(`/api/bingx/tickers?market=${market}&usdtOnly=1&q=${querySym}`);
-      const data = await res.json();
-      if (res.ok && data.ok && Array.isArray(data.tickers)) {
-        const match = data.tickers.find((t) => t.symbol === sym) || data.tickers[0];
-        if (match && Number(match.price) > 0) {
-          const p = Number(match.price);
-          const prev = Number.isFinite(lastObservedPrice) && lastObservedPrice > 0 ? lastObservedPrice : p;
-          const stepPct = prev > 0 ? ((p - prev) / prev) * 100 : 0;
-          lastObservedPrice = p;
-          pricesBySymbol[sym] = p;
-          document.getElementById('livePriceInput').value = p.toFixed(decimalsForPrice(p));
-          if (chartSeries.length) {
-            const last = chartSeries[chartSeries.length - 1];
-            last.close = p;
-            last.high = Math.max(Number(last.high) || p, p);
-            last.low = Math.min(Number(last.low) || p, p);
-            last.time = Date.now();
-          }
-          updatePriceBanner();
-          updateLiveTelemetry(stepPct);
-          renderCandlestick4K();
-          return p;
-        }
-      }
-      const fallback = Number(document.getElementById('livePriceInput')?.value);
-      return Number.isFinite(fallback) && fallback > 0 ? fallback : null;
-    }
-
-    async function runAutoTickCycle() {
-      if (isTickRunning) return;
-      const badgeText = document.getElementById('statusBadge')?.textContent || '';
-      if (!badgeText.startsWith('ATTIVA')) {
-        stopAutoTick(true);
-        appendLog('Auto Tick fermato: nessuna griglia attiva.');
-        return;
-      }
-
-      isTickRunning = true;
-      try {
-        const price = await fetchLatestPriceForActiveSymbol();
-        if (!price) return;
-
-        const res = await fetch('/api/grid/tick', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ price }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          if (String(data.error || '').includes('Nessuna griglia attiva')) {
-            currentGrid.active = false;
-            document.getElementById('statusBadge').textContent = 'FERMO';
-            document.getElementById('statusBadge').className = 'badge';
-            stopAutoTick(true);
-            appendLog('Auto Tick fermato: griglia non attiva sul server.', true);
-            return;
-          }
-          throw new Error(data.error || 'Errore tick automatico');
-        }
-
-        renderGrid(data.grid);
-        if (!String(data.message || '').startsWith('Tick a ')) {
-          appendLog(`[AUTO] ${data.message}`);
-        }
-      } catch (err) {
-        appendLog(`[AUTO] ${err.message}`, true);
-      } finally {
-        isTickRunning = false;
-      }
-    }
-
-    function startAutoTick() {
-      stopAutoTick(true);
-      const secs = Math.max(3, Math.min(120, Number(document.getElementById('autoTickSecInput')?.value) || 10));
-      const btn = document.getElementById('autoTickBtn');
-      if (btn) {
-        btn.textContent = `AUTO TICK: ON (${secs}s)`;
-        btn.classList.add('btn-auto-on');
-      }
-      appendLog(`Auto Tick attivato ogni ${secs}s sul prezzo live.`);
-      runAutoTickCycle();
-      autoTickTimer = setInterval(runAutoTickCycle, secs * 1000);
-    }
-
-    function toggleAutoTick() {
-      if (autoTickTimer) {
-        stopAutoTick(false);
-        return;
-      }
-      const badgeText = document.getElementById('statusBadge')?.textContent || '';
-      if (!badgeText.startsWith('ATTIVA')) {
-        appendLog('Attiva prima la griglia con ATTIVA GRID, poi avvia Auto Tick.', true);
-        return;
-      }
-      startAutoTick();
-    }
-
-    function restartAutoTickIfRunning() {
-      if (autoTickTimer) {
-        startAutoTick();
-      }
-    }
-
-    async function activateGrid() {
+    async function startEngine() {
       const payload = {
-        strategy: document.getElementById('strategySelect').value,
+        mode: document.getElementById('modeSelect').value,
         symbol: document.getElementById('symbolSelect').value,
-        livePrice: Number(document.getElementById('livePriceInput').value),
-        minPrice: Number(document.getElementById('minPriceInput').value),
-        maxPrice: Number(document.getElementById('maxPriceInput').value),
-        grids: Number(document.getElementById('gridsInput').value),
-        margin: Number(document.getElementById('marginInput').value),
         leverage: Number(document.getElementById('leverageInput').value),
-        side: 'BOTH',
+        marginPerTrade: Number(document.getElementById('marginInput').value),
+        grids: Number(document.getElementById('gridsInput').value),
+        minPrice: Number(document.getElementById('minPriceInput').value) || 0,
+        maxPrice: Number(document.getElementById('maxPriceInput').value) || 0,
+        tpPct: Number(document.getElementById('tpPctInput').value),
+        slPct: Number(document.getElementById('slPctInput').value),
+        maxDrawdownUsdt: Number(document.getElementById('ddInput').value),
+        tickIntervalMs: Number(document.getElementById('intervalInput').value),
       };
-
-      try {
-        sessionStartPrice = payload.livePrice > 0 ? payload.livePrice : sessionStartPrice;
-        lastObservedPrice = payload.livePrice > 0 ? payload.livePrice : lastObservedPrice;
-        appendLog(`Attivazione ${STRATEGY_LABELS[payload.strategy]} su ${payload.symbol} (Live: ${payload.livePrice})...`);
-        const res = await fetch('/api/grid/activate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Errore attivazione');
-
-        renderGrid(data.grid, data.leverageSync);
-        await loadCoinKlines(payload.symbol);
-        appendLog(`Attiva ${payload.symbol} a leva ${data.grid.leverage}x.`);
-      } catch (err) {
-        appendLog(err.message, true);
+      const res = await fetch('/api/engine/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        await loadKlines();
+        pollState();
       }
     }
 
-    async function executeTick() {
-      if (isTickRunning) return;
-      isTickRunning = true;
-      try {
-        const price = Number(document.getElementById('livePriceInput').value);
-        const res = await fetch('/api/grid/tick', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ price }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Errore tick');
-
-        renderGrid(data.grid);
-        appendLog(data.message);
-      } catch (err) {
-        appendLog(err.message, true);
-      } finally {
-        isTickRunning = false;
-      }
+    async function stopEngine() {
+      await fetch('/api/engine/stop', { method: 'POST' });
+      pollState();
     }
 
-    async function stopGrid() {
-      stopAutoTick(true);
-      try {
-        const res = await fetch('/api/grid/stop', { method: 'POST' });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Errore stop');
-        renderGrid(data.grid);
-        appendLog('Grid Bot e Auto Tick fermati.');
-      } catch (err) {
-        appendLog(err.message, true);
-      }
+    async function triggerKillSwitch() {
+      await fetch('/api/engine/kill-switch', { method: 'POST' });
+      pollState();
     }
 
-    window.addEventListener('resize', () => {
-      renderCandlestick4K();
-    });
+    async function closePos(id) {
+      await fetch('/api/engine/close-position', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      pollState();
+    }
 
-    async function initApp() {
-      renderStrategyAdvisor();
-      applyAutoRange();
-      await loadBingxTickers();
+    async function pollState() {
       try {
-        const res = await fetch('/api/grid/state');
+        const res = await fetch('/api/engine/state');
         const data = await res.json();
-        if (data.ok && data.grid) {
-          renderGrid(data.grid);
-          (data.grid.logs || []).slice().reverse().forEach((l) => appendLog(l.message, l.level === 'ERROR'));
-        }
+        if (data.ok) renderState(data);
       } catch (_) {}
-      await loadCoinKlines(getActiveCoinSymbol());
     }
 
-    initApp();
+    window.addEventListener('resize', renderChart);
+
+    (async function init() {
+      await loadTickers();
+      await loadKlines();
+      await pollState();
+      setInterval(pollState, 1200);
+    })();
   </script>
 </body>
 </html>
