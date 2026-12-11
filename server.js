@@ -43,13 +43,19 @@ function createInitialEngineState() {
     mode: 'GRID_PRO', // 'GRID_PRO' | 'MOMENTUM_SCALPER' | 'MEAN_REVERSION'
     symbol: 'BTC-USDT',
     leverage: 10,
-    marginPerTrade: 5,
+    accountBalance: 50,
+    riskPerTradePct: 1.5,     // % del saldo da rischiare per singolo trade
+    useAutoRiskSizing: true,  // Se true calcola automaticamente size e margine dal rischio %
+    marginPerTrade: 5,        // Usato come fallback manuale o tetto massimo per singolo trade
     grids: 4,
     minPrice: 0,
     maxPrice: 0,
-    tpPct: 1.2,
+    tpPct: 1.5,
     slPct: 0.8,
-    maxDrawdownUsdt: 2.5,
+    trailingEnabled: true,
+    trailingActivationPct: 0.6, // Si arma quando il trade raggiunge +0.6% di movimento favorevole
+    trailingCallbackPct: 0.35,  // Insegue il prezzo mantenendo uno stop a 0.35% dal picco
+    maxDrawdownUsdt: 5.0,
     tickIntervalMs: 1500,
     hedgeMode: false,
     livePrice: 0,
@@ -77,7 +83,7 @@ function logEvent(message, level = 'INFO') {
     level,
     message: String(message),
   };
-  engine.logs = [entry, ...(engine.logs || [])].slice(0, 120);
+  engine.logs = [entry, ...(engine.logs || [])].slice(0, 140);
   return entry;
 }
 
@@ -151,6 +157,20 @@ async function fetchFuturesTicker(symbol) {
   };
 }
 
+async function fetchFuturesAccountBalance() {
+  if (!BINGX_API_KEY || !BINGX_API_SECRET) {
+    return null;
+  }
+  try {
+    const data = await bingxSwapPrivate('GET', '/openApi/swap/v2/user/balance');
+    const balObj = data?.data?.balance || data?.data || {};
+    const available = Number(balObj?.availableMargin ?? balObj?.balance ?? 0);
+    return Number.isFinite(available) && available > 0 ? available : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function syncPositionModeAndLeverage(symbol, leverage) {
   const sym = normalizeFuturesSymbol(symbol);
   const lev = Math.max(1, Math.min(125, Math.trunc(Number(leverage) || 10)));
@@ -179,6 +199,50 @@ async function syncPositionModeAndLeverage(symbol, leverage) {
   }
 
   return { simulated: false, hedgeMode: isHedge, leverage: lev };
+}
+
+function computeRiskBasedOrderSize(price, cfg = engine) {
+  const px = Number(price);
+  const lev = Math.max(1, Number(cfg.leverage) || 10);
+  const slRatio = Math.max(0.05, Number(cfg.slPct) || 0.8) / 100;
+  const effectiveBalance = Math.max(1, Number(cfg.accountBalance) + Number(cfg.realizedPnl || 0));
+
+  if (!cfg.useAutoRiskSizing) {
+    const manualMargin = Math.max(0.5, Number(cfg.marginPerTrade) || 5);
+    const notional = manualMargin * lev;
+    const qty = Number((notional / px).toFixed(4));
+    return {
+      qty: Math.max(0.0001, qty),
+      marginUsed: Number(manualMargin.toFixed(4)),
+      notional: Number(notional.toFixed(4)),
+      riskUsdt: Number((notional * slRatio).toFixed(4)),
+    };
+  }
+
+  const riskPct = Math.max(0.1, Math.min(25, Number(cfg.riskPerTradePct) || 1.5));
+  const targetRiskUsdt = effectiveBalance * (riskPct / 100);
+
+  // Per far sì che qty * (px * slRatio) == targetRiskUsdt -> notional = targetRiskUsdt / slRatio
+  let targetNotional = targetRiskUsdt / slRatio;
+  const maxAllowedMargin = effectiveBalance * 0.85;
+  let requiredMargin = targetNotional / lev;
+
+  if (requiredMargin > maxAllowedMargin) {
+    requiredMargin = maxAllowedMargin;
+    targetNotional = requiredMargin * lev;
+  }
+
+  const qty = Number((targetNotional / px).toFixed(4));
+  const actualNotional = qty * px;
+  const actualMargin = actualNotional / lev;
+  const actualRiskUsdt = actualNotional * slRatio;
+
+  return {
+    qty: Math.max(0.0001, qty),
+    marginUsed: Number(actualMargin.toFixed(4)),
+    notional: Number(actualNotional.toFixed(4)),
+    riskUsdt: Number(actualRiskUsdt.toFixed(4)),
+  };
 }
 
 async function executeFuturesOrder({ symbol, side, action, qty, price }) {
@@ -228,28 +292,26 @@ async function executeFuturesOrder({ symbol, side, action, qty, price }) {
   };
 }
 
-function buildGridLevels({ minPrice, maxPrice, grids, marginPerTrade, leverage }) {
-  const count = Math.max(2, Math.min(40, Number(grids) || 4));
-  const minP = Number(minPrice);
-  const maxP = Number(maxPrice);
+function buildGridLevels(cfg) {
+  const count = Math.max(2, Math.min(40, Number(cfg.grids) || 4));
+  const minP = Number(cfg.minPrice);
+  const maxP = Number(cfg.maxPrice);
   if (!Number.isFinite(minP) || !Number.isFinite(maxP) || maxP <= minP) return [];
 
   const step = (maxP - minP) / (count - 1);
   const dec = priceDecimals(maxP);
-  const lev = Math.max(1, Number(leverage) || 10);
-  const m = Math.max(0.5, Number(marginPerTrade) || 5);
 
   const levels = [];
   for (let i = 0; i < count; i++) {
     const p = Number((minP + step * i).toFixed(dec));
-    const notional = m * lev;
-    const qty = Number((notional / p).toFixed(4));
+    const sizing = computeRiskBasedOrderSize(p, cfg);
     const action = i < Math.floor(count / 2) ? 'BUY' : 'SELL';
     levels.push({
       id: i + 1,
       price: p,
       action,
-      qty: Math.max(0.0001, qty),
+      qty: sizing.qty,
+      marginUsed: sizing.marginUsed,
       active: true,
     });
   }
@@ -267,19 +329,25 @@ function calcFloatingPnl(price) {
 
 async function openPosition(side, price, reason) {
   const dec = priceDecimals(price);
-  const notional = Math.max(1, Number(engine.marginPerTrade) || 5) * Math.max(1, Number(engine.leverage) || 10);
-  const qty = Number((notional / price).toFixed(4));
-  if (qty <= 0) return;
+  const sizing = computeRiskBasedOrderSize(price, engine);
+  if (sizing.qty <= 0) return;
+
+  const usedMarginTotal = (engine.positions || []).reduce((s, p) => s + (Number(p.margin) || 0), 0);
+  const effectiveBalance = Math.max(1, Number(engine.accountBalance) + Number(engine.realizedPnl || 0));
+  if (usedMarginTotal + sizing.marginUsed > effectiveBalance * 0.95) {
+    logEvent(`Ingresso ${side} saltato: margine impegnato (${usedMarginTotal.toFixed(2)} USDT) vicino al saldo (${effectiveBalance.toFixed(2)} USDT).`, 'WARN');
+    return;
+  }
 
   const res = await executeFuturesOrder({
     symbol: engine.symbol,
     side,
     action: 'OPEN',
-    qty,
+    qty: sizing.qty,
     price,
   });
 
-  const tpFactor = Math.max(0.05, Number(engine.tpPct) || 1.2) / 100;
+  const tpFactor = Math.max(0.05, Number(engine.tpPct) || 1.5) / 100;
   const slFactor = Math.max(0.05, Number(engine.slPct) || 0.8) / 100;
   const tpPrice = Number((side === 'LONG' ? price * (1 + tpFactor) : price * (1 - tpFactor)).toFixed(dec));
   const slPrice = Number((side === 'LONG' ? price * (1 - slFactor) : price * (1 + slFactor)).toFixed(dec));
@@ -288,18 +356,23 @@ async function openPosition(side, price, reason) {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     side,
     entryPrice: price,
-    qty,
-    margin: Number(engine.marginPerTrade) || 5,
+    qty: sizing.qty,
+    margin: sizing.marginUsed,
+    riskUsdt: sizing.riskUsdt,
     leverage: Number(engine.leverage) || 10,
     tpPrice,
     slPrice,
+    peakPrice: price,
+    trailingArmed: false,
     openedAt: new Date().toISOString(),
     reason,
   };
 
   engine.positions = [...engine.positions, pos];
-  pushSignal({ type: side, price, qty, reason: `${reason}${res.simulated ? ' [SIM]' : ' [LIVE]'}` });
-  logEvent(`${side} ${qty} ${engine.symbol} @ ${price} (TP ${tpPrice} / SL ${slPrice}) — ${reason}`);
+  pushSignal({ type: side, price, qty: sizing.qty, reason: `${reason}${res.simulated ? ' [SIM]' : ' [LIVE]'}` });
+  logEvent(
+    `${side} ${sizing.qty} ${engine.symbol} @ ${price} | Margine ${sizing.marginUsed} USDT (Rischio ${sizing.riskUsdt} USDT) | TP ${tpPrice} / SL ${slPrice}`
+  );
 }
 
 async function closePositionAtIndex(idx, price, reason) {
@@ -336,25 +409,70 @@ async function closePositionAtIndex(idx, price, reason) {
 }
 
 async function evaluateRiskAndExits(price) {
+  const dec = priceDecimals(price);
+  const trailOn = Boolean(engine.trailingEnabled);
+  const actPct = Math.max(0.05, Number(engine.trailingActivationPct) || 0.6) / 100;
+  const cbPct = Math.max(0.05, Number(engine.trailingCallbackPct) || 0.35) / 100;
+
   for (let i = engine.positions.length - 1; i >= 0; i--) {
     const pos = engine.positions[i];
+
+    // Aggiornamento Trailing Stop Dinamico
+    if (trailOn) {
+      if (pos.side === 'LONG') {
+        if (price > (pos.peakPrice || pos.entryPrice)) {
+          pos.peakPrice = price;
+        }
+        const gainRatio = (pos.peakPrice - pos.entryPrice) / pos.entryPrice;
+        if (gainRatio >= actPct) {
+          if (!pos.trailingArmed) {
+            pos.trailingArmed = true;
+            logEvent(`Trailing Stop ARMATO su LONG @ ${price} (picco ${pos.peakPrice})`, 'INFO');
+          }
+          const candidateSl = Number((pos.peakPrice * (1 - cbPct)).toFixed(dec));
+          if (candidateSl > pos.slPrice) {
+            pos.slPrice = candidateSl;
+          }
+        }
+      } else {
+        if (price < (pos.peakPrice || pos.entryPrice)) {
+          pos.peakPrice = price;
+        }
+        const gainRatio = (pos.entryPrice - pos.peakPrice) / pos.entryPrice;
+        if (gainRatio >= actPct) {
+          if (!pos.trailingArmed) {
+            pos.trailingArmed = true;
+            logEvent(`Trailing Stop ARMATO su SHORT @ ${price} (minimo ${pos.peakPrice})`, 'INFO');
+          }
+          const candidateSl = Number((pos.peakPrice * (1 + cbPct)).toFixed(dec));
+          if (candidateSl < pos.slPrice) {
+            pos.slPrice = candidateSl;
+          }
+        }
+      }
+    }
+
+    // Verifica uscita su TP o SL / Trailing SL
     if (pos.side === 'LONG') {
       if (price >= pos.tpPrice) {
         await closePositionAtIndex(i, price, `TP raggiunto (${pos.tpPrice})`);
       } else if (price <= pos.slPrice) {
-        await closePositionAtIndex(i, price, `SL colpito (${pos.slPrice})`);
+        const label = pos.trailingArmed ? `Trailing SL (${pos.slPrice})` : `SL colpito (${pos.slPrice})`;
+        await closePositionAtIndex(i, price, label);
       }
     } else {
       if (price <= pos.tpPrice) {
         await closePositionAtIndex(i, price, `TP raggiunto (${pos.tpPrice})`);
       } else if (price >= pos.slPrice) {
-        await closePositionAtIndex(i, price, `SL colpito (${pos.slPrice})`);
+        const label = pos.trailingArmed ? `Trailing SL (${pos.slPrice})` : `SL colpito (${pos.slPrice})`;
+        await closePositionAtIndex(i, price, label);
       }
     }
   }
 
+  // Kill-Switch su Max Drawdown
   const totalPnl = engine.realizedPnl + calcFloatingPnl(price);
-  const maxLoss = Math.abs(Number(engine.maxDrawdownUsdt) || 2.5);
+  const maxLoss = Math.abs(Number(engine.maxDrawdownUsdt) || 5.0);
   if (totalPnl <= -maxLoss) {
     engine.killSwitchTriggered = true;
     for (let i = engine.positions.length - 1; i >= 0; i--) {
@@ -459,6 +577,8 @@ function stopEngineLoop() {
   }
 }
 
+// --- ROUTES ---
+
 app.get('/api/futures/ticker', async (req, res) => {
   try {
     const sym = normalizeFuturesSymbol(req.query.symbol || engine.symbol);
@@ -530,9 +650,15 @@ app.get('/api/futures/klines', async (req, res) => {
   }
 });
 
+app.get('/api/futures/balance', async (req, res) => {
+  const liveBal = await fetchFuturesAccountBalance();
+  return res.json({ ok: true, balance: liveBal });
+});
+
 app.get('/api/engine/state', (req, res) => {
   const floatingPnl = Number(calcFloatingPnl(engine.livePrice).toFixed(4));
   const totalPnl = Number((engine.realizedPnl + floatingPnl).toFixed(4));
+  const previewSizing = engine.livePrice > 0 ? computeRiskBasedOrderSize(engine.livePrice, engine) : null;
   return res.json({
     ok: true,
     liveExecutionEnabled: BINGX_LIVE_FUTURES,
@@ -540,6 +666,7 @@ app.get('/api/engine/state', (req, res) => {
       ...engine,
       floatingPnl,
       totalPnl,
+      previewSizing,
     },
   });
 });
@@ -549,6 +676,9 @@ app.post('/api/engine/start', async (req, res) => {
     const body = req.body || {};
     const symbol = normalizeFuturesSymbol(body.symbol || engine.symbol);
     const leverage = Math.max(1, Math.min(125, Math.trunc(Number(body.leverage) || engine.leverage || 10)));
+    const accountBalance = Math.max(1, Number(body.accountBalance) || engine.accountBalance || 50);
+    const riskPerTradePct = Math.max(0.1, Math.min(25, Number(body.riskPerTradePct) || 1.5));
+    const useAutoRiskSizing = body.useAutoRiskSizing !== undefined ? Boolean(body.useAutoRiskSizing) : true;
     const marginPerTrade = Math.max(0.5, Number(body.marginPerTrade) || engine.marginPerTrade || 5);
     const grids = Math.max(2, Math.min(40, Number(body.grids) || engine.grids || 4));
     const mode = ['GRID_PRO', 'MOMENTUM_SCALPER', 'MEAN_REVERSION'].includes(String(body.mode || '').toUpperCase())
@@ -563,31 +693,40 @@ app.post('/api/engine/start', async (req, res) => {
 
     const levSync = await syncPositionModeAndLeverage(symbol, leverage);
 
-    engine = {
+    const nextCfg = {
       ...createInitialEngineState(),
       running: true,
       killSwitchTriggered: false,
       mode,
       symbol,
       leverage,
+      accountBalance,
+      riskPerTradePct,
+      useAutoRiskSizing,
       marginPerTrade,
       grids,
       minPrice,
       maxPrice,
-      tpPct: Math.max(0.05, Number(body.tpPct) || 1.2),
+      tpPct: Math.max(0.05, Number(body.tpPct) || 1.5),
       slPct: Math.max(0.05, Number(body.slPct) || 0.8),
-      maxDrawdownUsdt: Math.max(0.5, Number(body.maxDrawdownUsdt) || 2.5),
+      trailingEnabled: body.trailingEnabled !== undefined ? Boolean(body.trailingEnabled) : true,
+      trailingActivationPct: Math.max(0.05, Number(body.trailingActivationPct) || 0.6),
+      trailingCallbackPct: Math.max(0.05, Number(body.trailingCallbackPct) || 0.35),
+      maxDrawdownUsdt: Math.max(0.5, Number(body.maxDrawdownUsdt) || 5.0),
       tickIntervalMs: Math.max(800, Math.min(30000, Number(body.tickIntervalMs) || 1500)),
       hedgeMode: Boolean(levSync.hedgeMode),
       livePrice,
       markPrice: ticker.markPrice,
       priceHistory: [livePrice],
-      gridLevels: buildGridLevels({ minPrice, maxPrice, grids, marginPerTrade, leverage }),
       updatedAt: new Date().toISOString(),
     };
 
+    nextCfg.gridLevels = buildGridLevels(nextCfg);
+    engine = nextCfg;
+
+    const sizing = computeRiskBasedOrderSize(livePrice, engine);
     logEvent(
-      `AVVIO FUTURES BEAST [${mode}] su ${symbol} @ ${livePrice} | Leva ${leverage}x | Margine ${marginPerTrade} USDT | TP ${engine.tpPct}% / SL ${engine.slPct}%`
+      `AVVIO FUTURES [${mode}] ${symbol} @ ${livePrice} | Leva ${leverage}x | Size ${sizing.qty} (Margine ${sizing.marginUsed} USDT, Rischio ${sizing.riskUsdt} USDT) | Trail ${engine.trailingEnabled ? `ON (${engine.trailingActivationPct}%/${engine.trailingCallbackPct}%)` : 'OFF'}`
     );
     startEngineLoop();
 
