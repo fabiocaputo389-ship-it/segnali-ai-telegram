@@ -1,6 +1,6 @@
 {
   "name": "bingx-futures-beast-bot",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "High-frequency BingX Futures execution and risk engine with 4K terminal",
   "main": "server.js",
   "scripts": {
