@@ -8,8 +8,13 @@ const PORT = process.env.PORT || 3000;
 
 const BINGX_BASE_URL = (process.env.BINGX_BASE_URL || 'https://open-api.bingx.com').replace(/\/+$/, '');
 const RENDER_API_KEY = (process.env.BINGX_API_KEY || '').trim();
-const RENDER_API_SECRET = (process.env.BINGX_API_SECRET || '').trim();
-const RENDER_LIVE_FUTURES = String(process.env.BINGX_LIVE_FUTURES || 'false').toLowerCase() === 'true';
+const RENDER_API_SECRET = (process.env.BINGX_SECRET_KEY || process.env.BINGX_API_SECRET || '').trim();
+const RENDER_LIVE_ORDERS =
+  String(process.env.BINGX_LIVE_ORDERS || process.env.BINGX_LIVE_FUTURES || 'false').toLowerCase() === 'true';
+const RENDER_VST_DEMO =
+  String(process.env.BINGX_USE_VST_DEMO || 'false').toLowerCase() === 'true';
+const RENDER_AUTO_TRADE =
+  String(process.env.AUTO_TRADE_ENABLED || 'false').toLowerCase() === 'true';
 
 app.use(express.json({ limit: '1mb' }));
 
@@ -75,13 +80,12 @@ function createInitialEngineState() {
 
 let engine = createInitialEngineState();
 let runtimePrefs = {
-  demoMode: false,
-  sendRealOrders: RENDER_LIVE_FUTURES,
+  demoMode: RENDER_VST_DEMO,
+  sendRealOrders: RENDER_LIVE_ORDERS,
 };
 let loopTimer = null;
 let isLoopBusy = false;
 
-// Le chiavi arrivano SEMPRE dalle variabili d'ambiente di Render
 function getRenderCredentials(override = {}) {
   const apiKey = RENDER_API_KEY;
   const apiSecret = RENDER_API_SECRET;
@@ -89,7 +93,7 @@ function getRenderCredentials(override = {}) {
   const sendRealOrders =
     override.sendRealOrders !== undefined
       ? Boolean(override.sendRealOrders)
-      : Boolean(runtimePrefs.sendRealOrders || RENDER_LIVE_FUTURES);
+      : Boolean(runtimePrefs.sendRealOrders || RENDER_LIVE_ORDERS);
   return {
     apiKey,
     apiSecret,
@@ -135,7 +139,7 @@ function signBingxQuery(paramsObj, apiSecret) {
 async function bingxSwapPrivate(method, endpoint, params = {}, override = {}) {
   const { apiKey, apiSecret } = getRenderCredentials(override);
   if (!apiKey || !apiSecret) {
-    throw new Error('Imposta BINGX_API_KEY e BINGX_API_SECRET nelle variabili ambiente di Render.');
+    throw new Error('Imposta BINGX_API_KEY e BINGX_SECRET_KEY nelle variabili ambiente di Render.');
   }
   const fullParams = {
     ...params,
@@ -197,7 +201,7 @@ async function fetchFuturesTicker(symbol) {
 async function fetchFuturesAccountBalance(override = {}) {
   const { hasRenderKeys } = getRenderCredentials(override);
   if (!hasRenderKeys) {
-    return { balance: null, simulated: true, reason: 'Variabili Render BINGX_API_KEY/SECRET non impostate' };
+    return { balance: null, simulated: true, reason: 'Variabili Render BINGX_API_KEY/BINGX_SECRET_KEY non impostate' };
   }
   const data = await bingxSwapPrivate('GET', '/openApi/swap/v2/user/balance', {}, override);
   const balObj = data?.data?.balance || data?.data || {};
@@ -308,7 +312,7 @@ async function executeFuturesOrder({ symbol, side, action, qty, price, orderType
       type: orderType,
       quantity: safeQty,
       price,
-      reason: !sendRealOrders ? 'Invio API Reale non attivo' : 'Variabili Render BINGX_API_KEY/SECRET mancanti',
+      reason: !sendRealOrders ? 'Invio API Reale non attivo' : 'Variabili Render BINGX_API_KEY/BINGX_SECRET_KEY mancanti',
     };
   }
 
@@ -642,8 +646,6 @@ function stopEngineLoop() {
   }
 }
 
-// --- ROUTES ---
-
 app.get('/api/futures/ticker', async (req, res) => {
   try {
     const sym = normalizeFuturesSymbol(req.query.symbol || engine.symbol);
@@ -755,7 +757,7 @@ async function handleAccountBalanceSync(req, res) {
         balance: null,
         liveExecutionEnabled: false,
         demoMode: creds.demoMode,
-        message: 'Configura BINGX_API_KEY e BINGX_API_SECRET nelle variabili ambiente di Render.',
+        message: 'Configura BINGX_API_KEY e BINGX_SECRET_KEY nelle variabili ambiente di Render.',
       });
     }
 
@@ -971,5 +973,7 @@ app.get('/', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`BingX Futures Beast Engine running on port ${PORT} (RENDER_KEYS=${Boolean(RENDER_API_KEY && RENDER_API_SECRET)})`);
+  console.log(
+    `BingX Futures Beast Engine running on port ${PORT} (RENDER_KEYS=${Boolean(RENDER_API_KEY && RENDER_API_SECRET)}, LIVE_ORDERS=${RENDER_LIVE_ORDERS}, VST_DEMO=${RENDER_VST_DEMO}, AUTO_TRADE=${RENDER_AUTO_TRADE})`
+  );
 });
