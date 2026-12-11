@@ -86,6 +86,21 @@
       font-size: 12px;
     }
     input:disabled { opacity: 0.5; cursor: not-allowed; }
+    .api-bar {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid #162840;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 11px;
+    }
+    .api-bar input { width: 190px; padding: 6px 8px; font-size: 11px; }
+    .chk { flex-direction: row; align-items: center; gap: 6px; margin: 0; color: var(--text); }
+    .chk input { width: auto; padding: 0; }
     .sizing-banner {
       margin-top: 12px;
       padding: 10px 12px;
@@ -158,7 +173,7 @@
           <span id="execModePill" class="pill">PAPER / SIM</span>
         </div>
         <div class="actions">
-          <button type="button" onclick="syncBalanceFromBingx(true)">LEGGI SALDO BINGX</button>
+          <button type="button" onclick="syncAccountAndBalance(true)">SINCRONIZZA BINGX</button>
           <button type="button" class="btn-go" onclick="startEngine()">AVVIA MOTORE</button>
           <button type="button" class="btn-stop" onclick="stopEngine()">FERMA</button>
           <button type="button" class="btn-kill" onclick="triggerKillSwitch()">KILL-SWITCH</button>
@@ -242,6 +257,20 @@
         </label>
       </div>
 
+      <div class="api-bar">
+        <input id="apiKeyInput" type="password" placeholder="BingX API Key (opzionale se su env)" />
+        <input id="apiSecretInput" type="password" placeholder="BingX API Secret (opzionale se su env)" />
+        <label class="chk">
+          <input id="demoModeChk" type="checkbox" onchange="syncAccountAndBalance(true)" />
+          <span>Modalità Demo (VST)</span>
+        </label>
+        <label class="chk">
+          <input id="realOrderChk" type="checkbox" onchange="syncAccountAndBalance(true)" />
+          <span>Invia su BingX API Reale</span>
+        </label>
+        <button type="button" class="btn-sm" onclick="saveCredentialsLocally()">SALVA CREDENZIALI</button>
+      </div>
+
       <div class="sizing-banner">
         <div>
           <strong>Anteprima Position Sizing:</strong>
@@ -310,6 +339,7 @@
   </div>
 
   <script>
+    const STORAGE_KEY = 'bingx_futures_beast_creds_v1';
     let allTickers = [];
     let tickerMap = {};
     let candles = [];
@@ -333,12 +363,42 @@
       try {
         parsed = JSON.parse(rawText);
       } catch (_) {
-        throw new Error(`HTTP ${res.status} su ${url}: risposta HTML/non-JSON (verifica che server.js sia riavviato)`);
+        throw new Error(`HTTP ${res.status} su ${url}: risposta non JSON`);
       }
       if (!res.ok || parsed.ok === false) {
         throw new Error(parsed.error || parsed.msg || `Errore HTTP ${res.status} su ${url}`);
       }
       return parsed;
+    }
+
+    function getCredsPayload() {
+      return {
+        apiKey: document.getElementById('apiKeyInput').value.trim(),
+        apiSecret: document.getElementById('apiSecretInput').value.trim(),
+        demoMode: document.getElementById('demoModeChk').checked,
+        sendRealOrders: document.getElementById('realOrderChk').checked,
+      };
+    }
+
+    function saveCredentialsLocally() {
+      const c = getCredsPayload();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
+      } catch (_) {}
+      pushUiLog('Credenziali API BingX salvate localmente.');
+      syncAccountAndBalance(true);
+    }
+
+    function loadSavedCredentialsLocally() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const c = JSON.parse(raw);
+        if (c.apiKey) document.getElementById('apiKeyInput').value = c.apiKey;
+        if (c.apiSecret) document.getElementById('apiSecretInput').value = c.apiSecret;
+        document.getElementById('demoModeChk').checked = Boolean(c.demoMode);
+        document.getElementById('realOrderChk').checked = Boolean(c.sendRealOrders);
+      } catch (_) {}
     }
 
     function fmtPrice(v) {
@@ -414,18 +474,25 @@
       loadKlines();
     }
 
-    async function syncBalanceFromBingx(showFeedback = false) {
+    async function syncAccountAndBalance(showFeedback = false) {
+      const c = getCredsPayload();
       try {
-        const data = await safeJsonFetch('/api/futures/balance');
+        const data = await safeJsonFetch('/api/account/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(c),
+        });
         if (Number(data.balance) > 0) {
           document.getElementById('balanceInput').value = Number(data.balance).toFixed(2);
           updateRiskSizingPreview();
-          if (showFeedback) pushUiLog(`Saldo BingX sincronizzato: ${Number(data.balance).toFixed(2)} USDT`);
-        } else if (showFeedback) {
-          pushUiLog('Saldo reale non disponibile o chiavi non configurate: mantengo saldo manuale.', 'WARN');
+        }
+        if (showFeedback) {
+          const modeTxt = c.demoMode ? 'VST DEMO' : 'USDT LIVE';
+          const realTxt = c.sendRealOrders ? 'ORDINI REALI ON' : 'SOLO SIMULAZIONE';
+          pushUiLog(`Sincronizzato (${modeTxt} • ${realTxt})${Number(data.balance) > 0 ? ` — Saldo: ${Number(data.balance).toFixed(2)} USDT` : ''}`);
         }
       } catch (err) {
-        if (showFeedback) pushUiLog(`Errore sincronizzazione saldo: ${err.message}`, 'ERROR');
+        if (showFeedback) pushUiLog(`Errore sincronizzazione: ${err.message}`, 'ERROR');
       }
     }
 
@@ -610,8 +677,9 @@
       }
 
       const modePill = document.getElementById('execModePill');
-      modePill.textContent = data.liveExecutionEnabled ? 'LIVE FUTURES' : 'PAPER / SIM';
-      modePill.className = data.liveExecutionEnabled ? 'pill live' : 'pill';
+      const isLive = Boolean(data.liveExecutionEnabled && document.getElementById('realOrderChk').checked);
+      modePill.textContent = isLive ? 'LIVE FUTURES' : 'PAPER / SIM';
+      modePill.className = isLive ? 'pill live' : 'pill';
 
       document.getElementById('chartHeader').textContent =
         `4K FUTURES CANDLESTICK — ${eng.symbol} (${eng.leverage}x) • ${tf}`;
@@ -673,7 +741,9 @@
 
     async function startEngine() {
       try {
+        const creds = getCredsPayload();
         const payload = {
+          ...creds,
           mode: document.getElementById('modeSelect').value,
           symbol: document.getElementById('symbolSelect').value,
           leverage: Number(document.getElementById('leverageInput').value),
@@ -749,10 +819,11 @@
     window.addEventListener('resize', renderChart);
 
     (async function init() {
+      loadSavedCredentialsLocally();
       onSizingModeChange();
       onTrailingToggle();
       await loadTickers();
-      await syncBalanceFromBingx(false);
+      await syncAccountAndBalance(false);
       await loadKlines();
       await pollState();
       setInterval(pollState, 1200);
