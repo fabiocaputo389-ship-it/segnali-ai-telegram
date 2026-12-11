@@ -1,17 +1,13 @@
 {
-  "name": "bingx-quant-desk-4k",
-  "version": "3.0.0",
-  "description": "BingX Institutional Quant & Hedge-Fund Desk 4K - Real BingX API Terminal",
+  "name": "bingx-futures-beast-bot",
+  "version": "2.0.0",
+  "description": "High-frequency BingX Futures execution and risk engine with 4K terminal",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
-  "engines": {
-    "node": ">=20.0.0"
-  },
   "dependencies": {
-    "cors": "^2.8.5",
     "dotenv": "^16.4.5",
-    "express": "^4.19.2"
+    "express": "^4.21.1"
   }
 }
