@@ -1,7 +1,7 @@
 {
   "name": "token-fluo-solana",
-  "version": "4.0.0",
-  "description": "TOKEN FLUO SOLANA - Piattaforma Reale su Solana Mainnet (Wallet, Jupiter Swap, Tap & AI Engine)",
+  "version": "5.0.0",
+  "description": "TOKEN FLUO SOLANA - Multi-User AI Platform, Solana Wallet, Jupiter Swap & Tap Mining (Min $50)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
