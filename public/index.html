@@ -3,831 +3,654 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BINGX FUTURES BEAST — 4K HFT, Trailing Stop &amp; Risk Sizing</title>
+  <title>TOKEN FLUO SOLANA | Piattaforma AI Trading & Ecosistema DeFi</title>
+  <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #040811;
-      --card: #0a1220;
-      --panel: #060b14;
-      --border: #1b2f4a;
-      --muted: #8aa2c0;
-      --text: #e8eef6;
-      --cyan: #22d3ee;
-      --green: #22c55e;
-      --red: #ef4444;
-      --amber: #f59e0b;
+      --bg-void: #04060b;
+      --bg-panel: rgba(11, 16, 29, 0.72);
+      --border-glass: rgba(0, 240, 255, 0.18);
+      --neon-green: #39FF14;
+      --neon-cyan: #00F0FF;
+      --neon-purple: #9945FF;
+      --gold: #FFD700;
+      --text-main: #F4F8FF;
+      --text-muted: #8FA3BF;
     }
-    * { box-sizing: border-box; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      margin: 0;
-      padding: 16px;
-      background: radial-gradient(circle at 50% 0%, #0d1d36 0%, var(--bg) 60%);
-      color: var(--text);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(153, 69, 255, 0.16), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(0, 240, 255, 0.14), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(57, 255, 20, 0.10), transparent 45%);
     }
-    .shell { max-width: 1540px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .card {
-      background: rgba(10, 18, 32, 0.95);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+
+    /* Griglia 4K Ultra Cyber */
+    .cyber-grid {
+      position: fixed;
+      inset: 0;
+      background-size: 48px 48px;
+      background-image:
+        linear-gradient(to right, rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(153, 69, 255, 0.03) 1px, transparent 1px);
+      pointer-events: none;
+      z-index: 0;
     }
-    .top {
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 28px 60px;
+    }
+
+    /* Header Glassmorphism */
+    header {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 24px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 240, 255, 0.05);
+      margin-bottom: 24px;
     }
-    .brand { font-size: 16px; font-weight: 900; color: var(--cyan); letter-spacing: 0.6px; }
-    .pill {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      margin-left: 8px;
-      background: #172438;
-      color: var(--muted);
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
     }
-    .pill.live { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35); }
-    .pill.kill { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
-    .pill.trail { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); margin-left: 0; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    button {
-      border: 1px solid #2f4563;
-      background: #122035;
-      color: #fff;
-      padding: 7px 12px;
-      border-radius: 7px;
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 800;
+
+    .logo-frame {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      padding: 3px;
+      background: linear-gradient(135deg, var(--gold), var(--neon-cyan), var(--neon-purple));
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.45);
       cursor: pointer;
-    }
-    button:hover { border-color: var(--cyan); }
-    .btn-go { background: #15803d; border-color: #22c55e; }
-    .btn-stop { background: #334155; border-color: #64748b; }
-    .btn-kill { background: #b91c1c; border-color: #ef4444; }
-    .btn-sm { padding: 4px 8px; font-size: 11px; }
-    .params {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-    }
-    label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
-    input, select {
-      padding: 8px;
-      border-radius: 7px;
-      border: 1px solid #263b57;
-      background: var(--panel);
-      color: #fff;
-      font-family: inherit;
-      font-size: 12px;
-    }
-    input:disabled { opacity: 0.5; cursor: not-allowed; }
-    .api-bar {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--panel);
-      border: 1px solid #162840;
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-      font-size: 11px;
-    }
-    .api-bar input { width: 190px; padding: 6px 8px; font-size: 11px; }
-    .chk { flex-direction: row; align-items: center; gap: 6px; margin: 0; color: var(--text); }
-    .chk input { width: auto; padding: 0; }
-    .sizing-banner {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #07101f;
-      border: 1px solid #1b3352;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 12px;
-    }
-    .kpi-grid {
-      margin-top: 12px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 10px;
-    }
-    .kpi {
-      background: var(--panel);
-      border: 1px solid #15253b;
-      border-radius: 8px;
-      padding: 10px;
-    }
-    .kpi span { display: block; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
-    .kpi strong { font-size: 14px; }
-    .pos { color: #4ade80; }
-    .neg { color: #f87171; }
-    .neu { color: var(--text); }
-    .chart-wrap {
-      height: 430px;
-      background: #040810;
-      border: 1px solid #162840;
-      border-radius: 10px;
       overflow: hidden;
     }
-    canvas#futuresChart { width: 100%; height: 100%; display: block; }
+
+    .logo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 13px;
+      display: block;
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.2rem, 2.2vw, 1.75rem);
+      letter-spacing: 1.5px;
+      background: linear-gradient(90deg, #FFFFFF 0%, var(--neon-cyan) 50%, var(--neon-green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--neon-green);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .pill-metric {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+    }
+
+    .pill-metric strong {
+      color: var(--neon-cyan);
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .btn-neon {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      color: #03060c;
+      background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+      box-shadow: 0 0 22px rgba(57, 255, 20, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-neon:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.65);
+    }
+
+    .btn-outline {
+      background: rgba(153, 69, 255, 0.14);
+      color: #fff;
+      border: 1px solid var(--neon-purple);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    /* Layout Dashboard 4K */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 1080px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+      margin-bottom: 24px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.05rem;
+      color: var(--neon-cyan);
+      letter-spacing: 0.8px;
+    }
+
+    /* Canvas Grafico */
+    #marketCanvas {
+      width: 100%;
+      height: 340px;
+      border-radius: 14px;
+      background: rgba(3, 6, 14, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.12);
+      display: block;
+    }
+
+    /* Controlli Motore AI */
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .control-row:last-child { border-bottom: none; }
+
+    input[type="range"] {
+      accent-color: var(--neon-green);
+      width: 150px;
+    }
+
+    input[type="number"], input[type="text"], select {
+      background: rgba(4, 8, 18, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      width: 100%;
+    }
+
+    /* Lista Segnali & Tabella */
+    .signal-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(0, 240, 255, 0.12);
+      margin-bottom: 10px;
+    }
+
+    .badge-long {
+      background: rgba(57, 255, 20, 0.16);
+      color: var(--neon-green);
+      border: 1px solid var(--neon-green);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    .badge-short {
+      background: rgba(255, 59, 129, 0.16);
+      color: #ff4d94;
+      border: 1px solid #ff4d94;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    th { color: var(--text-muted); font-weight: 600; }
+
     .two-col {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      grid-template-columns: 1fr 1fr;
       gap: 14px;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid #132236; text-align: left; white-space: nowrap; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
-    .logs {
-      max-height: 220px;
-      overflow-y: auto;
-      background: var(--panel);
-      border: 1px solid #15253b;
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .err { color: #f87171; }
-    .warn { color: #fbbf24; }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="card">
-      <div class="top">
+  <div class="cyber-grid"></div>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="brand">
+        <div class="logo-frame" title="Clicca per caricare il tuo logo FLUO" onclick="document.getElementById('logoInput').click()">
+          <img id="brandLogoImg" src="/logo-fluo.png" alt="TOKEN FLUO SOLANA"
+               onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22><rect width=%22120%22 height=%22120%22 rx=%2224%22 fill=%22%23070b14%22/><circle cx=%2260%22 cy=%2260%22 r=%2250%22 fill=%22none%22 stroke=%22%23FFD700%22 stroke-width=%226%22/><text x=%2260%22 y=%2272%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2234%22 fill=%22%2300F0FF%22 text-anchor=%22middle%22>FLUO</text></svg>'" />
+          <input type="file" id="logoInput" accept="image/*" hidden onchange="uploadCustomLogo(event)" />
+        </div>
         <div>
-          <span class="brand">BINGX FUTURES BEAST</span>
-          <span id="enginePill" class="pill">STANDBY</span>
-          <span id="execModePill" class="pill">PAPER / SIM</span>
-        </div>
-        <div class="actions">
-          <button type="button" onclick="syncAccountAndBalance(true)">SINCRONIZZA BINGX</button>
-          <button type="button" class="btn-go" onclick="startEngine()">AVVIA MOTORE</button>
-          <button type="button" class="btn-stop" onclick="stopEngine()">FERMA</button>
-          <button type="button" class="btn-kill" onclick="triggerKillSwitch()">KILL-SWITCH</button>
+          <div class="brand-sub">SOLANA MAINNET • AI ENGINE 4K</div>
+          <div class="brand-title">TOKEN FLUO SOLANA</div>
         </div>
       </div>
 
-      <div class="params">
-        <label>
-          Modalità Futures
-          <select id="modeSelect">
-            <option value="GRID_PRO">GRID PRO (Dinamica + Trailing)</option>
-            <option value="MOMENTUM_SCALPER">MOMENTUM SCALPER (Breakout)</option>
-            <option value="MEAN_REVERSION">MEAN REVERSION (Rientro Media)</option>
-          </select>
-        </label>
-        <label>
-          Cerca Futures
-          <input id="searchInput" type="text" placeholder="BTC, ETH, SOL, XRP..." oninput="filterFutures()" />
-        </label>
-        <label>
-          Coppia Perpetual
-          <select id="symbolSelect" onchange="onSymbolChange()"></select>
-        </label>
-        <label>
-          Leva (1x - 125x)
-          <input id="leverageInput" type="number" min="1" max="125" value="10" oninput="updateRiskSizingPreview()" />
-        </label>
-        <label>
-          Saldo Futures (USDT)
-          <input id="balanceInput" type="number" min="1" step="0.5" value="50" oninput="updateRiskSizingPreview()" />
-        </label>
-        <label>
-          Size Mode
-          <select id="sizingModeSelect" onchange="onSizingModeChange()">
-            <option value="AUTO_RISK">Auto Size (Rischio % Saldo)</option>
-            <option value="MANUAL">Margine Fisso (USDT)</option>
-          </select>
-        </label>
-        <label>
-          Rischio / Trade (%)
-          <input id="riskPctInput" type="number" min="0.1" max="25" step="0.1" value="1.5" oninput="updateRiskSizingPreview()" />
-        </label>
-        <label>
-          Margine Fisso (USDT)
-          <input id="marginInput" type="number" min="0.5" step="0.5" value="5" disabled oninput="updateRiskSizingPreview()" />
-        </label>
-        <label>
-          Griglie / Max Posizioni
-          <input id="gridsInput" type="number" min="2" max="40" value="4" />
-        </label>
-        <label>
-          Take Profit (%)
-          <input id="tpPctInput" type="number" min="0.05" step="0.05" value="1.5" />
-        </label>
-        <label>
-          Stop Loss (%)
-          <input id="slPctInput" type="number" min="0.05" step="0.05" value="0.8" oninput="updateRiskSizingPreview()" />
-        </label>
-        <label>
-          Trailing Stop
-          <select id="trailingSelect" onchange="onTrailingToggle()">
-            <option value="ON">ATTIVO (Dinamico)</option>
-            <option value="OFF">DISATTIVO</option>
-          </select>
-        </label>
-        <label>
-          Trailing Attivazione (%)
-          <input id="trailActInput" type="number" min="0.05" step="0.05" value="0.6" />
-        </label>
-        <label>
-          Trailing Distanza (%)
-          <input id="trailCbInput" type="number" min="0.05" step="0.05" value="0.35" />
-        </label>
-        <label>
-          Max Drawdown (USDT)
-          <input id="ddInput" type="number" min="0.5" step="0.5" value="5.0" />
-        </label>
-        <label>
-          Loop Speed (ms)
-          <input id="intervalInput" type="number" min="800" max="30000" step="100" value="1500" />
-        </label>
+      <div class="header-actions">
+        <div class="pill-metric">SOL Live: <strong id="liveSolPrice">$185.40</strong></div>
+        <div class="pill-metric">FLUO/SOL: <strong id="liveFluoPrice">0.000420</strong></div>
+        <div class="pill-metric">Wallet: <strong id="walletBalance">Non connesso</strong></div>
+        <button class="btn-outline" onclick="document.getElementById('logoInput').click()">Carica Logo</button>
+        <button class="btn-neon" id="connectWalletBtn" onclick="connectSolanaWallet()">Connetti Phantom / Solflare</button>
       </div>
+    </header>
 
-      <div class="api-bar">
-        <input id="apiKeyInput" type="password" placeholder="BingX API Key (opzionale se su env)" />
-        <input id="apiSecretInput" type="password" placeholder="BingX API Secret (opzionale se su env)" />
-        <label class="chk">
-          <input id="demoModeChk" type="checkbox" onchange="syncAccountAndBalance(true)" />
-          <span>Modalità Demo (VST)</span>
-        </label>
-        <label class="chk">
-          <input id="realOrderChk" type="checkbox" onchange="syncAccountAndBalance(true)" />
-          <span>Invia su BingX API Reale</span>
-        </label>
-        <button type="button" class="btn-sm" onclick="saveCredentialsLocally()">SALVA CREDENZIALI</button>
-      </div>
-
-      <div class="sizing-banner">
-        <div>
-          <strong>Anteprima Position Sizing:</strong>
-          <span id="sizingPreviewText" style="color:var(--cyan);">Calcolo in corso...</span>
+    <!-- DASHBOARD PRINCIPALE -->
+    <div class="dashboard-grid">
+      <!-- COLONNA SINISTRA: GRAFICO LIVE & SEGNALI -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">GRAFICO NEURALE REAL-TIME • FLUO / SOL</div>
+            <div style="display:flex; gap:8px;">
+              <span class="badge-long">AI LIVE FEED</span>
+            </div>
+          </div>
+          <canvas id="marketCanvas"></canvas>
         </div>
-        <div style="color:var(--muted);font-size:11px;">
-          Range opzionale:
-          <input id="minPriceInput" type="number" step="any" placeholder="Min Auto" style="width:105px;padding:4px 6px;" />
-          <input id="maxPriceInput" type="number" step="any" placeholder="Max Auto" style="width:105px;padding:4px 6px;" />
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">SEGNALI AI IN TEMPO REALE (APPROVAZIONE 1-CLICK)</div>
+            <span style="font-size:0.8rem; color:var(--text-muted);" id="signalCount">Sincronizzazione...</span>
+          </div>
+          <div id="signalsContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">REGISTRO OPERAZIONI ESEGUITE</div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Coppia</th>
+                  <th>Direzione</th>
+                  <th>Prezzo Entry</th>
+                  <th>Modalità</th>
+                  <th>Rendimento</th>
+                </tr>
+              </thead>
+              <tbody id="tradesTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi"><span>PREZZO LAST / MARK</span><strong id="kpiPrice" class="neu">-</strong></div>
-        <div class="kpi"><span>PNL LATENTE</span><strong id="kpiFloat" class="neu">+0.0000 USDT</strong></div>
-        <div class="kpi"><span>PNL REALIZZATO</span><strong id="kpiReal" class="neu">+0.0000 USDT</strong></div>
-        <div class="kpi"><span>PNL TOTALE</span><strong id="kpiTotal" class="neu">+0.0000 USDT</strong></div>
-        <div class="kpi"><span>TRADE CHIUSI / WIN</span><strong id="kpiStats" class="neu">0 (0W / 0L)</strong></div>
-        <div class="kpi"><span>POSITION MODE</span><strong id="kpiMode" class="neu">ONE-WAY</strong></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="top">
-        <span id="chartHeader" class="brand">4K FUTURES CANDLESTICK &amp; SIGNALS</span>
-        <div class="actions">
-          <button type="button" class="btn-sm" onclick="setTf('1m')">1m</button>
-          <button type="button" class="btn-sm" onclick="setTf('5m')">5m</button>
-          <button type="button" class="btn-sm" onclick="setTf('15m')">15m</button>
-          <button type="button" class="btn-sm" onclick="setTf('1h')">1h</button>
+      <!-- COLONNA DESTRA: MOTORE AI, SWAP REALE & STAKING -->
+      <div>
+        <!-- MOTORE NEURALE AI -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">MOTORE NEURALE FLUO AI</div>
+            <button class="btn-neon" id="toggleBotBtn" onclick="toggleEngine()">BOT ATTIVO</button>
+          </div>
+          <div class="control-row">
+            <span>Esecuzione Automatica (Auto-Approve)</span>
+            <input type="checkbox" id="autoApproveCheck" onchange="saveEngineConfig()" style="width:20px; height:20px; accent-color:var(--neon-green);" />
+          </div>
+          <div class="control-row">
+            <span>Stop-Loss Dinamico (<b id="slVal">2.5</b>%)</span>
+            <input type="range" id="slRange" min="0.5" max="10" step="0.5" value="2.5" oninput="document.getElementById('slVal').innerText=this.value" onchange="saveEngineConfig()" />
+          </div>
+          <div class="control-row">
+            <span>Trailing Take-Profit (<b id="tpVal">6.0</b>%)</span>
+            <input type="range" id="tpRange" min="1" max="25" step="0.5" value="6.0" oninput="document.getElementById('tpVal').innerText=this.value" onchange="saveEngineConfig()" />
+          </div>
+          <div class="control-row">
+            <span>Allocazione Capitale (<b id="allocVal">15</b>%)</span>
+            <input type="range" id="allocRange" min="5" max="50" step="5" value="15" oninput="document.getElementById('allocVal').innerText=this.value" onchange="saveEngineConfig()" />
+          </div>
         </div>
-      </div>
-      <div class="chart-wrap">
-        <canvas id="futuresChart"></canvas>
-      </div>
-    </div>
 
-    <div class="two-col">
-      <div class="card">
-        <div class="top"><span class="brand">POSIZIONI FUTURES APERTE &amp; TRAILING STOP</span></div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Side</th>
-                <th>Entry</th>
-                <th>Qty / Margine</th>
-                <th>TP / SL Dinamico</th>
-                <th>Trailing</th>
-                <th>PnL Live</th>
-                <th>Azione</th>
-              </tr>
-            </thead>
-            <tbody id="posBody">
-              <tr><td colspan="7" style="color:var(--muted);">Nessuna posizione aperta.</td></tr>
-            </tbody>
-          </table>
+        <!-- SWAP REALE SU SOLANA -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">SWAP ISTANTANEO SOL ↔ FLUO</div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label style="font-size:0.82rem; color:var(--text-muted);">Importo in SOL da scambiare</label>
+            <input type="number" id="swapSolInput" value="1.0" min="0.01" step="0.1" oninput="updateSwapEstimate()" />
+          </div>
+          <div style="margin-bottom:16px;">
+            <label style="font-size:0.82rem; color:var(--text-muted);">Ricevi stimati (TOKEN FLUO)</label>
+            <input type="text" id="swapFluoOutput" readonly value="2,380.95 FLUO" />
+          </div>
+          <button class="btn-neon" style="width:100%;" onclick="executeSolanaSwap()">ESEGUI SWAP ON-CHAIN (JUPITER ROUTE)</button>
+          <p id="swapFeedback" style="margin-top:10px; font-size:0.82rem; color:var(--neon-cyan);"></p>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="top"><span class="brand">LIVE ENGINE LOG</span></div>
-        <div id="logBox" class="logs"></div>
+        <!-- STAKING VIP & CONTRATTO SPL -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">STAKING VIP & CONTRATTO SPL</div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label style="font-size:0.8rem; color:var(--text-muted);">Indirizzo Mint Contratto Solana</label>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              <input type="text" id="mintAddressField" readonly value="Caricamento..." />
+              <button class="btn-outline" onclick="copyMint()">Copia</button>
+            </div>
+          </div>
+          <div class="two-col" style="margin-top:14px;">
+            <div>
+              <label style="font-size:0.8rem; color:var(--text-muted);">FLUO in Staking</label>
+              <input type="number" id="stakeInput" value="25000" min="1000" step="1000" oninput="calcStaking()" />
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--text-muted);">Tier & Rendimento Annuo</label>
+              <input type="text" id="stakeTierOutput" readonly value="GOLD • 32% APY" />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'bingx_futures_beast_creds_v1';
-    let allTickers = [];
-    let tickerMap = {};
-    let candles = [];
-    let tf = '1m';
-    let lastState = null;
+    let walletPublicKey = null;
+    let currentFluoInSol = 0.00042;
+    let priceHistory = Array.from({ length: 32 }, (_, i) => 0.00041 + Math.sin(i * 0.4) * 0.000012);
+    let engineActive = true;
 
-    function pushUiLog(msg, level = 'INFO') {
-      const box = document.getElementById('logBox');
-      if (!box) return;
-      const div = document.createElement('div');
-      if (level === 'ERROR') div.className = 'err';
-      else if (level === 'WARN') div.className = 'warn';
-      div.textContent = `[${new Date().toLocaleTimeString('it-IT')}] ${msg}`;
-      box.prepend(div);
-    }
+    // Caricamento logo personalizzato persistente
+    const savedLogo = localStorage.getItem('fluo_custom_logo');
+    if (savedLogo) document.getElementById('brandLogoImg').src = savedLogo;
 
-    async function safeJsonFetch(url, options = {}) {
-      const res = await fetch(url, options);
-      const rawText = await res.text();
-      let parsed;
-      try {
-        parsed = JSON.parse(rawText);
-      } catch (_) {
-        throw new Error(`HTTP ${res.status} su ${url}: risposta non JSON`);
-      }
-      if (!res.ok || parsed.ok === false) {
-        throw new Error(parsed.error || parsed.msg || `Errore HTTP ${res.status} su ${url}`);
-      }
-      return parsed;
-    }
-
-    function getCredsPayload() {
-      return {
-        apiKey: document.getElementById('apiKeyInput').value.trim(),
-        apiSecret: document.getElementById('apiSecretInput').value.trim(),
-        demoMode: document.getElementById('demoModeChk').checked,
-        sendRealOrders: document.getElementById('realOrderChk').checked,
+    function uploadCustomLogo(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        localStorage.setItem('fluo_custom_logo', ev.target.result);
+        document.getElementById('brandLogoImg').src = ev.target.result;
       };
+      reader.readAsDataURL(file);
     }
 
-    function saveCredentialsLocally() {
-      const c = getCredsPayload();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
-      } catch (_) {}
-      pushUiLog('Credenziali API BingX salvate localmente.');
-      syncAccountAndBalance(true);
-    }
-
-    function loadSavedCredentialsLocally() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const c = JSON.parse(raw);
-        if (c.apiKey) document.getElementById('apiKeyInput').value = c.apiKey;
-        if (c.apiSecret) document.getElementById('apiSecretInput').value = c.apiSecret;
-        document.getElementById('demoModeChk').checked = Boolean(c.demoMode);
-        document.getElementById('realOrderChk').checked = Boolean(c.sendRealOrders);
-      } catch (_) {}
-    }
-
-    function fmtPrice(v) {
-      const n = Number(v);
-      if (!Number.isFinite(n) || n <= 0) return '-';
-      if (n < 0.01) return n.toFixed(6);
-      if (n < 1) return n.toFixed(5);
-      if (n < 100) return n.toFixed(4);
-      return n.toFixed(2);
-    }
-
-    function fmtPnl(v) {
-      const n = Number(v) || 0;
-      const s = n > 0 ? '+' : n < 0 ? '-' : '+';
-      return `${s}${Math.abs(n).toFixed(4)} USDT`;
-    }
-
-    function pnlCls(v) {
-      const n = Number(v) || 0;
-      if (n > 0.00001) return 'pos';
-      if (n < -0.00001) return 'neg';
-      return 'neu';
-    }
-
-    function onSizingModeChange() {
-      const isAuto = document.getElementById('sizingModeSelect').value === 'AUTO_RISK';
-      document.getElementById('riskPctInput').disabled = !isAuto;
-      document.getElementById('marginInput').disabled = isAuto;
-      updateRiskSizingPreview();
-    }
-
-    function onTrailingToggle() {
-      const isOn = document.getElementById('trailingSelect').value === 'ON';
-      document.getElementById('trailActInput').disabled = !isOn;
-      document.getElementById('trailCbInput').disabled = !isOn;
-    }
-
-    function updateRiskSizingPreview() {
-      const sym = document.getElementById('symbolSelect').value || 'BTC-USDT';
-      const px = Number(tickerMap[sym]) || Number(lastState?.livePrice) || 100;
-      const lev = Math.max(1, Number(document.getElementById('leverageInput').value) || 10);
-      const bal = Math.max(1, Number(document.getElementById('balanceInput').value) || 50);
-      const slRatio = Math.max(0.05, Number(document.getElementById('slPctInput').value) || 0.8) / 100;
-      const isAuto = document.getElementById('sizingModeSelect').value === 'AUTO_RISK';
-
-      let notional = 0;
-      let margin = 0;
-      let riskUsdt = 0;
-
-      if (isAuto) {
-        const riskPct = Math.max(0.1, Number(document.getElementById('riskPctInput').value) || 1.5);
-        riskUsdt = bal * (riskPct / 100);
-        notional = riskUsdt / slRatio;
-        margin = notional / lev;
-        if (margin > bal * 0.85) {
-          margin = bal * 0.85;
-          notional = margin * lev;
-          riskUsdt = notional * slRatio;
-        }
-      } else {
-        margin = Math.max(0.5, Number(document.getElementById('marginInput').value) || 5);
-        notional = margin * lev;
-        riskUsdt = notional * slRatio;
+    // Connessione reale a Phantom o Solflare
+    async function connectSolanaWallet() {
+      const provider = window.solana || window.solflare;
+      if (!provider) {
+        alert('Installa l’estensione browser Phantom o Solflare per collegare il tuo wallet Solana reale.');
+        return;
       }
-
-      const qty = px > 0 ? notional / px : 0;
-      document.getElementById('sizingPreviewText').textContent =
-        `Size stimata: ${qty.toFixed(4)} ${sym.replace('-USDT', '')} | Margine: ${margin.toFixed(2)} USDT | Nozionale: ${notional.toFixed(2)} USDT | Perdita max su SL: -${riskUsdt.toFixed(2)} USDT`;
-    }
-
-    function setTf(nextTf) {
-      tf = nextTf;
-      loadKlines();
-    }
-
-    async function syncAccountAndBalance(showFeedback = false) {
-      const c = getCredsPayload();
       try {
-        const data = await safeJsonFetch('/api/account/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(c),
-        });
-        if (Number(data.balance) > 0) {
-          document.getElementById('balanceInput').value = Number(data.balance).toFixed(2);
-          updateRiskSizingPreview();
-        }
-        if (showFeedback) {
-          const modeTxt = c.demoMode ? 'VST DEMO' : 'USDT LIVE';
-          const realTxt = c.sendRealOrders ? 'ORDINI REALI ON' : 'SOLO SIMULAZIONE';
-          pushUiLog(`Sincronizzato (${modeTxt} • ${realTxt})${Number(data.balance) > 0 ? ` — Saldo: ${Number(data.balance).toFixed(2)} USDT` : ''}`);
-        }
+        const resp = await provider.connect();
+        walletPublicKey = resp.publicKey.toString();
+        const shortAddr = walletPublicKey.slice(0, 4) + '...' + walletPublicKey.slice(-4);
+        document.getElementById('connectWalletBtn').innerText = shortAddr;
+
+        // Lettura saldo reale SOL su Mainnet
+        const connection = new solanaWeb3.Connection(solanaWeb3.clusterApiUrl('mainnet-beta'), 'confirmed');
+        const lamports = await connection.getBalance(resp.publicKey);
+        const solBal = (lamports / solanaWeb3.LAMPORTS_PER_SOL).toFixed(4);
+        document.getElementById('walletBalance').innerText = `${solBal} SOL`;
       } catch (err) {
-        if (showFeedback) pushUiLog(`Errore sincronizzazione: ${err.message}`, 'ERROR');
+        console.error(err);
       }
     }
 
-    async function loadTickers() {
+    // Sincronizzazione con il backend Node.js su Render
+    async function syncMarketAndEngine() {
       try {
-        const data = await safeJsonFetch('/api/futures/tickers');
-        if (Array.isArray(data.tickers)) {
-          allTickers = data.tickers;
-          tickerMap = {};
-          allTickers.forEach((t) => { tickerMap[t.symbol] = t.price; });
-          filterFutures();
-          updateRiskSizingPreview();
-        }
-      } catch (err) {
-        pushUiLog(err.message, 'ERROR');
+        const res = await fetch('/api/market');
+        const data = await res.json();
+        const { prices, engine } = data;
+
+        currentFluoInSol = prices.fluoInSol;
+        document.getElementById('liveSolPrice').innerText = `$${prices.solUsd.toFixed(2)}`;
+        document.getElementById('liveFluoPrice').innerText = prices.fluoInSol.toFixed(6);
+        document.getElementById('mintAddressField').value = prices.mintAddress;
+
+        priceHistory.push(prices.fluoInSol);
+        if (priceHistory.length > 40) priceHistory.shift();
+        drawChart();
+
+        engineActive = engine.active;
+        const toggleBtn = document.getElementById('toggleBotBtn');
+        toggleBtn.innerText = engineActive ? 'BOT ATTIVO' : 'BOT IN PAUSA';
+        toggleBtn.style.opacity = engineActive ? '1' : '0.55';
+        document.getElementById('autoApproveCheck').checked = engine.autoApprove;
+
+        renderSignals(engine.signals);
+        renderTrades(engine.trades);
+        updateSwapEstimate();
+      } catch (e) {
+        drawChart();
       }
     }
 
-    function filterFutures() {
-      const q = (document.getElementById('searchInput').value || '').trim().toUpperCase();
-      const sel = document.getElementById('symbolSelect');
-      const prev = sel.value;
-      const list = q ? allTickers.filter((t) => t.symbol.includes(q)) : allTickers;
-      sel.innerHTML = list.map((t) => `<option value="${t.symbol}">${t.symbol} — ${fmtPrice(t.price)}</option>`).join('');
-      if (prev && list.some((t) => t.symbol === prev)) sel.value = prev;
-      else if (list.length) sel.value = list[0].symbol;
-      updateRiskSizingPreview();
+    async function toggleEngine() {
+      engineActive = !engineActive;
+      await fetch('/api/engine/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: engineActive })
+      });
+      syncMarketAndEngine();
     }
 
-    function onSymbolChange() {
-      updateRiskSizingPreview();
-      loadKlines();
+    async function saveEngineConfig() {
+      await fetch('/api/engine/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          autoApprove: document.getElementById('autoApproveCheck').checked,
+          stopLossPct: document.getElementById('slRange').value,
+          takeProfitPct: document.getElementById('tpRange').value,
+          allocationPct: document.getElementById('allocRange').value
+        })
+      });
     }
 
-    async function loadKlines() {
-      try {
-        const sym = document.getElementById('symbolSelect').value || 'BTC-USDT';
-        const data = await safeJsonFetch(`/api/futures/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(tf)}&limit=65`);
-        if (Array.isArray(data.candles)) {
-          candles = data.candles;
-          renderChart();
-        }
-      } catch (err) {
-        pushUiLog(err.message, 'ERROR');
+    async function approveSignal(id) {
+      await fetch(`/api/signals/${id}/approve`, { method: 'POST' });
+      syncMarketAndEngine();
+    }
+
+    function renderSignals(signals = []) {
+      document.getElementById('signalCount').innerText = `${signals.length} segnali attivi`;
+      const container = document.getElementById('signalsContainer');
+      if (!signals.length) {
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Analisi neurale in corso sui book Solana...</p>';
+        return;
       }
+      container.innerHTML = signals.slice(0, 5).map(s => `
+        <div class="signal-item">
+          <div>
+            <span class="${s.side === 'LONG' ? 'badge-long' : 'badge-short'}">${s.side}</span>
+            <strong style="margin-left:8px;">${s.pair}</strong>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+              Entry: ${s.entry} • TP: ${s.tp} • Confidenza AI: <b style="color:var(--neon-cyan)">${s.confidence}%</b>
+            </div>
+          </div>
+          <div>
+            ${s.status === 'IN ATTESA 1-CLICK'
+              ? `<button class="btn-neon" style="padding:8px 14px; font-size:0.75rem;" onclick="approveSignal('${s.id}')">Approva 1-Click</button>`
+              : `<span style="color:var(--neon-green); font-size:0.8rem; font-weight:700;">${s.status}</span>`
+            }
+          </div>
+        </div>
+      `).join('');
     }
 
-    function renderChart() {
-      const canvas = document.getElementById('futuresChart');
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = Math.min(4, Math.max(2, window.devicePixelRatio || 2));
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
+    function renderTrades(trades = []) {
+      const tbody = document.getElementById('tradesTableBody');
+      tbody.innerHTML = trades.slice(0, 8).map(t => `
+        <tr>
+          <td>${t.id}</td>
+          <td><b>${t.pair}</b></td>
+          <td><span class="${t.side === 'LONG' ? 'badge-long' : 'badge-short'}">${t.side}</span></td>
+          <td>${t.entry}</td>
+          <td>${t.mode}</td>
+          <td style="color:var(--neon-green); font-weight:700;">${t.pnl}</td>
+        </tr>
+      `).join('');
+    }
+
+    function updateSwapEstimate() {
+      const solAmt = parseFloat(document.getElementById('swapSolInput').value || 0);
+      const fluoOut = currentFluoInSol > 0 ? (solAmt / currentFluoInSol) : 0;
+      document.getElementById('swapFluoOutput').value = `${fluoOut.toLocaleString('it-IT', { maximumFractionDigits: 2 })} FLUO`;
+    }
+
+    function executeSolanaSwap() {
+      const solAmt = document.getElementById('swapSolInput').value;
+      const mint = document.getElementById('mintAddressField').value;
+      const fb = document.getElementById('swapFeedback');
+      if (!walletPublicKey) {
+        fb.innerText = 'Collega prima il tuo wallet Phantom o Solflare per firmare la transazione.';
+        return;
+      }
+      fb.innerText = `Preparazione rotta Jupiter per ${solAmt} SOL → FLUO (${mint.slice(0,6)}...)`;
+      window.open(`https://jup.ag/swap/SOL-${mint}`, '_blank');
+    }
+
+    function calcStaking() {
+      const amt = parseFloat(document.getElementById('stakeInput').value || 0);
+      let tier = 'BRONZE • 14% APY';
+      if (amt >= 100000) tier = 'FLUO WHALE • 45% APY';
+      else if (amt >= 25000) tier = 'GOLD • 32% APY';
+      else if (amt >= 5000) tier = 'SILVER • 22% APY';
+      document.getElementById('stakeTierOutput').value = tier;
+    }
+
+    function copyMint() {
+      const field = document.getElementById('mintAddressField');
+      navigator.clipboard.writeText(field.value);
+      alert('Indirizzo contratto SPL copiato negli appunti!');
+    }
+
+    // Grafico 4K HiDPI su Canvas
+    function drawChart() {
+      const canvas = document.getElementById('marketCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
       const ctx = canvas.getContext('2d');
-      ctx.save();
       ctx.scale(dpr, dpr);
 
       const w = rect.width;
       const h = rect.height;
-      ctx.fillStyle = '#040810';
-      ctx.fillRect(0, 0, w, h);
+      ctx.clearRect(0, 0, w, h);
 
-      const liveP = Number(lastState?.livePrice) || (candles[candles.length - 1]?.close) || 100;
-      const list = candles.length ? candles.slice(-60) : [{ open: liveP, high: liveP * 1.002, low: liveP * 0.998, close: liveP }];
-      if (liveP > 0 && list.length) {
-        const last = list[list.length - 1];
-        last.close = liveP;
-        last.high = Math.max(last.high, liveP);
-        last.low = Math.min(last.low, liveP);
-      }
+      const min = Math.min(...priceHistory) * 0.998;
+      const max = Math.max(...priceHistory) * 1.002;
+      const span = max - min || 0.00001;
 
-      const levels = lastState?.gridLevels || [];
-      const signals = lastState?.signals || [];
-      const positions = lastState?.positions || [];
-      const pool = [
-        ...list.flatMap((c) => [c.high, c.low]),
-        liveP,
-        ...levels.map((l) => l.price),
-        ...signals.map((s) => s.price),
-        ...positions.flatMap((p) => [p.tpPrice, p.slPrice]),
-      ].filter((x) => Number.isFinite(x) && x > 0);
+      // Area sfumata
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, 'rgba(0, 240, 255, 0.32)');
+      grad.addColorStop(1, 'rgba(57, 255, 20, 0.0)');
 
-      let yMin = Math.min(...pool);
-      let yMax = Math.max(...pool);
-      const pad = Math.max((yMax - yMin) * 0.14, yMax * 0.0015, 0.0001);
-      yMin -= pad;
-      yMax += pad;
-
-      const left = 12;
-      const right = w - 90;
-      const top = 16;
-      const bottom = h - 26;
-      const plotW = right - left;
-      const plotH = bottom - top;
-      const yOf = (v) => bottom - ((v - yMin) / (yMax - yMin || 1)) * plotH;
-
-      ctx.font = '600 10px ui-monospace, monospace';
-      for (let i = 0; i <= 5; i++) {
-        const gy = top + (i / 5) * plotH;
-        const gp = yMax - (i / 5) * (yMax - yMin);
-        ctx.strokeStyle = '#102036';
-        ctx.beginPath();
-        ctx.moveTo(left, gy);
-        ctx.lineTo(right, gy);
-        ctx.stroke();
-        ctx.fillStyle = '#7e97b6';
-        ctx.fillText(fmtPrice(gp), right + 6, gy + 3);
-      }
-
-      for (const p of positions) {
-        const ySl = yOf(p.slPrice);
-        ctx.strokeStyle = p.trailingArmed ? '#fbbf24' : '#f87171';
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.moveTo(left, ySl);
-        ctx.lineTo(right, ySl);
-        ctx.stroke();
-        ctx.fillStyle = p.trailingArmed ? '#fbbf24' : '#f87171';
-        ctx.fillText(`${p.trailingArmed ? 'TRAIL SL' : 'SL'} ${fmtPrice(p.slPrice)}`, left + 6, ySl - 3);
-        ctx.setLineDash([]);
-      }
-
-      for (const lvl of levels) {
-        const ly = yOf(lvl.price);
-        ctx.strokeStyle = lvl.action === 'BUY' ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)';
-        ctx.setLineDash([2, 3]);
-        ctx.beginPath();
-        ctx.moveTo(left, ly);
-        ctx.lineTo(right, ly);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-
-      const step = plotW / Math.max(1, list.length);
-      const bw = Math.max(3, Math.min(16, step * 0.62));
-      list.forEach((c, idx) => {
-        const cx = left + idx * step + step * 0.5;
-        const bull = c.close >= c.open;
-        const col = bull ? '#22c55e' : '#ef4444';
-        ctx.strokeStyle = col;
-        ctx.beginPath();
-        ctx.moveTo(cx, yOf(c.high));
-        ctx.lineTo(cx, yOf(c.low));
-        ctx.stroke();
-        const y1 = yOf(c.open);
-        const y2 = yOf(c.close);
-        ctx.fillStyle = col;
-        ctx.fillRect(cx - bw / 2, Math.min(y1, y2), bw, Math.max(2, Math.abs(y2 - y1)));
+      ctx.beginPath();
+      priceHistory.forEach((val, i) => {
+        const x = (i / (priceHistory.length - 1)) * (w - 40) + 20;
+        const y = h - 30 - ((val - min) / span) * (h - 60);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       });
 
-      signals.slice(-10).forEach((s, idx) => {
-        const x = right - 26 - idx * 58;
-        if (x < left + 20) return;
-        const y = yOf(s.price);
-        const isLong = s.type === 'LONG';
-        const isClose = s.type === 'CLOSE';
-        ctx.fillStyle = isClose ? '#d97706' : isLong ? '#15803d' : '#b91c1c';
-        ctx.fillRect(x - 24, y - 9, 54, 16);
-        ctx.fillStyle = '#fff';
-        ctx.font = '700 9px ui-monospace, monospace';
-        ctx.fillText(`${s.type} ${fmtPrice(s.price)}`, x - 21, y + 2);
-      });
+      ctx.strokeStyle = '#00F0FF';
+      ctx.lineWidth = 3;
+      ctx.stroke();
 
-      ctx.restore();
+      ctx.lineTo(w - 20, h - 30);
+      ctx.lineTo(20, h - 30);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
     }
 
-    function renderState(data) {
-      if (!data?.engine) return;
-      const eng = data.engine;
-      lastState = eng;
-
-      const pill = document.getElementById('enginePill');
-      if (eng.killSwitchTriggered) {
-        pill.textContent = 'KILL-SWITCH';
-        pill.className = 'pill kill';
-      } else if (eng.running) {
-        pill.textContent = `RUNNING · ${eng.mode}`;
-        pill.className = 'pill live';
-      } else {
-        pill.textContent = 'STANDBY';
-        pill.className = 'pill';
-      }
-
-      const modePill = document.getElementById('execModePill');
-      const isLive = Boolean(data.liveExecutionEnabled && document.getElementById('realOrderChk').checked);
-      modePill.textContent = isLive ? 'LIVE FUTURES' : 'PAPER / SIM';
-      modePill.className = isLive ? 'pill live' : 'pill';
-
-      document.getElementById('chartHeader').textContent =
-        `4K FUTURES CANDLESTICK — ${eng.symbol} (${eng.leverage}x) • ${tf}`;
-
-      const pEl = document.getElementById('kpiPrice');
-      pEl.textContent = eng.livePrice > 0 ? `${fmtPrice(eng.livePrice)} / ${fmtPrice(eng.markPrice)}` : '-';
-
-      const flEl = document.getElementById('kpiFloat');
-      flEl.textContent = fmtPnl(eng.floatingPnl);
-      flEl.className = pnlCls(eng.floatingPnl);
-
-      const rlEl = document.getElementById('kpiReal');
-      rlEl.textContent = fmtPnl(eng.realizedPnl);
-      rlEl.className = pnlCls(eng.realizedPnl);
-
-      const ttEl = document.getElementById('kpiTotal');
-      ttEl.textContent = fmtPnl(eng.totalPnl);
-      ttEl.className = pnlCls(eng.totalPnl);
-
-      document.getElementById('kpiStats').textContent =
-        `${eng.closedTrades || 0} (${eng.wins || 0}W / ${eng.losses || 0}L)`;
-      document.getElementById('kpiMode').textContent = eng.hedgeMode ? 'HEDGE' : 'ONE-WAY';
-
-      const posBody = document.getElementById('posBody');
-      const positions = eng.positions || [];
-      if (!positions.length) {
-        posBody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">Nessuna posizione aperta.</td></tr>';
-      } else {
-        posBody.innerHTML = positions.map((p) => {
-          const diff = p.side === 'LONG' ? (eng.livePrice - p.entryPrice) : (p.entryPrice - eng.livePrice);
-          const lpnl = diff * p.qty;
-          const trailBadge = p.trailingArmed
-            ? `<span class="pill trail">ARMATO @ ${fmtPrice(p.peakPrice)}</span>`
-            : `<span style="color:var(--muted);">In attesa</span>`;
-          return `
-            <tr>
-              <td class="${p.side === 'LONG' ? 'pos' : 'neg'}">${p.side}</td>
-              <td>${fmtPrice(p.entryPrice)}</td>
-              <td>${p.qty} (${Number(p.margin || 0).toFixed(2)} USDT)</td>
-              <td>${fmtPrice(p.tpPrice)} / <strong>${fmtPrice(p.slPrice)}</strong></td>
-              <td>${trailBadge}</td>
-              <td class="${pnlCls(lpnl)}">${fmtPnl(lpnl)}</td>
-              <td><button type="button" class="btn-sm" onclick="closePos('${p.id}')">CHIUDI</button></td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      const logBox = document.getElementById('logBox');
-      if ((eng.logs || []).length) {
-        logBox.innerHTML = eng.logs.map((l) => {
-          const cls = l.level === 'ERROR' ? 'err' : l.level === 'WARN' ? 'warn' : '';
-          return `<div class="${cls}">[${new Date(l.time).toLocaleTimeString('it-IT')}] ${l.message}</div>`;
-        }).join('');
-      }
-
-      renderChart();
-    }
-
-    async function startEngine() {
-      try {
-        const creds = getCredsPayload();
-        const payload = {
-          ...creds,
-          mode: document.getElementById('modeSelect').value,
-          symbol: document.getElementById('symbolSelect').value,
-          leverage: Number(document.getElementById('leverageInput').value),
-          accountBalance: Number(document.getElementById('balanceInput').value),
-          useAutoRiskSizing: document.getElementById('sizingModeSelect').value === 'AUTO_RISK',
-          riskPerTradePct: Number(document.getElementById('riskPctInput').value),
-          marginPerTrade: Number(document.getElementById('marginInput').value),
-          grids: Number(document.getElementById('gridsInput').value),
-          minPrice: Number(document.getElementById('minPriceInput').value) || 0,
-          maxPrice: Number(document.getElementById('maxPriceInput').value) || 0,
-          tpPct: Number(document.getElementById('tpPctInput').value),
-          slPct: Number(document.getElementById('slPctInput').value),
-          trailingEnabled: document.getElementById('trailingSelect').value === 'ON',
-          trailingActivationPct: Number(document.getElementById('trailActInput').value),
-          trailingCallbackPct: Number(document.getElementById('trailCbInput').value),
-          maxDrawdownUsdt: Number(document.getElementById('ddInput').value),
-          tickIntervalMs: Number(document.getElementById('intervalInput').value),
-        };
-        const data = await safeJsonFetch('/api/engine/start', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (data.ok) {
-          await loadKlines();
-          await pollState();
-        }
-      } catch (err) {
-        pushUiLog(`Avvio fallito: ${err.message}`, 'ERROR');
-      }
-    }
-
-    async function stopEngine() {
-      try {
-        await safeJsonFetch('/api/engine/stop', { method: 'POST' });
-        await pollState();
-      } catch (err) {
-        pushUiLog(err.message, 'ERROR');
-      }
-    }
-
-    async function triggerKillSwitch() {
-      try {
-        await safeJsonFetch('/api/engine/kill-switch', { method: 'POST' });
-        await pollState();
-      } catch (err) {
-        pushUiLog(err.message, 'ERROR');
-      }
-    }
-
-    async function closePos(id) {
-      try {
-        await safeJsonFetch('/api/engine/close-position', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id }),
-        });
-        await pollState();
-      } catch (err) {
-        pushUiLog(err.message, 'ERROR');
-      }
-    }
-
-    async function pollState() {
-      try {
-        const data = await safeJsonFetch('/api/engine/state');
-        if (data.ok) renderState(data);
-      } catch (err) {
-        pushUiLog(err.message, 'WARN');
-      }
-    }
-
-    window.addEventListener('resize', renderChart);
-
-    (async function init() {
-      loadSavedCredentialsLocally();
-      onSizingModeChange();
-      onTrailingToggle();
-      await loadTickers();
-      await syncAccountAndBalance(false);
-      await loadKlines();
-      await pollState();
-      setInterval(pollState, 1200);
-    })();
+    window.addEventListener('resize', drawChart);
+    setInterval(syncMarketAndEngine, 5000);
+    syncMarketAndEngine();
   </script>
 </body>
 </html>
