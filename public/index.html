@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TOKEN FLUO SOLANA | AI Trading & Multi-Asset Wealth Platform</title>
+  <title>TOKEN FLUO SOLANA | AI Trading, Picchiettamento & Buy/Sell DEX</title>
   <script src="https://unpkg.com/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-main: #060913;
-      --bg-sidebar: #090e1d;
-      --bg-card: rgba(13, 19, 36, 0.85);
-      --border: rgba(0, 240, 255, 0.14);
+      --bg-main: #050811;
+      --bg-sidebar: #080d1b;
+      --bg-card: rgba(12, 18, 34, 0.88);
+      --border: rgba(0, 240, 255, 0.16);
       --neon-green: #39FF14;
       --neon-cyan: #00F0FF;
       --neon-purple: #9945FF;
       --gold: #FFD700;
-      --text: #F3F7FF;
+      --text: #F4F8FF;
       --muted: #8B9BB4;
       --danger: #FF4D8D;
     }
@@ -33,19 +33,20 @@
 
     /* SIDEBAR */
     .sidebar {
-      width: 270px;
+      width: 275px;
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
-      padding: 24px 18px;
+      padding: 22px 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       position: sticky;
       top: 0;
       height: 100vh;
+      z-index: 10;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 980px) {
       body { flex-direction: column; }
       .sidebar { width: 100%; height: auto; position: relative; }
     }
@@ -54,14 +55,14 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      margin-bottom: 18px;
     }
 
     .logo-wrap {
-      width: 52px;
-      height: 52px;
+      width: 54px;
+      height: 54px;
       border-radius: 14px;
       padding: 2px;
       background: linear-gradient(135deg, var(--gold), var(--neon-cyan), var(--neon-purple));
@@ -105,23 +106,32 @@
     }
 
     .nav-btn:hover, .nav-btn.active {
-      background: rgba(0, 240, 255, 0.08);
-      border-color: rgba(0, 240, 255, 0.25);
+      background: rgba(0, 240, 255, 0.1);
+      border-color: rgba(0, 240, 255, 0.3);
       color: #fff;
     }
 
-    .reserve-widget {
-      background: linear-gradient(145deg, rgba(153, 69, 255, 0.14), rgba(0, 240, 255, 0.08));
-      border: 1px solid rgba(153, 69, 255, 0.35);
-      border-radius: 16px;
-      padding: 16px;
+    .badge-new {
+      background: var(--neon-green);
+      color: #040812;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
     }
 
-    /* MAIN CONTENT */
+    .reserve-widget {
+      background: linear-gradient(145deg, rgba(153, 69, 255, 0.15), rgba(0, 240, 255, 0.08));
+      border: 1px solid rgba(153, 69, 255, 0.35);
+      border-radius: 16px;
+      padding: 15px;
+    }
+
+    /* MAIN */
     .main {
       flex: 1;
-      padding: 24px 32px;
-      max-width: 1440px;
+      padding: 24px 30px;
+      max-width: 1460px;
     }
 
     .topbar {
@@ -163,7 +173,21 @@
       font-weight: 800;
       font-size: 0.85rem;
       cursor: pointer;
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.28);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
+      transition: transform 0.15s;
+    }
+
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-sell {
+      background: linear-gradient(90deg, #ff3377, #ff7744);
+      color: #fff;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
     }
 
     .btn-secondary {
@@ -177,12 +201,11 @@
       cursor: pointer;
     }
 
-    /* KPI CARDS */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 18px;
-      margin-bottom: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
     }
 
     .card {
@@ -195,7 +218,7 @@
 
     .kpi-label {
       color: var(--muted);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.8px;
       margin-bottom: 8px;
@@ -203,7 +226,7 @@
 
     .kpi-val {
       font-family: 'Orbitron', sans-serif;
-      font-size: 1.6rem;
+      font-size: 1.5rem;
       font-weight: 800;
     }
 
@@ -213,7 +236,6 @@
       margin-top: 6px;
     }
 
-    /* TIER PROGRESS BAR */
     .progress-track {
       width: 100%;
       height: 10px;
@@ -230,16 +252,101 @@
       transition: width 0.4s ease;
     }
 
-    /* GRID SEZIONI */
     .content-grid {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.35fr 1fr;
       gap: 22px;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     @media (max-width: 1120px) {
       .content-grid { grid-template-columns: 1fr; }
+    }
+
+    /* PICCHIETTAMENTO (TAP TO EARN) */
+    .tap-arena {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 16px;
+      position: relative;
+      user-select: none;
+    }
+
+    .tap-coin-btn {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 4px solid var(--gold);
+      padding: 6px;
+      background: radial-gradient(circle, rgba(0,240,255,0.25), rgba(153,69,255,0.2));
+      box-shadow: 0 0 45px rgba(0, 240, 255, 0.35), inset 0 0 25px rgba(255, 215, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tap-coin-btn:active {
+      transform: scale(0.92);
+      box-shadow: 0 0 65px rgba(57, 255, 20, 0.7);
+    }
+
+    .tap-coin-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .float-plus {
+      position: fixed;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.3rem;
+      color: var(--neon-green);
+      text-shadow: 0 0 12px rgba(57,255,20,0.9);
+      pointer-events: none;
+      animation: floatUp 0.85s ease-out forwards;
+      z-index: 9999;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-75px) scale(1.25); }
+    }
+
+    /* BUY / SELL TABS */
+    .trade-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .trade-tab-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .trade-tab-btn.active-buy {
+      background: rgba(57, 255, 20, 0.16);
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+    }
+
+    .trade-tab-btn.active-sell {
+      background: rgba(255, 77, 141, 0.18);
+      border-color: var(--danger);
+      color: var(--danger);
     }
 
     /* NOTIFICHE 1-CLICK */
@@ -281,13 +388,14 @@
     th { color: var(--muted); font-weight: 600; }
 
     input, select {
-      background: rgba(5, 8, 17, 0.9);
+      background: rgba(5, 8, 17, 0.92);
       border: 1px solid rgba(0, 240, 255, 0.25);
       color: #fff;
-      padding: 10px 12px;
+      padding: 11px 14px;
       border-radius: 10px;
       width: 100%;
       margin-top: 6px;
+      font-size: 0.95rem;
     }
 
     .section-view { display: none; }
@@ -306,20 +414,21 @@
         </div>
         <div>
           <div class="brand-name">TOKEN FLUO<br>SOLANA</div>
-          <span style="font-size:0.72rem; color:var(--neon-green); font-weight:700;">AI MULTI-ASSET ENGINE</span>
+          <span style="font-size:0.72rem; color:var(--neon-green); font-weight:700;">AI + TAP + DEX</span>
         </div>
       </div>
 
-      <button class="nav-btn active" onclick="switchTab('dashboard', this)">Dashboard Principale</button>
+      <button class="nav-btn active" onclick="switchTab('dashboard', this)">Dashboard AI Principale</button>
+      <button class="nav-btn" onclick="switchTab('tap', this)"><span>Picchiettamento FLUO</span> <span class="badge-new">TAP</span></button>
+      <button class="nav-btn" onclick="switchTab('buysell', this)"><span>Acquista & Vendi FLUO</span> <span class="badge-new">DEX</span></button>
       <button class="nav-btn" onclick="switchTab('tiers', this)">Livelli Tier & Piani AI</button>
       <button class="nav-btn" onclick="switchTab('funds', this)">Deposito, Compound & Prelievo</button>
-      <button class="nav-btn" onclick="switchTab('solana', this)">Swap FLUO & Wallet Solana</button>
     </div>
 
     <div class="reserve-widget">
       <div style="font-size:0.75rem; color:var(--neon-cyan); font-weight:700; letter-spacing:0.6px;">FONDO DI RISERVA AI</div>
       <div id="reserveFundDisplay" style="font-family:'Orbitron',sans-serif; font-size:1.15rem; font-weight:800; margin:6px 0;">$48,920,450</div>
-      <p style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
+      <p style="font-size:0.74rem; color:var(--muted); line-height:1.4;">
         Alimentato dal 50% delle commissioni sui profitti per proteggere il capitale e rimborsare le perdite nei Tier idonei.
       </p>
     </div>
@@ -330,7 +439,11 @@
     <div class="topbar">
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <span class="status-pill"><span class="dot-pulse"></span> <span id="botStatusLabel">AI ENGINE ATTIVO</span></span>
-        <span style="font-size:0.85rem; color:var(--muted);">SOL Live: <b id="topSolPrice" style="color:#fff;">$185.40</b> • FLUO: <b id="topFluoPrice" style="color:var(--neon-cyan);">$0.07787</b></span>
+        <span style="font-size:0.84rem; color:var(--muted);">
+          SOL: <b id="topSolPrice" style="color:#fff;">$185.40</b> •
+          FLUO: <b id="topFluoPrice" style="color:var(--neon-cyan);">$0.07787</b> •
+          Portafoglio: <b id="topFluoBal" style="color:var(--neon-green);">15,000 FLUO</b>
+        </span>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button class="btn-secondary" onclick="document.getElementById('logoUpload').click()">Carica Logo</button>
@@ -339,13 +452,13 @@
       </div>
     </div>
 
-    <!-- TAB 1: DASHBOARD -->
+    <!-- TAB 1: DASHBOARD AI -->
     <section id="tab-dashboard" class="section-view active">
       <div class="kpi-grid">
         <div class="card">
-          <div class="kpi-label">Checking Balance (Disponibile)</div>
+          <div class="kpi-label">Checking Balance</div>
           <div class="kpi-val" id="checkingVal">$1,250.00</div>
-          <div class="kpi-sub">Pronto per allocazione o prelievo</div>
+          <div class="kpi-sub">Capitale disponibile al prelievo</div>
         </div>
         <div class="card">
           <div class="kpi-label">Trading Balance (Attivo AI)</div>
@@ -353,31 +466,32 @@
           <div class="kpi-sub" id="planLabel">Piano: STANDARD • Compound ON</div>
         </div>
         <div class="card">
-          <div class="kpi-label">Profitto Netto Generato</div>
+          <div class="kpi-label">Profitto Netto AI</div>
           <div class="kpi-val" id="profitVal" style="color:var(--neon-green);">+$842.50</div>
-          <div class="kpi-sub" id="winRateLabel">Win Rate AI: 84.6%</div>
+          <div class="kpi-sub">Win Rate AI: 84.6%</div>
         </div>
         <div class="card">
-          <div class="kpi-label">Livello Account Attuale</div>
-          <div class="kpi-val" id="tierNameVal" style="font-size:1.25rem; color:var(--gold);">Tier 3 • Advanced</div>
-          <div class="kpi-sub" id="tierSubLabel">Rimborso perdite: 25% • Fee profitto: 18%</div>
+          <div class="kpi-label">Saldo Token FLUO</div>
+          <div class="kpi-val" id="cardFluoVal" style="color:var(--gold);">15,000 FLUO</div>
+          <div class="kpi-sub" id="cardSolVal">Saldo SOL: 12.5000 SOL</div>
         </div>
       </div>
 
       <!-- PROGRESSO TIER -->
-      <div class="card" style="margin-bottom:24px;">
+      <div class="card" style="margin-bottom:22px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong style="font-size:0.92rem;">Avanzamento Livello Tier (Sblocca più Auto-Trades e Rimborsi Reserve Fund)</strong>
+          <strong id="tierNameVal" style="font-size:0.95rem; color:var(--gold);">Tier 3 • Advanced</strong>
           <span id="nextTierText" style="font-size:0.84rem; color:var(--neon-cyan);">Prossimo livello: Tier 4 ($15,000)</span>
         </div>
         <div class="progress-track"><div class="progress-fill" id="tierProgressFill"></div></div>
         <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
           <span id="quotaAutoText">Auto-Trades oggi: 1 / 4</span>
           <span id="quotaClickText">Notifiche 1-Click oggi: 0 / 4</span>
+          <span id="tierSubLabel">Rimborso perdite: 25% • Fee profitto: 18%</span>
         </div>
       </div>
 
-      <!-- 1-CLICK APPROVALS & TRADING POOL -->
+      <!-- NOTIFICHE 1-CLICK & TRADING POOL -->
       <div class="content-grid">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -388,15 +502,13 @@
         </div>
 
         <div class="card">
-          <h3 style="font-size:1rem; margin-bottom:14px;">Esposizione Multi-Asset AI</h3>
+          <h3 style="font-size:1rem; margin-bottom:14px;">Accesso Rapido: Picchiettamento & Buy/Sell</h3>
           <p style="font-size:0.84rem; color:var(--muted); margin-bottom:16px;">
-            L'algoritmo diversifica su Crypto (Ecosistema Solana, BTC), Azioni Tech, Indici, Forex e Materie Prime in base ai trigger di volatilità.
+            Accumula TOKEN FLUO gratuitamente tramite il mining neurale a picchiettamento oppure acquista e vendi istantaneamente sul mercato Solana.
           </p>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.85rem;">
-            <div style="background:rgba(255,255,255,0.03); padding:12px; border-radius:12px;">Crypto & Solana: <b style="color:var(--neon-cyan);">45%</b></div>
-            <div style="background:rgba(255,255,255,0.03); padding:12px; border-radius:12px;">Azioni & Indici: <b style="color:var(--neon-green);">25%</b></div>
-            <div style="background:rgba(255,255,255,0.03); padding:12px; border-radius:12px;">Forex Major: <b style="color:var(--neon-purple);">18%</b></div>
-            <div style="background:rgba(255,255,255,0.03); padding:12px; border-radius:12px;">Oro & Materie: <b style="color:var(--gold);">12%</b></div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn-primary" onclick="document.querySelectorAll('.nav-btn')[1].click()">Vai al Picchiettamento FLUO</button>
+            <button class="btn-secondary" onclick="document.querySelectorAll('.nav-btn')[2].click()">Acquista o Vendi TOKEN FLUO</button>
           </div>
         </div>
       </div>
@@ -424,7 +536,105 @@
       </div>
     </section>
 
-    <!-- TAB 2: LIVELLI TIER & PIANI -->
+    <!-- TAB 2: PICCHIETTAMENTO (TAP-TO-EARN) -->
+    <section id="tab-tap" class="section-view">
+      <div class="content-grid">
+        <div class="card tap-arena">
+          <div style="font-family:'Orbitron',sans-serif; font-size:0.85rem; color:var(--neon-cyan); margin-bottom:8px;">
+            NEURAL TAP MINING • MOLTIPLICATORE TIER: <span id="tapMultLabel">2.0x</span>
+          </div>
+          <div style="font-family:'Orbitron',sans-serif; font-size:2.2rem; font-weight:900; color:var(--neon-green); margin-bottom:18px;">
+            +<span id="pendingTapDisplay">0.00</span> FLUO
+          </div>
+
+          <button class="tap-coin-btn" id="tapCoinBtn" onclick="handleCoinTap(event)">
+            <img id="tapCoinImg" src="/logo-fluo.png" alt="Picchietta FLUO"
+                 onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22><circle cx=%22100%22 cy=%22100%22 r=%2295%22 fill=%22%23090e1d%22 stroke=%22%23FFD700%22 stroke-width=%228%22/><text x=%22100%22 y=%22115%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2246%22 fill=%22%2300F0FF%22 text-anchor=%22middle%22>FLUO</text></svg>'" />
+          </button>
+
+          <p style="font-size:0.85rem; color:var(--muted); margin-top:18px;">
+            Picchietta ripetutamente la moneta 3D FLUO per minare token in tempo reale!
+          </p>
+
+          <div style="width:100%; max-width:360px; margin-top:16px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:4px;">
+              <span>Energia Neurale</span>
+              <span><b id="energyVal">500</b> / 500</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="energyBar" style="width:100%;"></div></div>
+          </div>
+
+          <button class="btn-primary" style="margin-top:14px; min-width:240px;" onclick="claimTapRewards()">
+            RISCATTA FLUO NEL PORTAFOGLIO
+          </button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Statistiche Mining & Regole Picchiettamento</h3>
+          <div style="display:flex; flex-direction:column; gap:12px; font-size:0.9rem;">
+            <div style="background:rgba(255,255,255,0.03); padding:14px; border-radius:12px;">
+              Picchiettamenti Totali Effettuati: <b id="totalTapsDisplay" style="color:var(--neon-cyan);">0</b>
+            </div>
+            <div style="background:rgba(255,255,255,0.03); padding:14px; border-radius:12px;">
+              Saldo Attuale Portafoglio FLUO: <b id="tapWalletFluoDisplay" style="color:var(--neon-green);">15,000.00 FLUO</b>
+            </div>
+            <div style="background:rgba(255,255,255,0.03); padding:14px; border-radius:12px; color:var(--muted); line-height:1.5;">
+              Ogni picchiettamento genera <b style="color:#fff;">0.25 FLUO × Moltiplicatore Tier</b>. L'energia si ricarica automaticamente ogni secondo (+5 energia/sec). Aumentando il tuo livello Tier sblocchi fino a <b style="color:var(--gold);">5.0x</b> di velocità di mining.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ACQUISTA & VENDI TOKEN FLUO -->
+    <section id="tab-buysell" class="section-view">
+      <div class="content-grid">
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Acquisto e Vendita Istantanea TOKEN FLUO</h3>
+          <div class="trade-tabs">
+            <button class="trade-tab-btn active-buy" id="tabBuyBtn" onclick="setOrderSide('BUY')">ACQUISTA FLUO (Buy)</button>
+            <button class="trade-tab-btn" id="tabSellBtn" onclick="setOrderSide('SELL')">VENDI FLUO (Sell)</button>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
+            <span>Disponibile SOL: <b id="availSolText" style="color:#fff;">12.5000 SOL</b></span>
+            <span>Disponibile FLUO: <b id="availFluoText" style="color:var(--neon-cyan);">15,000.00 FLUO</b></span>
+          </div>
+
+          <label id="orderInputLabel" style="font-size:0.84rem; color:var(--muted);">Importo in SOL da spendere</label>
+          <input type="number" id="tradeAmountInput" value="1.0" min="0.01" step="0.1" oninput="recalcOrderPreview()" />
+
+          <label id="orderOutputLabel" style="font-size:0.84rem; color:var(--muted); display:block; margin-top:12px;">Ricevi stimati (TOKEN FLUO)</label>
+          <input type="text" id="orderOutputPreview" readonly value="2,380.95 FLUO" />
+
+          <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+            <button class="btn-primary" id="submitOrderBtn" style="flex:1;" onclick="submitTokenOrder()">CONFERMA ACQUISTO FLUO</button>
+            <button class="btn-secondary" onclick="openJupiterDex()">Esegui On-Chain (Jupiter DEX)</button>
+          </div>
+          <p id="orderFeedbackMsg" style="margin-top:12px; font-size:0.85rem; color:var(--neon-green);"></p>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:14px;">Storico Ordini Acquisto / Vendita FLUO</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Tipo</th>
+                  <th>Quantità FLUO</th>
+                  <th>Controvalore SOL</th>
+                  <th>Ora</th>
+                </tr>
+              </thead>
+              <tbody id="tokenOrdersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LIVELLI TIER & PIANI -->
     <section id="tab-tiers" class="section-view">
       <div class="card" style="margin-bottom:22px;">
         <h3 style="margin-bottom:12px;">Scegli il Piano Operativo</h3>
@@ -442,11 +652,12 @@
               <tr>
                 <th>Livello</th>
                 <th>Deposito Minimo</th>
-                <th>Auto-Trades / Giorno</th>
-                <th>1-Click Trades / Giorno</th>
-                <th>Commissione su Profitti</th>
-                <th>Rimborso Perdite (Reserve Fund)</th>
-                <th>Rendimento Annuo Stimato</th>
+                <th>Auto-Trades</th>
+                <th>1-Click</th>
+                <th>Fee Profitti</th>
+                <th>Rimborso Perdite</th>
+                <th>Moltiplicatore Tap</th>
+                <th>APY Stimato</th>
               </tr>
             </thead>
             <tbody id="tiersTableBody"></tbody>
@@ -455,7 +666,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: GESTIONE FONDI & COMPOUNDING -->
+    <!-- TAB 5: GESTIONE FONDI -->
     <section id="tab-funds" class="section-view">
       <div class="content-grid">
         <div class="card">
@@ -472,7 +683,7 @@
         <div class="card">
           <h3 style="margin-bottom:12px;">Reinvestimento Automatico (Compounding)</h3>
           <p style="font-size:0.86rem; color:var(--muted); margin-bottom:16px;">
-            Quando attivo, ogni profitto netto viene sommato al Trading Balance per accelerare il passaggio al Tier successivo.
+            Quando attivo, ogni profitto netto viene sommato automaticamente al Trading Balance per accelerare l'avanzamento al Tier successivo.
           </p>
           <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
             <input type="checkbox" id="compoundCheckbox" style="width:20px; height:20px;" onchange="toggleCompound()" />
@@ -481,39 +692,26 @@
         </div>
       </div>
     </section>
-
-    <!-- TAB 4: SWAP & WALLET SOLANA -->
-    <section id="tab-solana" class="section-view">
-      <div class="content-grid">
-        <div class="card">
-          <h3 style="margin-bottom:12px;">Swap On-Chain SOL ↔ TOKEN FLUO</h3>
-          <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
-            Acquista o scambia direttamente TOKEN FLUO tramite liquidità decentralizzata su rete Solana (Jupiter Aggregator).
-          </p>
-          <label style="font-size:0.82rem; color:var(--muted);">Quantità SOL</label>
-          <input type="number" id="solSwapQty" value="1.5" step="0.1" oninput="updateFluoQuote()" />
-          <label style="font-size:0.82rem; color:var(--muted); display:block; margin-top:12px;">Ricevi stimati (TOKEN FLUO)</label>
-          <input type="text" id="fluoQuoteOut" readonly value="3,571.42 FLUO" />
-          <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="openJupiterSwap()">Apri Swap Reale su Jupiter DEX</button>
-        </div>
-
-        <div class="card">
-          <h3 style="margin-bottom:12px;">Contratto Ufficiale SPL & Saldo Wallet</h3>
-          <p style="font-size:0.84rem; color:var(--muted);">Indirizzo Mint Solana:</p>
-          <input type="text" id="splMintBox" readonly value="Caricamento..." />
-          <p style="font-size:0.84rem; color:var(--muted); margin-top:14px;">Saldo Wallet Connesso:</p>
-          <div id="connectedSolBal" style="font-family:'Orbitron',sans-serif; font-size:1.3rem; color:var(--neon-green); margin-top:6px;">Non connesso</div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <script>
     let latestMarket = { solUsd: 185.4, fluoInSol: 0.00042, mintAddress: '' };
     let latestState = null;
+    let currentTierMultiplier = 2.0;
+    let orderSide = 'BUY'; // 'BUY' | 'SELL'
 
+    // Variabili Picchiettamento
+    let energy = 500;
+    const maxEnergy = 500;
+    let unsyncedTaps = 0;
+    let localPendingFluo = 0;
+
+    // Caricamento logo personalizzato persistente
     const storedLogo = localStorage.getItem('fluo_platform_logo');
-    if (storedLogo) document.getElementById('sidebarLogo').src = storedLogo;
+    if (storedLogo) {
+      document.getElementById('sidebarLogo').src = storedLogo;
+      document.getElementById('tapCoinImg').src = storedLogo;
+    }
 
     function handleLogoUpload(e) {
       const file = e.target.files[0];
@@ -522,6 +720,7 @@
       reader.onload = ev => {
         localStorage.setItem('fluo_platform_logo', ev.target.result);
         document.getElementById('sidebarLogo').src = ev.target.result;
+        document.getElementById('tapCoinImg').src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
@@ -533,6 +732,7 @@
       btn.classList.add('active');
     }
 
+    // Connessione Wallet Solana (Phantom / Solflare)
     async function connectWallet() {
       const provider = window.solana || window.solflare;
       if (!provider) {
@@ -542,28 +742,159 @@
       const resp = await provider.connect();
       const pubKey = resp.publicKey.toString();
       document.getElementById('walletBtn').innerText = pubKey.slice(0, 4) + '...' + pubKey.slice(-4);
-
-      const conn = new solanaWeb3.Connection(solanaWeb3.clusterApiUrl('mainnet-beta'), 'confirmed');
-      const lamports = await conn.getBalance(resp.publicKey);
-      const sol = (lamports / solanaWeb3.LAMPORTS_PER_SOL).toFixed(4);
-      document.getElementById('connectedSolBal').innerText = `${sol} SOL`;
     }
 
+    // LOGICA PICCHIETTAMENTO (TAP-TO-EARN)
+    function handleCoinTap(event) {
+      if (energy < 1) return;
+      energy -= 1;
+      unsyncedTaps += 1;
+
+      const gain = 0.25 * currentTierMultiplier;
+      localPendingFluo += gain;
+
+      document.getElementById('energyVal').innerText = energy;
+      document.getElementById('energyBar').style.width = ((energy / maxEnergy) * 100) + '%';
+      document.getElementById('pendingTapDisplay').innerText = localPendingFluo.toFixed(2);
+
+      // Testo fluttuante +FLUO
+      const floater = document.createElement('div');
+      floater.className = 'float-plus';
+      floater.innerText = `+${gain.toFixed(2)} FLUO`;
+      floater.style.left = (event.clientX - 30) + 'px';
+      floater.style.top = (event.clientY - 20) + 'px';
+      document.body.appendChild(floater);
+      setTimeout(() => floater.remove(), 850);
+    }
+
+    // Rigenerazione energia e sincronizzazione tap ogni 3 secondi
+    setInterval(async () => {
+      if (energy < maxEnergy) {
+        energy = Math.min(maxEnergy, energy + 5);
+        document.getElementById('energyVal').innerText = energy;
+        document.getElementById('energyBar').style.width = ((energy / maxEnergy) * 100) + '%';
+      }
+      if (unsyncedTaps > 0) {
+        const toSend = unsyncedTaps;
+        unsyncedTaps = 0;
+        await fetch('/api/tap/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ taps: toSend })
+        });
+      }
+    }, 3000);
+
+    async function claimTapRewards() {
+      if (unsyncedTaps > 0) {
+        await fetch('/api/tap/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ taps: unsyncedTaps })
+        });
+        unsyncedTaps = 0;
+      }
+      const res = await fetch('/api/tap/claim', { method: 'POST' });
+      const data = await res.json();
+      if (data.ok) {
+        localPendingFluo = 0;
+        document.getElementById('pendingTapDisplay').innerText = '0.00';
+        refreshPlatform();
+      }
+    }
+
+    // LOGICA ACQUISTO / VENDITA TOKEN FLUO
+    function setOrderSide(side) {
+      orderSide = side;
+      const buyBtn = document.getElementById('tabBuyBtn');
+      const sellBtn = document.getElementById('tabSellBtn');
+      const submitBtn = document.getElementById('submitOrderBtn');
+
+      if (side === 'BUY') {
+        buyBtn.className = 'trade-tab-btn active-buy';
+        sellBtn.className = 'trade-tab-btn';
+        document.getElementById('orderInputLabel').innerText = 'Importo in SOL da spendere';
+        document.getElementById('orderOutputLabel').innerText = 'Ricevi stimati (TOKEN FLUO)';
+        document.getElementById('tradeAmountInput').value = '1.0';
+        submitBtn.className = 'btn-primary';
+        submitBtn.innerText = 'CONFERMA ACQUISTO FLUO';
+      } else {
+        buyBtn.className = 'trade-tab-btn';
+        sellBtn.className = 'trade-tab-btn active-sell';
+        document.getElementById('orderInputLabel').innerText = 'Quantità TOKEN FLUO da vendere';
+        document.getElementById('orderOutputLabel').innerText = 'Ricevi stimati (SOL)';
+        document.getElementById('tradeAmountInput').value = '1000';
+        submitBtn.className = 'btn-sell';
+        submitBtn.innerText = 'CONFERMA VENDITA FLUO';
+      }
+      recalcOrderPreview();
+    }
+
+    function recalcOrderPreview() {
+      const val = parseFloat(document.getElementById('tradeAmountInput').value || 0);
+      const rate = latestMarket.fluoInSol || 0.00042;
+      if (orderSide === 'BUY') {
+        const fluo = rate > 0 ? val / rate : 0;
+        document.getElementById('orderOutputPreview').value = `${fluo.toLocaleString('it-IT', { maximumFractionDigits: 2 })} FLUO`;
+      } else {
+        const sol = val * rate;
+        document.getElementById('orderOutputPreview').value = `${sol.toFixed(4)} SOL`;
+      }
+    }
+
+    async function submitTokenOrder() {
+      const amount = parseFloat(document.getElementById('tradeAmountInput').value || 0);
+      const res = await fetch('/api/token/trade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ side: orderSide, amount })
+      });
+      const data = await res.json();
+      const fb = document.getElementById('orderFeedbackMsg');
+      if (data.ok) {
+        fb.style.color = 'var(--neon-green)';
+        fb.innerText = data.message;
+        refreshPlatform();
+      } else {
+        fb.style.color = 'var(--danger)';
+        fb.innerText = data.error || 'Errore ordine';
+      }
+    }
+
+    function openJupiterDex() {
+      window.open(`https://jup.ag/swap/SOL-${latestMarket.mintAddress}`, '_blank');
+    }
+
+    // AGGIORNAMENTO STATO PIATTAFORMA
     async function refreshPlatform() {
       const res = await fetch('/api/state');
       const data = await res.json();
       latestMarket = data.market;
       latestState = data.state;
+      currentTierMultiplier = data.tier.tapMultiplier;
 
       document.getElementById('topSolPrice').innerText = `$${data.market.solUsd.toFixed(2)}`;
       document.getElementById('topFluoPrice').innerText = `$${data.market.fluoUsd}`;
-      document.getElementById('splMintBox').value = data.market.mintAddress;
+      document.getElementById('topFluoBal').innerText = `${data.state.fluoBalance.toLocaleString('it-IT')} FLUO`;
 
       document.getElementById('checkingVal').innerText = `$${data.state.checkingBalanceUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
       document.getElementById('tradingVal').innerText = `$${data.state.tradingBalanceUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
       document.getElementById('profitVal').innerText = `${data.state.totalProfitUsd >= 0 ? '+' : ''}$${data.state.totalProfitUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
-      document.getElementById('reserveFundDisplay').innerText = `$${data.state.reserveFundGlobalUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+      document.getElementById('cardFluoVal').innerText = `${data.state.fluoBalance.toLocaleString('it-IT')} FLUO`;
+      document.getElementById('cardSolVal').innerText = `Saldo SOL: ${data.state.solBalance.toFixed(4)} SOL`;
 
+      document.getElementById('availSolText').innerText = `${data.state.solBalance.toFixed(4)} SOL`;
+      document.getElementById('availFluoText').innerText = `${data.state.fluoBalance.toLocaleString('it-IT')} FLUO`;
+      document.getElementById('tapWalletFluoDisplay').innerText = `${data.state.fluoBalance.toLocaleString('it-IT')} FLUO`;
+      document.getElementById('totalTapsDisplay').innerText = data.state.totalTapsCount.toLocaleString('it-IT');
+      document.getElementById('tapMultLabel').innerText = `${data.tier.tapMultiplier.toFixed(1)}x`;
+
+      if (unsyncedTaps === 0) {
+        localPendingFluo = data.state.tapPointsPending;
+        document.getElementById('pendingTapDisplay').innerText = localPendingFluo.toFixed(2);
+      }
+
+      document.getElementById('reserveFundDisplay').innerText = `$${data.state.reserveFundGlobalUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
       document.getElementById('planLabel').innerText = `Piano: ${data.state.planType} • Compound ${data.state.autoCompound ? 'ON' : 'OFF'}`;
       document.getElementById('compoundCheckbox').checked = data.state.autoCompound;
       document.getElementById('botStatusLabel').innerText = data.state.botActive ? 'AI ENGINE ATTIVO' : 'AI IN PAUSA';
@@ -584,14 +915,15 @@
 
       renderOneClick(data.state.pendingOneClick);
       renderHistory(data.state.tradeHistory);
+      renderTokenOrders(data.state.tokenOrders);
       renderTiersTable(data.allTiers, data.tier.level);
-      updateFluoQuote();
+      recalcOrderPreview();
     }
 
     function renderOneClick(list) {
       const box = document.getElementById('oneClickList');
       if (!list.length) {
-        box.innerHTML = '<p style="color:var(--muted); font-size:0.86rem;">Nessuna notifica 1-Click in attesa. L’AI sta scansionando i book globali...</p>';
+        box.innerHTML = '<p style="color:var(--muted); font-size:0.86rem;">Nessuna notifica 1-Click in attesa. L’AI sta scansionando i mercati...</p>';
         return;
       }
       const now = Date.now();
@@ -602,7 +934,7 @@
             <div>
               <div style="font-weight:700; font-size:0.92rem;">Segnale AI Rilevato • Importo: $${item.tradeAmountUsd}</div>
               <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
-                Probabilità stimata AI: <b style="color:var(--neon-green);">${item.confidence}%</b> • Scade tra <span class="timer-badge">${secsLeft}s</span>
+                Probabilità AI: <b style="color:var(--neon-green);">${item.confidence}%</b> • Scade tra <span class="timer-badge">${secsLeft}s</span>
               </div>
             </div>
             <button class="btn-primary" onclick="approveOneClick('${item.id}')">APPROVA 1-CLICK</button>
@@ -632,6 +964,18 @@
       }).join('');
     }
 
+    function renderTokenOrders(orders = []) {
+      document.getElementById('tokenOrdersBody').innerHTML = orders.map(o => `
+        <tr>
+          <td>${o.id}</td>
+          <td style="color:${o.type === 'ACQUISTO' ? 'var(--neon-green)' : 'var(--danger)'}; font-weight:700;">${o.type}</td>
+          <td><b>${o.fluoAmount.toLocaleString('it-IT')} FLUO</b></td>
+          <td>${o.solAmount} SOL</td>
+          <td>${o.time}</td>
+        </tr>
+      `).join('');
+    }
+
     function renderTiersTable(tiers, activeLevel) {
       document.getElementById('tiersTableBody').innerHTML = tiers.map(t => `
         <tr style="${t.level === activeLevel ? 'background:rgba(0,240,255,0.08);' : ''}">
@@ -641,6 +985,7 @@
           <td>${t.oneClickDay}</td>
           <td>${t.profitFeePct}%</td>
           <td style="color:var(--neon-cyan);">${t.lossRefundPct}%</td>
+          <td style="color:var(--gold); font-weight:700;">${t.tapMultiplier.toFixed(1)}x</td>
           <td style="color:var(--neon-green);">${t.apyRange}</td>
         </tr>
       `).join('');
@@ -691,16 +1036,6 @@
         body: JSON.stringify({ planType })
       });
       refreshPlatform();
-    }
-
-    function updateFluoQuote() {
-      const sol = parseFloat(document.getElementById('solSwapQty').value || 0);
-      const out = latestMarket.fluoInSol > 0 ? sol / latestMarket.fluoInSol : 0;
-      document.getElementById('fluoQuoteOut').value = `${out.toLocaleString('it-IT', { maximumFractionDigits: 2 })} FLUO`;
-    }
-
-    function openJupiterSwap() {
-      window.open(`https://jup.ag/swap/SOL-${latestMarket.mintAddress}`, '_blank');
     }
 
     setInterval(refreshPlatform, 2000);
