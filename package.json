@@ -1,7 +1,7 @@
 {
   "name": "token-fluo-solana",
-  "version": "2.1.0",
-  "description": "Piattaforma AI Multi-Asset & Solana Trading Engine - TOKEN FLUO SOLANA",
+  "version": "3.0.0",
+  "description": "Piattaforma AI Multi-Asset, Tap-to-Earn e Buy/Sell DEX su Solana - TOKEN FLUO SOLANA",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
