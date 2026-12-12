@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TOKEN FLUO SOLANA | Piattaforma AI Multi-Utente & Wallet Solana (Min $50)</title>
+  <title>TOKEN FLUO SOLANA | AI Trading, Piani, Wallet Solana, Buy/Sell & Tap (Min $50)</title>
   <script src="https://unpkg.com/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
@@ -25,7 +25,7 @@
     body { background: var(--bg-main); color: var(--text); font-family: 'Inter', sans-serif; display: flex; min-height: 100vh; }
 
     .sidebar {
-      width: 275px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+      width: 278px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
       padding: 22px 18px; display: flex; flex-direction: column; justify-content: space-between;
       position: sticky; top: 0; height: 100vh;
     }
@@ -36,17 +36,33 @@
     .logo-wrap img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
     .brand-name { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 1rem; line-height: 1.2; background: linear-gradient(90deg, #fff, var(--neon-cyan), var(--neon-green)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 
-    .nav-btn { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; color: var(--muted); padding: 12px 14px; border-radius: 12px; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+    .nav-btn { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; color: var(--muted); padding: 11px 14px; border-radius: 12px; font-weight: 600; font-size: 0.88rem; cursor: pointer; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
     .nav-btn:hover, .nav-btn.active { background: rgba(0, 240, 255, 0.1); border-color: rgba(0, 240, 255, 0.3); color: #fff; }
     .badge-min { background: rgba(255, 215, 0, 0.15); color: var(--gold); border: 1px solid var(--gold); font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
 
-    .reserve-widget { background: linear-gradient(145deg, rgba(153, 69, 255, 0.15), rgba(0, 240, 255, 0.08)); border: 1px solid rgba(153, 69, 255, 0.35); border-radius: 16px; padding: 15px; }
-    .main { flex: 1; padding: 24px 30px; max-width: 1460px; }
-    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 22px; }
+    .reserve-widget { background: linear-gradient(145deg, rgba(153, 69, 255, 0.15), rgba(0, 240, 255, 0.08)); border: 1px solid rgba(153, 69, 255, 0.35); border-radius: 16px; padding: 15px; margin-bottom: 12px; }
+    .owner-widget { background: linear-gradient(145deg, rgba(255, 215, 0, 0.14), rgba(57, 255, 20, 0.06)); border: 1px solid rgba(255, 215, 0, 0.4); border-radius: 16px; padding: 15px; }
 
-    .btn-primary { background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan)); color: #050811; border: none; padding: 11px 18px; border-radius: 12px; font-weight: 800; font-size: 0.85rem; cursor: pointer; }
+    .main { flex: 1; padding: 24px 30px; max-width: 1460px; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 16px; }
+
+    .mobile-wallet-banner {
+      display: none;
+      background: rgba(255, 215, 0, 0.1);
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .mobile-wallet-banner.show { display: flex; }
+
+    .btn-primary { background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan)); color: #050811; border: none; padding: 11px 18px; border-radius: 12px; font-weight: 800; font-size: 0.85rem; cursor: pointer; text-decoration: none; display: inline-block; }
     .btn-sell { background: linear-gradient(90deg, #ff3377, #ff7744); color: #fff; border: none; padding: 11px 18px; border-radius: 12px; font-weight: 800; font-size: 0.85rem; cursor: pointer; }
-    .btn-secondary { background: rgba(255,255,255,0.06); color: #fff; border: 1px solid rgba(255,255,255,0.14); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+    .btn-secondary { background: rgba(255,255,255,0.06); color: #fff; border: 1px solid rgba(255,255,255,0.14); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 0.85rem; cursor: pointer; text-decoration: none; display: inline-block; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 16px; margin-bottom: 22px; }
     .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
@@ -59,6 +75,10 @@
 
     .content-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; margin-bottom: 22px; }
     @media (max-width: 1120px) { .content-grid { grid-template-columns: 1fr; } }
+
+    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .plan-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 16px; }
+    .plan-card.active-plan { border-color: var(--neon-cyan); background: rgba(0, 240, 255, 0.08); }
 
     .one-click-card { background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(57, 255, 20, 0.06)); border: 1px solid var(--neon-cyan); border-radius: 16px; padding: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .timer-badge { background: rgba(255, 215, 0, 0.15); color: var(--gold); border: 1px solid var(--gold); padding: 3px 9px; border-radius: 8px; font-family: 'Orbitron', sans-serif; font-size: 0.76rem; }
@@ -100,16 +120,25 @@
       </div>
 
       <button class="nav-btn active" onclick="switchTab('dashboard', this)"><span>Dashboard AI</span> <span class="badge-min">MIN $50</span></button>
+      <button class="nav-btn" onclick="switchTab('plans', this)"><span>Piani & Tier</span></button>
       <button class="nav-btn" onclick="switchTab('funds', this)"><span>Adesione & Fondi ($50+)</span></button>
       <button class="nav-btn" onclick="switchTab('buysell', this)"><span>Acquista & Vendi FLUO</span></button>
       <button class="nav-btn" onclick="switchTab('tap', this)"><span>Picchiettamento FLUO</span></button>
-      <button class="nav-btn" onclick="switchTab('tiers', this)"><span>Livelli Tier & Piani</span></button>
+      <button class="nav-btn" onclick="switchTab('register', this)"><span>Registrazione & Log</span></button>
     </div>
 
-    <div class="reserve-widget">
-      <div style="font-size:0.75rem; color:var(--neon-cyan); font-weight:700;">FONDO DI RISERVA AI</div>
-      <div id="reserveFundVal" style="font-family:'Orbitron',sans-serif; font-size:1.1rem; font-weight:800; margin:6px 0;">$48,920,450</div>
-      <p style="font-size:0.73rem; color:var(--muted);">Minimo adesione attivo: <b style="color:var(--gold);">$50</b></p>
+    <div>
+      <div class="owner-widget">
+        <div style="font-size:0.74rem; color:var(--gold); font-weight:800;">PROFITTO TITOLARE (<span id="ownerSharePctLabel">10</span>%)</div>
+        <div id="ownerRevenueVal" style="font-family:'Orbitron',sans-serif; font-size:1.1rem; font-weight:800; color:var(--neon-green); margin:5px 0;">$0.00</div>
+        <button class="btn-secondary" style="width:100%; padding:7px 10px; font-size:0.76rem;" onclick="claimOwnerRevenue()">Registra Incasso Titolare</button>
+      </div>
+
+      <div class="reserve-widget">
+        <div style="font-size:0.75rem; color:var(--neon-cyan); font-weight:700;">FONDO DI RISERVA AI</div>
+        <div id="reserveFundVal" style="font-family:'Orbitron',sans-serif; font-size:1.1rem; font-weight:800; margin:6px 0;">$48,920,450</div>
+        <p style="font-size:0.73rem; color:var(--muted);">Minimo adesione attivo: <b style="color:var(--gold);">$50</b></p>
+      </div>
     </div>
   </aside>
 
@@ -118,7 +147,7 @@
       <div style="font-size:0.85rem; color:var(--muted);">
         SOL: <b id="topSol" style="color:#fff;">$0.00</b> •
         FLUO: <b id="topFluo" style="color:var(--neon-cyan);">$0.00</b> •
-        Min Adesione: <b style="color:var(--gold);">$50</b> •
+        Quota Titolare: <b id="topOwnerShare" style="color:var(--gold);">10%</b> •
         Wallet: <b id="topWallet" style="color:var(--neon-green);">Non connesso</b>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -128,7 +157,17 @@
       </div>
     </div>
 
-    <!-- TAB 1: DASHBOARD -->
+    <div id="mobileWalletBanner" class="mobile-wallet-banner">
+      <div>
+        <strong style="color:var(--gold);">Wallet non rilevato in questo browser</strong>
+        <p style="font-size:0.8rem; color:var(--muted);">Apri questa pagina dentro l'app Phantom o Solflare oppure registra l'evento/profilo.</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a id="openPhantomLink" class="btn-primary" href="#">Apri in Phantom</a>
+        <a id="openSolflareLink" class="btn-secondary" href="#">Apri in Solflare</a>
+      </div>
+    </div>
+
     <section id="tab-dashboard" class="section-view active">
       <div class="kpi-grid">
         <div class="card">
@@ -142,7 +181,7 @@
           <div class="kpi-sub" id="planStatusSub">Piano: STANDARD • Compound ON</div>
         </div>
         <div class="card">
-          <div class="kpi-label">Profitto Netto AI</div>
+          <div class="kpi-label">Profitto Netto Utente</div>
           <div class="kpi-val" id="profitVal" style="color:var(--neon-green);">+$0.00</div>
           <div class="kpi-sub" id="tierNameSub">Tier 1 • Entry ($50+)</div>
         </div>
@@ -161,7 +200,7 @@
         <div class="progress-track"><div class="progress-fill" id="tierBar"></div></div>
         <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
           <span id="autoQuotaText">Auto-Trades: 0 / 2</span>
-          <span id="clickQuotaText">1-Click: 0 / 2</span>
+          <span id="clickQuotaText">1-Click: 0 / 3</span>
         </div>
       </div>
 
@@ -177,7 +216,7 @@
         <div class="card">
           <h3 style="margin-bottom:10px;">Attivazione Rapida ($50 Min)</h3>
           <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
-            Per avviare i segnali 1-Click, gli Auto-Trades e il Trading Pool, alloca almeno <strong>$50</strong> nel Trading Balance.
+            Alloca almeno <strong>$50</strong> nel Trading Balance per attivare Auto-Trades, 1-Click Trades e Trading Pool.
           </p>
           <button class="btn-primary" style="width:100%;" onclick="quickActivate50()">Alloca $50 nel Trading Balance</button>
           <p id="quickActivateMsg" style="margin-top:10px; font-size:0.82rem; color:var(--neon-cyan);"></p>
@@ -194,8 +233,9 @@
                 <th>Asset</th>
                 <th>Direzione</th>
                 <th>Importo</th>
+                <th>Quota Titolare</th>
                 <th>Fee / Rimborso</th>
-                <th>Netto</th>
+                <th>Netto Utente</th>
                 <th>Modalità</th>
               </tr>
             </thead>
@@ -205,7 +245,31 @@
       </div>
     </section>
 
-    <!-- TAB 2: ADESIONE & FONDI -->
+    <section id="tab-plans" class="section-view">
+      <div class="plans-grid" id="plansCards"></div>
+
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Tabella Livelli Tier (Minimo Adesione $50)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Livello</th>
+                <th>Soglia USD</th>
+                <th>Auto/g</th>
+                <th>1-Click/g</th>
+                <th>Fee Profitto</th>
+                <th>Rimborso Perdite</th>
+                <th>Tap Mult.</th>
+                <th>APY</th>
+              </tr>
+            </thead>
+            <tbody id="tiersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-funds" class="section-view">
       <div class="content-grid">
         <div class="card">
@@ -215,26 +279,24 @@
           <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
             <button class="btn-primary" onclick="doTransfer('DEPOSIT_TO_CHECKING')">Deposita nel Checking Balance (Min $50)</button>
             <button class="btn-secondary" onclick="doTransfer('ALLOCATE_TO_TRADING')">Trasferisci da Checking a Trading Balance (Min $50)</button>
-            <button class="btn-secondary" onclick="doTransfer('WITHDRAW_TO_CHECKING')">Preleva da Trading a Checking (Piano Standard)</button>
+            <button class="btn-secondary" onclick="doTransfer('WITHDRAW_TO_CHECKING')">Preleva da Trading a Checking</button>
           </div>
           <p id="fundMsg" style="margin-top:12px; font-size:0.84rem; color:var(--neon-green);"></p>
         </div>
 
         <div class="card">
-          <h3 style="margin-bottom:12px;">Compounding & Piano</h3>
-          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin-bottom:14px;">
+          <h3 style="margin-bottom:12px;">Compounding Automatico</h3>
+          <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+            Reinveste i profitti netti nel Trading Balance per salire di Tier più velocemente.
+          </p>
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
             <input type="checkbox" id="compoundCheck" style="width:20px; height:20px;" onchange="saveSettings()" />
             <span>Attiva Compounding Automatico</span>
           </label>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn-primary" onclick="setPlan('STANDARD')">Piano Standard</button>
-            <button class="btn-secondary" onclick="setPlan('HIGH_YIELD')">Piano High-Yield</button>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: ACQUISTA & VENDI FLUO -->
     <section id="tab-buysell" class="section-view">
       <div class="content-grid">
         <div class="card">
@@ -263,7 +325,6 @@
       </div>
     </section>
 
-    <!-- TAB 4: PICCHIETTAMENTO -->
     <section id="tab-tap" class="section-view">
       <div class="card tap-arena">
         <div style="font-family:'Orbitron',sans-serif; font-size:1.8rem; color:var(--neon-green); margin-bottom:14px;">
@@ -279,26 +340,34 @@
       </div>
     </section>
 
-    <!-- TAB 5: TIER -->
-    <section id="tab-tiers" class="section-view">
-      <div class="card">
-        <h3 style="margin-bottom:14px;">Tabella Livelli Tier (Minimo Adesione $50)</h3>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Livello</th>
-                <th>Soglia USD</th>
-                <th>Auto/g</th>
-                <th>1-Click/g</th>
-                <th>Fee Profitto</th>
-                <th>Rimborso Perdite</th>
-                <th>Tap Mult.</th>
-                <th>APY</th>
-              </tr>
-            </thead>
-            <tbody id="tiersBody"></tbody>
-          </table>
+    <section id="tab-register" class="section-view">
+      <div class="content-grid">
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Registrazione Profilo / Wallet</h3>
+          <label style="font-size:0.84rem; color:var(--muted);">Nome o Etichetta</label>
+          <input type="text" id="regNameInput" placeholder="Es. Marco / Wallet Principale" />
+          <label style="font-size:0.84rem; color:var(--muted); display:block; margin-top:10px;">Indirizzo Wallet Solana (opzionale)</label>
+          <input type="text" id="regWalletInput" placeholder="Incolla indirizzo Solana oppure lascia vuoto" />
+          <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+            <button class="btn-primary" onclick="registerProfile()">Registra su Server</button>
+            <button class="btn-secondary" onclick="logCustomEvent('AVVISO_WALLET', 'Registrazione manuale avviso/tentativo wallet')">Registra Avviso Wallet</button>
+          </div>
+          <p id="regStatusMsg" style="margin-top:10px; font-size:0.84rem; color:var(--neon-green);"></p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3>Registro Eventi & Avvisi</h3>
+            <button class="btn-secondary" style="font-size:0.78rem;" onclick="downloadEventsJson()">Esporta JSON</button>
+          </div>
+          <div style="overflow-x:auto; max-height:360px;">
+            <table>
+              <thead>
+                <tr><th>Tipo</th><th>Dettaglio</th><th>Wallet</th><th>Ora</th></tr>
+              </thead>
+              <tbody id="eventsBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -313,8 +382,14 @@
     let pendingTapsToSend = 0;
     let tapMult = 1.0;
     let currentUserState = null;
+    let latestEvents = [];
 
-    const savedLogo = localStorage.getItem('fluo_custom_logo_v5');
+    const pageUrl = encodeURIComponent(window.location.href);
+    const refUrl = encodeURIComponent(window.location.origin);
+    document.getElementById('openPhantomLink').href = `https://phantom.app/ul/browse/${pageUrl}?ref=${refUrl}`;
+    document.getElementById('openSolflareLink').href = `https://solflare.com/ul/v1/browse/${pageUrl}?ref=${refUrl}`;
+
+    const savedLogo = localStorage.getItem('fluo_custom_logo_v6');
     if (savedLogo) {
       document.getElementById('sidebarLogo').src = savedLogo;
       document.getElementById('tapImg').src = savedLogo;
@@ -325,7 +400,7 @@
       if (!f) return;
       const r = new FileReader();
       r.onload = ev => {
-        localStorage.setItem('fluo_custom_logo_v5', ev.target.result);
+        localStorage.setItem('fluo_custom_logo_v6', ev.target.result);
         document.getElementById('sidebarLogo').src = ev.target.result;
         document.getElementById('tapImg').src = ev.target.result;
       };
@@ -345,10 +420,57 @@
       return h;
     }
 
+    async function logCustomEvent(type, detail) {
+      await fetch('/api/events/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type,
+          detail,
+          walletAddress: walletAddr,
+          meta: { url: window.location.href, ua: navigator.userAgent }
+        })
+      });
+      refreshAll();
+    }
+
+    async function registerProfile() {
+      const memberName = document.getElementById('regNameInput').value.trim();
+      const customWallet = document.getElementById('regWalletInput').value.trim();
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          memberName,
+          walletAddress: customWallet || walletAddr,
+          planType: currentUserState?.planType || 'STANDARD'
+        })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        walletAddr = data.walletKey;
+        localStorage.setItem('fluo_wallet_addr', walletAddr);
+        document.getElementById('regStatusMsg').innerText = `Registrato profilo: ${walletAddr}`;
+        refreshAll();
+      }
+    }
+
+    function downloadEventsJson() {
+      const blob = new Blob([JSON.stringify(latestEvents, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'token-fluo-event-logs.json';
+      a.click();
+    }
+
     async function connectWallet() {
       const provider = window.solana || window.solflare;
       if (!provider) {
-        alert('Installa Phantom o Solflare per collegare il tuo wallet Solana.');
+        document.getElementById('mobileWalletBanner').classList.add('show');
+        await logCustomEvent(
+          'WALLET_NON_RILEVATO',
+          'Tentativo connessione wallet senza estensione/app attiva (avviso Phantom/Solflare)'
+        );
         return;
       }
       const resp = await provider.connect();
@@ -386,6 +508,12 @@
       mintAddr = data.market.mintAddress || '';
       tapMult = data.tier.tapMultiplier || 1.0;
       currentUserState = data.user;
+      latestEvents = data.recentEvents || [];
+
+      const ownerPct = Number(data.market.ownerProfitSharePct ?? 10);
+      document.getElementById('ownerSharePctLabel').innerText = ownerPct;
+      document.getElementById('topOwnerShare').innerText = `${ownerPct}%`;
+      document.getElementById('ownerRevenueVal').innerText = `$${Number(data.ownerRevenueGlobalUsd || 0).toFixed(2)}`;
 
       document.getElementById('topSol').innerText = `$${Number(data.market.solUsd || 0).toFixed(2)}`;
       document.getElementById('topFluo').innerText = `$${Number(data.market.fluoUsd || 0).toFixed(5)}`;
@@ -424,16 +552,50 @@
       document.getElementById('tapTotalVal').innerText = Number(u.totalTapsCount || 0);
       document.getElementById('tapMultVal').innerText = `${tapMult.toFixed(1)}x`;
 
+      renderPlans(data.plans, u.planType);
       renderOneClick(u.pendingOneClick);
       renderHistory(u.tradeHistory);
       renderOrders(u.tokenOrders);
       renderTiers(data.allTiers);
+      renderEvents(latestEvents);
+    }
+
+    function renderEvents(list = []) {
+      document.getElementById('eventsBody').innerHTML = list.map(e => `
+        <tr>
+          <td><b>${e.type}</b></td>
+          <td>${e.detail}</td>
+          <td>${e.wallet}</td>
+          <td>${new Date(e.createdAt).toLocaleTimeString('it-IT')}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function claimOwnerRevenue() {
+      const res = await fetch('/api/owner/claim', { method: 'POST', headers: apiHeaders() });
+      const data = await res.json();
+      alert(data.ok ? `Registrato incasso titolare di $${Number(data.claimedUsd).toFixed(2)}.` : (data.error || 'Errore'));
+      refreshAll();
+    }
+
+    function renderPlans(plans = {}, activePlan) {
+      document.getElementById('plansCards').innerHTML = Object.values(plans).map(p => `
+        <div class="plan-card ${p.id === activePlan ? 'active-plan' : ''}">
+          <div style="font-family:'Orbitron',sans-serif; font-weight:800; margin-bottom:6px;">${p.name}</div>
+          <div style="font-size:0.8rem; color:var(--neon-cyan); margin-bottom:8px;">Durata: ${p.commitment}</div>
+          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Profitti: ${p.profitAccess}</p>
+          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">Stile: ${p.style}</p>
+          <button class="${p.id === activePlan ? 'btn-primary' : 'btn-secondary'}" style="width:100%;" onclick="setPlan('${p.id}')">
+            ${p.id === activePlan ? 'PIANO ATTIVO' : 'SELEZIONA PIANO'}
+          </button>
+        </div>
+      `).join('');
     }
 
     function renderOneClick(list = []) {
       const box = document.getElementById('oneClickBox');
       if (!list.length) {
-        box.innerHTML = '<p style="color:var(--muted); font-size:0.84rem;">Nessun segnale 1-Click attivo (assicurati di avere almeno $50 nel Trading Balance e il bot attivo).</p>';
+        box.innerHTML = '<p style="color:var(--muted); font-size:0.84rem;">Nessun segnale 1-Click in attesa (verifica di avere almeno $50 nel Trading Balance e il bot attivo).</p>';
         return;
       }
       const now = Date.now();
@@ -453,16 +615,18 @@
 
     function renderHistory(rows = []) {
       document.getElementById('historyBody').innerHTML = rows.map(r => {
-        const pos = r.netPnlUsd >= 0;
-        const adj = r.refundUsd > 0 ? `<span style="color:var(--neon-cyan);">+$${r.refundUsd.toFixed(2)}</span>` : `-$${r.feeUsd.toFixed(2)}`;
+        const pos = r.netPnl >= 0;
+        const ownerCut = Number(r.ownerCutUsd || 0);
+        const adj = r.refundUsd > 0 ? `<span style="color:var(--neon-cyan);">+$${r.refundUsd.toFixed(2)}</span>` : `-$${Number(r.feeUsd || 0).toFixed(2)}`;
         return `
           <tr>
             <td>${r.id}</td>
             <td><b>${r.asset}</b></td>
             <td style="color:${r.direction === 'LONG' ? 'var(--neon-green)' : 'var(--danger)'}; font-weight:700;">${r.direction}</td>
-            <td>$${r.amountUsd.toFixed(2)}</td>
+            <td>$${Number(r.amountUsd).toFixed(2)}</td>
+            <td style="color:var(--gold); font-weight:700;">+$${ownerCut.toFixed(2)}</td>
             <td>${adj}</td>
-            <td style="color:${pos ? 'var(--neon-green)' : 'var(--danger)'}; font-weight:700;">${pos ? '+' : ''}$${r.netPnlUsd.toFixed(2)}</td>
+            <td style="color:${pos ? 'var(--neon-green)' : 'var(--danger)'}; font-weight:700;">${pos ? '+' : ''}$${Number(r.netPnl).toFixed(2)}</td>
             <td>${r.mode}</td>
           </tr>
         `;
@@ -555,7 +719,6 @@
       refreshAll();
     }
 
-    // SWAP JUPITER
     function setSwapSide(side) {
       swapSide = side;
       document.getElementById('btnBuy').className = side === 'BUY' ? 'trade-tab-btn active-buy' : 'trade-tab-btn';
@@ -589,7 +752,9 @@
       const msg = document.getElementById('swapMsg');
       const provider = window.solana || window.solflare;
       if (!provider || !walletAddr) {
-        msg.innerText = 'Collega prima il wallet Solana.';
+        document.getElementById('mobileWalletBanner').classList.add('show');
+        await logCustomEvent('SWAP_SENZA_WALLET', 'Tentativo swap senza wallet collegato');
+        msg.innerText = 'Collega prima il wallet Solana (oppure apri in Phantom / Solflare).';
         return;
       }
       if (!currentQuote) await loadQuote();
@@ -614,11 +779,11 @@
         msg.innerHTML = `Inviata su Solana! Signature: <b>${signed.signature}</b>`;
         refreshAll();
       } catch (e) {
+        await logCustomEvent('ERRORE_SWAP', e.message);
         msg.innerText = 'Errore firma/invio: ' + e.message;
       }
     }
 
-    // PICCHIETTAMENTO
     function tapCoin(ev) {
       pendingTapsToSend += 1;
       const nextVal = parseFloat(document.getElementById('tapPendingVal').innerText || '0') + (0.25 * tapMult);
