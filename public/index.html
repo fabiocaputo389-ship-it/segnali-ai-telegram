@@ -3,654 +3,708 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TOKEN FLUO SOLANA | Piattaforma AI Trading & Ecosistema DeFi</title>
-  <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>TOKEN FLUO SOLANA | AI Trading & Multi-Asset Wealth Platform</title>
+  <script src="https://unpkg.com/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-void: #04060b;
-      --bg-panel: rgba(11, 16, 29, 0.72);
-      --border-glass: rgba(0, 240, 255, 0.18);
+      --bg-main: #060913;
+      --bg-sidebar: #090e1d;
+      --bg-card: rgba(13, 19, 36, 0.85);
+      --border: rgba(0, 240, 255, 0.14);
       --neon-green: #39FF14;
       --neon-cyan: #00F0FF;
       --neon-purple: #9945FF;
       --gold: #FFD700;
-      --text-main: #F4F8FF;
-      --text-muted: #8FA3BF;
+      --text: #F3F7FF;
+      --muted: #8B9BB4;
+      --danger: #FF4D8D;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background-color: var(--bg-void);
-      color: var(--text-main);
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-main);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      display: flex;
       min-height: 100vh;
-      overflow-x: hidden;
-      background-image:
-        radial-gradient(circle at 15% 15%, rgba(153, 69, 255, 0.16), transparent 38%),
-        radial-gradient(circle at 85% 20%, rgba(0, 240, 255, 0.14), transparent 40%),
-        radial-gradient(circle at 50% 90%, rgba(57, 255, 20, 0.10), transparent 45%);
     }
 
-    /* Griglia 4K Ultra Cyber */
-    .cyber-grid {
-      position: fixed;
-      inset: 0;
-      background-size: 48px 48px;
-      background-image:
-        linear-gradient(to right, rgba(0, 240, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(153, 69, 255, 0.03) 1px, transparent 1px);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .container {
-      position: relative;
-      z-index: 1;
-      max-width: 1480px;
-      margin: 0 auto;
-      padding: 20px 28px 60px;
-    }
-
-    /* Header Glassmorphism */
-    header {
+    /* SIDEBAR */
+    .sidebar {
+      width: 270px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 16px;
-      padding: 16px 24px;
-      background: var(--bg-panel);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--border-glass);
-      border-radius: 20px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 240, 255, 0.05);
-      margin-bottom: 24px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
     }
 
-    .brand {
+    @media (max-width: 960px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: relative; }
+    }
+
+    .brand-box {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 20px;
     }
 
-    .logo-frame {
-      position: relative;
-      width: 64px;
-      height: 64px;
-      border-radius: 16px;
-      padding: 3px;
+    .logo-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      padding: 2px;
       background: linear-gradient(135deg, var(--gold), var(--neon-cyan), var(--neon-purple));
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.45);
       cursor: pointer;
-      overflow: hidden;
+      flex-shrink: 0;
     }
 
-    .logo-frame img {
+    .logo-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      border-radius: 13px;
-      display: block;
+      border-radius: 12px;
     }
 
-    .brand-title {
+    .brand-name {
       font-family: 'Orbitron', sans-serif;
       font-weight: 900;
-      font-size: clamp(1.2rem, 2.2vw, 1.75rem);
-      letter-spacing: 1.5px;
-      background: linear-gradient(90deg, #FFFFFF 0%, var(--neon-cyan) 50%, var(--neon-green) 100%);
+      font-size: 1rem;
+      line-height: 1.2;
+      background: linear-gradient(90deg, #fff, var(--neon-cyan), var(--neon-green));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    .brand-sub {
-      font-size: 0.78rem;
-      color: var(--neon-green);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      font-weight: 700;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .pill-metric {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      padding: 8px 14px;
-      border-radius: 12px;
-      font-size: 0.85rem;
-    }
-
-    .pill-metric strong {
-      color: var(--neon-cyan);
-      font-family: 'Orbitron', sans-serif;
-    }
-
-    .btn-neon {
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 700;
-      font-size: 0.85rem;
-      padding: 12px 20px;
-      border-radius: 12px;
-      border: none;
-      cursor: pointer;
-      color: #03060c;
-      background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
-      box-shadow: 0 0 22px rgba(57, 255, 20, 0.4);
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-
-    .btn-neon:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 0 32px rgba(0, 240, 255, 0.65);
-    }
-
-    .btn-outline {
-      background: rgba(153, 69, 255, 0.14);
-      color: #fff;
-      border: 1px solid var(--neon-purple);
-      padding: 10px 16px;
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 12px 14px;
       border-radius: 12px;
       font-weight: 600;
+      font-size: 0.9rem;
       cursor: pointer;
-      font-size: 0.85rem;
+      margin-bottom: 6px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
 
-    /* Layout Dashboard 4K */
-    .dashboard-grid {
-      display: grid;
-      grid-template-columns: 1.55fr 1fr;
-      gap: 24px;
+    .nav-btn:hover, .nav-btn.active {
+      background: rgba(0, 240, 255, 0.08);
+      border-color: rgba(0, 240, 255, 0.25);
+      color: #fff;
     }
 
-    @media (max-width: 1080px) {
-      .dashboard-grid { grid-template-columns: 1fr; }
+    .reserve-widget {
+      background: linear-gradient(145deg, rgba(153, 69, 255, 0.14), rgba(0, 240, 255, 0.08));
+      border: 1px solid rgba(153, 69, 255, 0.35);
+      border-radius: 16px;
+      padding: 16px;
     }
 
-    .card {
-      background: var(--bg-panel);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--border-glass);
-      border-radius: 22px;
-      padding: 22px;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+    /* MAIN CONTENT */
+    .main {
+      flex: 1;
+      padding: 24px 32px;
+      max-width: 1440px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
       margin-bottom: 24px;
     }
 
-    .card-header {
-      display: flex;
+    .status-pill {
+      display: inline-flex;
       align-items: center;
+      gap: 8px;
+      background: rgba(57, 255, 20, 0.1);
+      border: 1px solid rgba(57, 255, 20, 0.35);
+      color: var(--neon-green);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 10px var(--neon-green);
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+      color: #050811;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.28);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.06);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* KPI CARDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      backdrop-filter: blur(18px);
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--neon-green);
+      margin-top: 6px;
+    }
+
+    /* TIER PROGRESS BAR */
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--neon-purple), var(--neon-cyan), var(--neon-green));
+      width: 45%;
+      transition: width 0.4s ease;
+    }
+
+    /* GRID SEZIONI */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 22px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1120px) {
+      .content-grid { grid-template-columns: 1fr; }
+    }
+
+    /* NOTIFICHE 1-CLICK */
+    .one-click-card {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(57, 255, 20, 0.06));
+      border: 1px solid var(--neon-cyan);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
       justify-content: space-between;
-      margin-bottom: 18px;
-      gap: 12px;
+      align-items: center;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
-    .card-title {
+    .timer-badge {
+      background: rgba(255, 215, 0, 0.15);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 4px 10px;
+      border-radius: 8px;
       font-family: 'Orbitron', sans-serif;
-      font-size: 1.05rem;
-      color: var(--neon-cyan);
-      letter-spacing: 0.8px;
-    }
-
-    /* Canvas Grafico */
-    #marketCanvas {
-      width: 100%;
-      height: 340px;
-      border-radius: 14px;
-      background: rgba(3, 6, 14, 0.85);
-      border: 1px solid rgba(0, 240, 255, 0.12);
-      display: block;
-    }
-
-    /* Controlli Motore AI */
-    .control-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .control-row:last-child { border-bottom: none; }
-
-    input[type="range"] {
-      accent-color: var(--neon-green);
-      width: 150px;
-    }
-
-    input[type="number"], input[type="text"], select {
-      background: rgba(4, 8, 18, 0.9);
-      border: 1px solid rgba(0, 240, 255, 0.28);
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      width: 100%;
-    }
-
-    /* Lista Segnali & Tabella */
-    .signal-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(0, 240, 255, 0.12);
-      margin-bottom: 10px;
-    }
-
-    .badge-long {
-      background: rgba(57, 255, 20, 0.16);
-      color: var(--neon-green);
-      border: 1px solid var(--neon-green);
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.78rem;
-    }
-
-    .badge-short {
-      background: rgba(255, 59, 129, 0.16);
-      color: #ff4d94;
-      border: 1px solid #ff4d94;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-weight: 700;
       font-size: 0.78rem;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
 
     th, td {
+      padding: 12px 10px;
       text-align: left;
-      padding: 11px 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
     }
 
-    th { color: var(--text-muted); font-weight: 600; }
+    th { color: var(--muted); font-weight: 600; }
 
-    .two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
+    input, select {
+      background: rgba(5, 8, 17, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 10px;
+      width: 100%;
+      margin-top: 6px;
     }
+
+    .section-view { display: none; }
+    .section-view.active { display: block; }
   </style>
 </head>
 <body>
-  <div class="cyber-grid"></div>
-  <div class="container">
-    <!-- HEADER -->
-    <header>
-      <div class="brand">
-        <div class="logo-frame" title="Clicca per caricare il tuo logo FLUO" onclick="document.getElementById('logoInput').click()">
-          <img id="brandLogoImg" src="/logo-fluo.png" alt="TOKEN FLUO SOLANA"
-               onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22><rect width=%22120%22 height=%22120%22 rx=%2224%22 fill=%22%23070b14%22/><circle cx=%2260%22 cy=%2260%22 r=%2250%22 fill=%22none%22 stroke=%22%23FFD700%22 stroke-width=%226%22/><text x=%2260%22 y=%2272%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2234%22 fill=%22%2300F0FF%22 text-anchor=%22middle%22>FLUO</text></svg>'" />
-          <input type="file" id="logoInput" accept="image/*" hidden onchange="uploadCustomLogo(event)" />
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand-box">
+        <div class="logo-wrap" title="Carica il tuo logo" onclick="document.getElementById('logoUpload').click()">
+          <img id="sidebarLogo" src="/logo-fluo.png" alt="TOKEN FLUO SOLANA"
+               onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23090e1d%22/><circle cx=%2250%22 cy=%2250%22 r=%2242%22 fill=%22none%22 stroke=%22%23FFD700%22 stroke-width=%225%22/><text x=%2250%22 y=%2260%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2228%22 fill=%22%2300F0FF%22 text-anchor=%22middle%22>FLUO</text></svg>'" />
+          <input type="file" id="logoUpload" accept="image/*" hidden onchange="handleLogoUpload(event)" />
         </div>
         <div>
-          <div class="brand-sub">SOLANA MAINNET • AI ENGINE 4K</div>
-          <div class="brand-title">TOKEN FLUO SOLANA</div>
+          <div class="brand-name">TOKEN FLUO<br>SOLANA</div>
+          <span style="font-size:0.72rem; color:var(--neon-green); font-weight:700;">AI MULTI-ASSET ENGINE</span>
         </div>
       </div>
 
-      <div class="header-actions">
-        <div class="pill-metric">SOL Live: <strong id="liveSolPrice">$185.40</strong></div>
-        <div class="pill-metric">FLUO/SOL: <strong id="liveFluoPrice">0.000420</strong></div>
-        <div class="pill-metric">Wallet: <strong id="walletBalance">Non connesso</strong></div>
-        <button class="btn-outline" onclick="document.getElementById('logoInput').click()">Carica Logo</button>
-        <button class="btn-neon" id="connectWalletBtn" onclick="connectSolanaWallet()">Connetti Phantom / Solflare</button>
+      <button class="nav-btn active" onclick="switchTab('dashboard', this)">Dashboard Principale</button>
+      <button class="nav-btn" onclick="switchTab('tiers', this)">Livelli Tier & Piani AI</button>
+      <button class="nav-btn" onclick="switchTab('funds', this)">Deposito, Compound & Prelievo</button>
+      <button class="nav-btn" onclick="switchTab('solana', this)">Swap FLUO & Wallet Solana</button>
+    </div>
+
+    <div class="reserve-widget">
+      <div style="font-size:0.75rem; color:var(--neon-cyan); font-weight:700; letter-spacing:0.6px;">FONDO DI RISERVA AI</div>
+      <div id="reserveFundDisplay" style="font-family:'Orbitron',sans-serif; font-size:1.15rem; font-weight:800; margin:6px 0;">$48,920,450</div>
+      <p style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
+        Alimentato dal 50% delle commissioni sui profitti per proteggere il capitale e rimborsare le perdite nei Tier idonei.
+      </p>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <span class="status-pill"><span class="dot-pulse"></span> <span id="botStatusLabel">AI ENGINE ATTIVO</span></span>
+        <span style="font-size:0.85rem; color:var(--muted);">SOL Live: <b id="topSolPrice" style="color:#fff;">$185.40</b> • FLUO: <b id="topFluoPrice" style="color:var(--neon-cyan);">$0.07787</b></span>
       </div>
-    </header>
-
-    <!-- DASHBOARD PRINCIPALE -->
-    <div class="dashboard-grid">
-      <!-- COLONNA SINISTRA: GRAFICO LIVE & SEGNALI -->
-      <div>
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">GRAFICO NEURALE REAL-TIME • FLUO / SOL</div>
-            <div style="display:flex; gap:8px;">
-              <span class="badge-long">AI LIVE FEED</span>
-            </div>
-          </div>
-          <canvas id="marketCanvas"></canvas>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">SEGNALI AI IN TEMPO REALE (APPROVAZIONE 1-CLICK)</div>
-            <span style="font-size:0.8rem; color:var(--text-muted);" id="signalCount">Sincronizzazione...</span>
-          </div>
-          <div id="signalsContainer"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">REGISTRO OPERAZIONI ESEGUITE</div>
-          </div>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Coppia</th>
-                  <th>Direzione</th>
-                  <th>Prezzo Entry</th>
-                  <th>Modalità</th>
-                  <th>Rendimento</th>
-                </tr>
-              </thead>
-              <tbody id="tradesTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- COLONNA DESTRA: MOTORE AI, SWAP REALE & STAKING -->
-      <div>
-        <!-- MOTORE NEURALE AI -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">MOTORE NEURALE FLUO AI</div>
-            <button class="btn-neon" id="toggleBotBtn" onclick="toggleEngine()">BOT ATTIVO</button>
-          </div>
-          <div class="control-row">
-            <span>Esecuzione Automatica (Auto-Approve)</span>
-            <input type="checkbox" id="autoApproveCheck" onchange="saveEngineConfig()" style="width:20px; height:20px; accent-color:var(--neon-green);" />
-          </div>
-          <div class="control-row">
-            <span>Stop-Loss Dinamico (<b id="slVal">2.5</b>%)</span>
-            <input type="range" id="slRange" min="0.5" max="10" step="0.5" value="2.5" oninput="document.getElementById('slVal').innerText=this.value" onchange="saveEngineConfig()" />
-          </div>
-          <div class="control-row">
-            <span>Trailing Take-Profit (<b id="tpVal">6.0</b>%)</span>
-            <input type="range" id="tpRange" min="1" max="25" step="0.5" value="6.0" oninput="document.getElementById('tpVal').innerText=this.value" onchange="saveEngineConfig()" />
-          </div>
-          <div class="control-row">
-            <span>Allocazione Capitale (<b id="allocVal">15</b>%)</span>
-            <input type="range" id="allocRange" min="5" max="50" step="5" value="15" oninput="document.getElementById('allocVal').innerText=this.value" onchange="saveEngineConfig()" />
-          </div>
-        </div>
-
-        <!-- SWAP REALE SU SOLANA -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">SWAP ISTANTANEO SOL ↔ FLUO</div>
-          </div>
-          <div style="margin-bottom:12px;">
-            <label style="font-size:0.82rem; color:var(--text-muted);">Importo in SOL da scambiare</label>
-            <input type="number" id="swapSolInput" value="1.0" min="0.01" step="0.1" oninput="updateSwapEstimate()" />
-          </div>
-          <div style="margin-bottom:16px;">
-            <label style="font-size:0.82rem; color:var(--text-muted);">Ricevi stimati (TOKEN FLUO)</label>
-            <input type="text" id="swapFluoOutput" readonly value="2,380.95 FLUO" />
-          </div>
-          <button class="btn-neon" style="width:100%;" onclick="executeSolanaSwap()">ESEGUI SWAP ON-CHAIN (JUPITER ROUTE)</button>
-          <p id="swapFeedback" style="margin-top:10px; font-size:0.82rem; color:var(--neon-cyan);"></p>
-        </div>
-
-        <!-- STAKING VIP & CONTRATTO SPL -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">STAKING VIP & CONTRATTO SPL</div>
-          </div>
-          <div style="margin-bottom:12px;">
-            <label style="font-size:0.8rem; color:var(--text-muted);">Indirizzo Mint Contratto Solana</label>
-            <div style="display:flex; gap:8px; margin-top:4px;">
-              <input type="text" id="mintAddressField" readonly value="Caricamento..." />
-              <button class="btn-outline" onclick="copyMint()">Copia</button>
-            </div>
-          </div>
-          <div class="two-col" style="margin-top:14px;">
-            <div>
-              <label style="font-size:0.8rem; color:var(--text-muted);">FLUO in Staking</label>
-              <input type="number" id="stakeInput" value="25000" min="1000" step="1000" oninput="calcStaking()" />
-            </div>
-            <div>
-              <label style="font-size:0.8rem; color:var(--text-muted);">Tier & Rendimento Annuo</label>
-              <input type="text" id="stakeTierOutput" readonly value="GOLD • 32% APY" />
-            </div>
-          </div>
-        </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-secondary" onclick="document.getElementById('logoUpload').click()">Carica Logo</button>
+        <button class="btn-secondary" onclick="toggleBot()">Attiva / Pausa AI</button>
+        <button class="btn-primary" id="walletBtn" onclick="connectWallet()">Connetti Wallet Solana</button>
       </div>
     </div>
-  </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="section-view active">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Checking Balance (Disponibile)</div>
+          <div class="kpi-val" id="checkingVal">$1,250.00</div>
+          <div class="kpi-sub">Pronto per allocazione o prelievo</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Trading Balance (Attivo AI)</div>
+          <div class="kpi-val" id="tradingVal" style="color:var(--neon-cyan);">$5,400.00</div>
+          <div class="kpi-sub" id="planLabel">Piano: STANDARD • Compound ON</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Profitto Netto Generato</div>
+          <div class="kpi-val" id="profitVal" style="color:var(--neon-green);">+$842.50</div>
+          <div class="kpi-sub" id="winRateLabel">Win Rate AI: 84.6%</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Livello Account Attuale</div>
+          <div class="kpi-val" id="tierNameVal" style="font-size:1.25rem; color:var(--gold);">Tier 3 • Advanced</div>
+          <div class="kpi-sub" id="tierSubLabel">Rimborso perdite: 25% • Fee profitto: 18%</div>
+        </div>
+      </div>
+
+      <!-- PROGRESSO TIER -->
+      <div class="card" style="margin-bottom:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="font-size:0.92rem;">Avanzamento Livello Tier (Sblocca più Auto-Trades e Rimborsi Reserve Fund)</strong>
+          <span id="nextTierText" style="font-size:0.84rem; color:var(--neon-cyan);">Prossimo livello: Tier 4 ($15,000)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="tierProgressFill"></div></div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
+          <span id="quotaAutoText">Auto-Trades oggi: 1 / 4</span>
+          <span id="quotaClickText">Notifiche 1-Click oggi: 0 / 4</span>
+        </div>
+      </div>
+
+      <!-- 1-CLICK APPROVALS & TRADING POOL -->
+      <div class="content-grid">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="font-size:1rem;">Notifiche Trade 1-Click (Approvazione Rapida)</h3>
+            <button class="btn-secondary" style="font-size:0.78rem;" onclick="triggerPoolTrade()">+ Esegui da Trading Pool</button>
+          </div>
+          <div id="oneClickList"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:1rem; margin-bottom:14px;">Esposizione Multi-Asset AI</h3>
+          <p style="font-size:0.84rem; color:var(--muted); margin-bottom:16px;">
+            L'algoritmo diversifica su Crypto (Ecosistema Solana, BTC), Azioni Tech, Indici, Forex e Materie Prime in base ai trigger di volatilità.
+          </p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.85rem;">
+            <div style="background:rgba(255,255,255,0.03); padding:12px; border-radius:12px;">Crypto & Solana: <b style="color:var(--neon-cyan);">45%</b></div>
+            <div style="background:rgba(255,255,255,0.03); padding:12px; border-radius:12px;">Azioni & Indici: <b style="color:var(--neon-green);">25%</b></div>
+            <div style="background:rgba(255,255,255,0.03); padding:12px; border-radius:12px;">Forex Major: <b style="color:var(--neon-purple);">18%</b></div>
+            <div style="background:rgba(255,255,255,0.03); padding:12px; border-radius:12px;">Oro & Materie: <b style="color:var(--gold);">12%</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STORICO OPERAZIONI -->
+      <div class="card">
+        <h3 style="font-size:1rem; margin-bottom:14px;">Storico Operazioni AI (Commissioni solo su Profitti & Rimborsi Reserve Fund)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Asset</th>
+                <th>Settore</th>
+                <th>Direzione</th>
+                <th>Importo</th>
+                <th>Commissione / Rimborso</th>
+                <th>Netto</th>
+                <th>Modalità</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVELLI TIER & PIANI -->
+    <section id="tab-tiers" class="section-view">
+      <div class="card" style="margin-bottom:22px;">
+        <h3 style="margin-bottom:12px;">Scegli il Piano Operativo</h3>
+        <div style="display:flex; gap:14px; flex-wrap:wrap;">
+          <button class="btn-primary" onclick="setPlan('STANDARD')">Piano Standard (Prelievi Flessibili)</button>
+          <button class="btn-secondary" onclick="setPlan('HIGH_YIELD')">Piano High-Yield (100% Auto-Compound & Priorità AI)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:14px;">Tabella Ufficiale Livelli Trading Tier</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Livello</th>
+                <th>Deposito Minimo</th>
+                <th>Auto-Trades / Giorno</th>
+                <th>1-Click Trades / Giorno</th>
+                <th>Commissione su Profitti</th>
+                <th>Rimborso Perdite (Reserve Fund)</th>
+                <th>Rendimento Annuo Stimato</th>
+              </tr>
+            </thead>
+            <tbody id="tiersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GESTIONE FONDI & COMPOUNDING -->
+    <section id="tab-funds" class="section-view">
+      <div class="content-grid">
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Trasferimenti Interni & Deposito</h3>
+          <label style="font-size:0.84rem; color:var(--muted);">Importo in USD ($)</label>
+          <input type="number" id="fundAmountInput" value="1000" min="50" />
+          <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+            <button class="btn-primary" onclick="transferFunds('DEPOSIT_TO_CHECKING')">1. Deposita nel Checking Balance</button>
+            <button class="btn-secondary" onclick="transferFunds('ALLOCATE_TO_TRADING')">2. Trasferisci da Checking a Trading Balance (Aumenta Tier)</button>
+            <button class="btn-secondary" onclick="transferFunds('WITHDRAW_TO_CHECKING')">3. Preleva da Trading a Checking (Solo Piano Standard)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Reinvestimento Automatico (Compounding)</h3>
+          <p style="font-size:0.86rem; color:var(--muted); margin-bottom:16px;">
+            Quando attivo, ogni profitto netto viene sommato al Trading Balance per accelerare il passaggio al Tier successivo.
+          </p>
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+            <input type="checkbox" id="compoundCheckbox" style="width:20px; height:20px;" onchange="toggleCompound()" />
+            <span>Attiva Compounding Automatico dei Profitti</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SWAP & WALLET SOLANA -->
+    <section id="tab-solana" class="section-view">
+      <div class="content-grid">
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Swap On-Chain SOL ↔ TOKEN FLUO</h3>
+          <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+            Acquista o scambia direttamente TOKEN FLUO tramite liquidità decentralizzata su rete Solana (Jupiter Aggregator).
+          </p>
+          <label style="font-size:0.82rem; color:var(--muted);">Quantità SOL</label>
+          <input type="number" id="solSwapQty" value="1.5" step="0.1" oninput="updateFluoQuote()" />
+          <label style="font-size:0.82rem; color:var(--muted); display:block; margin-top:12px;">Ricevi stimati (TOKEN FLUO)</label>
+          <input type="text" id="fluoQuoteOut" readonly value="3,571.42 FLUO" />
+          <button class="btn-primary" style="width:100%; margin-top:16px;" onclick="openJupiterSwap()">Apri Swap Reale su Jupiter DEX</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:12px;">Contratto Ufficiale SPL & Saldo Wallet</h3>
+          <p style="font-size:0.84rem; color:var(--muted);">Indirizzo Mint Solana:</p>
+          <input type="text" id="splMintBox" readonly value="Caricamento..." />
+          <p style="font-size:0.84rem; color:var(--muted); margin-top:14px;">Saldo Wallet Connesso:</p>
+          <div id="connectedSolBal" style="font-family:'Orbitron',sans-serif; font-size:1.3rem; color:var(--neon-green); margin-top:6px;">Non connesso</div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script>
-    let walletPublicKey = null;
-    let currentFluoInSol = 0.00042;
-    let priceHistory = Array.from({ length: 32 }, (_, i) => 0.00041 + Math.sin(i * 0.4) * 0.000012);
-    let engineActive = true;
+    let latestMarket = { solUsd: 185.4, fluoInSol: 0.00042, mintAddress: '' };
+    let latestState = null;
 
-    // Caricamento logo personalizzato persistente
-    const savedLogo = localStorage.getItem('fluo_custom_logo');
-    if (savedLogo) document.getElementById('brandLogoImg').src = savedLogo;
+    const storedLogo = localStorage.getItem('fluo_platform_logo');
+    if (storedLogo) document.getElementById('sidebarLogo').src = storedLogo;
 
-    function uploadCustomLogo(e) {
+    function handleLogoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
-        localStorage.setItem('fluo_custom_logo', ev.target.result);
-        document.getElementById('brandLogoImg').src = ev.target.result;
+        localStorage.setItem('fluo_platform_logo', ev.target.result);
+        document.getElementById('sidebarLogo').src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    // Connessione reale a Phantom o Solflare
-    async function connectSolanaWallet() {
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function connectWallet() {
       const provider = window.solana || window.solflare;
       if (!provider) {
-        alert('Installa l’estensione browser Phantom o Solflare per collegare il tuo wallet Solana reale.');
+        alert('Installa Phantom o Solflare nel browser per connettere il wallet Solana reale.');
         return;
       }
-      try {
-        const resp = await provider.connect();
-        walletPublicKey = resp.publicKey.toString();
-        const shortAddr = walletPublicKey.slice(0, 4) + '...' + walletPublicKey.slice(-4);
-        document.getElementById('connectWalletBtn').innerText = shortAddr;
+      const resp = await provider.connect();
+      const pubKey = resp.publicKey.toString();
+      document.getElementById('walletBtn').innerText = pubKey.slice(0, 4) + '...' + pubKey.slice(-4);
 
-        // Lettura saldo reale SOL su Mainnet
-        const connection = new solanaWeb3.Connection(solanaWeb3.clusterApiUrl('mainnet-beta'), 'confirmed');
-        const lamports = await connection.getBalance(resp.publicKey);
-        const solBal = (lamports / solanaWeb3.LAMPORTS_PER_SOL).toFixed(4);
-        document.getElementById('walletBalance').innerText = `${solBal} SOL`;
-      } catch (err) {
-        console.error(err);
+      const conn = new solanaWeb3.Connection(solanaWeb3.clusterApiUrl('mainnet-beta'), 'confirmed');
+      const lamports = await conn.getBalance(resp.publicKey);
+      const sol = (lamports / solanaWeb3.LAMPORTS_PER_SOL).toFixed(4);
+      document.getElementById('connectedSolBal').innerText = `${sol} SOL`;
+    }
+
+    async function refreshPlatform() {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      latestMarket = data.market;
+      latestState = data.state;
+
+      document.getElementById('topSolPrice').innerText = `$${data.market.solUsd.toFixed(2)}`;
+      document.getElementById('topFluoPrice').innerText = `$${data.market.fluoUsd}`;
+      document.getElementById('splMintBox').value = data.market.mintAddress;
+
+      document.getElementById('checkingVal').innerText = `$${data.state.checkingBalanceUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      document.getElementById('tradingVal').innerText = `$${data.state.tradingBalanceUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      document.getElementById('profitVal').innerText = `${data.state.totalProfitUsd >= 0 ? '+' : ''}$${data.state.totalProfitUsd.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      document.getElementById('reserveFundDisplay').innerText = `$${data.state.reserveFundGlobalUsd.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+
+      document.getElementById('planLabel').innerText = `Piano: ${data.state.planType} • Compound ${data.state.autoCompound ? 'ON' : 'OFF'}`;
+      document.getElementById('compoundCheckbox').checked = data.state.autoCompound;
+      document.getElementById('botStatusLabel').innerText = data.state.botActive ? 'AI ENGINE ATTIVO' : 'AI IN PAUSA';
+
+      document.getElementById('tierNameVal').innerText = data.tier.name;
+      document.getElementById('tierSubLabel').innerText = `Rimborso perdite: ${data.tier.lossRefundPct}% • Fee profitto: ${data.tier.profitFeePct}%`;
+      document.getElementById('quotaAutoText').innerText = `Auto-Trades oggi: ${data.state.dailyQuotaUsed.auto} / ${data.tier.autoTradesDay}`;
+      document.getElementById('quotaClickText').innerText = `Notifiche 1-Click oggi: ${data.state.dailyQuotaUsed.oneClick} / ${data.tier.oneClickDay}`;
+
+      if (data.nextTier) {
+        const pct = Math.min(100, Math.round((data.state.tradingBalanceUsd / data.nextTier.minDeposit) * 100));
+        document.getElementById('tierProgressFill').style.width = pct + '%';
+        document.getElementById('nextTierText').innerText = `Prossimo livello: ${data.nextTier.name} ($${data.nextTier.minDeposit.toLocaleString()})`;
+      } else {
+        document.getElementById('tierProgressFill').style.width = '100%';
+        document.getElementById('nextTierText').innerText = 'Livello Massimo Raggiunto';
       }
+
+      renderOneClick(data.state.pendingOneClick);
+      renderHistory(data.state.tradeHistory);
+      renderTiersTable(data.allTiers, data.tier.level);
+      updateFluoQuote();
     }
 
-    // Sincronizzazione con il backend Node.js su Render
-    async function syncMarketAndEngine() {
-      try {
-        const res = await fetch('/api/market');
-        const data = await res.json();
-        const { prices, engine } = data;
-
-        currentFluoInSol = prices.fluoInSol;
-        document.getElementById('liveSolPrice').innerText = `$${prices.solUsd.toFixed(2)}`;
-        document.getElementById('liveFluoPrice').innerText = prices.fluoInSol.toFixed(6);
-        document.getElementById('mintAddressField').value = prices.mintAddress;
-
-        priceHistory.push(prices.fluoInSol);
-        if (priceHistory.length > 40) priceHistory.shift();
-        drawChart();
-
-        engineActive = engine.active;
-        const toggleBtn = document.getElementById('toggleBotBtn');
-        toggleBtn.innerText = engineActive ? 'BOT ATTIVO' : 'BOT IN PAUSA';
-        toggleBtn.style.opacity = engineActive ? '1' : '0.55';
-        document.getElementById('autoApproveCheck').checked = engine.autoApprove;
-
-        renderSignals(engine.signals);
-        renderTrades(engine.trades);
-        updateSwapEstimate();
-      } catch (e) {
-        drawChart();
-      }
-    }
-
-    async function toggleEngine() {
-      engineActive = !engineActive;
-      await fetch('/api/engine/config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ active: engineActive })
-      });
-      syncMarketAndEngine();
-    }
-
-    async function saveEngineConfig() {
-      await fetch('/api/engine/config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          autoApprove: document.getElementById('autoApproveCheck').checked,
-          stopLossPct: document.getElementById('slRange').value,
-          takeProfitPct: document.getElementById('tpRange').value,
-          allocationPct: document.getElementById('allocRange').value
-        })
-      });
-    }
-
-    async function approveSignal(id) {
-      await fetch(`/api/signals/${id}/approve`, { method: 'POST' });
-      syncMarketAndEngine();
-    }
-
-    function renderSignals(signals = []) {
-      document.getElementById('signalCount').innerText = `${signals.length} segnali attivi`;
-      const container = document.getElementById('signalsContainer');
-      if (!signals.length) {
-        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Analisi neurale in corso sui book Solana...</p>';
+    function renderOneClick(list) {
+      const box = document.getElementById('oneClickList');
+      if (!list.length) {
+        box.innerHTML = '<p style="color:var(--muted); font-size:0.86rem;">Nessuna notifica 1-Click in attesa. L’AI sta scansionando i book globali...</p>';
         return;
       }
-      container.innerHTML = signals.slice(0, 5).map(s => `
-        <div class="signal-item">
-          <div>
-            <span class="${s.side === 'LONG' ? 'badge-long' : 'badge-short'}">${s.side}</span>
-            <strong style="margin-left:8px;">${s.pair}</strong>
-            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
-              Entry: ${s.entry} • TP: ${s.tp} • Confidenza AI: <b style="color:var(--neon-cyan)">${s.confidence}%</b>
+      const now = Date.now();
+      box.innerHTML = list.map(item => {
+        const secsLeft = Math.max(0, Math.floor((item.expiresAt - now) / 1000));
+        return `
+          <div class="one-click-card">
+            <div>
+              <div style="font-weight:700; font-size:0.92rem;">Segnale AI Rilevato • Importo: $${item.tradeAmountUsd}</div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+                Probabilità stimata AI: <b style="color:var(--neon-green);">${item.confidence}%</b> • Scade tra <span class="timer-badge">${secsLeft}s</span>
+              </div>
             </div>
+            <button class="btn-primary" onclick="approveOneClick('${item.id}')">APPROVA 1-CLICK</button>
           </div>
-          <div>
-            ${s.status === 'IN ATTESA 1-CLICK'
-              ? `<button class="btn-neon" style="padding:8px 14px; font-size:0.75rem;" onclick="approveSignal('${s.id}')">Approva 1-Click</button>`
-              : `<span style="color:var(--neon-green); font-size:0.8rem; font-weight:700;">${s.status}</span>`
-            }
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
-    function renderTrades(trades = []) {
-      const tbody = document.getElementById('tradesTableBody');
-      tbody.innerHTML = trades.slice(0, 8).map(t => `
-        <tr>
-          <td>${t.id}</td>
-          <td><b>${t.pair}</b></td>
-          <td><span class="${t.side === 'LONG' ? 'badge-long' : 'badge-short'}">${t.side}</span></td>
-          <td>${t.entry}</td>
-          <td>${t.mode}</td>
-          <td style="color:var(--neon-green); font-weight:700;">${t.pnl}</td>
+    function renderHistory(rows) {
+      document.getElementById('historyBody').innerHTML = rows.map(r => {
+        const isPos = r.netPnlUsd >= 0;
+        const feeOrRefund = r.refundUsd > 0
+          ? `<span style="color:var(--neon-cyan);">+$${r.refundUsd.toFixed(2)} Rimborso</span>`
+          : `-$${r.feeUsd.toFixed(2)} Fee`;
+        return `
+          <tr>
+            <td>${r.id}</td>
+            <td><b>${r.asset}</b></td>
+            <td>${r.sector}</td>
+            <td style="color:${r.direction === 'LONG' ? 'var(--neon-green)' : 'var(--danger)'}; font-weight:700;">${r.direction}</td>
+            <td>$${r.amountUsd.toFixed(2)}</td>
+            <td>${feeOrRefund}</td>
+            <td style="color:${isPos ? 'var(--neon-green)' : 'var(--danger)'}; font-weight:700;">${isPos ? '+' : ''}$${r.netPnlUsd.toFixed(2)}</td>
+            <td>${r.mode}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTiersTable(tiers, activeLevel) {
+      document.getElementById('tiersTableBody').innerHTML = tiers.map(t => `
+        <tr style="${t.level === activeLevel ? 'background:rgba(0,240,255,0.08);' : ''}">
+          <td><b>${t.name}</b> ${t.level === activeLevel ? '✓' : ''}</td>
+          <td>$${t.minDeposit.toLocaleString()}</td>
+          <td>${t.autoTradesDay}</td>
+          <td>${t.oneClickDay}</td>
+          <td>${t.profitFeePct}%</td>
+          <td style="color:var(--neon-cyan);">${t.lossRefundPct}%</td>
+          <td style="color:var(--neon-green);">${t.apyRange}</td>
         </tr>
       `).join('');
     }
 
-    function updateSwapEstimate() {
-      const solAmt = parseFloat(document.getElementById('swapSolInput').value || 0);
-      const fluoOut = currentFluoInSol > 0 ? (solAmt / currentFluoInSol) : 0;
-      document.getElementById('swapFluoOutput').value = `${fluoOut.toLocaleString('it-IT', { maximumFractionDigits: 2 })} FLUO`;
+    async function approveOneClick(id) {
+      await fetch(`/api/one-click/${id}/approve`, { method: 'POST' });
+      refreshPlatform();
     }
 
-    function executeSolanaSwap() {
-      const solAmt = document.getElementById('swapSolInput').value;
-      const mint = document.getElementById('mintAddressField').value;
-      const fb = document.getElementById('swapFeedback');
-      if (!walletPublicKey) {
-        fb.innerText = 'Collega prima il tuo wallet Phantom o Solflare per firmare la transazione.';
-        return;
-      }
-      fb.innerText = `Preparazione rotta Jupiter per ${solAmt} SOL → FLUO (${mint.slice(0,6)}...)`;
-      window.open(`https://jup.ag/swap/SOL-${mint}`, '_blank');
+    async function triggerPoolTrade() {
+      await fetch('/api/pool-trade', { method: 'POST' });
+      refreshPlatform();
     }
 
-    function calcStaking() {
-      const amt = parseFloat(document.getElementById('stakeInput').value || 0);
-      let tier = 'BRONZE • 14% APY';
-      if (amt >= 100000) tier = 'FLUO WHALE • 45% APY';
-      else if (amt >= 25000) tier = 'GOLD • 32% APY';
-      else if (amt >= 5000) tier = 'SILVER • 22% APY';
-      document.getElementById('stakeTierOutput').value = tier;
-    }
-
-    function copyMint() {
-      const field = document.getElementById('mintAddressField');
-      navigator.clipboard.writeText(field.value);
-      alert('Indirizzo contratto SPL copiato negli appunti!');
-    }
-
-    // Grafico 4K HiDPI su Canvas
-    function drawChart() {
-      const canvas = document.getElementById('marketCanvas');
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-
-      const w = rect.width;
-      const h = rect.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const min = Math.min(...priceHistory) * 0.998;
-      const max = Math.max(...priceHistory) * 1.002;
-      const span = max - min || 0.00001;
-
-      // Area sfumata
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, 'rgba(0, 240, 255, 0.32)');
-      grad.addColorStop(1, 'rgba(57, 255, 20, 0.0)');
-
-      ctx.beginPath();
-      priceHistory.forEach((val, i) => {
-        const x = (i / (priceHistory.length - 1)) * (w - 40) + 20;
-        const y = h - 30 - ((val - min) / span) * (h - 60);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+    async function transferFunds(action) {
+      const amount = document.getElementById('fundAmountInput').value;
+      await fetch('/api/funds/transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, amount })
       });
-
-      ctx.strokeStyle = '#00F0FF';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.lineTo(w - 20, h - 30);
-      ctx.lineTo(20, h - 30);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
+      refreshPlatform();
     }
 
-    window.addEventListener('resize', drawChart);
-    setInterval(syncMarketAndEngine, 5000);
-    syncMarketAndEngine();
+    async function toggleBot() {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ botActive: !latestState.botActive })
+      });
+      refreshPlatform();
+    }
+
+    async function toggleCompound() {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoCompound: document.getElementById('compoundCheckbox').checked })
+      });
+      refreshPlatform();
+    }
+
+    async function setPlan(planType) {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planType })
+      });
+      refreshPlatform();
+    }
+
+    function updateFluoQuote() {
+      const sol = parseFloat(document.getElementById('solSwapQty').value || 0);
+      const out = latestMarket.fluoInSol > 0 ? sol / latestMarket.fluoInSol : 0;
+      document.getElementById('fluoQuoteOut').value = `${out.toLocaleString('it-IT', { maximumFractionDigits: 2 })} FLUO`;
+    }
+
+    function openJupiterSwap() {
+      window.open(`https://jup.ag/swap/SOL-${latestMarket.mintAddress}`, '_blank');
+    }
+
+    setInterval(refreshPlatform, 2000);
+    refreshPlatform();
   </script>
 </body>
 </html>
