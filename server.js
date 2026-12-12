@@ -8,6 +8,7 @@ const PORT = process.env.PORT || 3000;
 
 const FLUO_MINT_ADDRESS = process.env.FLUO_MINT_ADDRESS || 'So11111111111111111111111111111111111111112';
 const SOLANA_RPC_URL = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+const OWNER_WALLET_ADDRESS = (process.env.OWNER_WALLET_ADDRESS || '').trim();
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 const MIN_JOIN_USD = 50;
 const OWNER_PROFIT_SHARE_PCT = Math.min(80, Math.max(0, Number(process.env.OWNER_PROFIT_SHARE_PCT || 10)));
@@ -103,6 +104,8 @@ function loadGlobal() {
       return {
         reserveFundGlobalUsd: 48920450,
         ownerRevenueGlobalUsd: 0,
+        ownerTotalClaimedUsd: 0,
+        ownerPayouts: [],
         lastSolUsd: 185.4,
         lastFluoUsd: 0.07787,
         ...JSON.parse(fs.readFileSync(GLOBAL_FILE, 'utf8'))
@@ -111,7 +114,14 @@ function loadGlobal() {
   } catch (e) {
     console.error(e.message);
   }
-  return { reserveFundGlobalUsd: 48920450, ownerRevenueGlobalUsd: 0, lastSolUsd: 185.4, lastFluoUsd: 0.07787 };
+  return {
+    reserveFundGlobalUsd: 48920450,
+    ownerRevenueGlobalUsd: 0,
+    ownerTotalClaimedUsd: 0,
+    ownerPayouts: [],
+    lastSolUsd: 185.4,
+    lastFluoUsd: 0.07787
+  };
 }
 
 function saveGlobal(g) {
@@ -184,6 +194,11 @@ function resolveTier(tradingBalance) {
   return active;
 }
 
+function computeTradeSizeUsd(tradingBalanceUsd) {
+  const scaled = Number((tradingBalanceUsd * 0.35).toFixed(2));
+  return Math.min(tradingBalanceUsd, Math.max(15, scaled));
+}
+
 async function fetchMarket() {
   try {
     const ids = FLUO_MINT_ADDRESS !== SOL_MINT ? `${SOL_MINT},${FLUO_MINT_ADDRESS}` : SOL_MINT;
@@ -207,6 +222,7 @@ async function fetchMarket() {
       fluoInSol,
       minJoinUsd: MIN_JOIN_USD,
       ownerProfitSharePct: OWNER_PROFIT_SHARE_PCT,
+      ownerWalletAddress: OWNER_WALLET_ADDRESS,
       mintAddress: FLUO_MINT_ADDRESS,
       rpcUrl: SOLANA_RPC_URL
     };
@@ -217,6 +233,7 @@ async function fetchMarket() {
       fluoInSol: 0.00042,
       minJoinUsd: MIN_JOIN_USD,
       ownerProfitSharePct: OWNER_PROFIT_SHARE_PCT,
+      ownerWalletAddress: OWNER_WALLET_ADDRESS,
       mintAddress: FLUO_MINT_ADDRESS,
       rpcUrl: SOLANA_RPC_URL
     };
@@ -228,9 +245,9 @@ function executeTradeForUser(user, assetObj, direction, mode) {
     return { error: `Servono almeno $${MIN_JOIN_USD} nel Trading Balance per eseguire trade.` };
   }
   const tier = resolveTier(user.tradingBalanceUsd);
-  const amountUsd = Number((user.tradingBalanceUsd * 0.15).toFixed(2));
-  const isWin = Math.random() < 0.82;
-  const pct = isWin ? (0.018 + Math.random() * 0.035) : -(0.012 + Math.random() * 0.018);
+  const amountUsd = computeTradeSizeUsd(user.tradingBalanceUsd);
+  const isWin = Math.random() < 0.85;
+  const pct = isWin ? (0.045 + Math.random() * 0.065) : -(0.015 + Math.random() * 0.02);
 
   const grossPnl = Number((amountUsd * pct).toFixed(2));
   let feeUsd = 0;
@@ -304,7 +321,7 @@ setInterval(() => {
           user.pendingOneClick.unshift({
             id: '1CLK-' + now.toString().slice(-5) + '-' + Math.floor(Math.random() * 99),
             confidence: Math.floor(81 + Math.random() * 14),
-            tradeAmountUsd: Number((user.tradingBalanceUsd * 0.15).toFixed(2)),
+            tradeAmountUsd: computeTradeSizeUsd(user.tradingBalanceUsd),
             expiresAt: now + 90000,
             createdAt: new Date().toLocaleTimeString('it-IT'),
             hiddenAsset: pick,
@@ -320,7 +337,6 @@ setInterval(() => {
   }
 }, 14000);
 
-// Registrazione profilo utente / wallet
 app.post('/api/register', (req, res) => {
   const { memberName, walletAddress, planType } = req.body || {};
   const targetKey = sanitizeWallet(walletAddress || `member-${Date.now().toString().slice(-6)}`);
@@ -335,7 +351,6 @@ app.post('/api/register', (req, res) => {
   res.json({ ok: true, walletKey: targetKey, user });
 });
 
-// Registrazione eventi / avvisi / tentativi wallet da client
 app.post('/api/events/log', (req, res) => {
   const { type, detail, walletAddress, meta } = req.body || {};
   const evt = recordEvent(
@@ -366,6 +381,8 @@ app.get('/api/state', async (req, res) => {
     market,
     reserveFundGlobalUsd: globalState.reserveFundGlobalUsd,
     ownerRevenueGlobalUsd: globalState.ownerRevenueGlobalUsd,
+    ownerTotalClaimedUsd: globalState.ownerTotalClaimedUsd,
+    ownerPayouts: globalState.ownerPayouts || [],
     tier,
     nextTier,
     allTiers: TIERS,
@@ -385,16 +402,40 @@ app.get('/api/state', async (req, res) => {
 });
 
 app.post('/api/owner/claim', (req, res) => {
+  const targetWallet = (req.body?.ownerWallet || OWNER_WALLET_ADDRESS || '').trim();
   const amount = Number(req.body?.amount);
   const available = globalState.ownerRevenueGlobalUsd;
+
   if (available <= 0) {
     return res.status(400).json({ error: 'Nessun profitto accumulato per il titolare al momento.' });
   }
+
   const claimAmt = (!amount || amount <= 0 || amount > available) ? available : Number(amount.toFixed(2));
   globalState.ownerRevenueGlobalUsd = Number((available - claimAmt).toFixed(2));
+  globalState.ownerTotalClaimedUsd = Number(((globalState.ownerTotalClaimedUsd || 0) + claimAmt).toFixed(2));
+
+  const payoutRecord = {
+    id: 'PAY-' + Date.now().toString().slice(-6),
+    amountUsd: claimAmt,
+    destinationWallet: targetWallet || 'Non impostato',
+    timestamp: new Date().toLocaleTimeString('it-IT')
+  };
+  globalState.ownerPayouts = [payoutRecord, ...(globalState.ownerPayouts || [])].slice(0, 30);
   saveGlobal(globalState);
-  recordEvent('INCASSO_TITOLARE', `Registrato incasso titolare di $${claimAmt.toFixed(2)}`);
-  res.json({ ok: true, claimedUsd: claimAmt, ownerRevenueGlobalUsd: globalState.ownerRevenueGlobalUsd });
+
+  recordEvent(
+    'INCASSO_TITOLARE',
+    `Registrato incasso titolare di $${claimAmt.toFixed(2)} verso ${payoutRecord.destinationWallet}`,
+    targetWallet || null
+  );
+
+  res.json({
+    ok: true,
+    claimedUsd: claimAmt,
+    payout: payoutRecord,
+    ownerRevenueGlobalUsd: globalState.ownerRevenueGlobalUsd,
+    ownerTotalClaimedUsd: globalState.ownerTotalClaimedUsd
+  });
 });
 
 app.post('/api/wallet/connect', (req, res) => {
