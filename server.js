@@ -2,12 +2,23 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const {
+  Connection,
+  Keypair,
+  PublicKey,
+  Transaction
+} = require('@solana/web3.js');
+const {
+  getOrCreateAssociatedTokenAccount,
+  createTransferInstruction
+} = require('@solana/spl-token');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const FLUO_MINT_ADDRESS = process.env.FLUO_MINT_ADDRESS || 'So11111111111111111111111111111111111111112';
-const SOLANA_RPC_URL = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+const FLUO_MINT_ADDRESS = (process.env.FLUO_MINT_ADDRESS || 'So11111111111111111111111111111111111111112').trim();
+const FLUO_DECIMALS = Math.min(9, Math.max(0, Number(process.env.FLUO_DECIMALS || 6)));
+const SOLANA_RPC_URL = (process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com').trim();
 const OWNER_WALLET_ADDRESS = (process.env.OWNER_WALLET_ADDRESS || '').trim();
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 const MIN_JOIN_USD = 50;
@@ -92,7 +103,7 @@ function recordEvent(type, detail, wallet = null, meta = {}) {
     meta,
     createdAt: new Date().toISOString()
   });
-  if (logs.length > 200) logs.pop();
+  if (logs.length > 250) logs.pop();
   fs.writeFileSync(EVENTS_FILE, JSON.stringify(logs, null, 2), 'utf8');
   return logs[0];
 }
@@ -147,6 +158,7 @@ function defaultUser(key) {
     registeredAt: null,
     onChainSol: 0,
     onChainFluo: 0,
+    lastClaimSignature: null,
     planType: 'STANDARD',
     autoCompound: true,
     botActive: true,
@@ -199,6 +211,64 @@ function computeTradeSizeUsd(tradingBalanceUsd) {
   return Math.min(tradingBalanceUsd, Math.max(15, scaled));
 }
 
+function getTreasuryKeypair() {
+  const raw = process.env.TREASURY_PRIVATE_KEY_JSON;
+  if (!raw) return null;
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr) || arr.length !== 64) return null;
+    return Keypair.fromSecretKey(Uint8Array.from(arr));
+  } catch {
+    return null;
+  }
+}
+
+async function sendSplFluoOnChain(recipientAddress, amountUi) {
+  const treasury = getTreasuryKeypair();
+  if (!treasury) {
+    return { sent: false, reason: 'TREASURY_PRIVATE_KEY_JSON non configurata' };
+  }
+  if (!FLUO_MINT_ADDRESS || FLUO_MINT_ADDRESS === SOL_MINT) {
+    return { sent: false, reason: 'FLUO_MINT_ADDRESS non impostato su un mint SPL reale' };
+  }
+
+  const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
+  const mintPubkey = new PublicKey(FLUO_MINT_ADDRESS);
+  const recipientPubkey = new PublicKey(recipientAddress);
+
+  const sourceAta = await getOrCreateAssociatedTokenAccount(
+    connection,
+    treasury,
+    mintPubkey,
+    treasury.publicKey
+  );
+
+  const destAta = await getOrCreateAssociatedTokenAccount(
+    connection,
+    treasury,
+    mintPubkey,
+    recipientPubkey
+  );
+
+  const rawUnits = BigInt(Math.round(Number(amountUi) * Math.pow(10, FLUO_DECIMALS)));
+  if (rawUnits <= 0n) {
+    return { sent: false, reason: 'Importo raw inferiore a 1 unità base' };
+  }
+
+  const tx = new Transaction().add(
+    createTransferInstruction(
+      sourceAta.address,
+      destAta.address,
+      treasury.publicKey,
+      rawUnits
+    )
+  );
+
+  const signature = await connection.sendTransaction(tx, [treasury], { skipPreflight: false });
+  await connection.confirmTransaction(signature, 'confirmed');
+  return { sent: true, signature };
+}
+
 async function fetchMarket() {
   try {
     const ids = FLUO_MINT_ADDRESS !== SOL_MINT ? `${SOL_MINT},${FLUO_MINT_ADDRESS}` : SOL_MINT;
@@ -224,6 +294,7 @@ async function fetchMarket() {
       ownerProfitSharePct: OWNER_PROFIT_SHARE_PCT,
       ownerWalletAddress: OWNER_WALLET_ADDRESS,
       mintAddress: FLUO_MINT_ADDRESS,
+      onChainClaimEnabled: Boolean(getTreasuryKeypair() && FLUO_MINT_ADDRESS && FLUO_MINT_ADDRESS !== SOL_MINT),
       rpcUrl: SOLANA_RPC_URL
     };
   } catch {
@@ -235,6 +306,7 @@ async function fetchMarket() {
       ownerProfitSharePct: OWNER_PROFIT_SHARE_PCT,
       ownerWalletAddress: OWNER_WALLET_ADDRESS,
       mintAddress: FLUO_MINT_ADDRESS,
+      onChainClaimEnabled: Boolean(getTreasuryKeypair() && FLUO_MINT_ADDRESS && FLUO_MINT_ADDRESS !== SOL_MINT),
       rpcUrl: SOLANA_RPC_URL
     };
   }
@@ -387,7 +459,7 @@ app.get('/api/state', async (req, res) => {
     nextTier,
     allTiers: TIERS,
     plans: PLANS,
-    recentEvents: loadEvents().slice(0, 25),
+    recentEvents: loadEvents().slice(0, 30),
     user: {
       ...user,
       pendingOneClick: user.pendingOneClick.map(p => ({
@@ -523,17 +595,61 @@ app.post('/api/tap/sync', (req, res) => {
   res.json({ ok: true, tapPointsPending: user.tapPointsPending, totalTapsCount: user.totalTapsCount });
 });
 
-app.post('/api/tap/claim', (req, res) => {
+app.post('/api/tap/claim', async (req, res) => {
   const key = getWalletKey(req);
   const user = loadUser(key);
-  if (!user.walletAddress) return res.status(400).json({ error: 'Collega o registra prima il wallet Solana.' });
-  if (user.tapPointsPending <= 0) return res.status(400).json({ error: 'Nessun FLUO da riscattare.' });
-  const claimed = user.tapPointsPending;
-  user.onChainFluo = Number((user.onChainFluo + claimed).toFixed(2));
+  if (!user.walletAddress) {
+    recordEvent('TAP_CLAIM_ERRORE', 'Tentativo riscatto FLUO senza wallet registrato');
+    return res.status(400).json({ error: 'Collega o registra prima il wallet Solana.' });
+  }
+  if (user.tapPointsPending <= 0) {
+    recordEvent('TAP_CLAIM_ERRORE', 'Tentativo riscatto con 0 FLUO pendenti', user.walletAddress);
+    return res.status(400).json({ error: 'Nessun FLUO da riscattare.' });
+  }
+
+  const amountToClaim = Number(user.tapPointsPending.toFixed(2));
+  let onChainTx = null;
+  let onChainError = null;
+
+  try {
+    const sentRes = await sendSplFluoOnChain(user.walletAddress, amountToClaim);
+    if (sentRes.sent) {
+      onChainTx = sentRes.signature;
+      user.lastClaimSignature = onChainTx;
+    } else {
+      onChainError = sentRes.reason;
+    }
+  } catch (err) {
+    onChainError = err.message;
+  }
+
+  user.onChainFluo = Number((user.onChainFluo + amountToClaim).toFixed(2));
   user.tapPointsPending = 0;
   saveUser(key, user);
-  recordEvent('TAP_CLAIM', `Riscattati +${claimed} FLUO`, key);
-  res.json({ ok: true, claimed, onChainFluo: user.onChainFluo });
+
+  if (onChainTx) {
+    recordEvent(
+      'TAP_CLAIM_ONCHAIN',
+      `Inviati +${amountToClaim} FLUO su Solana • Tx: ${onChainTx.slice(0, 12)}...`,
+      user.walletAddress,
+      { signature: onChainTx, amount: amountToClaim }
+    );
+  } else {
+    recordEvent(
+      'TAP_CLAIM_LOG',
+      `Registrati +${amountToClaim} FLUO (invio on-chain non attivo: ${onChainError || 'verifica env'})`,
+      user.walletAddress,
+      { amount: amountToClaim, reason: onChainError }
+    );
+  }
+
+  res.json({
+    ok: true,
+    claimed: amountToClaim,
+    onChainFluo: user.onChainFluo,
+    signature: onChainTx,
+    onChainError
+  });
 });
 
 app.get('/api/jupiter/quote', async (req, res) => {
@@ -544,7 +660,7 @@ app.get('/api/jupiter/quote', async (req, res) => {
 
     const inputMint = side === 'SELL' ? FLUO_MINT_ADDRESS : SOL_MINT;
     const outputMint = side === 'SELL' ? SOL_MINT : FLUO_MINT_ADDRESS;
-    const decimals = side === 'SELL' ? 6 : 9;
+    const decimals = side === 'SELL' ? FLUO_DECIMALS : 9;
     const rawAmount = Math.round(num * Math.pow(10, decimals));
 
     const r = await fetch(`https://quote-api.jup.ag/v6/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${rawAmount}&slippageBps=100`);
