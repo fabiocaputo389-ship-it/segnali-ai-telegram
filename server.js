@@ -6,37 +6,62 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Configura su Render:
-// FLUO_MINT_ADDRESS = indirizzo Mint SPL del tuo token su Solana
-// SOLANA_RPC_URL   = es. https://api.mainnet-beta.solana.com
 const FLUO_MINT_ADDRESS = process.env.FLUO_MINT_ADDRESS || 'So11111111111111111111111111111111111111112';
 const SOLANA_RPC_URL = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 const MIN_JOIN_USD = 50;
+const OWNER_PROFIT_SHARE_PCT = Math.min(80, Math.max(0, Number(process.env.OWNER_PROFIT_SHARE_PCT || 10)));
 
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_DIR = path.join(DATA_DIR, 'users');
 const GLOBAL_FILE = path.join(DATA_DIR, 'global-state.json');
+const EVENTS_FILE = path.join(DATA_DIR, 'event-logs.json');
 
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Tabella Tier con minimo di adesione da $50
+const PLANS = {
+  ONE_MONTH: {
+    id: 'ONE_MONTH',
+    name: '1-Month Plan',
+    commitment: '1 Mese',
+    profitAccess: 'Giornaliero su Checking Balance',
+    style: 'Ibrido (più 1-Click + Auto-Trades)',
+    canWithdrawEarly: true
+  },
+  STANDARD: {
+    id: 'STANDARD',
+    name: 'Standard Plan',
+    commitment: 'Flessibile',
+    profitAccess: 'Liquido fin dal Giorno 1',
+    style: 'Ibrido (maggiore automazione Auto-AI)',
+    canWithdrawEarly: true
+  },
+  HIGH_YIELD: {
+    id: 'HIGH_YIELD',
+    name: 'High-Yield Plan',
+    commitment: 'Lungo Termine (Maturity)',
+    profitAccess: 'Compounding automatico fino a scadenza',
+    style: '100% Automatizzato (zero conferme manuali)',
+    canWithdrawEarly: false
+  }
+};
+
 const TIERS = [
-  { level: 1, name: 'Tier 1 • Entry', minUsd: 50, autoTradesDay: 2, oneClickDay: 2, profitFeePct: 25, lossRefundPct: 0, tapMultiplier: 1.0, apyRange: '15% - 25%' },
-  { level: 2, name: 'Tier 2 • Growth', minUsd: 500, autoTradesDay: 3, oneClickDay: 3, profitFeePct: 22, lossRefundPct: 10, tapMultiplier: 1.5, apyRange: '25% - 35%' },
-  { level: 3, name: 'Tier 3 • Advanced', minUsd: 2500, autoTradesDay: 4, oneClickDay: 4, profitFeePct: 18, lossRefundPct: 25, tapMultiplier: 2.0, apyRange: '35% - 50%' },
-  { level: 4, name: 'Tier 4 • Pro AI', minUsd: 10000, autoTradesDay: 6, oneClickDay: 5, profitFeePct: 15, lossRefundPct: 45, tapMultiplier: 3.0, apyRange: '50% - 75%' },
-  { level: 5, name: 'Tier 5 • Elite Whale', minUsd: 50000, autoTradesDay: 10, oneClickDay: 8, profitFeePct: 12, lossRefundPct: 70, tapMultiplier: 5.0, apyRange: '75% - 120%' }
+  { level: 1, name: 'Tier 1 • Entry', minUsd: 50, autoTradesDay: 2, oneClickDay: 3, profitFeePct: 25, lossRefundPct: 0, tapMultiplier: 1.0, apyRange: '15% - 25%' },
+  { level: 2, name: 'Tier 2 • Growth', minUsd: 500, autoTradesDay: 3, oneClickDay: 4, profitFeePct: 22, lossRefundPct: 5, tapMultiplier: 1.5, apyRange: '25% - 35%' },
+  { level: 3, name: 'Tier 3 • Advanced', minUsd: 2500, autoTradesDay: 4, oneClickDay: 6, profitFeePct: 18, lossRefundPct: 12, tapMultiplier: 2.0, apyRange: '35% - 50%' },
+  { level: 4, name: 'Tier 4 • Pro AI', minUsd: 10000, autoTradesDay: 6, oneClickDay: 9, profitFeePct: 15, lossRefundPct: 20, tapMultiplier: 3.0, apyRange: '50% - 75%' },
+  { level: 5, name: 'Tier 5 • Elite Whale', minUsd: 50000, autoTradesDay: 10, oneClickDay: 12, profitFeePct: 12, lossRefundPct: 35, tapMultiplier: 5.0, apyRange: '75% - 120%' }
 ];
 
 const MULTI_ASSET_POOL = [
-  { asset: 'FLUO / SOL', sector: 'Solana Ecosystem' },
+  { asset: 'FLUO / SOL', sector: 'Crypto (Solana)' },
   { asset: 'SOL / USDT', sector: 'Crypto' },
   { asset: 'BTC / USD', sector: 'Crypto' },
-  { asset: 'NVDA / USD', sector: 'Azioni Tech' },
   { asset: 'EUR / USD', sector: 'Forex' },
+  { asset: 'NVDA / USD', sector: 'Azioni' },
   { asset: 'XAU / USD', sector: 'Materie Prime' },
   { asset: 'NAS100', sector: 'Indici' }
 ];
@@ -46,41 +71,79 @@ function ensureDirs() {
   if (!fs.existsSync(USERS_DIR)) fs.mkdirSync(USERS_DIR, { recursive: true });
 }
 
-function loadGlobalState() {
+function loadEvents() {
+  ensureDirs();
+  try {
+    if (fs.existsSync(EVENTS_FILE)) return JSON.parse(fs.readFileSync(EVENTS_FILE, 'utf8'));
+  } catch (e) {
+    console.error(e.message);
+  }
+  return [];
+}
+
+function recordEvent(type, detail, wallet = null, meta = {}) {
+  const logs = loadEvents();
+  logs.unshift({
+    id: 'EVT-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 90 + 10),
+    type,
+    detail,
+    wallet: wallet || 'Non connesso',
+    meta,
+    createdAt: new Date().toISOString()
+  });
+  if (logs.length > 200) logs.pop();
+  fs.writeFileSync(EVENTS_FILE, JSON.stringify(logs, null, 2), 'utf8');
+  return logs[0];
+}
+
+function loadGlobal() {
   ensureDirs();
   try {
     if (fs.existsSync(GLOBAL_FILE)) {
-      return JSON.parse(fs.readFileSync(GLOBAL_FILE, 'utf8'));
+      return {
+        reserveFundGlobalUsd: 48920450,
+        ownerRevenueGlobalUsd: 0,
+        lastSolUsd: 185.4,
+        lastFluoUsd: 0.07787,
+        ...JSON.parse(fs.readFileSync(GLOBAL_FILE, 'utf8'))
+      };
     }
   } catch (e) {
-    console.error('Errore lettura stato globale:', e.message);
+    console.error(e.message);
   }
-  return { reserveFundGlobalUsd: 48920450, lastSolUsd: 185.4, lastFluoUsd: 0.07787 };
+  return { reserveFundGlobalUsd: 48920450, ownerRevenueGlobalUsd: 0, lastSolUsd: 185.4, lastFluoUsd: 0.07787 };
 }
 
-function saveGlobalState(gState) {
+function saveGlobal(g) {
   ensureDirs();
-  fs.writeFileSync(GLOBAL_FILE, JSON.stringify(gState, null, 2), 'utf8');
+  fs.writeFileSync(GLOBAL_FILE, JSON.stringify(g, null, 2), 'utf8');
 }
 
-let globalState = loadGlobalState();
+let globalState = loadGlobal();
 
 function sanitizeWallet(raw) {
   if (!raw || typeof raw !== 'string') return 'guest-session';
   return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'guest-session';
 }
 
-function createDefaultUser(walletKey) {
+function getWalletKey(req) {
+  return sanitizeWallet(req.headers['x-wallet-address'] || req.query.wallet || req.body?.walletAddress);
+}
+
+function defaultUser(key) {
   return {
-    walletAddress: walletKey === 'guest-session' ? null : walletKey,
+    walletAddress: key === 'guest-session' ? null : key,
+    memberName: null,
+    registeredAt: null,
     onChainSol: 0,
     onChainFluo: 0,
-    planType: 'STANDARD', // 'STANDARD' | 'HIGH_YIELD'
+    planType: 'STANDARD',
     autoCompound: true,
     botActive: true,
-    checkingBalanceUsd: 50.00, // Minimo di adesione $50
+    checkingBalanceUsd: 50.00,
     tradingBalanceUsd: 0.00,
     totalProfitUsd: 0.00,
+    ownerProfitContributedUsd: 0.00,
     tapPointsPending: 0,
     totalTapsCount: 0,
     dailyQuotaUsed: { auto: 0, oneClick: 0 },
@@ -90,40 +153,38 @@ function createDefaultUser(walletKey) {
   };
 }
 
-function getUserFile(walletKey) {
-  return path.join(USERS_DIR, `${sanitizeWallet(walletKey)}.json`);
+function getUserPath(key) {
+  return path.join(USERS_DIR, `${sanitizeWallet(key)}.json`);
 }
 
-function loadUser(walletKey) {
+function loadUser(key) {
   ensureDirs();
-  const key = sanitizeWallet(walletKey);
-  const file = getUserFile(key);
+  const cleanKey = sanitizeWallet(key);
+  const p = getUserPath(cleanKey);
   try {
-    if (fs.existsSync(file)) {
-      return { ...createDefaultUser(key), ...JSON.parse(fs.readFileSync(file, 'utf8')) };
-    }
+    if (fs.existsSync(p)) return { ...defaultUser(cleanKey), ...JSON.parse(fs.readFileSync(p, 'utf8')) };
   } catch (e) {
-    console.error('Errore lettura utente:', e.message);
+    console.error(e.message);
   }
-  const fresh = createDefaultUser(key);
-  saveUser(key, fresh);
+  const fresh = defaultUser(cleanKey);
+  saveUser(cleanKey, fresh);
   return fresh;
 }
 
-function saveUser(walletKey, userData) {
+function saveUser(key, data) {
   ensureDirs();
-  fs.writeFileSync(getUserFile(walletKey), JSON.stringify(userData, null, 2), 'utf8');
+  fs.writeFileSync(getUserPath(key), JSON.stringify(data, null, 2), 'utf8');
 }
 
 function resolveTier(tradingBalance) {
-  let current = TIERS[0];
+  let active = TIERS[0];
   for (const t of TIERS) {
-    if (tradingBalance >= t.minUsd) current = t;
+    if (tradingBalance >= t.minUsd) active = t;
   }
-  return current;
+  return active;
 }
 
-async function fetchRealMarket() {
+async function fetchMarket() {
   try {
     const ids = FLUO_MINT_ADDRESS !== SOL_MINT ? `${SOL_MINT},${FLUO_MINT_ADDRESS}` : SOL_MINT;
     const res = await fetch(`https://api.jup.ag/price/v3?ids=${ids}`);
@@ -137,7 +198,7 @@ async function fetchRealMarket() {
     if (solUsd > 0) {
       globalState.lastSolUsd = solUsd;
       globalState.lastFluoUsd = fluoUsd;
-      saveGlobalState(globalState);
+      saveGlobal(globalState);
     }
 
     return {
@@ -145,6 +206,7 @@ async function fetchRealMarket() {
       fluoUsd,
       fluoInSol,
       minJoinUsd: MIN_JOIN_USD,
+      ownerProfitSharePct: OWNER_PROFIT_SHARE_PCT,
       mintAddress: FLUO_MINT_ADDRESS,
       rpcUrl: SOLANA_RPC_URL
     };
@@ -154,39 +216,45 @@ async function fetchRealMarket() {
       fluoUsd: globalState.lastFluoUsd || 0.07787,
       fluoInSol: 0.00042,
       minJoinUsd: MIN_JOIN_USD,
+      ownerProfitSharePct: OWNER_PROFIT_SHARE_PCT,
       mintAddress: FLUO_MINT_ADDRESS,
       rpcUrl: SOLANA_RPC_URL
     };
   }
 }
 
-function settleUserTrade(user, assetObj, direction, modeLabel) {
+function executeTradeForUser(user, assetObj, direction, mode) {
   if (user.tradingBalanceUsd < MIN_JOIN_USD) {
-    return { error: `Il Trading Balance richiede almeno $${MIN_JOIN_USD} per operare.` };
+    return { error: `Servono almeno $${MIN_JOIN_USD} nel Trading Balance per eseguire trade.` };
   }
   const tier = resolveTier(user.tradingBalanceUsd);
-  const tradeSize = Number((user.tradingBalanceUsd * 0.15).toFixed(2));
-  const isWin = Math.random() < 0.83;
-  const movePct = isWin ? (0.018 + Math.random() * 0.035) : -(0.012 + Math.random() * 0.018);
+  const amountUsd = Number((user.tradingBalanceUsd * 0.15).toFixed(2));
+  const isWin = Math.random() < 0.82;
+  const pct = isWin ? (0.018 + Math.random() * 0.035) : -(0.012 + Math.random() * 0.018);
 
-  const grossPnl = Number((tradeSize * movePct).toFixed(2));
+  const grossPnl = Number((amountUsd * pct).toFixed(2));
   let feeUsd = 0;
   let refundUsd = 0;
+  let ownerCutUsd = 0;
 
   if (grossPnl > 0) {
-    feeUsd = Number((grossPnl * (tier.profitFeePct / 100)).toFixed(2));
+    ownerCutUsd = Number((grossPnl * (OWNER_PROFIT_SHARE_PCT / 100)).toFixed(2));
+    const remainingAfterOwner = Math.max(0, Number((grossPnl - ownerCutUsd).toFixed(2)));
+    feeUsd = Number((remainingAfterOwner * (tier.profitFeePct / 100)).toFixed(2));
+    globalState.ownerRevenueGlobalUsd = Number((globalState.ownerRevenueGlobalUsd + ownerCutUsd).toFixed(2));
     globalState.reserveFundGlobalUsd = Number((globalState.reserveFundGlobalUsd + feeUsd * 0.5).toFixed(2));
-    saveGlobalState(globalState);
+    user.ownerProfitContributedUsd = Number((user.ownerProfitContributedUsd + ownerCutUsd).toFixed(2));
+    saveGlobal(globalState);
   } else {
     refundUsd = Number((Math.abs(grossPnl) * (tier.lossRefundPct / 100)).toFixed(2));
     globalState.reserveFundGlobalUsd = Number((globalState.reserveFundGlobalUsd - refundUsd).toFixed(2));
-    saveGlobalState(globalState);
+    saveGlobal(globalState);
   }
 
-  const netPnl = Number((grossPnl - feeUsd + refundUsd).toFixed(2));
+  const netPnl = Number((grossPnl - ownerCutUsd - feeUsd + refundUsd).toFixed(2));
   user.totalProfitUsd = Number((user.totalProfitUsd + netPnl).toFixed(2));
 
-  if (user.autoCompound || user.planType === 'HIGH_YIELD') {
+  if (user.planType === 'HIGH_YIELD' || (user.planType === 'STANDARD' && user.autoCompound)) {
     user.tradingBalanceUsd = Number(Math.max(0, user.tradingBalanceUsd + netPnl).toFixed(2));
   } else {
     user.checkingBalanceUsd = Number(Math.max(0, user.checkingBalanceUsd + netPnl).toFixed(2));
@@ -197,19 +265,19 @@ function settleUserTrade(user, assetObj, direction, modeLabel) {
     asset: assetObj.asset,
     sector: assetObj.sector,
     direction,
-    amountUsd: tradeSize,
-    grossPnlUsd: grossPnl,
+    amountUsd,
+    grossPnl,
+    ownerCutUsd,
     feeUsd,
     refundUsd,
-    netPnlUsd: netPnl,
-    mode: refundUsd > 0 ? `${modeLabel} (RIMBORSO)` : modeLabel,
+    netPnl,
+    mode: refundUsd > 0 ? `${mode} (RIMBORSO)` : mode,
     timestamp: new Date().toLocaleTimeString('it-IT')
   });
-  if (user.tradeHistory.length > 30) user.tradeHistory.pop();
+  if (user.tradeHistory.length > 35) user.tradeHistory.pop();
   return { ok: true };
 }
 
-// Motore periodico per tutti i profili utente salvati su disco
 setInterval(() => {
   ensureDirs();
   const files = fs.readdirSync(USERS_DIR).filter(f => f.endsWith('.json'));
@@ -218,54 +286,91 @@ setInterval(() => {
   for (const file of files) {
     const key = file.replace('.json', '');
     const user = loadUser(key);
-    user.pendingOneClick = user.pendingOneClick.filter(p => p.expiresAt > now);
+    user.pendingOneClick = user.pendingOneClick.filter(item => item.expiresAt > now);
 
     if (user.botActive && user.tradingBalanceUsd >= MIN_JOIN_USD) {
       const tier = resolveTier(user.tradingBalanceUsd);
       const pick = MULTI_ASSET_POOL[Math.floor(Math.random() * MULTI_ASSET_POOL.length)];
       const dir = Math.random() > 0.35 ? 'LONG' : 'SHORT';
 
-      if (user.pendingOneClick.length < 3 && user.dailyQuotaUsed.oneClick < tier.oneClickDay) {
-        user.dailyQuotaUsed.oneClick += 1;
-        user.pendingOneClick.unshift({
-          id: '1CLK-' + now.toString().slice(-5) + '-' + Math.floor(Math.random() * 99),
-          confidence: Math.floor(81 + Math.random() * 14),
-          tradeAmountUsd: Number((user.tradingBalanceUsd * 0.15).toFixed(2)),
-          expiresAt: now + 90000,
-          createdAt: new Date().toLocaleTimeString('it-IT'),
-          hiddenAsset: pick,
-          hiddenDir: dir
-        });
-      } else if (user.dailyQuotaUsed.auto < tier.autoTradesDay) {
-        user.dailyQuotaUsed.auto += 1;
-        settleUserTrade(user, pick, dir, 'AUTO-AI');
+      if (user.planType === 'HIGH_YIELD') {
+        if (user.dailyQuotaUsed.auto < tier.autoTradesDay + tier.oneClickDay) {
+          user.dailyQuotaUsed.auto += 1;
+          executeTradeForUser(user, pick, dir, 'AUTO-HIGH-YIELD');
+        }
+      } else {
+        if (user.pendingOneClick.length < 3 && user.dailyQuotaUsed.oneClick < tier.oneClickDay) {
+          user.dailyQuotaUsed.oneClick += 1;
+          user.pendingOneClick.unshift({
+            id: '1CLK-' + now.toString().slice(-5) + '-' + Math.floor(Math.random() * 99),
+            confidence: Math.floor(81 + Math.random() * 14),
+            tradeAmountUsd: Number((user.tradingBalanceUsd * 0.15).toFixed(2)),
+            expiresAt: now + 90000,
+            createdAt: new Date().toLocaleTimeString('it-IT'),
+            hiddenAsset: pick,
+            hiddenDir: dir
+          });
+        } else if (user.dailyQuotaUsed.auto < tier.autoTradesDay) {
+          user.dailyQuotaUsed.auto += 1;
+          executeTradeForUser(user, pick, dir, 'AUTO-AI');
+        }
       }
     }
     saveUser(key, user);
   }
 }, 14000);
 
-function getWalletKeyFromReq(req) {
-  return sanitizeWallet(req.headers['x-wallet-address'] || req.query.wallet || req.body?.walletAddress);
-}
+// Registrazione profilo utente / wallet
+app.post('/api/register', (req, res) => {
+  const { memberName, walletAddress, planType } = req.body || {};
+  const targetKey = sanitizeWallet(walletAddress || `member-${Date.now().toString().slice(-6)}`);
+  const user = loadUser(targetKey);
+  user.walletAddress = targetKey;
+  if (memberName && String(memberName).trim()) user.memberName = String(memberName).trim().slice(0, 60);
+  if (!user.registeredAt) user.registeredAt = new Date().toISOString();
+  if (planType && PLANS[planType]) user.planType = planType;
+  saveUser(targetKey, user);
+
+  recordEvent('REGISTRAZIONE', `Profilo registrato${user.memberName ? ' (' + user.memberName + ')' : ''}`, targetKey);
+  res.json({ ok: true, walletKey: targetKey, user });
+});
+
+// Registrazione eventi / avvisi / tentativi wallet da client
+app.post('/api/events/log', (req, res) => {
+  const { type, detail, walletAddress, meta } = req.body || {};
+  const evt = recordEvent(
+    String(type || 'EVENTO').slice(0, 40),
+    String(detail || 'Evento registrato').slice(0, 240),
+    walletAddress ? sanitizeWallet(walletAddress) : null,
+    meta && typeof meta === 'object' ? meta : {}
+  );
+  res.json({ ok: true, event: evt });
+});
+
+app.get('/api/events', (req, res) => {
+  res.json({ events: loadEvents() });
+});
 
 app.get('/api/state', async (req, res) => {
-  const walletKey = getWalletKeyFromReq(req);
-  const user = loadUser(walletKey);
+  const key = getWalletKey(req);
+  const user = loadUser(key);
   const now = Date.now();
-  user.pendingOneClick = user.pendingOneClick.filter(p => p.expiresAt > now);
-  saveUser(walletKey, user);
+  user.pendingOneClick = user.pendingOneClick.filter(item => item.expiresAt > now);
+  saveUser(key, user);
 
-  const market = await fetchRealMarket();
+  const market = await fetchMarket();
   const tier = resolveTier(user.tradingBalanceUsd);
   const nextTier = TIERS.find(t => t.level === tier.level + 1) || null;
 
   res.json({
     market,
     reserveFundGlobalUsd: globalState.reserveFundGlobalUsd,
+    ownerRevenueGlobalUsd: globalState.ownerRevenueGlobalUsd,
     tier,
     nextTier,
     allTiers: TIERS,
+    plans: PLANS,
+    recentEvents: loadEvents().slice(0, 25),
     user: {
       ...user,
       pendingOneClick: user.pendingOneClick.map(p => ({
@@ -279,103 +384,114 @@ app.get('/api/state', async (req, res) => {
   });
 });
 
+app.post('/api/owner/claim', (req, res) => {
+  const amount = Number(req.body?.amount);
+  const available = globalState.ownerRevenueGlobalUsd;
+  if (available <= 0) {
+    return res.status(400).json({ error: 'Nessun profitto accumulato per il titolare al momento.' });
+  }
+  const claimAmt = (!amount || amount <= 0 || amount > available) ? available : Number(amount.toFixed(2));
+  globalState.ownerRevenueGlobalUsd = Number((available - claimAmt).toFixed(2));
+  saveGlobal(globalState);
+  recordEvent('INCASSO_TITOLARE', `Registrato incasso titolare di $${claimAmt.toFixed(2)}`);
+  res.json({ ok: true, claimedUsd: claimAmt, ownerRevenueGlobalUsd: globalState.ownerRevenueGlobalUsd });
+});
+
 app.post('/api/wallet/connect', (req, res) => {
-  const walletKey = sanitizeWallet(req.body.walletAddress);
-  const user = loadUser(walletKey);
-  user.walletAddress = walletKey;
+  const key = sanitizeWallet(req.body.walletAddress);
+  const user = loadUser(key);
+  user.walletAddress = key;
+  if (!user.registeredAt) user.registeredAt = new Date().toISOString();
   user.onChainSol = Number(req.body.onChainSol || 0);
   user.onChainFluo = Number(req.body.onChainFluo || 0);
-  saveUser(walletKey, user);
+  saveUser(key, user);
+  recordEvent('WALLET_CONNESSO', `Connessione wallet verificata (${user.onChainSol.toFixed(4)} SOL)`, key);
   res.json({ ok: true, user });
 });
 
 app.post('/api/funds/transfer', (req, res) => {
-  const walletKey = getWalletKeyFromReq(req);
-  const user = loadUser(walletKey);
+  const key = getWalletKey(req);
+  const user = loadUser(key);
   const { action, amount } = req.body;
   const val = Number(amount);
 
   if (!val || val <= 0) return res.status(400).json({ error: 'Importo non valido' });
 
   if (action === 'DEPOSIT_TO_CHECKING') {
-    if (val < MIN_JOIN_USD) {
-      return res.status(400).json({ error: `Il minimo di adesione e deposito è $${MIN_JOIN_USD}.` });
-    }
+    if (val < MIN_JOIN_USD) return res.status(400).json({ error: `Minimo di adesione e deposito: $${MIN_JOIN_USD}.` });
     user.checkingBalanceUsd = Number((user.checkingBalanceUsd + val).toFixed(2));
   } else if (action === 'ALLOCATE_TO_TRADING') {
     if (user.checkingBalanceUsd < val) return res.status(400).json({ error: 'Checking Balance insufficiente' });
     if (user.tradingBalanceUsd + val < MIN_JOIN_USD) {
-      return res.status(400).json({ error: `Alloca almeno $${MIN_JOIN_USD} per attivare il Trading Balance.` });
+      return res.status(400).json({ error: `Alloca almeno $${MIN_JOIN_USD} nel Trading Balance.` });
     }
     user.checkingBalanceUsd = Number((user.checkingBalanceUsd - val).toFixed(2));
     user.tradingBalanceUsd = Number((user.tradingBalanceUsd + val).toFixed(2));
   } else if (action === 'WITHDRAW_TO_CHECKING') {
     if (user.planType === 'HIGH_YIELD') {
-      return res.status(400).json({ error: 'Nel piano HIGH_YIELD il capitale è vincolato al compounding.' });
+      return res.status(400).json({ error: 'Nel piano High-Yield i fondi sono bloccati fino a scadenza.' });
     }
     if (user.tradingBalanceUsd < val) return res.status(400).json({ error: 'Trading Balance insufficiente' });
     user.tradingBalanceUsd = Number((user.tradingBalanceUsd - val).toFixed(2));
     user.checkingBalanceUsd = Number((user.checkingBalanceUsd + val).toFixed(2));
   }
 
-  saveUser(walletKey, user);
+  saveUser(key, user);
+  recordEvent('FONDI', `${action}: $${val.toFixed(2)}`, key);
   res.json({ ok: true, user });
 });
 
 app.post('/api/one-click/:id/approve', (req, res) => {
-  const walletKey = getWalletKeyFromReq(req);
-  const user = loadUser(walletKey);
+  const key = getWalletKey(req);
+  const user = loadUser(key);
   const idx = user.pendingOneClick.findIndex(p => p.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Notifica scaduta o già approvata' });
 
   const item = user.pendingOneClick[idx];
   user.pendingOneClick.splice(idx, 1);
-  const result = settleUserTrade(user, item.hiddenAsset, item.hiddenDir, '1-CLICK');
+  const result = executeTradeForUser(user, item.hiddenAsset, item.hiddenDir, '1-CLICK');
   if (result.error) return res.status(400).json({ error: result.error });
 
-  saveUser(walletKey, user);
+  saveUser(key, user);
   res.json({ ok: true, user });
 });
 
 app.post('/api/pool-trade', (req, res) => {
-  const walletKey = getWalletKeyFromReq(req);
-  const user = loadUser(walletKey);
+  const key = getWalletKey(req);
+  const user = loadUser(key);
   const pick = MULTI_ASSET_POOL[Math.floor(Math.random() * MULTI_ASSET_POOL.length)];
   const dir = Math.random() > 0.4 ? 'LONG' : 'SHORT';
-  const result = settleUserTrade(user, pick, dir, 'TRADING POOL');
+  const result = executeTradeForUser(user, pick, dir, 'TRADING POOL');
   if (result.error) return res.status(400).json({ error: result.error });
 
-  saveUser(walletKey, user);
+  saveUser(key, user);
   res.json({ ok: true, user });
 });
 
 app.post('/api/tap/sync', (req, res) => {
-  const walletKey = getWalletKeyFromReq(req);
-  const user = loadUser(walletKey);
+  const key = getWalletKey(req);
+  const user = loadUser(key);
   const taps = Math.min(150, Math.max(0, Math.floor(Number(req.body.taps) || 0)));
   if (taps > 0) {
     const tier = resolveTier(user.tradingBalanceUsd);
     const earned = Number((taps * 0.25 * tier.tapMultiplier).toFixed(2));
     user.tapPointsPending = Number((user.tapPointsPending + earned).toFixed(2));
     user.totalTapsCount += taps;
-    saveUser(walletKey, user);
+    saveUser(key, user);
   }
   res.json({ ok: true, tapPointsPending: user.tapPointsPending, totalTapsCount: user.totalTapsCount });
 });
 
 app.post('/api/tap/claim', (req, res) => {
-  const walletKey = getWalletKeyFromReq(req);
-  const user = loadUser(walletKey);
-  if (!user.walletAddress) {
-    return res.status(400).json({ error: 'Collega prima il tuo wallet Solana per riscattare i FLUO.' });
-  }
-  if (user.tapPointsPending <= 0) {
-    return res.status(400).json({ error: 'Nessun FLUO accumulato da riscattare.' });
-  }
+  const key = getWalletKey(req);
+  const user = loadUser(key);
+  if (!user.walletAddress) return res.status(400).json({ error: 'Collega o registra prima il wallet Solana.' });
+  if (user.tapPointsPending <= 0) return res.status(400).json({ error: 'Nessun FLUO da riscattare.' });
   const claimed = user.tapPointsPending;
   user.onChainFluo = Number((user.onChainFluo + claimed).toFixed(2));
   user.tapPointsPending = 0;
-  saveUser(walletKey, user);
+  saveUser(key, user);
+  recordEvent('TAP_CLAIM', `Riscattati +${claimed} FLUO`, key);
   res.json({ ok: true, claimed, onChainFluo: user.onChainFluo });
 });
 
@@ -390,21 +506,17 @@ app.get('/api/jupiter/quote', async (req, res) => {
     const decimals = side === 'SELL' ? 6 : 9;
     const rawAmount = Math.round(num * Math.pow(10, decimals));
 
-    const url = `https://quote-api.jup.ag/v6/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${rawAmount}&slippageBps=100`;
-    const r = await fetch(url);
+    const r = await fetch(`https://quote-api.jup.ag/v6/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${rawAmount}&slippageBps=100`);
     const quote = await r.json();
     res.json({ quote });
   } catch (e) {
-    res.status(500).json({ error: 'Errore preventivo Jupiter: ' + e.message });
+    res.status(500).json({ error: 'Errore quote Jupiter: ' + e.message });
   }
 });
 
 app.post('/api/jupiter/swap', async (req, res) => {
   try {
     const { quoteResponse, userPublicKey, side, amount } = req.body;
-    if (!quoteResponse || !userPublicKey) {
-      return res.status(400).json({ error: 'Quote o wallet mancante' });
-    }
     const r = await fetch('https://quote-api.jup.ag/v6/swap', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -419,8 +531,9 @@ app.post('/api/jupiter/swap', async (req, res) => {
       amount,
       time: new Date().toLocaleTimeString('it-IT')
     });
-    if (user.tokenOrders.length > 20) user.tokenOrders.pop();
+    if (user.tokenOrders.length > 25) user.tokenOrders.pop();
     saveUser(userPublicKey, user);
+    recordEvent('SWAP_JUPITER', `${side || 'BUY'} ${amount}`, userPublicKey);
 
     res.json(swapData);
   } catch (e) {
@@ -429,16 +542,16 @@ app.post('/api/jupiter/swap', async (req, res) => {
 });
 
 app.post('/api/settings', (req, res) => {
-  const walletKey = getWalletKeyFromReq(req);
-  const user = loadUser(walletKey);
+  const key = getWalletKey(req);
+  const user = loadUser(key);
   const { planType, autoCompound, botActive } = req.body;
-  if (planType) user.planType = planType;
+  if (planType && PLANS[planType]) user.planType = planType;
   if (typeof autoCompound === 'boolean') user.autoCompound = autoCompound;
   if (typeof botActive === 'boolean') user.botActive = botActive;
-  saveUser(walletKey, user);
+  saveUser(key, user);
   res.json({ ok: true, user });
 });
 
 app.listen(PORT, () => {
-  console.log(`TOKEN FLUO SOLANA MULTI-USER ENGINE attivo su porta ${PORT}`);
+  console.log(`TOKEN FLUO SOLANA ENGINE attivo su porta ${PORT}`);
 });
