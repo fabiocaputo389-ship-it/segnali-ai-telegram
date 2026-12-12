@@ -1,7 +1,7 @@
 {
   "name": "token-fluo-solana",
-  "version": "1.0.0",
-  "description": "Piattaforma AI Trading, Staking e Swap su rete Solana - TOKEN FLUO SOLANA",
+  "version": "2.1.0",
+  "description": "Piattaforma AI Multi-Asset & Solana Trading Engine - TOKEN FLUO SOLANA",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
