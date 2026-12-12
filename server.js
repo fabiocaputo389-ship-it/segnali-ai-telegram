@@ -5,7 +5,6 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Configura l'indirizzo Mint reale del Token FLUO nelle Environment Variables di Render
 const FLUO_MINT_ADDRESS = process.env.FLUO_MINT_ADDRESS || 'So11111111111111111111111111111111111111112';
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 
@@ -13,13 +12,13 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Tabella Trading Tiers (avanzamento in base al capitale attivo)
+// Tabella Trading Tiers
 const TIERS = [
-  { level: 1, name: 'Tier 1 • Starter', minDeposit: 300, autoTradesDay: 2, oneClickDay: 2, profitFeePct: 25, lossRefundPct: 0, apyRange: '15% - 25%' },
-  { level: 2, name: 'Tier 2 • Growth', minDeposit: 1500, autoTradesDay: 3, oneClickDay: 3, profitFeePct: 22, lossRefundPct: 10, apyRange: '25% - 35%' },
-  { level: 3, name: 'Tier 3 • Advanced', minDeposit: 5000, autoTradesDay: 4, oneClickDay: 4, profitFeePct: 18, lossRefundPct: 25, apyRange: '35% - 50%' },
-  { level: 4, name: 'Tier 4 • Pro AI', minDeposit: 15000, autoTradesDay: 6, oneClickDay: 5, profitFeePct: 15, lossRefundPct: 45, apyRange: '50% - 75%' },
-  { level: 5, name: 'Tier 5 • Elite Whale', minDeposit: 50000, autoTradesDay: 10, oneClickDay: 8, profitFeePct: 12, lossRefundPct: 70, apyRange: '75% - 120%' }
+  { level: 1, name: 'Tier 1 • Starter', minDeposit: 300, autoTradesDay: 2, oneClickDay: 2, profitFeePct: 25, lossRefundPct: 0, tapMultiplier: 1.0, apyRange: '15% - 25%' },
+  { level: 2, name: 'Tier 2 • Growth', minDeposit: 1500, autoTradesDay: 3, oneClickDay: 3, profitFeePct: 22, lossRefundPct: 10, tapMultiplier: 1.5, apyRange: '25% - 35%' },
+  { level: 3, name: 'Tier 3 • Advanced', minDeposit: 5000, autoTradesDay: 4, oneClickDay: 4, profitFeePct: 18, lossRefundPct: 25, tapMultiplier: 2.0, apyRange: '35% - 50%' },
+  { level: 4, name: 'Tier 4 • Pro AI', minDeposit: 15000, autoTradesDay: 6, oneClickDay: 5, profitFeePct: 15, lossRefundPct: 45, tapMultiplier: 3.0, apyRange: '50% - 75%' },
+  { level: 5, name: 'Tier 5 • Elite Whale', minDeposit: 50000, autoTradesDay: 10, oneClickDay: 8, profitFeePct: 12, lossRefundPct: 70, tapMultiplier: 5.0, apyRange: '75% - 120%' }
 ];
 
 function resolveTier(tradingBalance) {
@@ -30,23 +29,37 @@ function resolveTier(tradingBalance) {
   return current;
 }
 
-// Stato persistente dell'account e del motore AI
+// Stato centrale persistente
 let platformState = {
-  planType: 'STANDARD', // 'STANDARD' oppure 'HIGH_YIELD'
+  planType: 'STANDARD', // 'STANDARD' | 'HIGH_YIELD'
   autoCompound: true,
   botActive: true,
   checkingBalanceUsd: 1250.00,
   tradingBalanceUsd: 5400.00,
   totalProfitUsd: 842.50,
   reserveFundGlobalUsd: 48920450.00,
-  winRatePct: 84.6,
+  // Saldi Token & Picchiettamento
+  solBalance: 12.50,
+  fluoBalance: 15000.00,
+  tapPointsPending: 0,
+  totalTapsCount: 0,
   dailyQuotaUsed: { auto: 1, oneClick: 0 },
   pendingOneClick: [],
+  tokenOrders: [
+    {
+      id: 'ORD-4410',
+      type: 'ACQUISTO',
+      solAmount: 2.0,
+      fluoAmount: 4761.90,
+      priceInSol: 0.00042,
+      time: '11:15:20'
+    }
+  ],
   tradeHistory: [
     {
       id: 'TRD-89412',
       asset: 'FLUO / SOL',
-      sector: 'Crypto',
+      sector: 'Solana Ecosystem',
       direction: 'LONG',
       amountUsd: 540.00,
       grossPnlUsd: 24.30,
@@ -95,7 +108,7 @@ const MULTI_ASSET_POOL = [
   { asset: 'NAS100', sector: 'Indici' }
 ];
 
-// Recupero prezzi reali da Jupiter Price API v3
+// Recupero prezzo reale SOL da Jupiter Price API v3
 async function getRealMarketData() {
   try {
     const ids = FLUO_MINT_ADDRESS !== SOL_MINT ? `${SOL_MINT},${FLUO_MINT_ADDRESS}` : SOL_MINT;
@@ -124,7 +137,6 @@ async function getRealMarketData() {
   }
 }
 
-// Calcolo operazione con commissioni solo sui profitti e rimborso dal Reserve Fund
 function settleTrade(assetObj, direction, modeLabel) {
   const tier = resolveTier(platformState.tradingBalanceUsd);
   const tradeSize = Number((platformState.tradingBalanceUsd * 0.10).toFixed(2));
@@ -169,7 +181,7 @@ function settleTrade(assetObj, direction, modeLabel) {
   if (platformState.tradeHistory.length > 25) platformState.tradeHistory.pop();
 }
 
-// Motore AI periodico: genera segnali 1-Click con countdown e Auto-Trades
+// Ciclo periodico AI
 setInterval(() => {
   const now = Date.now();
   platformState.pendingOneClick = platformState.pendingOneClick.filter(item => item.expiresAt > now);
@@ -197,7 +209,7 @@ setInterval(() => {
   }
 }, 14000);
 
-// Endpoints REST API
+// API Stato Globale
 app.get('/api/state', async (req, res) => {
   const now = Date.now();
   platformState.pendingOneClick = platformState.pendingOneClick.filter(item => item.expiresAt > now);
@@ -223,16 +235,17 @@ app.get('/api/state', async (req, res) => {
   });
 });
 
+// Approvazione 1-Click
 app.post('/api/one-click/:id/approve', (req, res) => {
   const idx = platformState.pendingOneClick.findIndex(p => p.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Notifica scaduta o già approvata' });
-
   const item = platformState.pendingOneClick[idx];
   platformState.pendingOneClick.splice(idx, 1);
   settleTrade(item.hiddenAsset, item.hiddenDir, '1-CLICK');
   res.json({ ok: true });
 });
 
+// Esecuzione manuale Trading Pool
 app.post('/api/pool-trade', (req, res) => {
   const pick = MULTI_ASSET_POOL[Math.floor(Math.random() * MULTI_ASSET_POOL.length)];
   const dir = Math.random() > 0.4 ? 'LONG' : 'SHORT';
@@ -240,6 +253,76 @@ app.post('/api/pool-trade', (req, res) => {
   res.json({ ok: true });
 });
 
+// Picchiettamento (Tap-to-Earn) & Riscatto FLUO
+app.post('/api/tap/sync', (req, res) => {
+  const { taps } = req.body;
+  const count = Math.min(200, Math.max(0, Number(taps) || 0));
+  const tier = resolveTier(platformState.tradingBalanceUsd);
+  const earnedFluo = Number((count * 0.25 * tier.tapMultiplier).toFixed(2));
+  platformState.tapPointsPending = Number((platformState.tapPointsPending + earnedFluo).toFixed(2));
+  platformState.totalTapsCount += count;
+  res.json({ ok: true, tapPointsPending: platformState.tapPointsPending });
+});
+
+app.post('/api/tap/claim', (req, res) => {
+  const reward = platformState.tapPointsPending;
+  if (reward <= 0) return res.status(400).json({ error: 'Nessun FLUO da riscattare' });
+  platformState.fluoBalance = Number((platformState.fluoBalance + reward).toFixed(2));
+  platformState.tapPointsPending = 0;
+  res.json({ ok: true, claimed: reward, fluoBalance: platformState.fluoBalance });
+});
+
+// Acquisto e Vendita Token FLUO (Buy / Sell)
+app.post('/api/token/trade', async (req, res) => {
+  const { side, amount } = req.body; // side: 'BUY' (input SOL) | 'SELL' (input FLUO)
+  const val = Number(amount);
+  if (!val || val <= 0) return res.status(400).json({ error: 'Importo non valido' });
+
+  const market = await getRealMarketData();
+  const rate = market.fluoInSol || 0.00042;
+
+  if (side === 'BUY') {
+    if (platformState.solBalance < val) {
+      return res.status(400).json({ error: 'Saldo SOL insufficiente nel portafoglio piattaforma' });
+    }
+    const fluoBought = Number((val / rate).toFixed(2));
+    platformState.solBalance = Number((platformState.solBalance - val).toFixed(4));
+    platformState.fluoBalance = Number((platformState.fluoBalance + fluoBought).toFixed(2));
+
+    platformState.tokenOrders.unshift({
+      id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+      type: 'ACQUISTO',
+      solAmount: val,
+      fluoAmount: fluoBought,
+      priceInSol: rate,
+      time: new Date().toLocaleTimeString('it-IT')
+    });
+    return res.json({ ok: true, message: `Acquistati ${fluoBought} FLUO per ${val} SOL` });
+  }
+
+  if (side === 'SELL') {
+    if (platformState.fluoBalance < val) {
+      return res.status(400).json({ error: 'Saldo FLUO insufficiente da vendere' });
+    }
+    const solReceived = Number((val * rate).toFixed(4));
+    platformState.fluoBalance = Number((platformState.fluoBalance - val).toFixed(2));
+    platformState.solBalance = Number((platformState.solBalance + solReceived).toFixed(4));
+
+    platformState.tokenOrders.unshift({
+      id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+      type: 'VENDITA',
+      solAmount: solReceived,
+      fluoAmount: val,
+      priceInSol: rate,
+      time: new Date().toLocaleTimeString('it-IT')
+    });
+    return res.json({ ok: true, message: `Venduti ${val} FLUO per ${solReceived} SOL` });
+  }
+
+  res.status(400).json({ error: 'Operazione non valida' });
+});
+
+// Trasferimenti & Impostazioni
 app.post('/api/funds/transfer', (req, res) => {
   const { action, amount } = req.body;
   const val = Number(amount);
