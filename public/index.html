@@ -1152,7 +1152,14 @@
     async function claimTap() {
       const res = await fetch('/api/tap/claim', { method: 'POST', headers: apiHeaders() });
       const data = await res.json();
-      document.getElementById('tapClaimMsg').innerText = data.ok ? `Riscattati +${data.claimed} FLUO!` : (data.error || 'Errore');
+      if (!data.ok) {
+        document.getElementById('tapClaimMsg').innerText = data.error || 'Errore';
+        refreshAll();
+        return;
+      }
+      document.getElementById('tapClaimMsg').innerHTML = data.signature
+        ? `Inviati +${data.claimed} FLUO su Solana! Tx: <b>${data.signature.slice(0, 14)}...</b>`
+        : `Registrati +${data.claimed} FLUO nel log (invio on-chain non attivo: ${data.onChainError || 'configura tesoreria e mint'})`;
       refreshAll();
     }
 
