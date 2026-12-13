@@ -1,7 +1,7 @@
 {
-  "name": "token-fluo-solana",
+  "name": "algosone-style-api-dashboard",
   "version": "1.0.0",
-  "description": "TOKEN FLUO SOLANA AI Trading & FLUO Tap Withdrawal Tracker",
+  "description": "Dashboard stile AlgosOne AI con gestione 1-click/auto, risk management e connettore API reale",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
