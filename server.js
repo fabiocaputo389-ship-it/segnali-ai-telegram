@@ -14,11 +14,9 @@ const CREDS_FILE = path.join(DATA_DIR, 'credentials.json');
 function extractTokenAddress(rawVal) {
   const s = String(rawVal || '').trim();
   if (!s) return '';
-  // Se contiene un URL o testo con "/", prende l'ultimo segmento alfanumerico valido
   const parts = s.split(/[/?#]/).filter(Boolean);
   const candidate = parts.length > 1 ? parts[parts.length - 1] : s;
-  const cleaned = candidate.replace(/[^A-Za-z0-9xX]/g, '');
-  return cleaned;
+  return candidate.replace(/[^A-Za-z0-9xX]/g, '');
 }
 
 const FLUO_TOKEN_ADDRESS = extractTokenAddress(
@@ -295,7 +293,6 @@ async function syncFluoLivePrice(state) {
     return { updated: false, source: state.fluoPriceSource };
   }
 
-  // 1) Prova DexScreener reale
   const dexData = await fetchJsonWithTimeout(
     `https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(FLUO_TOKEN_ADDRESS)}`,
     5000
@@ -320,7 +317,6 @@ async function syncFluoLivePrice(state) {
     }
   }
 
-  // 2) Fallback reale su Pump.fun (per token creati su pump.fun)
   const pumpCoin = await fetchJsonWithTimeout(
     `https://frontend-api.pump.fun/coins/${encodeURIComponent(FLUO_TOKEN_ADDRESS)}`,
     5000
