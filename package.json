@@ -1,14 +1,15 @@
 {
   "name": "token-fluo-solana",
   "version": "1.0.0",
+  "description": "TOKEN FLUO SOLANA AI Trading, Jupiter DEX Swap & FLUO Tap Claim Engine",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "generate-treasury": "node -e 'const { Keypair } = require(\"@solana/web3.js\"); const kp = Keypair.generate(); console.log(\"PUBLIC_KEY:\", kp.publicKey.toBase58()); console.log(\"TREASURY_PRIVATE_KEY_JSON:\", JSON.stringify(Array.from(kp.secretKey)));'"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.9",
-    "@solana/web3.js": "^1.98.0",
-    "cors": "^2.8.5",
+    "@solana/web3.js": "^1.95.8",
     "express": "^4.21.2"
   }
 }
