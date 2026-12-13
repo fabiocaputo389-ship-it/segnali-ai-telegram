@@ -3,107 +3,150 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Trading Command Center 2026 | AlgosOne Mechanics & FLUO</title>
+  <title>AlgosOne Dashboard | FLUO Token, Saldo & Trading</title>
   <style>
     :root {
-      --bg: #070d19;
-      --panel: #0f182b;
-      --panel-2: #15223c;
-      --border: rgba(148, 163, 184, 0.18);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --green: #10b981;
-      --cyan: #06b6d4;
-      --amber: #f59e0b;
+      --bg-deep: #070914;
+      --bg-card: #121526;
+      --bg-card-soft: #181c33;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f5f7ff;
+      --muted: #98a2c2;
+      --blue-cta: #0b63f6;
+      --blue-bright: #1c75ff;
+      --teal-cta: #14869c;
+      --purple-banner: #6f2bd9;
+      --green: #22c55e;
       --red: #ef4444;
+      --gold-grad: linear-gradient(120deg, #6f5320 0%, #a57d32 50%, #7d5b21 100%);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: linear-gradient(180deg, #0b1324 0%, var(--bg) 100%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-deep);
       color: var(--text);
-      padding: 18px;
+      padding-bottom: 88px;
       min-height: 100vh;
     }
 
-    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
 
-    .header {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px 20px;
+    /* Hero header come primo screenshot */
+    .hero-top {
+      background: radial-gradient(circle at 50% 0%, #24219c 0%, #111338 55%, var(--bg-deep) 100%);
+      padding: 16px 18px 28px;
+      text-align: center;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+    }
+
+    .top-bar {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      margin-bottom: 24px;
     }
 
-    .brand { font-size: 1.2rem; font-weight: 800; color: var(--green); }
-    .muted { color: var(--muted); font-size: 0.84rem; }
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 1.05rem;
+    }
 
-    .pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       font-weight: 700;
+    }
+
+    .balance-label {
+      font-size: 1rem;
+      color: #d7defa;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .balance-big {
+      font-size: 2.65rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 14px;
+    }
+
+    .dots {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .dot.active { background: #fff; }
+
+    .sub-filter-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .pill-dark {
+      background: rgba(14, 18, 38, 0.85);
       border: 1px solid var(--border);
-      background: rgba(6, 182, 212, 0.12);
-      color: #67e8f9;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
     }
 
-    .pill.live {
-      background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(16, 185, 129, 0.4);
-      color: #6ee7b7;
+    .btn-deposit-main {
+      width: 100%;
+      max-width: 540px;
+      background: var(--blue-cta);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    .pill.tier {
-      background: rgba(245, 158, 11, 0.14);
-      border-color: rgba(245, 158, 11, 0.35);
-      color: #fcd34d;
-    }
+    .btn-deposit-main:hover { background: var(--blue-bright); }
 
-    .kpis {
+    /* Sezioni principali */
+    .sections {
+      padding: 16px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
+      gap: 14px;
     }
 
-    .kpi {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-    }
-
-    .kpi-label { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
-    .kpi-val { font-size: 1.3rem; font-weight: 800; }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-      gap: 16px;
-    }
-
-    .card {
-      background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+    .fluo-address-strip {
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px;
-    }
-
-    .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
-
-    .signal-item {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: rgba(7, 13, 25, 0.65);
+      padding: 14px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -111,297 +154,911 @@
       flex-wrap: wrap;
     }
 
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 9px 13px;
+    .addr-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: #93c5fd;
+      word-break: break-all;
+    }
+
+    .banner-purple {
+      background: linear-gradient(90deg, #5d22c7 0%, #8638e8 100%);
+      border-radius: 18px;
+      padding: 15px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
       font-weight: 700;
+      font-size: 0.98rem;
       cursor: pointer;
     }
 
-    .btn-approve { background: var(--green); color: #052e16; }
-    .btn-reject { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .btn-primary { background: linear-gradient(90deg, var(--green), var(--cyan)); color: #04131c; }
-    .btn-ghost { background: rgba(148, 163, 184, 0.15); color: var(--text); }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+      color: #d6dcf5;
+      font-weight: 600;
+    }
+
+    .metric-big {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .metric-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .line-bar {
+      height: 3px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+      margin-bottom: 6px;
+    }
+
+    .dash-line {
+      border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    }
+
+    .two-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .sec-heading {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 6px 0 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .gold-card {
+      background: var(--gold-grad);
+      border-radius: 18px;
+      padding: 18px;
+      color: #fff;
+    }
+
+    .tabs-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 12px;
+    }
+
+    .tab-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-soft);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .tab-pill.active {
+      background: #fff;
+      color: #0b0f1d;
+    }
+
+    .kv-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-outline-pill {
+      width: 100%;
+      background: transparent;
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      color: #fff;
+      border-radius: 999px;
+      padding: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .trade-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .ring-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 14px 0;
+    }
+
+    .ring {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: conic-gradient(#1c75ff 0deg 145deg, rgba(255, 255, 255, 0.14) 145deg 360deg);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .ring::after {
+      content: '';
+      width: 174px;
+      height: 174px;
+      border-radius: 50%;
+      background: var(--bg-deep);
+      position: absolute;
+    }
+
+    .ring-center {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+
+    .ring-num { font-size: 3rem; font-weight: 800; line-height: 1.05; }
+    .ring-sub { font-size: 0.72rem; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
+
+    .btn-teal-full {
+      width: 100%;
+      background: var(--teal-cta);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      margin: 10px 0 14px;
+    }
+
+    .profile-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
 
     label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
     input, select {
       width: 100%;
-      padding: 9px 11px;
-      border-radius: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: #08101e;
+      background: var(--bg-deep);
       color: var(--text);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
     }
 
-    .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-mini {
+      background: var(--blue-cta);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
 
-    .logs {
-      max-height: 240px;
-      overflow-y: auto;
+    .status-line {
+      font-size: 0.85rem;
+      color: #93c5fd;
+      min-height: 20px;
+    }
+
+    /* Bottom nav come screenshot */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0d1020;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 8px 4px 10px;
+      z-index: 40;
+    }
+
+    .bnav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 0.82rem;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
     }
 
-    .log-row {
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: rgba(7, 13, 25, 0.7);
-      border: 1px solid rgba(148, 163, 184, 0.12);
-    }
+    .bnav-btn.active { color: #3b82f6; }
 
-    #status-bar { margin-top: 10px; font-size: 0.85rem; color: #67e8f9; }
+    @media (max-width: 640px) {
+      .two-cards { grid-template-columns: 1fr; }
+      .balance-big { font-size: 2.2rem; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="header">
-      <div>
-        <div class="brand">AI TRADING COMMAND CENTER • 2026</div>
-        <div class="muted" id="api-summary">Connessione API: controllo in corso...</div>
-        <div class="muted" id="tier-summary">Tier: caricamento...</div>
-      </div>
-      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <span class="pill tier" id="tier-pill">Tier 1</span>
-        <span class="pill" id="mode-pill">Modalità: 1-Click</span>
-        <span class="pill" id="live-pill">Simulazione</span>
-        <button class="btn-ghost" id="gen-signal-btn">+ Nuovo Segnale</button>
-        <button class="btn-ghost" id="bank-btn">Trading-Bank (0)</button>
-      </div>
-    </div>
-
-    <div class="kpis">
-      <div class="kpi">
-        <div class="kpi-label">SALDO TRADING</div>
-        <div class="kpi-val" id="kpi-balance">$1,000.00</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">RESERVE FUND</div>
-        <div class="kpi-val" id="kpi-reserve">$250.00</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">PROFITTO NETTO TOTALE</div>
-        <div class="kpi-val" id="kpi-profit">$0.00</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">WIN RATE AI</div>
-        <div class="kpi-val" id="kpi-winrate">82.0%</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">TRADING POINTS</div>
-        <div class="kpi-val" id="kpi-points">0</div>
-      </div>
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <div class="card-title">Notifiche Trade (1-Click Approval con Timer)</div>
-        <div id="signals-list"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">Controllo Automazione, Risk & FLUO</div>
-        <label for="exec-mode">Modalità Esecuzione</label>
-        <select id="exec-mode">
-          <option value="false">Semi-Automatica (1-Click Approval)</option>
-          <option value="true">Completamente Automatica</option>
-        </select>
-
-        <label for="balance-input">Saldo Trading (USD)</label>
-        <input type="number" id="balance-input" min="50" step="10" value="1000" />
-
-        <label for="max-alloc">Limite Massimo per Trade (% Saldo)</label>
-        <input type="number" id="max-alloc" min="1" max="20" step="1" value="10" />
-
-        <label for="sl-input">Stop-Loss (%)</label>
-        <input type="number" id="sl-input" min="0.2" max="25" step="0.1" value="2.0" />
-
-        <label for="tp-input">Take-Profit (%)</label>
-        <input type="number" id="tp-input" min="0.5" max="100" step="0.1" value="4.5" />
-
-        <label for="compound-select">Compounding</label>
-        <select id="compound-select">
-          <option value="true">Attivo (Reinvesti sul saldo)</option>
-          <option value="false">Disattivo (Mantieni in riserva)</option>
-        </select>
-
-        <div class="row-btns">
-          <button class="btn-primary" id="save-btn">Salva Parametri</button>
-          <button class="btn-primary" id="fluo-trade-btn">Trade FLUO Investimento</button>
+  <div class="container">
+    <!-- TOP HERO -->
+    <header class="hero-top" id="view-dashboard">
+      <div class="top-bar">
+        <div class="top-left">
+          <button class="icon-btn" id="open-account-btn" title="Il mio account">☰</button>
+          <button class="icon-btn" id="toggle-auto-top" title="Auto mode">◎ <span id="top-bank-count">0</span></button>
         </div>
-        <div id="status-bar"></div>
+        <div class="top-right">
+          <button class="icon-btn" id="gen-signal-top" title="Nuovo segnale 1-Click">🔔</button>
+          <button class="icon-btn" id="scroll-fluo-btn" title="Token FLUO">💬</button>
+          <button class="icon-btn" id="scroll-api-btn" title="API & Guida">🎓</button>
+        </div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="card-title">Registro Operazioni, Tier & Eventi API</div>
-      <div class="logs" id="logs-list"></div>
-    </div>
+      <div class="balance-label">Saldo di trading</div>
+      <div class="balance-big" id="hero-balance">0 €</div>
+
+      <div class="dots">
+        <span class="dot active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+
+      <div class="sub-filter-row">
+        <button class="pill-dark" id="filter-all-balances">💼 Tutti i saldi</button>
+        <button class="pill-dark" id="open-settings-btn">⚙</button>
+      </div>
+
+      <button class="btn-deposit-main" id="main-deposit-btn">Deposita</button>
+    </header>
+
+    <main class="sections">
+      <!-- INDIRIZZO TOKEN FLUO LETTO DA RENDER -->
+      <div class="fluo-address-strip" id="fluo-section">
+        <div>
+          <div style="font-size:0.78rem; color:var(--muted); font-weight:700;">INDIRIZZO TOKEN FLUO (RENDER ENV • <span id="fluo-chain">solana</span>)</div>
+          <div class="addr-code" id="fluo-address">Caricamento indirizzo...</div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:3px;" id="fluo-source">Fonte prezzo: -</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-mini" id="copy-fluo-addr">Copia indirizzo</button>
+          <button class="btn-mini" id="buy-fluo-btn">Trade FLUO</button>
+        </div>
+      </div>
+
+      <!-- BANNER VIOLA -->
+      <div class="banner-purple" id="purple-limit-banner">
+        <span>◎ Aumenta il limite di acquisto dei token</span>
+        <span>&gt;</span>
+      </div>
+
+      <!-- PREZZO GLOBALE DEL TOKEN -->
+      <div class="card">
+        <div class="card-head">
+          <span>Prezzo globale del token</span>
+          <span>&gt;</span>
+        </div>
+        <div class="metric-big" id="fluo-global-price">50.3592 $</div>
+        <div class="metric-meta">
+          <span id="fluo-price-change">0 %</span>
+          <span>1 Mese</span>
+        </div>
+        <div class="line-bar"></div>
+        <div class="dash-line"></div>
+      </div>
+
+      <!-- PORTAFOGLIO DI TOKEN + FONDO DI RISERVA -->
+      <div class="two-cards">
+        <div class="card">
+          <div class="card-head">
+            <span>Portafoglio di token</span>
+            <span>&gt;</span>
+          </div>
+          <div class="metric-big" id="fluo-portfolio-val">1,614.7569 $</div>
+          <div class="metric-meta">
+            <span id="fluo-tokens-qty">0 %</span>
+            <span>1 Mese</span>
+          </div>
+          <div class="line-bar"></div>
+          <div class="dash-line"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span>Fondo di riserva e distribuzione dei dividendi</span>
+            <span>&gt;</span>
+          </div>
+          <div class="metric-big" id="reserve-fund-val">169,818,730.75 $</div>
+          <div style="color:#f87171; font-weight:700; font-size:0.9rem; margin-bottom:6px;" id="reserve-delta">-8,318.65 $</div>
+          <div style="font-size:0.84rem; color:#d6dcf5;">Prossimi pagamenti dei dividendi da annunciare</div>
+        </div>
+      </div>
+
+      <!-- PRIORITY BUY BACK TICKETS -->
+      <div class="sec-heading">
+        <span>Priority Buy Back Tickets</span>
+        <span style="font-size:1rem; color:var(--muted);">⌄</span>
+      </div>
+      <div class="gold-card">
+        <div style="font-size:1.45rem; font-weight:800; margin-bottom:4px;"><span id="buyback-tickets">0</span> Tickets</div>
+        <div style="font-size:0.9rem; opacity:0.9; margin-bottom:14px;">Balance</div>
+        <div style="font-size:0.86rem; line-height:1.45;">
+          ⓘ Earned by buying 100% of your Promo FLUO allocation. Used for priority queue during buyback.
+        </div>
+      </div>
+
+      <!-- TOKEN DISTRIBUITI / FASI DEI TOKEN -->
+      <div class="sec-heading">Token distribuiti</div>
+      <div class="card">
+        <div class="card-head" style="margin-bottom:0;">
+          <span>🔍 Visualizza i token su Explorer</span>
+          <span>&gt;</span>
+        </div>
+      </div>
+
+      <div class="sec-heading">Fasi dei token</div>
+      <div class="tabs-row">
+        <button class="tab-pill active" data-phase-filter="all">Tutto</button>
+        <button class="tab-pill" data-phase-filter="buy">Acquista</button>
+        <button class="tab-pill" data-phase-filter="sell">Vendi</button>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800; font-size:0.95rem; margin-bottom:2px;">FASE DI RIACQUISTO 6</div>
+        <div style="color:var(--muted); font-size:0.84rem; margin-bottom:14px;">20 ott - 24 ott 2026</div>
+        <div class="kv-list">
+          <div class="kv-row"><span style="color:var(--muted);">Disponibili per me</span><strong id="phase-tokens-qty">0 FLUO</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">Investito reale FLUO</span><strong id="phase-invested-usd">1,614.7569 $</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">Prezzo</span><strong id="phase-price-usd">50.3592 $</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">Stato</span><strong>Attivo / Pronto</strong></div>
+        </div>
+        <button class="btn-outline-pill" id="sell-fluo-btn">Vendi token FLUO</button>
+      </div>
+
+      <!-- GRAFICO PROFITTI -->
+      <div class="sec-heading">Grafico profitti</div>
+      <div class="tabs-row">
+        <button class="tab-pill active" data-chart-filter="all">Tutto</button>
+        <button class="tab-pill" data-chart-filter="auto">Auto Approvato</button>
+        <button class="tab-pill" data-chart-filter="1click">Approvato con 1Click</button>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:14px;">
+          <span>Profitto in 7 giorni</span>
+          <span id="profit-7d-val">0 $</span>
+        </div>
+        <div id="chart-list" style="min-height:110px; display:grid; place-items:center; color:var(--muted); font-size:0.9rem;">
+          Nessun dato
+        </div>
+        <div style="border-top:1px solid var(--border); margin-top:14px; padding-top:12px; display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;">
+          <span>Dettagli profitto</span>
+          <span>⌃</span>
+        </div>
+      </div>
+
+      <!-- OPERAZIONI ATTIVE / 1-CLICK -->
+      <div class="card" id="view-trading">
+        <div style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:12px;" id="active-ops-msg">
+          Attualmente non ci sono operazioni attive per il tuo conto AlgosOne
+        </div>
+        <div id="pending-signals-box"></div>
+        <div style="text-align:center; font-weight:800; font-size:1.1rem; margin:12px 0 6px;">Ricarica il tuo saldo</div>
+        <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin-bottom:14px;">
+          Il trading inizierà automaticamente se hai raggiunto il Livello 1 e dopo aver ripristinato il saldo da 150$
+        </div>
+        <div class="two-cards">
+          <button class="btn-outline-pill" style="margin-top:0;" id="quick-deposit-btn">Deposito</button>
+          <button class="btn-outline-pill" style="margin-top:0;" id="quick-open-trade-btn">Apri trade</button>
+        </div>
+      </div>
+
+      <!-- OPERAZIONI CHIUSE -->
+      <div class="sec-heading">Operazioni chiuse</div>
+      <div id="closed-trades-list"></div>
+
+      <!-- OPERAZIONI GLOBALI -->
+      <div class="sec-heading">Operazioni globali</div>
+      <div class="card" id="global-ops-list"></div>
+
+      <!-- OPERAZIONI DI TRADING -->
+      <div class="sec-heading">Operazioni di trading</div>
+      <div class="card">
+        <div class="kv-list" style="margin-top:0;">
+          <div class="kv-row"><span style="color:var(--muted);">🏆 Livello dell'account</span><strong id="op-level-num">3</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">⇅ Auto Approved scambia oggi</span><strong id="op-auto-today">0 / 6</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">◎ Limite totale di approvazione giornaliera per 1Click</span><strong id="op-1click-today">0 / 12</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">📡 Banca di operazioni</span><strong id="op-bank-val">0</strong></div>
+          <div class="kv-row" style="border-bottom:none;"><span style="color:var(--muted);">⚖ Strategia di trading</span><strong id="op-strategy-val">Rischio standard</strong></div>
+        </div>
+      </div>
+
+      <!-- LIVELLI -->
+      <div id="view-levels" class="card">
+        <div class="ring-wrap">
+          <div class="ring" id="level-ring">
+            <div class="ring-center">
+              <div class="ring-num" id="ring-level-num">3</div>
+              <div class="ring-sub">IL TUO LIVELLO</div>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center; font-size:1.35rem; font-weight:800;" id="points-progress-text">3,129 / 10,000</div>
+        <div style="text-align:center; color:var(--muted); font-size:0.88rem; margin-top:4px;">Il tuo saldo punti</div>
+        <button class="btn-teal-full" id="toggle-auto-btn">Attiva / Disattiva Auto Trading</button>
+      </div>
+
+      <!-- PICCHETTAMENTO -->
+      <div id="view-staking" class="card">
+        <div style="text-align:center; color:var(--muted); font-size:0.95rem;">Saldo di puntata</div>
+        <div style="text-align:center; font-size:2.4rem; font-weight:800; margin:8px 0 14px;" id="staking-balance-val">0 €</div>
+        <button class="btn-teal-full" id="staking-action-btn">Picchettamento</button>
+      </div>
+
+      <!-- CONFIGURAZIONE REALE: POSIZIONE FLUO + API EXCHANGE -->
+      <div class="card" id="view-account">
+        <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Portafoglio FLUO & Impostazioni Reali</div>
+        <div class="two-cards">
+          <div>
+            <label for="input-fluo-invested">Investito reale su Token FLUO ($)</label>
+            <input type="number" id="input-fluo-invested" step="0.0001" min="0" />
+          </div>
+          <div>
+            <label for="input-fluo-price">Prezzo globale Token FLUO ($)</label>
+            <input type="number" id="input-fluo-price" step="0.0001" min="0.000001" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <button class="btn-mini" id="save-fluo-pos-btn">Aggiorna Portafoglio FLUO</button>
+          <button class="pill-dark" id="set-balance-btn">Imposta Saldo Trading</button>
+        </div>
+
+        <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Connessione API Exchange (Senza Prelievo)</div>
+        <label for="api-base-url">Base URL API</label>
+        <input type="text" id="api-base-url" value="https://testnet.binance.vision" />
+
+        <label for="api-key-input">API Key</label>
+        <input type="text" id="api-key-input" placeholder="Incolla API Key" autocomplete="off" />
+
+        <label for="api-secret-input">API Secret</label>
+        <input type="password" id="api-secret-input" placeholder="Incolla API Secret (non visibile dopo)" autocomplete="off" />
+
+        <label for="api-live-select">Esecuzione Ordini Reali</label>
+        <select id="api-live-select">
+          <option value="false">Simulazione</option>
+          <option value="true">LIVE API</option>
+        </select>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-mini" id="save-api-btn">Salva API</button>
+          <button class="pill-dark" id="sync-api-btn">Sync Saldo Reale</button>
+          <button class="pill-dark" id="clear-api-btn">Rimuovi API</button>
+        </div>
+        <div class="status-line" id="status-line" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- PROFILO ACCOUNT -->
+      <div class="profile-box">
+        <div>
+          <div style="font-weight:800; font-size:1rem;" id="acc-name">Fabio Caputo</div>
+          <div style="color:var(--muted); font-size:0.84rem;" id="acc-email">fabiocaputo389@gmail.com</div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;" id="acc-api-badge">API: Non impostata</div>
+        </div>
+        <div style="color:#4ade80; font-weight:800; font-size:0.85rem;">VERIFICATO &gt;</div>
+      </div>
+    </main>
   </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="bnav-btn active" data-nav="view-dashboard">🏠<span>Dashboard</span></button>
+    <button class="bnav-btn" data-nav="view-account">💼<span>Saldo</span></button>
+    <button class="bnav-btn" data-nav="view-trading">⇅<span>Trading</span></button>
+    <button class="bnav-btn" data-nav="view-levels">🏆<span>Livelli</span></button>
+    <button class="bnav-btn" data-nav="view-staking">%<span>Picchettam...</span></button>
+  </nav>
 
   <script>
     const els = {
-      apiSummary: document.getElementById('api-summary'),
-      tierSummary: document.getElementById('tier-summary'),
-      tierPill: document.getElementById('tier-pill'),
-      modePill: document.getElementById('mode-pill'),
-      livePill: document.getElementById('live-pill'),
-      genSignalBtn: document.getElementById('gen-signal-btn'),
-      bankBtn: document.getElementById('bank-btn'),
-      kpiBalance: document.getElementById('kpi-balance'),
-      kpiReserve: document.getElementById('kpi-reserve'),
-      kpiProfit: document.getElementById('kpi-profit'),
-      kpiWinrate: document.getElementById('kpi-winrate'),
-      kpiPoints: document.getElementById('kpi-points'),
-      signalsList: document.getElementById('signals-list'),
-      execMode: document.getElementById('exec-mode'),
-      balanceInput: document.getElementById('balance-input'),
-      maxAlloc: document.getElementById('max-alloc'),
-      slInput: document.getElementById('sl-input'),
-      tpInput: document.getElementById('tp-input'),
-      compoundSelect: document.getElementById('compound-select'),
-      saveBtn: document.getElementById('save-btn'),
-      fluoTradeBtn: document.getElementById('fluo-trade-btn'),
-      statusBar: document.getElementById('status-bar'),
-      logsList: document.getElementById('logs-list'),
+      topBankCount: document.getElementById('top-bank-count'),
+      heroBalance: document.getElementById('hero-balance'),
+      fluoChain: document.getElementById('fluo-chain'),
+      fluoAddress: document.getElementById('fluo-address'),
+      fluoSource: document.getElementById('fluo-source'),
+      fluoGlobalPrice: document.getElementById('fluo-global-price'),
+      fluoPriceChange: document.getElementById('fluo-price-change'),
+      fluoPortfolioVal: document.getElementById('fluo-portfolio-val'),
+      fluoTokensQty: document.getElementById('fluo-tokens-qty'),
+      reserveFundVal: document.getElementById('reserve-fund-val'),
+      reserveDelta: document.getElementById('reserve-delta'),
+      buybackTickets: document.getElementById('buyback-tickets'),
+      phaseTokensQty: document.getElementById('phase-tokens-qty'),
+      phaseInvestedUsd: document.getElementById('phase-invested-usd'),
+      phasePriceUsd: document.getElementById('phase-price-usd'),
+      profit7dVal: document.getElementById('profit-7d-val'),
+      chartList: document.getElementById('chart-list'),
+      activeOpsMsg: document.getElementById('active-ops-msg'),
+      pendingSignalsBox: document.getElementById('pending-signals-box'),
+      closedTradesList: document.getElementById('closed-trades-list'),
+      globalOpsList: document.getElementById('global-ops-list'),
+      opLevelNum: document.getElementById('op-level-num'),
+      opAutoToday: document.getElementById('op-auto-today'),
+      op1clickToday: document.getElementById('op-1click-today'),
+      opBankVal: document.getElementById('op-bank-val'),
+      opStrategyVal: document.getElementById('op-strategy-val'),
+      levelRing: document.getElementById('level-ring'),
+      ringLevelNum: document.getElementById('ring-level-num'),
+      pointsProgressText: document.getElementById('points-progress-text'),
+      stakingBalanceVal: document.getElementById('staking-balance-val'),
+      inputFluoInvested: document.getElementById('input-fluo-invested'),
+      inputFluoPrice: document.getElementById('input-fluo-price'),
+      apiBaseUrl: document.getElementById('api-base-url'),
+      apiKeyInput: document.getElementById('api-key-input'),
+      apiSecretInput: document.getElementById('api-secret-input'),
+      apiLiveSelect: document.getElementById('api-live-select'),
+      accApiBadge: document.getElementById('acc-api-badge'),
+      statusLine: document.getElementById('status-line'),
     };
 
-    function formatRemaining(expiresAt) {
-      if (!expiresAt) return '';
-      const sec = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${m}:${String(s).padStart(2, '0')}`;
+    let currentState = null;
+    let chartFilter = 'all';
+    let formSyncedOnce = false;
+
+    function fmtUsd(n, decimals = 4) {
+      return `${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} $`;
     }
 
-    function renderState(s) {
-      const tier = s.tier || { level: 1, name: 'Tier 1', annualTarget: '15–25%', profitFeePct: 25, lossCompPct: 0, maxAllocCap: 10 };
-      els.apiSummary.textContent = `Chiave API: ${s.maskedApiKey} • Configurata: ${s.apiConfigured ? 'Sì' : 'No'} • Trade eseguiti: ${s.totalTrades}`;
-      els.tierSummary.textContent = `${tier.name} (Target annuo: ${tier.annualTarget}) • Fee profitto: ${tier.profitFeePct}% • Comp. perdita: ${tier.lossCompPct}% • Cap allocazione: ${tier.maxAllocCap}%`;
-      els.tierPill.textContent = tier.name;
-      els.modePill.textContent = s.autoMode ? 'Modalità: Auto' : 'Modalità: 1-Click';
-      els.livePill.textContent = s.liveApiEnabled ? 'LIVE API ATTIVA' : 'Modalità Simulazione';
-      els.livePill.className = s.liveApiEnabled ? 'pill live' : 'pill';
-      els.bankBtn.textContent = `Trading-Bank (${s.tradingBankCredits || 0})`;
+    function fmtEur(n) {
+      return `${Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+    }
 
-      els.kpiBalance.textContent = `$${Number(s.tradingBalance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      els.kpiReserve.textContent = `$${Number(s.reserveFund).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      const sign = Number(s.totalProfit) >= 0 ? '+' : '';
-      els.kpiProfit.textContent = `${sign}$${Number(s.totalProfit).toFixed(2)}`;
-      els.kpiWinrate.textContent = `${Number(s.winRate).toFixed(1)}%`;
-      els.kpiPoints.textContent = Number(s.tradingPoints || 0).toLocaleString('en-US');
+    function render(s) {
+      currentState = s;
+      const lvl = s.levelInfo || { level: 3, maxPoints: 10000, autoLimit: 6, oneClickLimit: 12 };
+      const priceUsd = Number(s.fluoTokenPriceUsd || 50.3592);
+      const investedUsd = Number(s.fluoInvestedUsd || 0);
+      const tokenQty = Number(s.fluoTokenAmount || 0);
+      const portfolioUsd = Number(s.fluoPortfolioValueUsd ?? (tokenQty * priceUsd));
 
-      els.execMode.value = String(Boolean(s.autoMode));
-      els.balanceInput.value = s.tradingBalance;
-      els.maxAlloc.max = String(tier.maxAllocCap);
-      els.maxAlloc.value = Math.min(s.maxAllocationPercent, tier.maxAllocCap);
-      els.slInput.value = s.stopLossPercent;
-      els.tpInput.value = s.takeProfitPercent;
-      els.compoundSelect.value = String(Boolean(s.autoCompound));
+      els.topBankCount.textContent = s.tradingBankCredits || 0;
+      els.heroBalance.textContent = fmtEur(s.tradingBalance);
 
-      if (!s.pendingSignals || s.pendingSignals.length === 0) {
-        els.signalsList.innerHTML = '<div class="muted">Nessun segnale 1-Click in attesa. Clicca "+ Nuovo Segnale" o attendi il ciclo.</div>';
+      els.fluoChain.textContent = s.fluoChain || 'solana';
+      els.fluoAddress.textContent = s.fluoTokenAddress || 'Non impostato';
+      els.fluoSource.textContent = `Fonte prezzo: ${s.fluoPriceSource || 'Configurato'} • Quantità in portafoglio: ${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO`;
+
+      els.fluoGlobalPrice.textContent = fmtUsd(priceUsd, 4);
+      els.fluoPriceChange.textContent = `${Number(s.fluoPriceChange1mPct || 0).toFixed(2)} %`;
+
+      // Portafoglio token: esattamente quanto investito / controvalore FLUO
+      els.fluoPortfolioVal.textContent = fmtUsd(portfolioUsd, 4);
+      els.fluoTokensQty.textContent = `Investito: ${fmtUsd(investedUsd, 2)}`;
+
+      els.reserveFundVal.textContent = fmtUsd(s.reserveFund, 2);
+      els.reserveDelta.textContent = `${Number(s.reserveDelta7d || 0) >= 0 ? '+' : ''}${fmtUsd(s.reserveDelta7d || 0, 2)}`;
+
+      els.buybackTickets.textContent = s.buyBackTickets || 0;
+      els.phaseTokensQty.textContent = `${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO`;
+      els.phaseInvestedUsd.textContent = fmtUsd(investedUsd, 4);
+      els.phasePriceUsd.textContent = fmtUsd(priceUsd, 4);
+
+      els.profit7dVal.textContent = `${Number(s.profit7d || 0).toFixed(2)} $`;
+
+      const pts = (s.profitChartPoints || []).filter((p) => chartFilter === 'all' || p.mode === chartFilter);
+      if (pts.length === 0) {
+        els.chartList.textContent = 'Nessun dato';
       } else {
-        els.signalsList.innerHTML = s.pendingSignals.map((sig) => `
-          <div class="signal-item">
+        els.chartList.innerHTML = pts.slice(-8).map((p) => (
+          `<div style="width:100%; display:flex; justify-content:space-between; font-size:0.84rem; color:#e2e8f0; padding:4px 0;">
+            <span>${p.label} (${p.mode})</span>
+            <strong style="color:${p.pnl >= 0 ? '#4ade80' : '#f87171'};">${p.pnl >= 0 ? '+' : ''}${Number(p.pnl).toFixed(2)} $</strong>
+          </div>`
+        )).join('');
+      }
+
+      const sigs = s.pendingSignals || [];
+      if (sigs.length === 0) {
+        els.activeOpsMsg.textContent = 'Attualmente non ci sono operazioni attive per il tuo conto AlgosOne';
+        els.pendingSignalsBox.innerHTML = '';
+      } else {
+        els.activeOpsMsg.textContent = `Segnali 1-Click pronti (${sigs.length})`;
+        els.pendingSignalsBox.innerHTML = sigs.map((sig) => `
+          <div class="trade-row">
             <div>
-              <div><strong>${sig.side} ${sig.symbol}</strong> <span class="muted">(${sig.sector || 'Multi'})</span> • <strong>$${sig.amountUsd}</strong></div>
-              <div class="muted">Target: +${sig.expectedReturnPct}% • Affidabilità: ${sig.confidence}% • Scade tra: ${formatRemaining(sig.expiresAt)}</div>
+              <div>${sig.side} ${sig.symbol} • $${sig.amountUsd}</div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:500;">Target +${sig.expectedReturnPct}% • Affidabilità ${sig.confidence}%</div>
             </div>
-            <div class="row-btns">
-              <button class="btn-approve" onclick="decideSignal('${sig.id}', true)">Approva (1-Click)</button>
-              <button class="btn-reject" onclick="decideSignal('${sig.id}', false)">Rifiuta</button>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-mini" onclick="decideSignal('${sig.id}', true)">Approva</button>
+              <button class="pill-dark" onclick="decideSignal('${sig.id}', false)">Rifiuta</button>
             </div>
           </div>
         `).join('');
       }
-    }
 
-    function renderLogs(logs) {
-      els.logsList.innerHTML = (logs || []).slice(0, 30).map((l) => `
-        <div class="log-row">
-          <div><strong>[${l.type}]</strong> ${l.message}</div>
-          <div class="muted" style="font-size:0.74rem;">${new Date(l.timestamp).toLocaleString('it-IT')}</div>
+      els.closedTradesList.innerHTML = (s.closedTrades || []).slice(0, 6).map((t) => `
+        <div class="trade-row">
+          <span>${t.pair}</span>
+          <span style="color:var(--muted); font-weight:600;">${t.date}</span>
+          <span style="background:rgba(255,255,255,0.08); padding:3px 8px; border-radius:6px; font-size:0.78rem;">${t.tag || 'HY'}</span>
+          <span style="color:${t.pnlUsd >= 0 ? '#4ade80' : '#f87171'};">${Number(t.pnlUsd).toFixed(2)} $ ⌃</span>
         </div>
       `).join('');
+
+      els.globalOpsList.innerHTML = (s.globalOperations || []).map((g, idx) => `
+        <div class="kv-row" style="${idx === (s.globalOperations.length - 1) ? 'border-bottom:none;' : ''}">
+          <strong>${g.pair}</strong>
+          <span style="color:var(--muted); font-weight:600;">${g.side}</span>
+          <strong style="color:${g.pnlUsd >= 0 ? '#4ade80' : '#f87171'};">${g.pnlUsd >= 0 ? '+' : ''}${Number(g.pnlUsd).toFixed(2)} USD</strong>
+        </div>
+      `).join('');
+
+      els.opLevelNum.textContent = lvl.level;
+      els.opAutoToday.textContent = `${s.autoApprovedToday || 0} / ${lvl.autoLimit}`;
+      els.op1clickToday.textContent = `${s.oneClickApprovedToday || 0} / ${lvl.oneClickLimit}`;
+      els.opBankVal.textContent = s.tradingBankCredits || 0;
+      els.opStrategyVal.textContent = s.strategy || 'Rischio standard';
+
+      const pct = Math.min(1, Math.max(0.05, Number(s.tradingPoints || 0) / Math.max(1, lvl.maxPoints)));
+      const deg = Math.round(pct * 360);
+      els.levelRing.style.background = `conic-gradient(#1c75ff 0deg ${deg}deg, rgba(255,255,255,0.14) ${deg}deg 360deg)`;
+      els.ringLevelNum.textContent = lvl.level;
+      els.pointsProgressText.textContent = `${Number(s.tradingPoints || 0).toLocaleString('en-US')} / ${Number(lvl.maxPoints).toLocaleString('en-US')}`;
+
+      els.stakingBalanceVal.textContent = fmtEur(s.stakingBalance);
+      els.accApiBadge.textContent = `API: ${s.maskedApiKey} • ${s.liveApiEnabled ? 'LIVE ATTIVA' : 'Simulazione'}`;
+
+      if (!formSyncedOnce) {
+        els.inputFluoInvested.value = investedUsd;
+        els.inputFluoPrice.value = priceUsd;
+        if (s.baseUrl) els.apiBaseUrl.value = s.baseUrl;
+        els.apiLiveSelect.value = String(Boolean(s.liveApiEnabled));
+        formSyncedOnce = true;
+      }
+    }
+
+    async function refreshState() {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      render(data);
     }
 
     async function decideSignal(id, approve) {
-      els.statusBar.textContent = 'Elaborazione ordine 1-Click...';
       const res = await fetch(`/api/signals/${encodeURIComponent(id)}/decision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ approve }),
       });
       const data = await res.json();
-      if (!data.ok) {
-        els.statusBar.textContent = `Errore: ${data.error}`;
-      } else if (data.dismissed) {
-        els.statusBar.textContent = 'Segnale rifiutato.';
-      } else {
-        els.statusBar.textContent = `Ordine completato (${data.live ? 'LIVE API' : 'Simulazione'}) • Netto: ${data.netPnl >= 0 ? '+' : ''}$${data.netPnl} • +${data.earnedPoints} pts`;
-      }
-      await refreshAll();
+      els.statusLine.textContent = data.ok
+        ? (data.dismissed ? 'Segnale rifiutato.' : `Ordine eseguito • Netto: ${data.netPnl >= 0 ? '+' : ''}${Number(data.netPnl).toFixed(2)} $`)
+        : (data.error || 'Errore');
+      if (data.state) render(data.state);
+      else await refreshState();
     }
 
-    async function refreshAll() {
-      const [st, lg] = await Promise.all([fetch('/api/state'), fetch('/api/logs')]);
-      renderState(await st.json());
-      renderLogs(await lg.json());
-    }
-
-    els.genSignalBtn.addEventListener('click', async () => {
-      await fetch('/api/signals/generate', { method: 'POST' });
-      await refreshAll();
-    });
-
-    els.bankBtn.addEventListener('click', async () => {
-      els.statusBar.textContent = 'Esecuzione Trading-Bank...';
-      const res = await fetch('/api/trading-bank/execute', { method: 'POST' });
-      const data = await res.json();
-      els.statusBar.textContent = data.ok
-        ? `Trading-Bank completato • Netto: ${data.netPnl >= 0 ? '+' : ''}$${data.netPnl} • +${data.earnedPoints} pts`
-        : `Errore: ${data.error}`;
-      await refreshAll();
-    });
-
-    els.saveBtn.addEventListener('click', async () => {
-      const res = await fetch('/api/settings', {
+    async function depositFlow(target = 'trading') {
+      const raw = prompt(target === 'staking' ? 'Importo da picchettare (€):' : 'Importo da depositare sul saldo di trading (€):', '150');
+      if (!raw) return;
+      const res = await fetch('/api/deposit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          autoMode: els.execMode.value === 'true',
-          tradingBalance: Number(els.balanceInput.value),
-          maxAllocationPercent: Number(els.maxAlloc.value),
-          stopLossPercent: Number(els.slInput.value),
-          takeProfitPercent: Number(els.tpInput.value),
-          autoCompound: els.compoundSelect.value === 'true',
-        }),
+        body: JSON.stringify({ amount: Number(raw), target }),
       });
       const data = await res.json();
-      els.statusBar.textContent = data.ok ? 'Parametri salvati.' : (data.error || 'Errore salvataggio');
-      await refreshAll();
-    });
+      els.statusLine.textContent = data.ok ? 'Saldo aggiornato.' : (data.error || 'Errore deposito');
+      if (data.state) render(data.state);
+    }
 
-    els.fluoTradeBtn.addEventListener('click', async () => {
-      els.statusBar.textContent = 'Esecuzione trade FLUO investimento...';
+    async function fluoTradeFlow(side = 'BUY') {
+      const raw = prompt(side === 'BUY' ? 'Importo in $ da investire su FLUO:' : 'Importo in $ da vendere su FLUO:', '100');
+      if (!raw) return;
       const res = await fetch('/api/trade/fluo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ amountUsd: Number(raw), side }),
       });
       const data = await res.json();
-      els.statusBar.textContent = data.ok
-        ? `Trade FLUO ($${data.tradeUsd}) completato • Netto: ${data.netPnl >= 0 ? '+' : ''}$${data.netPnl} • +${data.earnedPoints} pts`
-        : `Errore: ${data.error}`;
-      await refreshAll();
+      els.statusLine.textContent = data.ok
+        ? `Trade FLUO (${side}) completato • Netto: ${data.netPnl >= 0 ? '+' : ''}${Number(data.netPnl).toFixed(2)} $`
+        : (data.error || 'Errore trade FLUO');
+      if (data.state) render(data.state);
+    }
+
+    document.getElementById('main-deposit-btn').addEventListener('click', () => depositFlow('trading'));
+    document.getElementById('quick-deposit-btn').addEventListener('click', () => depositFlow('trading'));
+    document.getElementById('staking-action-btn').addEventListener('click', () => depositFlow('staking'));
+    document.getElementById('buy-fluo-btn').addEventListener('click', () => fluoTradeFlow('BUY'));
+    document.getElementById('quick-open-trade-btn').addEventListener('click', () => fluoTradeFlow('BUY'));
+    document.getElementById('sell-fluo-btn').addEventListener('click', () => fluoTradeFlow('SELL'));
+
+    document.getElementById('copy-fluo-addr').addEventListener('click', async () => {
+      const addr = els.fluoAddress.textContent || '';
+      if (navigator.clipboard && addr) {
+        await navigator.clipboard.writeText(addr);
+      }
+      els.statusLine.textContent = 'Indirizzo token FLUO copiato.';
     });
 
-    refreshAll();
-    setInterval(refreshAll, 10000);
+    document.getElementById('gen-signal-top').addEventListener('click', async () => {
+      const res = await fetch('/api/signals/generate', { method: 'POST' });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = 'Nuovo segnale 1-Click generato.';
+    });
+
+    document.getElementById('toggle-auto-top').addEventListener('click', async () => {
+      if (!currentState) return;
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoMode: !currentState.autoMode }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = `Modalità Auto: ${!currentState.autoMode ? 'ATTIVA' : 'DISATTIVA'}`;
+    });
+
+    document.getElementById('toggle-auto-btn').addEventListener('click', async () => {
+      if (!currentState) return;
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoMode: !currentState.autoMode }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = `Modalità Auto: ${!currentState.autoMode ? 'ATTIVA' : 'DISATTIVA'}`;
+    });
+
+    document.getElementById('save-fluo-pos-btn').addEventListener('click', async () => {
+      const res = await fetch('/api/fluo/position', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          investedUsd: Number(els.inputFluoInvested.value),
+          tokenPriceUsd: Number(els.inputFluoPrice.value),
+        }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok ? 'Portafoglio FLUO e prezzo aggiornati.' : (data.error || 'Errore');
+    });
+
+    document.getElementById('set-balance-btn').addEventListener('click', async () => {
+      const raw = prompt('Nuovo saldo di trading (€):', String(currentState ? currentState.tradingBalance : 0));
+      if (raw === null) return;
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tradingBalance: Number(raw) }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok ? 'Saldo di trading impostato.' : (data.error || 'Errore');
+    });
+
+    document.getElementById('save-api-btn').addEventListener('click', async () => {
+      const res = await fetch('/api/credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          baseUrl: els.apiBaseUrl.value.trim(),
+          apiKey: els.apiKeyInput.value.trim(),
+          apiSecret: els.apiSecretInput.value.trim(),
+          liveEnabled: els.apiLiveSelect.value === 'true',
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        els.apiSecretInput.value = '';
+        if (data.state) render(data.state);
+        els.statusLine.textContent = 'Credenziali API salvate.';
+      } else {
+        els.statusLine.textContent = data.error || 'Errore salvataggio API.';
+      }
+    });
+
+    document.getElementById('sync-api-btn').addEventListener('click', async () => {
+      const res = await fetch('/api/account/sync', { method: 'POST' });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok
+        ? (data.balance !== null ? `Saldo sincronizzato: ${Number(data.balance).toFixed(2)} (${data.asset})` : 'Account verificato.')
+        : (data.error || 'Errore sincronizzazione');
+    });
+
+    document.getElementById('clear-api-btn').addEventListener('click', async () => {
+      const res = await fetch('/api/credentials', { method: 'DELETE' });
+      const data = await res.json();
+      els.apiKeyInput.value = '';
+      els.apiSecretInput.value = '';
+      els.apiLiveSelect.value = 'false';
+      if (data.state) render(data.state);
+      els.statusLine.textContent = 'Credenziali API rimosse.';
+    });
+
+    document.querySelectorAll('.tab-pill[data-chart-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-pill[data-chart-filter]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        chartFilter = btn.dataset.chartFilter;
+        if (currentState) render(currentState);
+      });
+    });
+
+    document.querySelectorAll('.bnav-btn[data-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bnav-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const el = document.getElementById(btn.dataset.nav);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    document.getElementById('scroll-fluo-btn').addEventListener('click', () => {
+      document.getElementById('fluo-section').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('scroll-api-btn').addEventListener('click', () => {
+      document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('open-account-btn').addEventListener('click', () => {
+      document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('open-settings-btn').addEventListener('click', () => {
+      document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('purple-limit-banner').addEventListener('click', () => {
+      document.getElementById('view-levels').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    refreshState();
+    setInterval(refreshState, 15000);
   </script>
 </body>
 </html>
