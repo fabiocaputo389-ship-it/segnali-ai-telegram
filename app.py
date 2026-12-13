@@ -2,7 +2,7 @@ import os
 import time
 import hmac
 import hashlib
-import urllib.parse
+import base64
 import requests
 from flask import Flask, render_template, request, jsonify
 from flask_cors import CORS
@@ -39,7 +39,6 @@ def index():
 # ==========================================
 @app.route("/api/fluo/live", methods=["GET"])
 def fluo_live_data():
-    """Recupera in tempo reale prezzo USD/SOL, Market Cap, Liquidita e Volume di FLUO."""
     result = {
         "mint": FLUO_MINT,
         "symbol": "FLUO",
@@ -60,13 +59,11 @@ def fluo_live_data():
     }
 
     try:
-        # Fonte primaria: DexScreener Token Pairs API
         ds_url = f"https://api.dexscreener.com/tokens/v1/solana/{FLUO_MINT}"
         r = requests.get(ds_url, timeout=6)
         if r.status_code == 200:
             pairs = r.json()
             if isinstance(pairs, list) and len(pairs) > 0:
-                # Seleziona la pool con liquidita piu alta
                 best = max(pairs, key=lambda p: float((p.get("liquidity") or {}).get("usd", 0) or 0))
                 base_token = best.get("baseToken") or {}
                 txns = (best.get("txns") or {}).get("h24") or {}
@@ -92,7 +89,6 @@ def fluo_live_data():
     except Exception as e:
         result["ds_error"] = str(e)
 
-    # Fallback: Jupiter Price API v2
     try:
         jup = requests.get(f"https://api.jup.ag/price/v2?ids={FLUO_MINT}", timeout=5)
         if jup.status_code == 200:
@@ -100,7 +96,7 @@ def fluo_live_data():
             if data and data.get("price"):
                 price = float(data["price"])
                 result["priceUsd"] = price
-                result["marketCap"] = price * 1_000_000_000  # Supply standard Pump 1B
+                result["marketCap"] = price * 1_000_000_000
                 result["source"] = "jupiter-live"
     except Exception as e:
         result["jup_error"] = str(e)
@@ -109,17 +105,13 @@ def fluo_live_data():
 
 
 # =========================================================
-# 2. BUILD REAL SOLANA TX VIA PUMPPORTAL LOCAL API (NON-CUSTODIAL)
+# 2. BUILD REAL SOLANA TX VIA PUMPPORTAL LOCAL API
 # =========================================================
 @app.route("/api/fluo/build-tx", methods=["POST"])
 def fluo_build_tx():
-    """
-    Costruisce una transazione Solana reale non-custodial tramite PumpPortal Trade-Local API.
-    La chiave privata resta sempre nel wallet Phantom/Solflare dell'utente.
-    """
     body = request.get_json(force=True)
     public_key = body.get("publicKey", "").strip()
-    action = body.get("action", "buy")  # "buy" o "sell"
+    action = body.get("action", "buy")
     amount = body.get("amount", 0.05)
     denominated_in_sol = body.get("denominatedInSol", "true")
     slippage = int(body.get("slippage", 15))
@@ -147,18 +139,15 @@ def fluo_build_tx():
             timeout=10
         )
         if resp.status_code == 200:
-            import base64
             tx_b64 = base64.b64encode(resp.content).decode("utf-8")
             return jsonify({"status": "ok", "txBase64": tx_b64})
-        return jsonify({
-            "error": f"PumpPortal risposta {resp.status_code}: {resp.text}"
-        }), 400
+        return jsonify({"error": f"PumpPortal risposta {resp.status_code}: {resp.text}"}), 400
     except Exception as e:
         return jsonify({"error": f"Errore generazione transazione: {str(e)}"}), 500
 
 
 # ==========================================
-# 3. BINGX LIVE ACCOUNT & FUTURES EXECUTION
+# 3. BINGX LIVE ACCOUNT, TRANSFER & FUTURES
 # ==========================================
 @app.route("/api/bingx/ticker", methods=["GET"])
 def bingx_ticker():
@@ -179,7 +168,7 @@ def bingx_balance():
     body = request.get_json(force=True)
     api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
     secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
-    env_mode = body.get("envMode", "vst")
+    env_mode = body.get("envMode", "live")
 
     if not api_key or not secret_key:
         return jsonify({"code": -1, "msg": "Inserisci API Key e Secret Key BingX."}), 400
@@ -195,22 +184,35 @@ def bingx_balance():
         return jsonify({"code": -1, "msg": str(e)}), 500
 
 
-@app.route("/api/bingx/positions", methods=["POST"])
-def bingx_positions():
+@app.route("/api/bingx/transfer", methods=["POST"])
+def bingx_transfer():
     body = request.get_json(force=True)
     api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
     secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
-    env_mode = body.get("envMode", "vst")
+    env_mode = body.get("envMode", "live")
+
+    asset = body.get("asset", "USDT").strip().upper()
+    amount = float(body.get("amount", 0))
+    from_account = body.get("fromAccount", "SPOT_ACCOUNT")
+    to_account = body.get("toAccount", "FUND_ACCOUNT")
 
     if not api_key or not secret_key:
-        return jsonify({"code": -1, "msg": "Chiavi API mancanti."}), 400
+        return jsonify({"code": -1, "msg": "Inserisci API Key e Secret Key BingX."}), 400
+    if amount <= 0:
+        return jsonify({"code": -1, "msg": "Inserisci un importo valido maggiore di 0."}), 400
 
-    params = {"timestamp": int(time.time() * 1000)}
+    params = {
+        "asset": asset,
+        "amount": amount,
+        "fromAccount": from_account,
+        "toAccount": to_account,
+        "timestamp": int(time.time() * 1000)
+    }
     signed = sign_bingx(params, secret_key)
-    url = f"{get_bingx_base(env_mode)}/openApi/swap/v2/user/positions?{signed}"
+    url = f"{get_bingx_base(env_mode)}/openApi/wallets/v1/capital/innerTransfer?{signed}"
 
     try:
-        r = requests.get(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        r = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
         return jsonify(r.json())
     except Exception as e:
         return jsonify({"code": -1, "msg": str(e)}), 500
@@ -218,14 +220,13 @@ def bingx_positions():
 
 @app.route("/api/bingx/order", methods=["POST"])
 def bingx_order():
-    """Esegue un ordine reale/VST su BingX Perpetual Futures (Crypto, Indici, Materie Prime)."""
     body = request.get_json(force=True)
     api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
     secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
-    env_mode = body.get("envMode", "vst")
+    env_mode = body.get("envMode", "live")
 
     symbol = body.get("symbol", "BTC-USDT")
-    side = body.get("side", "BUY")  # BUY o SELL
+    side = body.get("side", "BUY")
     position_side = "LONG" if side == "BUY" else "SHORT"
     quantity = float(body.get("quantity", 0.001))
     leverage = int(body.get("leverage", 20))
@@ -236,7 +237,6 @@ def bingx_order():
     base_url = get_bingx_base(env_mode)
     headers = {"X-BX-APIKEY": api_key}
 
-    # Imposta prima la leva sul lato richiesto
     lev_params = {
         "symbol": symbol,
         "side": position_side,
@@ -249,7 +249,6 @@ def bingx_order():
         timeout=6
     )
 
-    # Invia ordine MARKET
     order_params = {
         "symbol": symbol,
         "side": side,
