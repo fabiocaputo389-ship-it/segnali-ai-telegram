@@ -192,6 +192,9 @@
               <button onclick="copyMint()" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Copia CA</button>
               <a href="https://pump.fun/coin/{{ fluo_mint }}" target="_blank" rel="noopener" class="text-xs px-2.5 py-1 rounded bg-violet-600/30 border border-violet-500/40 text-violet-200 hover:bg-violet-600/50">Apri Pump.it &nearr;</a>
             </div>
+            <div class="text-[11px] mono text-slate-400 mt-1.5">
+              Destinazione FLUO: <span class="text-amber-300 break-all">{{ fluo_dest }}</span>
+            </div>
           </div>
 
           <div class="text-right">
@@ -256,11 +259,11 @@
           <div class="bg-slate-900/90 p-4 rounded-xl border border-violet-500/30 flex flex-col justify-between space-y-3">
             <div>
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-violet-300">Staking Prelevabile &amp; Trasferibile</span>
-                <span class="text-[11px] mono text-amber-300">TRACKER + TX REALI</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-violet-300">Staking &amp; Transizione FLUO</span>
+                <span class="text-[11px] mono text-amber-300">DEST: AEfz...7dtw</span>
               </div>
               <p class="text-[11px] text-slate-400 mt-1">
-                Inserisci l'importo da mettere in staking o prelevare, poi invialo su <b>Pump.it (Solana)</b> o <b>BingX</b>.
+                Invia FLUO su <b>AEfzvmRSWMS2buceVKdQYpxd2o7j3utXkU3LMswL7dtw</b> o vendi/preleva su Pump.it / BingX.
               </p>
             </div>
 
@@ -270,7 +273,7 @@
                 type="number"
                 step="0.01"
                 min="0.01"
-                placeholder="Importo (es. 100 FLUO o 10 USDT)"
+                placeholder="Importo FLUO (es. 100)"
                 class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 text-xs mono text-white focus:outline-none focus:border-violet-400"
               />
               <button
@@ -285,8 +288,8 @@
             <input
               id="withdrawDestInput"
               type="text"
-              placeholder="Indirizzo destinazione BingX (per Prelievo su BingX)"
-              class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 text-xs mono text-slate-200 focus:outline-none focus:border-teal-400"
+              value="{{ fluo_dest }}"
+              class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 text-xs mono text-amber-200 focus:outline-none focus:border-teal-400"
             />
 
             <div class="bg-slate-950 p-2.5 rounded-lg border border-white/10 flex items-center justify-between text-xs mono">
@@ -301,8 +304,8 @@
             </div>
 
             <div class="grid grid-cols-3 gap-1.5">
-              <button onclick="stakeRealFromBingxOrInput()" class="py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[11px] transition">
-                Metti in Staking
+              <button onclick="transferFluoToDestination()" class="py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[11px] transition">
+                Invia a Dest. FLUO
               </button>
               <button onclick="withdrawToPumpIt()" class="py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-[11px] transition">
                 Preleva su Pump.it
@@ -422,7 +425,10 @@
 
   <script>
     const FLUO_MINT = "{{ fluo_mint }}";
+    const FLUO_DEFAULT_DEST = "{{ fluo_dest }}";
     const SOLANA_RPC = "https://api.mainnet-beta.solana.com";
+    const TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+    const ASSOCIATED_TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
     const ASSETS = [
       { symbol: "BTC-USDT", label: "BTC / USDT", cat: "Crypto" },
@@ -577,6 +583,107 @@
       }
     }
 
+    function getAssociatedTokenAddressSync(mint, owner) {
+      const [ata] = solanaWeb3.PublicKey.findProgramAddressSync(
+        [owner.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()],
+        ASSOCIATED_TOKEN_PROGRAM_ID
+      );
+      return ata;
+    }
+
+    function encodeU64LE(bigIntVal) {
+      const buf = new Uint8Array(8);
+      let v = BigInt(bigIntVal);
+      for (let i = 0; i < 8; i++) {
+        buf[i] = Number(v & 0xffn);
+        v >>= 8n;
+      }
+      return buf;
+    }
+
+    async function transferFluoToDestination() {
+      const amt = parseFloat(document.getElementById("stakeAmountInput").value);
+      const destStr = (document.getElementById("withdrawDestInput").value || FLUO_DEFAULT_DEST).trim();
+      if (isNaN(amt) || amt <= 0) {
+        logMsg("Inserisci un importo valido di FLUO da inviare.", "err");
+        return;
+      }
+      if (!state.walletPubkey) {
+        await connectSolanaWallet();
+        if (!state.walletPubkey) return;
+      }
+
+      try {
+        const prepResp = await fetch("/api/fluo/transfer-tx", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sender: state.walletPubkey,
+            destination: destStr,
+            amount: amt
+          })
+        });
+        const prep = await prepResp.json();
+        if (!prepResp.ok || !prep.rawAmount) {
+          logMsg(prep.error || "Errore preparazione trasferimento FLUO", "err");
+          return;
+        }
+
+        const connection = new solanaWeb3.Connection(SOLANA_RPC, "confirmed");
+        const senderPubkey = new solanaWeb3.PublicKey(state.walletPubkey);
+        const destPubkey = new solanaWeb3.PublicKey(prep.destination);
+        const mintPubkey = new solanaWeb3.PublicKey(prep.mint);
+
+        const sourceAta = getAssociatedTokenAddressSync(mintPubkey, senderPubkey);
+        const destAta = getAssociatedTokenAddressSync(mintPubkey, destPubkey);
+
+        const tx = new solanaWeb3.Transaction();
+        const destAccountInfo = await connection.getAccountInfo(destAta);
+        if (!destAccountInfo) {
+          tx.add(new solanaWeb3.TransactionInstruction({
+            keys: [
+              { pubkey: senderPubkey, isSigner: true, isWritable: true },
+              { pubkey: destAta, isSigner: false, isWritable: true },
+              { pubkey: destPubkey, isSigner: false, isWritable: false },
+              { pubkey: mintPubkey, isSigner: false, isWritable: false },
+              { pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false },
+              { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }
+            ],
+            programId: ASSOCIATED_TOKEN_PROGRAM_ID,
+            data: new Uint8Array(0)
+          }));
+        }
+
+        // SPL Token TransferChecked (instruction index = 12, amount u64 LE + decimals u8)
+        const amtBytes = encodeU64LE(prep.rawAmount);
+        const ixData = new Uint8Array(1 + 8 + 1);
+        ixData[0] = 12;
+        ixData.set(amtBytes, 1);
+        ixData[9] = prep.decimals;
+
+        tx.add(new solanaWeb3.TransactionInstruction({
+          keys: [
+            { pubkey: sourceAta, isSigner: false, isWritable: true },
+            { pubkey: mintPubkey, isSigner: false, isWritable: false },
+            { pubkey: destAta, isSigner: false, isWritable: true },
+            { pubkey: senderPubkey, isSigner: true, isWritable: false }
+          ],
+          programId: TOKEN_PROGRAM_ID,
+          data: ixData
+        }));
+
+        tx.recentBlockhash = prep.blockhash;
+        tx.feePayer = senderPubkey;
+
+        const provider = window.solana || window.solflare;
+        const signed = await provider.signAndSendTransaction(tx);
+        logMsg(`Inviati ${amt} FLUO a ${prep.destination.slice(0, 6)}...${prep.destination.slice(-4)} | Tx: ${signed.signature.slice(0, 12)}...`, "ok");
+        setTimeout(refreshSolanaBalances, 4000);
+      } catch (err) {
+        logMsg(`Errore trasferimento FLUO: ${err.message}`, "err");
+      }
+    }
+
     async function executeRealFluoTrade(action) {
       if (!state.walletPubkey) {
         await connectSolanaWallet();
@@ -636,48 +743,7 @@
       document.getElementById("stakeAmountInput").value = suggested;
       state.stakedUnit = "USDT (BingX)";
       localStorage.setItem("fluo_stake_unit", state.stakedUnit);
-      logMsg(`Importato ${suggested} USDT dal saldo reale BingX nel campo Staking.`, "ok");
-    }
-
-    async function stakeRealFromBingxOrInput() {
-      const rawVal = parseFloat(document.getElementById("stakeAmountInput").value);
-      if (isNaN(rawVal) || rawVal <= 0) {
-        logMsg("Inserisci un importo valido maggiore di 0 per lo staking.", "err");
-        return;
-      }
-
-      if (state.apiKey && state.secretKey && state.stakedUnit.includes("BingX")) {
-        logMsg(`Esecuzione allocazione reale BingX di ${rawVal.toFixed(2)} USDT...`, "info");
-        try {
-          const res = await fetch("/api/bingx/transfer", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              apiKey: state.apiKey,
-              secretKey: state.secretKey,
-              envMode: state.envMode,
-              asset: "USDT",
-              amount: rawVal,
-              fromAccount: "SPOT_ACCOUNT",
-              toAccount: "FUND_ACCOUNT"
-            })
-          });
-          const data = await res.json();
-          if (data.code === 0) {
-            logMsg(`Trasferimento reale BingX completato (${rawVal.toFixed(2)} USDT).`, "ok");
-            refreshBingxAccount();
-          } else {
-            logMsg(`Avviso BingX Transfer: ${data.msg || "Verifica permessi Universal Transfer su BingX"}`, "err");
-          }
-        } catch (e) {
-          logMsg("Errore di rete durante il trasferimento BingX.", "err");
-        }
-      }
-
-      state.stakedFluo += rawVal;
-      localStorage.setItem("fluo_staked", state.stakedFluo.toString());
-      updateStakingUI();
-      logMsg(`Aggiunti ${rawVal.toFixed(2)} ${state.stakedUnit} allo Staking Vault attivo.`, "ok");
+      logMsg(`Importato ${suggested} USDT dal saldo reale BingX.`, "ok");
     }
 
     async function withdrawToPumpIt() {
@@ -716,10 +782,6 @@
         const tx = solanaWeb3.VersionedTransaction.deserialize(rawBytes);
         const provider = window.solana || window.solflare;
         const signed = await provider.signAndSendTransaction(tx);
-
-        state.stakedFluo = Math.max(0, state.stakedFluo - amt);
-        localStorage.setItem("fluo_staked", state.stakedFluo.toString());
-        updateStakingUI();
         logMsg(`Prelievo/vendita FLUO inviato su Solana! Tx: ${signed.signature.slice(0, 12)}...`, "ok");
         setTimeout(refreshSolanaBalances, 4000);
       } catch (err) {
@@ -729,7 +791,7 @@
 
     async function withdrawToBingx() {
       const amt = parseFloat(document.getElementById("stakeAmountInput").value);
-      const dest = document.getElementById("withdrawDestInput").value.trim();
+      const dest = (document.getElementById("withdrawDestInput").value || FLUO_DEFAULT_DEST).trim();
 
       if (!state.apiKey || !state.secretKey) {
         logMsg("Inserisci prima le chiavi API BingX.", "err");
@@ -737,7 +799,7 @@
         return;
       }
       if (isNaN(amt) || amt <= 0 || !dest) {
-        logMsg("Inserisci importo > 0 e indirizzo di destinazione BingX per il prelievo.", "err");
+        logMsg("Inserisci importo > 0 e indirizzo di destinazione per il prelievo.", "err");
         return;
       }
 
@@ -758,9 +820,6 @@
         });
         const data = await res.json();
         if (data.code === 0) {
-          state.stakedFluo = Math.max(0, state.stakedFluo - amt);
-          localStorage.setItem("fluo_staked", state.stakedFluo.toString());
-          updateStakingUI();
           logMsg(`Prelievo reale BingX accettato! ID: ${data.data?.id || data.data?.withdrawId || "OK"}`, "ok");
           refreshBingxAccount();
         } else {
@@ -769,14 +828,6 @@
       } catch (e) {
         logMsg("Errore di rete durante il prelievo BingX.", "err");
       }
-    }
-
-    function togglePumpTapping() {
-      state.pumpTapping = !state.pumpTapping;
-      const btn = document.getElementById("pumpTapBtn");
-      btn.textContent = `Picchietta Pump.it: ${state.pumpTapping ? "ON (LIVE)" : "OFF"}`;
-      btn.classList.toggle("bg-teal-500/20", state.pumpTapping);
-      logMsg(`Picchiettamento HFT Pump.it ${state.pumpTapping ? "ATTIVATO" : "DISATTIVATO"}.`, state.pumpTapping ? "ok" : "info");
     }
 
     function openApiModal() {
@@ -925,7 +976,6 @@
       state.bingxAutoBot = false;
       state.bingxTapping = false;
       state.twapActive = false;
-      document.getElementById("pumpTapBtn").textContent = "Picchietta Pump.it: OFF";
       document.getElementById("autoBotStatus").textContent = "OFF";
       document.getElementById("bingxTapStatus").textContent = "OFF";
       document.getElementById("twapStatus").textContent = "OFF";
@@ -954,7 +1004,7 @@
     fetchFluoLive();
     pollBingxTickers();
     if (state.apiKey && state.secretKey) refreshBingxAccount();
-    logMsg("Sistema FLUO A.I inizializzato. Pronto per connessione Wallet e API BingX.", "ok");
+    logMsg(`Sistema FLUO A.I inizializzato. Destinazione FLUO: ${FLUO_DEFAULT_DEST.slice(0, 6)}...${FLUO_DEFAULT_DEST.slice(-4)}`, "ok");
   </script>
 </body>
 </html>
