@@ -11,7 +11,6 @@ const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const LOGS_FILE = path.join(DATA_DIR, 'logs.json');
 const CREDS_FILE = path.join(DATA_DIR, 'credentials.json');
 
-// Lettura indirizzo token FLUO da Render (Environment Variables)
 const FLUO_TOKEN_ADDRESS = String(
   process.env.FLUO_TOKEN_ADDRESS ||
   process.env.FLUO_MINT_ADDRESS ||
@@ -106,6 +105,11 @@ function ensureStorage() {
       userName: 'Fabio Caputo',
       userEmail: 'fabiocaputo389@gmail.com',
       kycStatus: 'VERIFICATO',
+      twoFactorEnabled: true,
+      passwordLastUpdated: '15.11.2026',
+      referralCode: 'FLUO-FABIO-2026',
+      referralCount: 1,
+      referralBonusUsd: 25,
       autoMode: false,
       strategy: 'Rischio standard',
       tradingBalance: 0,
@@ -133,6 +137,13 @@ function ensureStorage() {
       fluoInvestedUsd: initialInvestedUsd,
       fluoTokenAmount: initialTokens,
       fluoPriceSource: 'Configurato',
+      addressBook: [
+        { id: 'addr-1', label: 'Wallet Principale FLUO', chain: FLUO_CHAIN || 'solana', address: FLUO_TOKEN_ADDRESS || 'Imposta FLUO_TOKEN_ADDRESS su Render' },
+      ],
+      withdrawals: [],
+      invoices: [
+        { id: 'INV-2026-001', date: '01.12.2026', title: 'Report Commissioni & Reserve Fund FLUO', amountUsd: 0, status: 'Pagata' },
+      ],
       closedTrades: [
         { pair: 'LTC / USD', date: '25.11.2026', tag: 'HY', pnlUsd: -6.83, mode: 'auto' },
         { pair: 'SOL / USD', date: '24.11.2026', tag: 'HY', pnlUsd: -6.97, mode: 'auto' },
@@ -196,6 +207,9 @@ function readState() {
   try {
     const parsed = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     if (!Array.isArray(parsed.stakingPositions)) parsed.stakingPositions = [];
+    if (!Array.isArray(parsed.addressBook)) parsed.addressBook = [];
+    if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
+    if (!Array.isArray(parsed.invoices)) parsed.invoices = [];
     if (typeof parsed.fluoStakedTokens !== 'number') parsed.fluoStakedTokens = 0;
     if (typeof parsed.fluoStakedUsd !== 'number') parsed.fluoStakedUsd = 0;
     return parsed;
@@ -485,6 +499,17 @@ async function settleTrade(state, signal, modeTag = '1click') {
   });
   state.profitChartPoints = state.profitChartPoints.slice(-30);
 
+  if (fee > 0) {
+    state.invoices.unshift({
+      id: `INV-${Date.now().toString().slice(-6)}`,
+      date: formatDateIt(new Date()),
+      title: `Commissione Profitto ${signal.symbol}`,
+      amountUsd: fee,
+      status: 'Registrata',
+    });
+    state.invoices = state.invoices.slice(0, 20);
+  }
+
   state.pendingSignals = state.pendingSignals.filter((s) => s.id !== signal.id);
   writeState(state);
 
@@ -611,7 +636,6 @@ app.post('/api/staking/fluo', async (req, res) => {
 
   const stakedUsd = Number((stakedTokens * priceUsd).toFixed(4));
 
-  // Se l'utente ha disponibile nel portafoglio FLUO, scala dall'investito FLUO; altrimenti aggiorna coerentemente
   if (asset.code === 'FLUO') {
     const currentTokens = Number(state.fluoTokenAmount || 0);
     if (currentTokens >= stakedTokens) {
@@ -714,6 +738,79 @@ app.post('/api/staking/fluo/:id/claim', (req, res) => {
   );
 
   res.json({ ok: true, rewardTokens, totalReturnTokens, state: buildPublicPayload(state, creds) });
+});
+
+app.post('/api/withdraw', (req, res) => {
+  const { amount, address, note } = req.body || {};
+  const val = Number(amount);
+  const cleanAddr = String(address || '').trim();
+  if (!Number.isFinite(val) || val <= 0) {
+    return res.status(400).json({ ok: false, error: 'Inserisci un importo di prelievo valido maggiore di 0.' });
+  }
+  if (!cleanAddr) {
+    return res.status(400).json({ ok: false, error: 'Inserisci un indirizzo di destinazione per il prelievo.' });
+  }
+
+  const state = readState();
+  const creds = readCredentials();
+
+  if (Number(state.tradingBalance || 0) < val) {
+    return res.status(400).json({ ok: false, error: 'Saldo di trading insufficiente per il prelievo richiesto.' });
+  }
+
+  state.tradingBalance = Number((state.tradingBalance - val).toFixed(2));
+  const item = {
+    id: `WD-${Date.now().toString().slice(-6)}`,
+    date: formatDateIt(new Date()),
+    amountUsd: val,
+    address: cleanAddr,
+    note: String(note || '').trim(),
+    status: 'Completato',
+  };
+  state.withdrawals.unshift(item);
+  state.withdrawals = state.withdrawals.slice(0, 30);
+
+  writeState(state);
+  appendLog('WITHDRAWAL_EXECUTED', `Prelievo registrato: -$${val.toFixed(2)} verso ${cleanAddr}`);
+  res.json({ ok: true, withdrawal: item, state: buildPublicPayload(state, creds) });
+});
+
+app.post('/api/address-book', (req, res) => {
+  const { label, chain, address } = req.body || {};
+  const cleanAddr = String(address || '').trim();
+  if (!cleanAddr) {
+    return res.status(400).json({ ok: false, error: 'Inserisci un indirizzo valido in rubrica.' });
+  }
+  const state = readState();
+  const creds = readCredentials();
+
+  const entry = {
+    id: `addr-${Date.now()}`,
+    label: String(label || 'Indirizzo salvato').trim(),
+    chain: String(chain || FLUO_CHAIN || 'solana').trim().toLowerCase(),
+    address: cleanAddr,
+  };
+  state.addressBook.unshift(entry);
+  state.addressBook = state.addressBook.slice(0, 25);
+
+  writeState(state);
+  appendLog('ADDRESS_BOOK_ADDED', `Aggiunto in rubrica: ${entry.label} (${entry.address})`);
+  res.json({ ok: true, entry, state: buildPublicPayload(state, creds) });
+});
+
+app.post('/api/account/profile', (req, res) => {
+  const { userName, userEmail, twoFactorEnabled, passwordUpdated } = req.body || {};
+  const state = readState();
+  const creds = readCredentials();
+
+  if (typeof userName === 'string' && userName.trim()) state.userName = userName.trim();
+  if (typeof userEmail === 'string' && userEmail.trim()) state.userEmail = userEmail.trim();
+  if (typeof twoFactorEnabled === 'boolean') state.twoFactorEnabled = twoFactorEnabled;
+  if (passwordUpdated) state.passwordLastUpdated = formatDateIt(new Date());
+
+  writeState(state);
+  appendLog('ACCOUNT_UPDATED', `Profilo/sicurezza aggiornato per ${state.userName}`);
+  res.json({ ok: true, state: buildPublicPayload(state, creds) });
 });
 
 app.get('/api/state', async (req, res) => {
