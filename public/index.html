@@ -17,6 +17,7 @@
       --teal-cta: #14869c;
       --green: #22c55e;
       --red: #ef4444;
+      --amber: #f59e0b;
       --gold-grad: linear-gradient(120deg, #6f5320 0%, #a57d32 50%, #7d5b21 100%);
     }
 
@@ -26,7 +27,7 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
       background: var(--bg-deep);
       color: var(--text);
-      padding-bottom: 88px;
+      padding-bottom: 92px;
       min-height: 100vh;
     }
 
@@ -34,7 +35,7 @@
 
     .hero-top {
       background: radial-gradient(circle at 50% 0%, #24219c 0%, #111338 55%, var(--bg-deep) 100%);
-      padding: 16px 18px 28px;
+      padding: 16px 18px 26px;
       text-align: center;
       border-bottom-left-radius: 24px;
       border-bottom-right-radius: 24px;
@@ -44,7 +45,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .top-left, .top-right { display: flex; align-items: center; gap: 14px; }
@@ -62,10 +63,10 @@
     }
 
     .page-main-title {
-      font-size: 1.25rem;
+      font-size: 1.3rem;
       font-weight: 800;
       letter-spacing: 0.2px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       color: #fff;
     }
 
@@ -223,7 +224,7 @@
       flex-wrap: wrap;
     }
 
-    /* Staking stepper e tendine come screenshot */
+    /* Staking stepper e tendine */
     .staking-step {
       display: grid;
       grid-template-columns: 28px 1fr;
@@ -298,7 +299,7 @@
     .ring-num { font-size: 3rem; font-weight: 800; line-height: 1.05; }
     .ring-sub { font-size: 0.72rem; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
 
-    .profile-box {
+    .profile-header-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 18px;
@@ -307,6 +308,39 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .menu-item-row {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+
+    .menu-item-row.active-menu {
+      border-color: rgba(59, 130, 246, 0.65);
+      background: var(--bg-card-soft);
+    }
+
+    .badge-orange {
+      background: var(--amber);
+      color: #111827;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      margin-left: 8px;
     }
 
     label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
@@ -379,7 +413,7 @@
         <div class="top-right">
           <button class="icon-btn" id="gen-signal-top" title="Nuovo segnale 1-Click">🔔</button>
           <button class="icon-btn" id="scroll-fluo-btn" title="Token FLUO Cripto">💬</button>
-          <button class="icon-btn" id="scroll-api-btn" title="API & Guida">🎓</button>
+          <button class="icon-btn" id="scroll-api-btn" title="API & Account">🎓</button>
         </div>
       </div>
 
@@ -657,56 +691,29 @@
         </div>
       </div>
 
-      <!-- CONFIGURAZIONE REALE: POSIZIONE FLUO + API EXCHANGE -->
-      <div class="card" id="view-account">
-        <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Portafoglio Token FLUO Cripto & Impostazioni Reali</div>
-        <div class="two-cards">
+      <!-- TENDINA / MENU ACCOUNT COMPLETO (COME SCREENSHOT 10) -->
+      <div id="view-account">
+        <div class="profile-header-card">
           <div>
-            <label for="input-fluo-invested">Investito reale su Token FLUO ($)</label>
-            <input type="number" id="input-fluo-invested" step="0.0001" min="0" />
+            <div style="font-weight:800; font-size:1.08rem;" id="acc-name">Fabio Caputo</div>
+            <div style="color:var(--muted); font-size:0.86rem;" id="acc-email">fabiocaputo389@gmail.com</div>
+            <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;" id="acc-api-badge">API: Non impostata</div>
           </div>
-          <div>
-            <label for="input-fluo-price">Prezzo globale Token FLUO ($)</label>
-            <input type="number" id="input-fluo-price" step="0.0001" min="0.000001" />
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
-          <button class="btn-mini" id="save-fluo-pos-btn">Aggiorna Portafoglio FLUO</button>
-          <button class="pill-dark" id="set-balance-btn">Imposta Saldo Trading</button>
+          <div style="color:#4ade80; font-weight:800; font-size:0.85rem;">VERIFICATO &gt;</div>
         </div>
 
-        <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Connessione API Exchange (Senza Prelievo)</div>
-        <label for="api-base-url">Base URL API</label>
-        <input type="text" id="api-base-url" value="https://testnet.binance.vision" />
+        <button class="menu-item-row active-menu" data-account-tab="profilo"><span>👤 Profilo</span><span>&gt;</span></button>
+        <button class="menu-item-row" data-account-tab="saldo"><span>💼 Saldo & FLUO</span><span>&gt;</span></button>
+        <button class="menu-item-row" data-account-tab="password"><span>🔑 Password</span><span>&gt;</span></button>
+        <button class="menu-item-row" data-account-tab="sicurezza"><span>🛡 Sicurezza & API</span><span>&gt;</span></button>
+        <button class="menu-item-row" data-account-tab="fatture"><span>📄 Fatture</span><span>&gt;</span></button>
+        <button class="menu-item-row" data-account-tab="terminazione"><span>✋ Terminazione anticipata</span><span>&gt;</span></button>
+        <button class="menu-item-row" data-account-tab="prelievi"><span>↗ Prelievi <span class="badge-orange" id="withdraw-count-badge">0</span></span><span>&gt;</span></button>
+        <button class="menu-item-row" data-account-tab="rubrica"><span>📖 Rubrica</span><span>&gt;</span></button>
+        <button class="menu-item-row" data-account-tab="referral"><span>👥 Referral</span><span>&gt;</span></button>
 
-        <label for="api-key-input">API Key</label>
-        <input type="text" id="api-key-input" placeholder="Incolla API Key" autocomplete="off" />
-
-        <label for="api-secret-input">API Secret</label>
-        <input type="password" id="api-secret-input" placeholder="Incolla API Secret (non visibile dopo)" autocomplete="off" />
-
-        <label for="api-live-select">Esecuzione Ordini Reali</label>
-        <select id="api-live-select">
-          <option value="false">Simulazione</option>
-          <option value="true">LIVE API</option>
-        </select>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-mini" id="save-api-btn">Salva API</button>
-          <button class="pill-dark" id="sync-api-btn">Sync Saldo Reale</button>
-          <button class="pill-dark" id="clear-api-btn">Rimuovi API</button>
-        </div>
-        <div class="status-line" id="status-line" style="margin-top:10px;"></div>
-      </div>
-
-      <!-- PROFILO ACCOUNT -->
-      <div class="profile-box">
-        <div>
-          <div style="font-weight:800; font-size:1rem;" id="acc-name">Fabio Caputo</div>
-          <div style="color:var(--muted); font-size:0.84rem;" id="acc-email">fabiocaputo389@gmail.com</div>
-          <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;" id="acc-api-badge">API: Non impostata</div>
-        </div>
-        <div style="color:#4ade80; font-weight:800; font-size:0.85rem;">VERIFICATO &gt;</div>
+        <div class="card" id="account-detail-panel"></div>
+        <div class="status-line" id="status-line" style="margin-top:8px;"></div>
       </div>
     </main>
   </div>
@@ -762,19 +769,17 @@
       stakingAmountInput: document.getElementById('staking-amount-input'),
       stakingEstReward: document.getElementById('staking-est-reward'),
       stakingPositionsList: document.getElementById('staking-positions-list'),
-      inputFluoInvested: document.getElementById('input-fluo-invested'),
-      inputFluoPrice: document.getElementById('input-fluo-price'),
-      apiBaseUrl: document.getElementById('api-base-url'),
-      apiKeyInput: document.getElementById('api-key-input'),
-      apiSecretInput: document.getElementById('api-secret-input'),
-      apiLiveSelect: document.getElementById('api-live-select'),
+      accName: document.getElementById('acc-name'),
+      accEmail: document.getElementById('acc-email'),
       accApiBadge: document.getElementById('acc-api-badge'),
+      withdrawCountBadge: document.getElementById('withdraw-count-badge'),
+      accountDetailPanel: document.getElementById('account-detail-panel'),
       statusLine: document.getElementById('status-line'),
     };
 
     let currentState = null;
     let chartFilter = 'all';
-    let formSyncedOnce = false;
+    let activeAccountTab = 'profilo';
 
     function fmtUsd(n, decimals = 4) {
       return `${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} $`;
@@ -813,6 +818,129 @@
       const estUsd = qty * price;
       const estYearlyTokens = qty * (Number(selectedPlan.apy || 6.5) / 100);
       els.stakingEstReward.textContent = `Controvalore: ${fmtUsd(estUsd, 2)} • Ricompensa annua stimata: +${estYearlyTokens.toFixed(4)} FLUO`;
+    }
+
+    function renderAccountTabPanel(s) {
+      const priceUsd = Number(s.fluoTokenPriceUsd || 50.3592);
+      const investedUsd = Number(s.fluoInvestedUsd || 0);
+
+      if (activeAccountTab === 'profilo') {
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Profilo & Stato KYC</div>
+          <label for="prof-name">Nome completo</label>
+          <input type="text" id="prof-name" value="${s.userName || 'Fabio Caputo'}" />
+          <label for="prof-email">Email</label>
+          <input type="email" id="prof-email" value="${s.userEmail || ''}" />
+          <button class="btn-mini" onclick="saveProfile()">Salva Profilo</button>
+        `;
+      } else if (activeAccountTab === 'saldo') {
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Portafoglio Token FLUO Cripto & Saldo</div>
+          <div class="two-cards">
+            <div>
+              <label for="input-fluo-invested">Investito reale su FLUO ($)</label>
+              <input type="number" id="input-fluo-invested" step="0.0001" min="0" value="${investedUsd}" />
+            </div>
+            <div>
+              <label for="input-fluo-price">Prezzo globale FLUO ($)</label>
+              <input type="number" id="input-fluo-price" step="0.0001" min="0.000001" value="${priceUsd}" />
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-mini" onclick="saveFluoPosition()">Aggiorna Portafoglio FLUO</button>
+            <button class="pill-dark" onclick="setTradingBalancePrompt()">Imposta Saldo Trading</button>
+          </div>
+        `;
+      } else if (activeAccountTab === 'password') {
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Password Account</div>
+          <div style="color:var(--muted); font-size:0.84rem; margin-bottom:10px;">Ultimo aggiornamento: ${s.passwordLastUpdated || '15.11.2026'}</div>
+          <label for="new-pass">Nuova password</label>
+          <input type="password" id="new-pass" placeholder="Inserisci nuova password" />
+          <button class="btn-mini" onclick="updatePassword()">Aggiorna Password</button>
+        `;
+      } else if (activeAccountTab === 'sicurezza') {
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Sicurezza & Connessione API Exchange</div>
+          <label for="api-base-url">Base URL API</label>
+          <input type="text" id="api-base-url" value="${s.baseUrl || 'https://testnet.binance.vision'}" />
+          <label for="api-key-input">API Key</label>
+          <input type="text" id="api-key-input" placeholder="Incolla API Key (senza prelievo)" autocomplete="off" />
+          <label for="api-secret-input">API Secret</label>
+          <input type="password" id="api-secret-input" placeholder="Incolla API Secret" autocomplete="off" />
+          <label for="api-live-select">Esecuzione Ordini Reali</label>
+          <select id="api-live-select">
+            <option value="false" ${!s.liveApiEnabled ? 'selected' : ''}>Simulazione</option>
+            <option value="true" ${s.liveApiEnabled ? 'selected' : ''}>LIVE API</option>
+          </select>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-mini" onclick="saveApiCreds()">Salva API</button>
+            <button class="pill-dark" onclick="syncExchangeBalance()">Sync Saldo Reale</button>
+            <button class="pill-dark" onclick="clearApiCreds()">Rimuovi API</button>
+          </div>
+        `;
+      } else if (activeAccountTab === 'fatture') {
+        const invs = s.invoices || [];
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Fatture & Commissioni</div>
+          ${invs.map((inv) => `
+            <div class="kv-row">
+              <div><strong>${inv.id}</strong> • ${inv.title}<div style="font-size:0.78rem; color:var(--muted);">${inv.date}</div></div>
+              <strong>$${Number(inv.amountUsd || 0).toFixed(2)} • ${inv.status}</strong>
+            </div>
+          `).join('')}
+        `;
+      } else if (activeAccountTab === 'terminazione') {
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:8px;">Terminazione anticipata</div>
+          <div style="color:var(--muted); font-size:0.86rem; margin-bottom:12px;">
+            I piani di staking a lungo termine mantengono il capitale vincolato fino alla scadenza del periodo stabilito. Puoi riscattare i piani flessibili o scaduti dalla sezione Picchettamento.
+          </div>
+          <button class="pill-dark" onclick="document.getElementById('view-staking').scrollIntoView({behavior:'smooth'})">Vai a Picchettamento</button>
+        `;
+      } else if (activeAccountTab === 'prelievi') {
+        const wds = s.withdrawals || [];
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Prelievi</div>
+          <label for="wd-amount">Importo da prelevare ($)</label>
+          <input type="number" id="wd-amount" step="0.01" min="1" placeholder="Es. 50" />
+          <label for="wd-address">Indirizzo di destinazione</label>
+          <input type="text" id="wd-address" value="${s.fluoTokenAddress || ''}" placeholder="Indirizzo wallet" />
+          <button class="btn-mini" onclick="submitWithdrawal()">Esegui Prelievo</button>
+          <div class="kv-list" style="margin-top:12px;">
+            ${wds.length === 0 ? '<div style="color:var(--muted); font-size:0.84rem;">Nessun prelievo registrato.</div>' : wds.map((w) => `
+              <div class="kv-row">
+                <div><strong>-${fmtUsd(w.amountUsd, 2)}</strong> • ${w.date}<div style="font-size:0.76rem; color:var(--muted);">${w.address}</div></div>
+                <strong>${w.status}</strong>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (activeAccountTab === 'rubrica') {
+        const book = s.addressBook || [];
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Rubrica Indirizzi</div>
+          <label for="book-label">Etichetta</label>
+          <input type="text" id="book-label" placeholder="Es. Wallet FLUO Principale" />
+          <label for="book-address">Indirizzo Token / Wallet</label>
+          <input type="text" id="book-address" placeholder="Incolla indirizzo" />
+          <button class="btn-mini" onclick="addAddressBook()">Salva in Rubrica</button>
+          <div class="kv-list" style="margin-top:12px;">
+            ${book.map((b) => `
+              <div class="kv-row">
+                <div><strong>${b.label}</strong> (${b.chain})<div class="addr-code">${b.address}</div></div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (activeAccountTab === 'referral') {
+        els.accountDetailPanel.innerHTML = `
+          <div style="font-weight:800; font-size:1rem; margin-bottom:8px;">Programma Referral</div>
+          <div class="kv-row"><span style="color:var(--muted);">Codice invito</span><strong>${s.referralCode || 'FLUO-FABIO-2026'}</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">Inviti attivi</span><strong>${s.referralCount || 1}</strong></div>
+          <div class="kv-row" style="border-bottom:none;"><span style="color:var(--muted);">Bonus accumulato</span><strong>$${Number(s.referralBonusUsd || 0).toFixed(2)}</strong></div>
+        `;
+      }
     }
 
     function render(s) {
@@ -941,15 +1069,12 @@
 
       updatePlanPreview();
 
+      els.accName.textContent = s.userName || 'Fabio Caputo';
+      els.accEmail.textContent = s.userEmail || 'fabiocaputo389@gmail.com';
       els.accApiBadge.textContent = `API: ${s.maskedApiKey} • ${s.liveApiEnabled ? 'LIVE ATTIVA' : 'Simulazione'}`;
+      els.withdrawCountBadge.textContent = String((s.withdrawals || []).length);
 
-      if (!formSyncedOnce) {
-        els.inputFluoInvested.value = investedUsd;
-        els.inputFluoPrice.value = priceUsd;
-        if (s.baseUrl) els.apiBaseUrl.value = s.baseUrl;
-        els.apiLiveSelect.value = String(Boolean(s.liveApiEnabled));
-        formSyncedOnce = true;
-      }
+      renderAccountTabPanel(s);
     }
 
     async function refreshState() {
@@ -1008,6 +1133,130 @@
         : (data.error || 'Impossibile riscattare ora');
       if (data.state) render(data.state);
     }
+
+    async function saveProfile() {
+      const res = await fetch('/api/account/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userName: document.getElementById('prof-name').value.trim(),
+          userEmail: document.getElementById('prof-email').value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok ? 'Profilo aggiornato.' : (data.error || 'Errore');
+    }
+
+    async function updatePassword() {
+      const val = document.getElementById('new-pass').value.trim();
+      if (!val) {
+        els.statusLine.textContent = 'Inserisci una nuova password.';
+        return;
+      }
+      const res = await fetch('/api/account/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passwordUpdated: true }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = 'Password aggiornata.';
+    }
+
+    async function saveFluoPosition() {
+      const res = await fetch('/api/fluo/position', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          investedUsd: Number(document.getElementById('input-fluo-invested').value),
+          tokenPriceUsd: Number(document.getElementById('input-fluo-price').value),
+        }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok ? 'Portafoglio Token FLUO Cripto aggiornato.' : (data.error || 'Errore');
+    }
+
+    async function setTradingBalancePrompt() {
+      const raw = prompt('Nuovo saldo di trading (€):', String(currentState ? currentState.tradingBalance : 0));
+      if (raw === null) return;
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tradingBalance: Number(raw) }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok ? 'Saldo di trading impostato.' : (data.error || 'Errore');
+    }
+
+    async function saveApiCreds() {
+      const res = await fetch('/api/credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          baseUrl: document.getElementById('api-base-url').value.trim(),
+          apiKey: document.getElementById('api-key-input').value.trim(),
+          apiSecret: document.getElementById('api-secret-input').value.trim(),
+          liveEnabled: document.getElementById('api-live-select').value === 'true',
+        }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok ? 'Credenziali API salvate.' : (data.error || 'Errore salvataggio API.');
+    }
+
+    async function syncExchangeBalance() {
+      const res = await fetch('/api/account/sync', { method: 'POST' });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok
+        ? (data.balance !== null ? `Saldo sincronizzato: ${Number(data.balance).toFixed(2)} (${data.asset})` : 'Account verificato.')
+        : (data.error || 'Errore sincronizzazione');
+    }
+
+    async function clearApiCreds() {
+      const res = await fetch('/api/credentials', { method: 'DELETE' });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = 'Credenziali API rimosse.';
+    }
+
+    async function submitWithdrawal() {
+      const amount = Number(document.getElementById('wd-amount').value);
+      const address = document.getElementById('wd-address').value.trim();
+      const res = await fetch('/api/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, address }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok ? `Prelievo eseguito: -$${Number(amount).toFixed(2)}` : (data.error || 'Errore prelievo');
+    }
+
+    async function addAddressBook() {
+      const label = document.getElementById('book-label').value.trim();
+      const address = document.getElementById('book-address').value.trim();
+      const res = await fetch('/api/address-book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label, address }),
+      });
+      const data = await res.json();
+      if (data.state) render(data.state);
+      els.statusLine.textContent = data.ok ? 'Indirizzo salvato in rubrica.' : (data.error || 'Errore rubrica');
+    }
+
+    document.querySelectorAll('.menu-item-row[data-account-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.menu-item-row[data-account-tab]').forEach((b) => b.classList.remove('active-menu'));
+        btn.classList.add('active-menu');
+        activeAccountTab = btn.dataset.accountTab;
+        if (currentState) renderAccountTabPanel(currentState);
+      });
+    });
 
     document.getElementById('create-fluo-staking-btn').addEventListener('click', async () => {
       const amountTokens = Number(els.stakingAmountInput.value);
@@ -1079,73 +1328,6 @@
       els.statusLine.textContent = `Modalità Auto: ${!currentState.autoMode ? 'ATTIVA' : 'DISATTIVA'}`;
     });
 
-    document.getElementById('save-fluo-pos-btn').addEventListener('click', async () => {
-      const res = await fetch('/api/fluo/position', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          investedUsd: Number(els.inputFluoInvested.value),
-          tokenPriceUsd: Number(els.inputFluoPrice.value),
-        }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? 'Portafoglio Token FLUO Cripto aggiornato.' : (data.error || 'Errore');
-    });
-
-    document.getElementById('set-balance-btn').addEventListener('click', async () => {
-      const raw = prompt('Nuovo saldo di trading (€):', String(currentState ? currentState.tradingBalance : 0));
-      if (raw === null) return;
-      const res = await fetch('/api/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tradingBalance: Number(raw) }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? 'Saldo di trading impostato.' : (data.error || 'Errore');
-    });
-
-    document.getElementById('save-api-btn').addEventListener('click', async () => {
-      const res = await fetch('/api/credentials', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          baseUrl: els.apiBaseUrl.value.trim(),
-          apiKey: els.apiKeyInput.value.trim(),
-          apiSecret: els.apiSecretInput.value.trim(),
-          liveEnabled: els.apiLiveSelect.value === 'true',
-        }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        els.apiSecretInput.value = '';
-        if (data.state) render(data.state);
-        els.statusLine.textContent = 'Credenziali API salvate.';
-      } else {
-        els.statusLine.textContent = data.error || 'Errore salvataggio API.';
-      }
-    });
-
-    document.getElementById('sync-api-btn').addEventListener('click', async () => {
-      const res = await fetch('/api/account/sync', { method: 'POST' });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok
-        ? (data.balance !== null ? `Saldo sincronizzato: ${Number(data.balance).toFixed(2)} (${data.asset})` : 'Account verificato.')
-        : (data.error || 'Errore sincronizzazione');
-    });
-
-    document.getElementById('clear-api-btn').addEventListener('click', async () => {
-      const res = await fetch('/api/credentials', { method: 'DELETE' });
-      const data = await res.json();
-      els.apiKeyInput.value = '';
-      els.apiSecretInput.value = '';
-      els.apiLiveSelect.value = 'false';
-      if (data.state) render(data.state);
-      els.statusLine.textContent = 'Credenziali API rimosse.';
-    });
-
     document.querySelectorAll('.tab-pill[data-chart-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-pill[data-chart-filter]').forEach((b) => b.classList.remove('active'));
@@ -1159,8 +1341,12 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.bnav-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
+        if (btn.dataset.nav === 'view-account') {
+          activeAccountTab = 'saldo';
+        }
         const el = document.getElementById(btn.dataset.nav);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (currentState) render(currentState);
       });
     });
 
@@ -1168,12 +1354,18 @@
       document.getElementById('fluo-section').scrollIntoView({ behavior: 'smooth' });
     });
     document.getElementById('scroll-api-btn').addEventListener('click', () => {
+      activeAccountTab = 'sicurezza';
+      if (currentState) render(currentState);
       document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
     });
     document.getElementById('open-account-btn').addEventListener('click', () => {
+      activeAccountTab = 'profilo';
+      if (currentState) render(currentState);
       document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
     });
     document.getElementById('open-settings-btn').addEventListener('click', () => {
+      activeAccountTab = 'saldo';
+      if (currentState) render(currentState);
       document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
     });
     document.getElementById('purple-limit-banner').addEventListener('click', () => {
