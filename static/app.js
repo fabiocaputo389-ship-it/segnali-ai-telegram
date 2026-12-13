@@ -1,12 +1,152 @@
-async function api(url,opts={}){const r=await fetch(url,{headers:{"Content-Type":"application/json"},...opts});const d=await r.json();if(!r.ok||d.ok===false)throw Error(d.error||r.statusText);return d}
-async function refresh(){try{const d=await api("/api/status");document.getElementById("conn").textContent=d.connection;document.getElementById("mode").textContent=d.mode;document.getElementById("live").textContent=d.live_enabled?"ABILITATO":"DISABILITATO";document.getElementById("auto").textContent=d.auto_enabled?"ABILITATO":"DISABILITATO";document.getElementById("wsstate").textContent=d.ws_connected?"CONNESSO":"IN ATTESA / DISCONNESSO";document.getElementById("botstate").textContent=JSON.stringify(d.bot,null,2)}catch(e){document.getElementById("conn").textContent=e.message}}
-async function setHedgeMode(){if(!confirm("Impostare Hedge Mode sul prodotto Futures selezionato? Bitget può rifiutare se ci sono posizioni o ordini aperti."))return;try{const p=document.getElementById("category")?.value||"USDT-FUTURES";const d=await api("/api/hedge-mode",{method:"POST",body:JSON.stringify({productType:p})});document.getElementById("conn").textContent=d.note; }catch(e){document.getElementById("conn").textContent=e.message}}
-async function testConnection(){try{const d=await api("/api/connection-test",{method:"POST"});document.getElementById("conn").textContent="Bitget Classic OK • Hedge mode: "+d.position_mode;document.getElementById("account").textContent=JSON.stringify(d.account,null,2)}catch(e){document.getElementById("conn").textContent=e.message}}
-async function loadAccount(){try{const d=await api("/api/account");document.getElementById("account").textContent=JSON.stringify(d.data,null,2)}catch(e){document.getElementById("account").textContent=e.message}}
-async function runScan(){const s=document.getElementById("scanstate");s.textContent="Scansione in corso…";try{const d=await api("/api/scan?category="+document.getElementById("category").value+"&interval="+document.getElementById("interval").value);s.textContent="Strumenti analizzati: "+d.scanned+" • segnali: "+d.signals.length;const body=document.getElementById("signals");body.innerHTML="";d.signals.forEach(x=>{const tr=document.createElement("tr");[x.symbol,x.direction,x.entry,x.score,x.rsi,x.volume_ratio,x.take_profit,x.stop_loss].forEach(v=>{const td=document.createElement("td");td.textContent=v??"—";tr.appendChild(td)});const td=document.createElement("td"),btn=document.createElement("button");btn.textContent="Prepara";btn.onclick=()=>prefill(x.symbol,x.direction,x.take_profit,x.stop_loss,x.productType);td.appendChild(btn);tr.appendChild(td);body.appendChild(tr)})}catch(e){s.textContent=e.message}}
-function prefill(symbol,dir,tp,sl,product){document.getElementById("symbol").value=symbol;document.getElementById("side").value=dir==="LONG"?"buy":"sell";document.getElementById("tp").value=tp;document.getElementById("sl").value=sl;if(product)document.getElementById("product").value=product}
-async function placeTrade(){if(!confirm("Confermi un ordine Futures REALE su Bitget Classic in Hedge Mode?"))return;const side=document.getElementById("side").value;const payload={symbol:document.getElementById("symbol").value,side, posSide:side==="buy"?"long":"short",productType:document.getElementById("product").value,qty:Number(document.getElementById("qty").value),takeProfit:Number(document.getElementById("tp").value),stopLoss:Number(document.getElementById("sl").value),marginMode:document.getElementById("margin").value,leverage:document.getElementById("leverage").value||null};try{const d=await api("/api/trade",{method:"POST",body:JSON.stringify(payload)});document.getElementById("tradeout").textContent=JSON.stringify(d,null,2)}catch(e){document.getElementById("tradeout").textContent=e.message}}
-async function runBotOnce(){try{const d=await api("/api/bot/run-once",{method:"POST"});document.getElementById("botstate").textContent=JSON.stringify({last_cycle:d.last_cycle,signals:d.signals?.length},null,2)}catch(e){document.getElementById("botstate").textContent=e.message}}
-async function loadPositions(){try{const d=await api("/api/positions");const b=document.getElementById("positions");b.innerHTML="";if(!d.positions.length){b.innerHTML='<tr><td colspan="9">Nessuna posizione aperta</td></tr>';return}d.positions.forEach(x=>{const pnl=Number(x.unrealisedPnl||0),margin=Number(x.marginSize||0),tr=document.createElement("tr");const vals=[x.symbol+" ("+x.productType+")",x.posSide,x.total,x.avgPrice,x.markPrice,(x.leverage||"—")+"x",x.liquidationPrice||"—",pnl.toFixed(4),margin?(pnl/margin*100).toFixed(2)+"%":"—"];vals.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v??"—";if(i===7)td.className=pnl>=0?"positive":"negative";tr.appendChild(td)});b.appendChild(tr)})}catch(e){document.getElementById("positions").innerHTML=`<tr><td colspan="9">${e.message}</td></tr>`}}
-async function loadPerformance(){try{const d=await api("/api/performance");document.getElementById("closed").textContent=d.closed;document.getElementById("wins").textContent=d.wins;document.getElementById("losses").textContent=d.losses;document.getElementById("winrate").textContent=d.win_rate+"%";document.getElementById("netprofit").textContent=d.net_profit.toFixed(4);const b=document.getElementById("history");b.innerHTML="";d.history.forEach(x=>{const p=Number(x.netProfit||0),tr=document.createElement("tr");[x.symbol,x.posSide,x.openPriceAvg,x.closePriceAvg,p.toFixed(4),x.updatedTime?new Date(Number(x.updatedTime)).toLocaleString():"—"].forEach((v,i)=>{const td=document.createElement("td");td.textContent=v??"—";if(i===4)td.className=p>=0?"positive":"negative";tr.appendChild(td)});b.appendChild(tr)})}catch(e){document.getElementById("history").innerHTML=`<tr><td colspan="6">${e.message}</td></tr>`}}
-refresh();setInterval(refresh,15000);
+
+async function api(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options
+    });
+    const data = await response.json();
+    if (response.status === 401) {
+        location.reload();
+        throw new Error("Sessione scaduta");
+    }
+    if (!response.ok) {
+        throw new Error(data.error || "Errore API");
+    }
+    return data;
+}
+
+function money(value) {
+    if (value === null || value === undefined) return "--";
+    return Number(value).toLocaleString("it-IT", {
+        maximumFractionDigits: 2
+    });
+}
+
+async function loadStatus() {
+    try {
+        const data = await api("/api/status");
+        document.getElementById("connection").textContent =
+            data.api_configured ? "BINGX: API CONFIGURATE" : "BINGX: API ASSENTI";
+        renderAgents(data.humanoid);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function scanMarkets() {
+    const body = document.getElementById("scannerRows");
+    body.innerHTML = "<tr><td colspan='7'>Scansione in corso...</td></tr>";
+
+    try {
+        const data = await api("/api/scan?limit=30");
+        document.getElementById("marketCount").textContent = data.count;
+
+        body.innerHTML = "";
+        for (const item of data.results) {
+            const row = document.createElement("tr");
+            const values = [
+                item.symbol || "--",
+                money(item.price),
+                item.direction || "--",
+                item.rsi ?? "--",
+                item.volume_ratio ?? "--",
+                item.score ?? "--",
+                item.decision || item.error || "--"
+            ];
+            values.forEach((value, index) => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                if (index === 6 && value === "LONG") cell.className = "positive";
+                if (index === 6 && value === "SHORT") cell.className = "negative";
+                row.appendChild(cell);
+            });
+            body.appendChild(row);
+        }
+        if (!data.results.length) {
+            body.innerHTML = "<tr><td colspan='7'>Nessun risultato.</td></tr>";
+        }
+        loadLogs();
+    } catch (e) {
+        body.innerHTML = `<tr><td colspan="7">${e.message}</td></tr>`;
+    }
+}
+
+async function loadAccount() {
+    const box = document.getElementById("accountInfo");
+    try {
+        const data = await api("/api/account");
+        const total = data.usdt.total;
+        document.getElementById("equity").textContent = money(total);
+        document.getElementById("positions").textContent = data.positions.length;
+
+        box.innerHTML = "";
+        data.positions.forEach(position => {
+            const div = document.createElement("div");
+            div.className = "position";
+            div.textContent =
+                `${position.symbol} · ${position.side} · ` +
+                `${position.contracts} contratti · PnL ${money(position.unrealizedPnl)}`;
+            box.appendChild(div);
+        });
+        if (!data.positions.length) box.textContent = "Nessuna posizione aperta.";
+    } catch (e) {
+        box.textContent = e.message;
+    }
+}
+
+function renderAgents(data) {
+    const box = document.getElementById("agents");
+    if (!data || !data.agents) return;
+    box.innerHTML = "";
+    Object.entries(data.agents).forEach(([name, agent]) => {
+        const div = document.createElement("div");
+        div.className = "agent";
+        const title = document.createElement("strong");
+        title.textContent = name;
+        const state = document.createElement("span");
+        state.textContent = agent.status;
+        const detail = document.createElement("small");
+        detail.textContent = agent.last_event;
+        div.append(title, state, detail);
+        box.appendChild(div);
+    });
+}
+
+async function controlHumanoid(action) {
+    try {
+        const data = await api("/api/humanoid/control", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({action})
+        });
+        renderAgents(data);
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+async function loadLogs() {
+    try {
+        const data = await api("/api/logs");
+        const box = document.getElementById("logs");
+        box.innerHTML = "";
+        data.events.forEach(event => {
+            const div = document.createElement("div");
+            div.className = "log-entry";
+            div.textContent =
+                `${event.time} · ${event.category} · ${event.message}`;
+            box.appendChild(div);
+        });
+        if (!data.events.length) box.textContent = "Nessun evento.";
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function logout() {
+    await api("/api/logout", {method: "POST"});
+    location.reload();
+}
+
+loadStatus();
+loadLogs();
