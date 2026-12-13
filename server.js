@@ -11,12 +11,22 @@ const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const LOGS_FILE = path.join(DATA_DIR, 'logs.json');
 const CREDS_FILE = path.join(DATA_DIR, 'credentials.json');
 
-const FLUO_TOKEN_ADDRESS = String(
+function extractTokenAddress(rawVal) {
+  const s = String(rawVal || '').trim();
+  if (!s) return '';
+  // Se contiene un URL o testo con "/", prende l'ultimo segmento alfanumerico valido
+  const parts = s.split(/[/?#]/).filter(Boolean);
+  const candidate = parts.length > 1 ? parts[parts.length - 1] : s;
+  const cleaned = candidate.replace(/[^A-Za-z0-9xX]/g, '');
+  return cleaned;
+}
+
+const FLUO_TOKEN_ADDRESS = extractTokenAddress(
   process.env.FLUO_TOKEN_ADDRESS ||
   process.env.FLUO_MINT_ADDRESS ||
   process.env.TOKEN_FLUO_ADDRESS ||
   ''
-).trim();
+);
 
 const FLUO_CHAIN = String(process.env.FLUO_CHAIN || 'solana').trim().toLowerCase();
 const DEFAULT_SYMBOL = String(process.env.DEFAULT_SYMBOL || 'BTCUSDT').trim();
@@ -69,14 +79,6 @@ const LEVELS = {
   5: { level: 5, name: 'Tier 5', minPoints: 25000, maxPoints: 50000, autoLimit: 15, oneClickLimit: 25, profitFeePct: 20, lossCompPct: 5, maxAllocCap: 20 },
 };
 
-const GLOBAL_OPS_SEED = [
-  { pair: 'FLOW / USD', side: 'Short', pnlUsd: -27.73 },
-  { pair: 'ARB / USD', side: 'Long', pnlUsd: -361.62 },
-  { pair: 'HBAR / USD', side: 'Long', pnlUsd: -22.93 },
-  { pair: 'FTM / USD', side: 'Long', pnlUsd: -233.70 },
-  { pair: 'SUI / USD', side: 'Long', pnlUsd: 295.02 },
-];
-
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -97,8 +99,8 @@ function ensureStorage() {
     fs.writeFileSync(CREDS_FILE, JSON.stringify(initialCreds, null, 2));
   }
   if (!fs.existsSync(STATE_FILE)) {
-    const initialPrice = Number(process.env.FLUO_INITIAL_PRICE_USD || 50.3592);
-    const initialInvestedUsd = Number(process.env.FLUO_INITIAL_INVESTED_USD || 1614.7569);
+    const initialPrice = Number(process.env.FLUO_INITIAL_PRICE_USD || 0);
+    const initialInvestedUsd = Number(process.env.FLUO_INITIAL_INVESTED_USD || 0);
     const initialTokens = initialPrice > 0 ? Number((initialInvestedUsd / initialPrice).toFixed(6)) : 0;
 
     const initialState = {
@@ -108,8 +110,8 @@ function ensureStorage() {
       twoFactorEnabled: true,
       passwordLastUpdated: '15.11.2026',
       referralCode: 'FLUO-FABIO-2026',
-      referralCount: 1,
-      referralBonusUsd: 25,
+      referralCount: 0,
+      referralBonusUsd: 0,
       autoMode: false,
       strategy: 'Rischio standard',
       tradingBalance: 0,
@@ -117,15 +119,15 @@ function ensureStorage() {
       fluoStakedTokens: 0,
       fluoStakedUsd: 0,
       stakingPositions: [],
-      reserveFund: 169818730.75,
-      reserveDelta7d: -8318.65,
+      reserveFund: Number(process.env.RESERVE_FUND_USD || 0),
+      reserveDelta7d: 0,
       totalProfit: 0,
       profit7d: 0,
       winTrades: 0,
       totalTrades: 0,
       autoApprovedToday: 0,
       oneClickApprovedToday: 0,
-      tradingPoints: 3129,
+      tradingPoints: 0,
       tradingBankCredits: 0,
       buyBackTickets: 0,
       maxAllocationPercent: 10,
@@ -136,35 +138,15 @@ function ensureStorage() {
       fluoPriceChange1mPct: 0,
       fluoInvestedUsd: initialInvestedUsd,
       fluoTokenAmount: initialTokens,
-      fluoPriceSource: 'Configurato',
-      addressBook: [
-        { id: 'addr-1', label: 'Wallet Principale FLUO', chain: FLUO_CHAIN || 'solana', address: FLUO_TOKEN_ADDRESS || 'Imposta FLUO_TOKEN_ADDRESS su Render' },
-      ],
+      fluoPriceSource: 'In attesa di sync',
+      fluoLastSyncedAt: null,
+      addressBook: [],
       withdrawals: [],
-      invoices: [
-        { id: 'INV-2026-001', date: '01.12.2026', title: 'Report Commissioni & Reserve Fund FLUO', amountUsd: 0, status: 'Pagata' },
-      ],
-      closedTrades: [
-        { pair: 'LTC / USD', date: '25.11.2026', tag: 'HY', pnlUsd: -6.83, mode: 'auto' },
-        { pair: 'SOL / USD', date: '24.11.2026', tag: 'HY', pnlUsd: -6.97, mode: 'auto' },
-        { pair: 'BTC / USD', date: '24.11.2026', tag: 'HY', pnlUsd: -4.10, mode: '1click' },
-        { pair: 'BTC / USD', date: '23.11.2026', tag: 'HY', pnlUsd: -7.84, mode: '1click' },
-      ],
-      globalOperations: GLOBAL_OPS_SEED,
+      invoices: [],
+      closedTrades: [],
+      globalOperations: [],
       profitChartPoints: [],
-      pendingSignals: [
-        {
-          id: `sig-fluo-${Date.now()}`,
-          symbol: 'FLUO / USD',
-          sector: 'Token FLUO Cripto',
-          side: 'BUY',
-          amountUsd: 150,
-          expectedReturnPct: 3.2,
-          confidence: 89,
-          expiresAt: Date.now() + 180000,
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      pendingSignals: [],
     };
     fs.writeFileSync(STATE_FILE, JSON.stringify(initialState, null, 2));
   }
@@ -210,6 +192,8 @@ function readState() {
     if (!Array.isArray(parsed.addressBook)) parsed.addressBook = [];
     if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
     if (!Array.isArray(parsed.invoices)) parsed.invoices = [];
+    if (!Array.isArray(parsed.closedTrades)) parsed.closedTrades = [];
+    if (!Array.isArray(parsed.globalOperations)) parsed.globalOperations = [];
     if (typeof parsed.fluoStakedTokens !== 'number') parsed.fluoStakedTokens = 0;
     if (typeof parsed.fluoStakedUsd !== 'number') parsed.fluoStakedUsd = 0;
     return parsed;
@@ -271,7 +255,7 @@ function calculatePositionAccruedTokens(pos, nowMs = Date.now()) {
 }
 
 function enrichStakingPositions(state, nowMs = Date.now()) {
-  const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+  const priceUsd = Math.max(0, Number(state.fluoTokenPriceUsd || 0));
   return (state.stakingPositions || []).map((pos) => {
     const accruedTokens = pos.status === 'ACTIVE' ? calculatePositionAccruedTokens(pos, nowMs) : Number(pos.claimedRewardTokens || 0);
     const maturityMs = Number(pos.maturityTimestamp || pos.startTimestamp || nowMs);
@@ -288,40 +272,91 @@ function enrichStakingPositions(state, nowMs = Date.now()) {
   });
 }
 
+async function fetchJsonWithTimeout(url, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'Accept': 'application/json', 'User-Agent': 'TokenFluoCriptoDashboard/8.0' },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function syncFluoLivePrice(state) {
   if (!FLUO_TOKEN_ADDRESS) {
-    return { updated: false, source: state.fluoPriceSource || 'Configurato', priceUsd: state.fluoTokenPriceUsd };
+    state.fluoPriceSource = 'Indirizzo FLUO_TOKEN_ADDRESS non impostato su Render';
+    return { updated: false, source: state.fluoPriceSource };
   }
 
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    const url = `https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(FLUO_TOKEN_ADDRESS)}`;
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      return { updated: false, source: state.fluoPriceSource || 'DexScreener', priceUsd: state.fluoTokenPriceUsd };
+  // 1) Prova DexScreener reale
+  const dexData = await fetchJsonWithTimeout(
+    `https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(FLUO_TOKEN_ADDRESS)}`,
+    5000
+  );
+  const pairs = dexData && Array.isArray(dexData.pairs) ? dexData.pairs : [];
+  if (pairs.length > 0) {
+    const sorted = [...pairs].sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0));
+    const topPair = sorted[0];
+    const livePrice = Number(topPair.priceUsd);
+    if (Number.isFinite(livePrice) && livePrice > 0) {
+      state.fluoTokenPriceUsd = Number(livePrice.toFixed(8));
+      state.fluoPriceChange1mPct = Number(topPair.priceChange?.h24 ?? 0);
+      state.fluoPriceSource = `DexScreener (${topPair.dexId || 'DEX'})`;
+      state.fluoLastSyncedAt = new Date().toISOString();
+      state.globalOperations = sorted.slice(0, 5).map((p) => ({
+        pair: `${p.baseToken?.symbol || 'FLUO'} / ${p.quoteToken?.symbol || 'USD'}`,
+        side: `Liq $${Number(p.liquidity?.usd || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}`,
+        pnlUsd: Number(p.priceChange?.h24 ?? 0),
+        isPct: true,
+      }));
+      return { updated: true, source: state.fluoPriceSource, priceUsd: state.fluoTokenPriceUsd };
     }
-
-    const data = await res.json();
-    const pairs = Array.isArray(data.pairs) ? data.pairs : [];
-    if (pairs.length > 0) {
-      const sorted = [...pairs].sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0));
-      const topPair = sorted[0];
-      const livePrice = Number(topPair.priceUsd);
-      if (Number.isFinite(livePrice) && livePrice > 0) {
-        state.fluoTokenPriceUsd = Number(livePrice.toFixed(6));
-        state.fluoPriceChange1mPct = Number(topPair.priceChange?.h24 ?? 0);
-        state.fluoPriceSource = `DexScreener (${topPair.dexId || 'DEX'})`;
-        return { updated: true, source: state.fluoPriceSource, priceUsd: state.fluoTokenPriceUsd };
-      }
-    }
-  } catch {
-    // Mantiene il prezzo attuale se la rete/DEX non risponde
   }
 
-  return { updated: false, source: state.fluoPriceSource || 'Configurato', priceUsd: state.fluoTokenPriceUsd };
+  // 2) Fallback reale su Pump.fun (per token creati su pump.fun)
+  const pumpCoin = await fetchJsonWithTimeout(
+    `https://frontend-api.pump.fun/coins/${encodeURIComponent(FLUO_TOKEN_ADDRESS)}`,
+    5000
+  );
+  if (pumpCoin && (pumpCoin.usd_market_cap || pumpCoin.virtual_sol_reserves)) {
+    const solTicker = await fetchJsonWithTimeout('https://api.binance.com/api/v3/ticker/price?symbol=SOLUSDT', 4000);
+    const solUsd = Number(solTicker?.price || 0);
+    const totalSupply = Number(pumpCoin.total_supply || 1000000000);
+    const vSol = Number(pumpCoin.virtual_sol_reserves || 0) / 1e9;
+    const vTokens = Number(pumpCoin.virtual_token_reserves || 0) / 1e6;
+
+    let computedPrice = 0;
+    if (vSol > 0 && vTokens > 0 && solUsd > 0) {
+      computedPrice = (vSol / vTokens) * solUsd;
+    } else if (Number(pumpCoin.usd_market_cap) > 0 && totalSupply > 0) {
+      computedPrice = Number(pumpCoin.usd_market_cap) / totalSupply;
+    }
+
+    if (Number.isFinite(computedPrice) && computedPrice > 0) {
+      state.fluoTokenPriceUsd = Number(computedPrice.toFixed(8));
+      state.fluoPriceSource = `Pump.fun (${pumpCoin.symbol || 'FLUO'})`;
+      state.fluoLastSyncedAt = new Date().toISOString();
+      state.globalOperations = [
+        {
+          pair: `${pumpCoin.symbol || 'FLUO'} / SOL`,
+          side: pumpCoin.complete ? 'Raydium' : 'Bonding Curve',
+          pnlUsd: Number(pumpCoin.usd_market_cap || 0),
+          isMcap: true,
+        },
+      ];
+      return { updated: true, source: state.fluoPriceSource, priceUsd: state.fluoTokenPriceUsd };
+    }
+  }
+
+  state.fluoPriceSource = 'Nessun mercato pubblico trovato per questo indirizzo (aggiorna prezzo/posizione o API exchange)';
+  return { updated: false, source: state.fluoPriceSource };
 }
 
 function signQuery(queryString, secret) {
@@ -352,7 +387,7 @@ async function fetchExchangeAccountBalance(creds) {
   if (usdAsset) {
     return { asset: usdAsset.asset, freeBalance: Number(usdAsset.free) };
   }
-  return { asset: 'USDT', freeBalance: null };
+  return { asset: 'USDT', freeBalance: 0 };
 }
 
 async function executeRealExchangeOrder(signal) {
@@ -403,24 +438,17 @@ function purgeExpiredSignals(state) {
 
 function generateNewSignal(state) {
   const lvl = computeLevel(state.tradingPoints);
-  const pairs = [
-    { symbol: 'FLUO / USD', sector: 'Token FLUO Cripto' },
-    { symbol: 'BTC / USD', sector: 'Crypto' },
-    { symbol: 'ETH / USD', sector: 'Crypto' },
-    { symbol: 'SOL / USD', sector: 'Crypto' },
-  ];
-  const chosen = pairs[Math.floor(Math.random() * pairs.length)];
   const side = Math.random() >= 0.45 ? 'BUY' : 'SELL';
-  const baseCap = Math.max(50, state.tradingBalance > 0 ? state.tradingBalance : state.fluoInvestedUsd || 150);
+  const baseCap = Math.max(20, state.tradingBalance > 0 ? state.tradingBalance : state.fluoInvestedUsd || 20);
   const allocPct = Math.min(state.maxAllocationPercent || 10, lvl.maxAllocCap);
-  const amountUsd = Number(Math.max(15, baseCap * (allocPct / 100) * 0.5).toFixed(2));
-  const expectedReturnPct = Number((1.5 + Math.random() * 2.8).toFixed(2));
+  const amountUsd = Number(Math.max(10, baseCap * (allocPct / 100) * 0.5).toFixed(2));
+  const expectedReturnPct = Number((1.5 + Math.random() * 2.5).toFixed(2));
   const confidence = Math.floor(80 + Math.random() * 17);
 
   return {
     id: `sig-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    symbol: chosen.symbol,
-    sector: chosen.sector,
+    symbol: 'FLUO / USD',
+    sector: 'Token FLUO Cripto',
     side,
     amountUsd,
     expectedReturnPct,
@@ -463,17 +491,14 @@ async function settleTrade(state, signal, modeTag = '1click') {
     state.tradingBalance = Number(Math.max(0, state.tradingBalance + netPnl).toFixed(2));
   }
 
-  if (String(signal.symbol).toUpperCase().includes('FLUO')) {
-    const price = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
-    if (signal.side === 'BUY') {
-      state.fluoInvestedUsd = Number((state.fluoInvestedUsd + signal.amountUsd + netPnl).toFixed(4));
-      state.fluoTokenAmount = Number((state.fluoInvestedUsd / price).toFixed(6));
-    } else {
-      const sellUsd = Math.min(state.fluoInvestedUsd, signal.amountUsd);
-      state.fluoInvestedUsd = Number(Math.max(0, state.fluoInvestedUsd - sellUsd + netPnl).toFixed(4));
-      state.fluoTokenAmount = Number((state.fluoInvestedUsd / price).toFixed(6));
-    }
+  const price = Number(state.fluoTokenPriceUsd || 0);
+  if (signal.side === 'BUY') {
+    state.fluoInvestedUsd = Number((state.fluoInvestedUsd + signal.amountUsd + netPnl).toFixed(4));
+  } else {
+    const sellUsd = Math.min(state.fluoInvestedUsd, signal.amountUsd);
+    state.fluoInvestedUsd = Number(Math.max(0, state.fluoInvestedUsd - sellUsd + netPnl).toFixed(4));
   }
+  state.fluoTokenAmount = price > 0 ? Number((state.fluoInvestedUsd / price).toFixed(6)) : 0;
 
   const earnedPoints = Math.max(25, Math.round(signal.amountUsd * 1.2 + (isWin ? 85 : 15)));
   state.tradingPoints = Number(state.tradingPoints || 0) + earnedPoints;
@@ -485,7 +510,7 @@ async function settleTrade(state, signal, modeTag = '1click') {
   state.closedTrades.unshift({
     pair: signal.symbol,
     date: formatDateIt(new Date()),
-    tag: 'HY',
+    tag: exec.live ? 'LIVE' : 'HY',
     pnlUsd: netPnl,
     mode: modeTag,
   });
@@ -524,7 +549,7 @@ async function settleTrade(state, signal, modeTag = '1click') {
 
 function buildPublicPayload(state, creds) {
   const lvl = computeLevel(state.tradingPoints);
-  const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+  const priceUsd = Number(state.fluoTokenPriceUsd || 0);
   const investedUsd = Number(state.fluoInvestedUsd || 0);
   const tokenAmount = priceUsd > 0 ? Number((investedUsd / priceUsd).toFixed(6)) : 0;
   const portfolioValueUsd = Number((tokenAmount * priceUsd).toFixed(4));
@@ -544,7 +569,7 @@ function buildPublicPayload(state, creds) {
   );
   const winRate = state.totalTrades > 0
     ? Number(((state.winTrades / state.totalTrades) * 100).toFixed(1))
-    : 82.0;
+    : 0;
 
   return {
     ...state,
@@ -586,6 +611,7 @@ app.get('/api/fluo/token', async (req, res) => {
     priceUsd: payload.fluoTokenPriceUsd,
     priceChange1mPct: payload.fluoPriceChange1mPct,
     priceSource: payload.fluoPriceSource,
+    lastSyncedAt: payload.fluoLastSyncedAt,
     investedUsd: payload.fluoInvestedUsd,
     tokenAmount: payload.fluoTokenAmount,
     portfolioValueUsd: payload.fluoPortfolioValueUsd,
@@ -620,23 +646,23 @@ app.post('/api/staking/fluo', async (req, res) => {
 
   const plan = STAKING_PLANS[planId] || STAKING_PLANS.long_term;
   const asset = STAKING_ASSETS.find((a) => a.code === String(assetCode || 'FLUO').toUpperCase()) || STAKING_ASSETS[0];
-  const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+  const priceUsd = Number(state.fluoTokenPriceUsd || 0);
 
   let stakedTokens = Number(amountTokens);
   if (!Number.isFinite(stakedTokens) || stakedTokens <= 0) {
     const usdVal = Number(amountUsd);
-    if (Number.isFinite(usdVal) && usdVal > 0) {
+    if (Number.isFinite(usdVal) && usdVal > 0 && priceUsd > 0) {
       stakedTokens = Number((usdVal / priceUsd).toFixed(6));
     }
   }
 
   if (!Number.isFinite(stakedTokens) || stakedTokens <= 0) {
-    return res.status(400).json({ ok: false, error: 'Inserisci una quantità di token valida maggiore di 0 per lo staking.' });
+    return res.status(400).json({ ok: false, error: 'Inserisci una quantità valida maggiore di 0 per lo staking.' });
   }
 
   const stakedUsd = Number((stakedTokens * priceUsd).toFixed(4));
 
-  if (asset.code === 'FLUO') {
+  if (asset.code === 'FLUO' && priceUsd > 0) {
     const currentTokens = Number(state.fluoTokenAmount || 0);
     if (currentTokens >= stakedTokens) {
       state.fluoInvestedUsd = Number(Math.max(0, state.fluoInvestedUsd - stakedUsd).toFixed(4));
@@ -677,7 +703,7 @@ app.post('/api/staking/fluo', async (req, res) => {
   );
   state.fluoStakedUsd = Number((state.fluoStakedTokens * priceUsd).toFixed(4));
   state.stakingBalance = state.fluoStakedUsd;
-  state.tradingPoints = Number(state.tradingPoints || 0) + Math.max(30, Math.round(stakedUsd * 0.5));
+  state.tradingPoints = Number(state.tradingPoints || 0) + Math.max(10, Math.round(stakedUsd * 0.5));
 
   writeState(state);
   appendLog(
@@ -711,7 +737,7 @@ app.post('/api/staking/fluo/:id/claim', (req, res) => {
     });
   }
 
-  const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+  const priceUsd = Number(state.fluoTokenPriceUsd || 0);
   const rewardTokens = calculatePositionAccruedTokens(pos, now);
   const totalReturnTokens = Number((Number(pos.stakedTokens || 0) + rewardTokens).toFixed(6));
   const totalReturnUsd = Number((totalReturnTokens * priceUsd).toFixed(4));
@@ -721,7 +747,7 @@ app.post('/api/staking/fluo/:id/claim', (req, res) => {
   pos.claimedRewardTokens = rewardTokens;
 
   state.fluoInvestedUsd = Number((state.fluoInvestedUsd + totalReturnUsd).toFixed(4));
-  state.fluoTokenAmount = Number((state.fluoInvestedUsd / priceUsd).toFixed(6));
+  state.fluoTokenAmount = priceUsd > 0 ? Number((state.fluoInvestedUsd / priceUsd).toFixed(6)) : 0;
   state.fluoStakedTokens = Number(
     state.stakingPositions
       .filter((p) => p.status === 'ACTIVE')
@@ -842,11 +868,10 @@ app.post('/api/deposit', (req, res) => {
   const creds = readCredentials();
 
   if (target === 'staking') {
-    const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
-    const tokens = Number((val / priceUsd).toFixed(6));
+    const priceUsd = Number(state.fluoTokenPriceUsd || 0);
     state.fluoInvestedUsd = Number((state.fluoInvestedUsd + val).toFixed(4));
-    state.fluoTokenAmount = Number((state.fluoInvestedUsd / priceUsd).toFixed(6));
-    appendLog('STAKING_FUND_ADDED', `Fondi aggiunti per staking Token FLUO Cripto: +$${val.toFixed(2)} (~${tokens} FLUO)`);
+    state.fluoTokenAmount = priceUsd > 0 ? Number((state.fluoInvestedUsd / priceUsd).toFixed(6)) : 0;
+    appendLog('STAKING_FUND_ADDED', `Fondi aggiunti per staking Token FLUO Cripto: +$${val.toFixed(2)}`);
   } else {
     state.tradingBalance = Number((state.tradingBalance + val).toFixed(2));
     appendLog('TRADING_DEPOSIT', `Deposito sul saldo di trading: +$${val.toFixed(2)}`);
@@ -862,10 +887,10 @@ app.post('/api/trade/fluo', async (req, res) => {
   await syncFluoLivePrice(state);
 
   const requestedUsd = Number(req.body && req.body.amountUsd);
-  const fallbackBase = state.tradingBalance > 0 ? state.tradingBalance : Math.max(150, state.fluoInvestedUsd || 150);
+  const fallbackBase = state.tradingBalance > 0 ? state.tradingBalance : Math.max(10, state.fluoInvestedUsd || 10);
   const tradeUsd = Number.isFinite(requestedUsd) && requestedUsd >= 5
     ? Number(requestedUsd.toFixed(2))
-    : Number(Math.max(15, fallbackBase * 0.1).toFixed(2));
+    : Number(Math.max(10, fallbackBase * 0.1).toFixed(2));
 
   const side = (req.body && String(req.body.side || 'BUY').toUpperCase() === 'SELL') ? 'SELL' : 'BUY';
 
@@ -903,15 +928,16 @@ app.post('/api/fluo/position', (req, res) => {
   const state = readState();
   const creds = readCredentials();
 
-  if (tokenPriceUsd !== undefined && Number(tokenPriceUsd) > 0) {
-    state.fluoTokenPriceUsd = Number(Number(tokenPriceUsd).toFixed(6));
-    state.fluoPriceSource = 'Manuale / Configurato';
+  if (tokenPriceUsd !== undefined && Number(tokenPriceUsd) >= 0) {
+    state.fluoTokenPriceUsd = Number(Number(tokenPriceUsd).toFixed(8));
+    state.fluoPriceSource = 'Impostato manualmente';
+    state.fluoLastSyncedAt = new Date().toISOString();
   }
   if (investedUsd !== undefined && Number(investedUsd) >= 0) {
     state.fluoInvestedUsd = Number(Number(investedUsd).toFixed(4));
   }
-  const price = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
-  state.fluoTokenAmount = Number((state.fluoInvestedUsd / price).toFixed(6));
+  const price = Number(state.fluoTokenPriceUsd || 0);
+  state.fluoTokenAmount = price > 0 ? Number((state.fluoInvestedUsd / price).toFixed(6)) : 0;
   state.fluoStakedUsd = Number((Number(state.fluoStakedTokens || 0) * price).toFixed(4));
   state.stakingBalance = state.fluoStakedUsd;
 
@@ -1029,9 +1055,7 @@ app.post('/api/account/sync', async (req, res) => {
     }
     const log = appendLog(
       'ACCOUNT_SYNC',
-      info.freeBalance !== null
-        ? `Saldo sincronizzato: $${Number(info.freeBalance).toFixed(2)} (${info.asset})`
-        : 'Connessione exchange verificata (nessun saldo quote libero)'
+      `Saldo sincronizzato dall'exchange: $${Number(info.freeBalance).toFixed(2)} (${info.asset})`
     );
     res.json({ ok: true, balance: info.freeBalance, asset: info.asset, log, state: buildPublicPayload(state, creds) });
   } catch (err) {
