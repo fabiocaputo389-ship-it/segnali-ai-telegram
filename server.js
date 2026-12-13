@@ -11,7 +11,7 @@ const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const LOGS_FILE = path.join(DATA_DIR, 'logs.json');
 const CREDS_FILE = path.join(DATA_DIR, 'credentials.json');
 
-// Lettura indirizzo token FLUO da variabili d'ambiente (Render -> Environment)
+// Lettura indirizzo token FLUO da Render (Environment Variables)
 const FLUO_TOKEN_ADDRESS = String(
   process.env.FLUO_TOKEN_ADDRESS ||
   process.env.FLUO_MINT_ADDRESS ||
@@ -21,6 +21,46 @@ const FLUO_TOKEN_ADDRESS = String(
 
 const FLUO_CHAIN = String(process.env.FLUO_CHAIN || 'solana').trim().toLowerCase();
 const DEFAULT_SYMBOL = String(process.env.DEFAULT_SYMBOL || 'BTCUSDT').trim();
+
+const STAKING_PLANS = {
+  long_term: {
+    id: 'long_term',
+    name: 'Piano a lungo termine',
+    apy: 6.5,
+    durationDays: 180,
+    lockedUntilMaturity: true,
+    description: 'Il piano a lungo termine prevede un APY fisso, ma i tuoi fondi non saranno disponibili per il prelievo fino alla scadenza del piano',
+  },
+  medium_90: {
+    id: 'medium_90',
+    name: 'Piano 90 Giorni',
+    apy: 5.0,
+    durationDays: 90,
+    lockedUntilMaturity: true,
+    description: 'Rendimento annuo fisso del 5.0% APY con vincolo di 90 giorni e maturazione continua.',
+  },
+  flexible: {
+    id: 'flexible',
+    name: 'Piano Flessibile',
+    apy: 2.8,
+    durationDays: 0,
+    lockedUntilMaturity: false,
+    description: 'Rendimento variabile fino al 2.8% APY senza blocco temporale sulla riscossione.',
+  },
+};
+
+const STAKING_ASSETS = [
+  { code: 'FLUO', label: 'Token FLUO Cripto (FLUO)', isFluo: true },
+  { code: 'USDT', label: 'Tether (USDT)', isFluo: false },
+  { code: 'XAUT', label: 'Tether Gold (XAUT)', isFluo: false },
+  { code: 'PAXG', label: 'Paxos Gold (PAXG)', isFluo: false },
+  { code: 'USDC', label: 'USD Coin (USDC)', isFluo: false },
+  { code: 'ETH', label: 'Ethereum (ETH)', isFluo: false },
+  { code: 'SOL', label: 'Solana (SOL)', isFluo: false },
+  { code: 'XRP', label: 'Ripple (XRP)', isFluo: false },
+  { code: 'BTC', label: 'Bitcoin (BTC)', isFluo: false },
+  { code: 'ADA', label: 'Cardano (ADA)', isFluo: false },
+];
 
 const LEVELS = {
   1: { level: 1, name: 'Tier 1', minPoints: 0, maxPoints: 1500, autoLimit: 2, oneClickLimit: 5, profitFeePct: 25, lossCompPct: 0, maxAllocCap: 10 },
@@ -66,11 +106,13 @@ function ensureStorage() {
       userName: 'Fabio Caputo',
       userEmail: 'fabiocaputo389@gmail.com',
       kycStatus: 'VERIFICATO',
-      currencySymbol: '€',
       autoMode: false,
       strategy: 'Rischio standard',
       tradingBalance: 0,
       stakingBalance: 0,
+      fluoStakedTokens: 0,
+      fluoStakedUsd: 0,
+      stakingPositions: [],
       reserveFund: 169818730.75,
       reserveDelta7d: -8318.65,
       totalProfit: 0,
@@ -103,7 +145,7 @@ function ensureStorage() {
         {
           id: `sig-fluo-${Date.now()}`,
           symbol: 'FLUO / USD',
-          sector: 'FLUO Token',
+          sector: 'Token FLUO Cripto',
           side: 'BUY',
           amountUsd: 150,
           expectedReturnPct: 3.2,
@@ -152,7 +194,11 @@ function writeCredentials(creds) {
 function readState() {
   ensureStorage();
   try {
-    return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+    if (!Array.isArray(parsed.stakingPositions)) parsed.stakingPositions = [];
+    if (typeof parsed.fluoStakedTokens !== 'number') parsed.fluoStakedTokens = 0;
+    if (typeof parsed.fluoStakedUsd !== 'number') parsed.fluoStakedUsd = 0;
+    return parsed;
   } catch {
     fs.unlinkSync(STATE_FILE);
     ensureStorage();
@@ -200,6 +246,32 @@ function formatDateIt(d = new Date()) {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
+}
+
+function calculatePositionAccruedTokens(pos, nowMs = Date.now()) {
+  const startMs = Number(pos.startTimestamp || nowMs);
+  const elapsedYears = Math.max(0, (nowMs - startMs) / (365 * 24 * 60 * 60 * 1000));
+  const principal = Number(pos.stakedTokens || 0);
+  const apyPct = Number(pos.apy || 6.5);
+  return Number((principal * (apyPct / 100) * elapsedYears).toFixed(8));
+}
+
+function enrichStakingPositions(state, nowMs = Date.now()) {
+  const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+  return (state.stakingPositions || []).map((pos) => {
+    const accruedTokens = pos.status === 'ACTIVE' ? calculatePositionAccruedTokens(pos, nowMs) : Number(pos.claimedRewardTokens || 0);
+    const maturityMs = Number(pos.maturityTimestamp || pos.startTimestamp || nowMs);
+    const isMature = Number(pos.durationDays || 0) === 0 || nowMs >= maturityMs;
+    const canClaim = pos.status === 'ACTIVE' && (!pos.lockedUntilMaturity || isMature);
+    return {
+      ...pos,
+      accruedTokens,
+      accruedUsd: Number((accruedTokens * priceUsd).toFixed(4)),
+      stakedUsdCurrent: Number((Number(pos.stakedTokens || 0) * priceUsd).toFixed(4)),
+      isMature,
+      canClaim,
+    };
+  });
 }
 
 async function syncFluoLivePrice(state) {
@@ -318,7 +390,7 @@ function purgeExpiredSignals(state) {
 function generateNewSignal(state) {
   const lvl = computeLevel(state.tradingPoints);
   const pairs = [
-    { symbol: 'FLUO / USD', sector: 'FLUO Token' },
+    { symbol: 'FLUO / USD', sector: 'Token FLUO Cripto' },
     { symbol: 'BTC / USD', sector: 'Crypto' },
     { symbol: 'ETH / USD', sector: 'Crypto' },
     { symbol: 'SOL / USD', sector: 'Crypto' },
@@ -377,7 +449,6 @@ async function settleTrade(state, signal, modeTag = '1click') {
     state.tradingBalance = Number(Math.max(0, state.tradingBalance + netPnl).toFixed(2));
   }
 
-  // Se il trade riguarda FLUO, aggiorna esattamente l'investito e i token FLUO in portafoglio
   if (String(signal.symbol).toUpperCase().includes('FLUO')) {
     const price = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
     if (signal.side === 'BUY') {
@@ -432,18 +503,39 @@ function buildPublicPayload(state, creds) {
   const investedUsd = Number(state.fluoInvestedUsd || 0);
   const tokenAmount = priceUsd > 0 ? Number((investedUsd / priceUsd).toFixed(6)) : 0;
   const portfolioValueUsd = Number((tokenAmount * priceUsd).toFixed(4));
+  const enrichedPositions = enrichStakingPositions(state);
+  const activeStakedTokens = Number(
+    enrichedPositions
+      .filter((p) => p.status === 'ACTIVE')
+      .reduce((acc, p) => acc + Number(p.stakedTokens || 0), 0)
+      .toFixed(6)
+  );
+  const activeStakedUsd = Number((activeStakedTokens * priceUsd).toFixed(4));
+  const accruedRewardsTokens = Number(
+    enrichedPositions
+      .filter((p) => p.status === 'ACTIVE')
+      .reduce((acc, p) => acc + Number(p.accruedTokens || 0), 0)
+      .toFixed(6)
+  );
   const winRate = state.totalTrades > 0
     ? Number(((state.winTrades / state.totalTrades) * 100).toFixed(1))
     : 82.0;
 
   return {
     ...state,
+    title: 'Token FLUO Cripto',
     fluoTokenAddress: FLUO_TOKEN_ADDRESS || 'Non impostato su Render (FLUO_TOKEN_ADDRESS)',
     fluoTokenConfigured: Boolean(FLUO_TOKEN_ADDRESS),
     fluoChain: FLUO_CHAIN,
     fluoTokenPriceUsd: priceUsd,
     fluoTokenAmount: tokenAmount,
     fluoPortfolioValueUsd: portfolioValueUsd,
+    stakingPlans: STAKING_PLANS,
+    stakingAssets: STAKING_ASSETS,
+    stakingPositions: enrichedPositions,
+    fluoStakedTokens: activeStakedTokens,
+    fluoStakedUsd: activeStakedUsd,
+    fluoAccruedRewardsTokens: accruedRewardsTokens,
     levelInfo: lvl,
     levelsCatalog: LEVELS,
     winRate,
@@ -462,6 +554,7 @@ app.get('/api/fluo/token', async (req, res) => {
   const payload = buildPublicPayload(state, creds);
   res.json({
     ok: true,
+    title: 'Token FLUO Cripto',
     address: payload.fluoTokenAddress,
     configured: payload.fluoTokenConfigured,
     chain: payload.fluoChain,
@@ -471,7 +564,156 @@ app.get('/api/fluo/token', async (req, res) => {
     investedUsd: payload.fluoInvestedUsd,
     tokenAmount: payload.fluoTokenAmount,
     portfolioValueUsd: payload.fluoPortfolioValueUsd,
+    fluoStakedTokens: payload.fluoStakedTokens,
+    fluoStakedUsd: payload.fluoStakedUsd,
   });
+});
+
+app.get('/api/staking/fluo', async (req, res) => {
+  const state = readState();
+  const creds = readCredentials();
+  await syncFluoLivePrice(state);
+  writeState(state);
+  const payload = buildPublicPayload(state, creds);
+  res.json({
+    ok: true,
+    plans: STAKING_PLANS,
+    assets: STAKING_ASSETS,
+    fluoStakedTokens: payload.fluoStakedTokens,
+    fluoStakedUsd: payload.fluoStakedUsd,
+    fluoAccruedRewardsTokens: payload.fluoAccruedRewardsTokens,
+    positions: payload.stakingPositions,
+    state: payload,
+  });
+});
+
+app.post('/api/staking/fluo', async (req, res) => {
+  const { assetCode, planId, amountTokens, amountUsd } = req.body || {};
+  const state = readState();
+  const creds = readCredentials();
+  await syncFluoLivePrice(state);
+
+  const plan = STAKING_PLANS[planId] || STAKING_PLANS.long_term;
+  const asset = STAKING_ASSETS.find((a) => a.code === String(assetCode || 'FLUO').toUpperCase()) || STAKING_ASSETS[0];
+  const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+
+  let stakedTokens = Number(amountTokens);
+  if (!Number.isFinite(stakedTokens) || stakedTokens <= 0) {
+    const usdVal = Number(amountUsd);
+    if (Number.isFinite(usdVal) && usdVal > 0) {
+      stakedTokens = Number((usdVal / priceUsd).toFixed(6));
+    }
+  }
+
+  if (!Number.isFinite(stakedTokens) || stakedTokens <= 0) {
+    return res.status(400).json({ ok: false, error: 'Inserisci una quantità di token valida maggiore di 0 per lo staking.' });
+  }
+
+  const stakedUsd = Number((stakedTokens * priceUsd).toFixed(4));
+
+  // Se l'utente ha disponibile nel portafoglio FLUO, scala dall'investito FLUO; altrimenti aggiorna coerentemente
+  if (asset.code === 'FLUO') {
+    const currentTokens = Number(state.fluoTokenAmount || 0);
+    if (currentTokens >= stakedTokens) {
+      state.fluoInvestedUsd = Number(Math.max(0, state.fluoInvestedUsd - stakedUsd).toFixed(4));
+      state.fluoTokenAmount = Number((state.fluoInvestedUsd / priceUsd).toFixed(6));
+    }
+  }
+
+  const now = Date.now();
+  const maturityTimestamp = plan.durationDays > 0
+    ? now + plan.durationDays * 24 * 60 * 60 * 1000
+    : now;
+
+  const position = {
+    id: `stk-fluo-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    tokenSymbol: 'FLUO',
+    tokenTitle: 'Token FLUO Cripto',
+    assetCode: asset.code,
+    assetLabel: asset.label,
+    planId: plan.id,
+    planName: plan.name,
+    apy: plan.apy,
+    durationDays: plan.durationDays,
+    lockedUntilMaturity: plan.lockedUntilMaturity,
+    stakedTokens: Number(stakedTokens.toFixed(6)),
+    stakedUsd,
+    entryPriceUsd: priceUsd,
+    startTimestamp: now,
+    maturityTimestamp,
+    status: 'ACTIVE',
+  };
+
+  state.stakingPositions.unshift(position);
+  state.fluoStakedTokens = Number(
+    state.stakingPositions
+      .filter((p) => p.status === 'ACTIVE')
+      .reduce((acc, p) => acc + Number(p.stakedTokens || 0), 0)
+      .toFixed(6)
+  );
+  state.fluoStakedUsd = Number((state.fluoStakedTokens * priceUsd).toFixed(4));
+  state.stakingBalance = state.fluoStakedUsd;
+  state.tradingPoints = Number(state.tradingPoints || 0) + Math.max(30, Math.round(stakedUsd * 0.5));
+
+  writeState(state);
+  appendLog(
+    'FLUO_STAKING_CREATED',
+    `Staking attivato su Token FLUO Cripto (${asset.code}): ${position.stakedTokens} FLUO ($${stakedUsd.toFixed(2)}) • ${plan.name} (${plan.apy}% APY)`
+  );
+
+  res.json({ ok: true, position, state: buildPublicPayload(state, creds) });
+});
+
+app.post('/api/staking/fluo/:id/claim', (req, res) => {
+  const { id } = req.params;
+  const state = readState();
+  const creds = readCredentials();
+  const pos = state.stakingPositions.find((p) => p.id === id);
+
+  if (!pos) {
+    return res.status(404).json({ ok: false, error: 'Posizione di staking non trovata.' });
+  }
+  if (pos.status !== 'ACTIVE') {
+    return res.status(400).json({ ok: false, error: 'Posizione già riscattata.' });
+  }
+
+  const now = Date.now();
+  const maturityMs = Number(pos.maturityTimestamp || pos.startTimestamp || now);
+  const isMature = Number(pos.durationDays || 0) === 0 || now >= maturityMs;
+  if (pos.lockedUntilMaturity && !isMature) {
+    return res.status(400).json({
+      ok: false,
+      error: `Fondi bloccati fino alla scadenza del ${pos.planName} (${formatDateIt(new Date(maturityMs))}).`,
+    });
+  }
+
+  const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+  const rewardTokens = calculatePositionAccruedTokens(pos, now);
+  const totalReturnTokens = Number((Number(pos.stakedTokens || 0) + rewardTokens).toFixed(6));
+  const totalReturnUsd = Number((totalReturnTokens * priceUsd).toFixed(4));
+
+  pos.status = 'CLAIMED';
+  pos.claimedAt = new Date().toISOString();
+  pos.claimedRewardTokens = rewardTokens;
+
+  state.fluoInvestedUsd = Number((state.fluoInvestedUsd + totalReturnUsd).toFixed(4));
+  state.fluoTokenAmount = Number((state.fluoInvestedUsd / priceUsd).toFixed(6));
+  state.fluoStakedTokens = Number(
+    state.stakingPositions
+      .filter((p) => p.status === 'ACTIVE')
+      .reduce((acc, p) => acc + Number(p.stakedTokens || 0), 0)
+      .toFixed(6)
+  );
+  state.fluoStakedUsd = Number((state.fluoStakedTokens * priceUsd).toFixed(4));
+  state.stakingBalance = state.fluoStakedUsd;
+
+  writeState(state);
+  appendLog(
+    'FLUO_STAKING_CLAIMED',
+    `Riscattati ${totalReturnTokens} FLUO (+${rewardTokens} FLUO ricompensa APY) da ${pos.planName}`
+  );
+
+  res.json({ ok: true, rewardTokens, totalReturnTokens, state: buildPublicPayload(state, creds) });
 });
 
 app.get('/api/state', async (req, res) => {
@@ -503,8 +745,11 @@ app.post('/api/deposit', (req, res) => {
   const creds = readCredentials();
 
   if (target === 'staking') {
-    state.stakingBalance = Number((state.stakingBalance + val).toFixed(2));
-    appendLog('STAKING_DEPOSIT', `Picchettamento aggiunto: +$${val.toFixed(2)}`);
+    const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+    const tokens = Number((val / priceUsd).toFixed(6));
+    state.fluoInvestedUsd = Number((state.fluoInvestedUsd + val).toFixed(4));
+    state.fluoTokenAmount = Number((state.fluoInvestedUsd / priceUsd).toFixed(6));
+    appendLog('STAKING_FUND_ADDED', `Fondi aggiunti per staking Token FLUO Cripto: +$${val.toFixed(2)} (~${tokens} FLUO)`);
   } else {
     state.tradingBalance = Number((state.tradingBalance + val).toFixed(2));
     appendLog('TRADING_DEPOSIT', `Deposito sul saldo di trading: +$${val.toFixed(2)}`);
@@ -537,7 +782,7 @@ app.post('/api/trade/fluo', async (req, res) => {
   const sig = {
     id: `fluo-${Date.now()}`,
     symbol: 'FLUO / USD',
-    sector: 'FLUO Token',
+    sector: 'Token FLUO Cripto',
     side,
     amountUsd: tradeUsd,
     expectedReturnPct: Number(state.takeProfitPercent || 4.5),
@@ -551,7 +796,7 @@ app.post('/api/trade/fluo', async (req, res) => {
     const latest = readState();
     res.json({ ...result, tradeUsd, state: buildPublicPayload(latest, creds) });
   } catch (err) {
-    appendLog('FLUO_TRADE_ERROR', `Errore trade FLUO: ${err.message}`);
+    appendLog('FLUO_TRADE_ERROR', `Errore trade Token FLUO Cripto: ${err.message}`);
     res.status(500).json({ ok: false, error: err.message });
   }
 });
@@ -570,9 +815,11 @@ app.post('/api/fluo/position', (req, res) => {
   }
   const price = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
   state.fluoTokenAmount = Number((state.fluoInvestedUsd / price).toFixed(6));
+  state.fluoStakedUsd = Number((Number(state.fluoStakedTokens || 0) * price).toFixed(4));
+  state.stakingBalance = state.fluoStakedUsd;
 
   writeState(state);
-  appendLog('FLUO_POSITION_UPDATED', `Portafoglio FLUO aggiornato: $${state.fluoInvestedUsd.toFixed(4)} @ $${price}`);
+  appendLog('FLUO_POSITION_UPDATED', `Portafoglio Token FLUO Cripto aggiornato: $${state.fluoInvestedUsd.toFixed(4)} @ $${price}`);
   res.json({ ok: true, state: buildPublicPayload(state, creds) });
 });
 
@@ -698,5 +945,5 @@ app.post('/api/account/sync', async (req, res) => {
 
 app.listen(PORT, () => {
   ensureStorage();
-  console.log(`AlgosOne FLUO Dashboard attiva sulla porta ${PORT} | FLUO_TOKEN_ADDRESS=${FLUO_TOKEN_ADDRESS || 'NON_IMPOSTATO'}`);
+  console.log(`Token FLUO Cripto Dashboard attiva sulla porta ${PORT} | FLUO_TOKEN_ADDRESS=${FLUO_TOKEN_ADDRESS || 'NON_IMPOSTATO'}`);
 });
