@@ -1,21 +1,16 @@
-
 services:
   - type: web
-    name: hodlie-pro-4k
-    runtime: python
+    name: fluo-ai-terminal
+    env: python
+    plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
-    healthCheckPath: /health
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
     envVars:
       - key: PYTHON_VERSION
-        value: 3.12.8
-      - key: APP_SECRET
-        generateValue: true
-      - key: COOKIE_SECURE
-        value: "true"
-      - key: DASHBOARD_PASSWORD
-        sync: false
+        value: 3.11.9
       - key: BINGX_API_KEY
         sync: false
-      - key: BINGX_API_SECRET
+      - key: BINGX_SECRET_KEY
         sync: false
+      - key: SOLANA_RPC_URL
+        value: https://api.mainnet-beta.solana.com
