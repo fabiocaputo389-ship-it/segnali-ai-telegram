@@ -1,5 +1,9 @@
 
-Flask==3.1.2
-gunicorn==23.0.0
-ccxt==4.5.38
-requests==2.32.5
+Flask
+gunicorn
+ccxt
+requests
+pandas
+numpy
+websocket-client
+python-dotenv
