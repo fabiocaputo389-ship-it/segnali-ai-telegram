@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HODLIE PRO 4K</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="logo">HODLIE <span>PRO 4K</span></div>
+    <div class="header-right">
+        <span id="connection">BINGX: NON VERIFICATO</span>
+        <button class="secondary" onclick="logout()">ESCI</button>
+    </div>
+</header>
+
+<main class="container">
+    <section class="hero">
+        <div>
+            <div class="eyebrow">QUANTITATIVE INTELLIGENCE SYSTEM</div>
+            <h1>HUMANOID <span>TRADING DESK</span></h1>
+            <p>Market intelligence · Risk monitoring · Futures analytics</p>
+        </div>
+        <div class="brain">
+            <div class="brain-core">AI</div>
+            <span>HUMANOID CORE</span>
+        </div>
+    </section>
+
+    <section class="grid">
+        <article class="panel metric">
+            <small>EXCHANGE</small>
+            <h2 id="exchange">BingX</h2>
+            <span>Futures connector</span>
+        </article>
+        <article class="panel metric">
+            <small>USDT EQUITY</small>
+            <h2 id="equity">--</h2>
+            <span>Saldo disponibile</span>
+        </article>
+        <article class="panel metric">
+            <small>OPEN POSITIONS</small>
+            <h2 id="positions">--</h2>
+            <span>Posizioni rilevate</span>
+        </article>
+        <article class="panel metric">
+            <small>MARKET SCAN</small>
+            <h2 id="marketCount">--</h2>
+            <span>Mercati analizzati</span>
+        </article>
+    </section>
+
+    <section class="panel controls">
+        <div>
+            <h2>CONTROL CENTER</h2>
+            <p>Motore analitico e scanner mercati</p>
+        </div>
+        <div class="actions">
+            <button onclick="scanMarkets()">AVVIA SCANNER</button>
+            <button class="secondary" onclick="loadAccount()">AGGIORNA ACCOUNT</button>
+            <button class="secondary" onclick="loadStatus()">AGGIORNA SISTEMA</button>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="section-title">
+            <div>
+                <h2>MARKET RADAR</h2>
+                <p>EMA · RSI · VOLUME · BREAKOUT · SCORE</p>
+            </div>
+            <span class="live-dot">ANALISI</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>SIMBOLO</th>
+                        <th>PREZZO</th>
+                        <th>DIREZIONE</th>
+                        <th>RSI</th>
+                        <th>VOLUME</th>
+                        <th>SCORE</th>
+                        <th>DECISIONE</th>
+                    </tr>
+                </thead>
+                <tbody id="scannerRows">
+                    <tr><td colspan="7">Premi AVVIA SCANNER.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="grid two">
+        <article class="panel">
+            <h2>HUMANOID FLEET</h2>
+            <div id="agents" class="agents">Caricamento agenti...</div>
+            <div class="actions">
+                <button onclick="controlHumanoid('start')">ATTIVA ANALISI</button>
+                <button class="secondary" onclick="controlHumanoid('stop')">STOP</button>
+            </div>
+        </article>
+
+        <article class="panel">
+            <h2>ACCOUNT & POSITIONS</h2>
+            <div id="accountInfo">Dati account non caricati.</div>
+            <p class="warning">
+                La dashboard mostra dati di monitoraggio. Non invia ordini reali.
+            </p>
+        </article>
+    </section>
+
+    <section class="panel">
+        <h2>ACTIVITY LOG</h2>
+        <div id="logs">Nessun evento.</div>
+    </section>
+
+    <footer>
+        HODLIE PRO 4K · ANALYTICS BUILD · REAL EXECUTION DISABLED
+    </footer>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
