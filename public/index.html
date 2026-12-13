@@ -14,8 +14,6 @@
       --muted: #94a3b8;
       --accent: #22c55e;
       --accent-2: #06b6d4;
-      --warn: #f59e0b;
-      --danger: #ef4444;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -104,6 +102,7 @@
       gap: 10px;
       font-size: 0.88rem;
       color: #cbd5e1;
+      align-items: center;
     }
 
     .badge {
@@ -114,12 +113,6 @@
       color: #86efac;
       font-weight: 700;
       font-size: 0.8rem;
-    }
-
-    .badge.warn {
-      background: rgba(245, 158, 11, 0.14);
-      border-color: rgba(245, 158, 11, 0.4);
-      color: #fcd34d;
     }
 
     .tap-box {
@@ -206,7 +199,7 @@
     <div class="card topbar">
       <div>
         <div class="title">TOKEN FLUO SOLANA | AI Trading, Jupiter Swap & Tap</div>
-        <div class="sub" id="wallet-summary">Wallet: AEfz...7dtw • Caricamento...</div>
+        <div class="sub" id="wallet-summary">Prelievo: AEfz...7dtw • Caricamento...</div>
       </div>
       <div class="actions">
         <button class="btn-secondary" id="toggle-ai-btn">Attiva / Pausa AI</button>
@@ -222,7 +215,7 @@
       <span>Quota Titolare: 10%</span>
       <span>•</span>
       <span>MIN ADESIONE: $50</span>
-      <span class="badge warn" id="treasury-badge">Tesoreria: controllo...</span>
+      <span class="badge">Modalità: Solo indirizzo prelievo</span>
     </div>
 
     <div class="grid-2">
@@ -231,7 +224,7 @@
         <button class="tap-circle" id="tap-btn">TAP FLUO</button>
         <div class="sub" id="tap-stats">Tap totali: 0 • Moltiplicatore: 1.0x • In coda: 0 FLUO</div>
         <button class="claim-btn" id="claim-btn">RISCATTA SUL WALLET</button>
-        <div class="status-msg" id="claim-status">Pronto per il riscatto.</div>
+        <div class="status-msg" id="claim-status">Pronto per registrare il prelievo sull'indirizzo indicato.</div>
       </div>
 
       <div class="card">
@@ -246,7 +239,7 @@
         <label for="balance-input">Saldo Trading (USD - Min $50, Max $50.000)</label>
         <input type="number" id="balance-input" min="50" max="50000" step="10" value="250" />
 
-        <label for="wallet-input">Wallet destinatario Solana</label>
+        <label for="wallet-input">Indirizzo di prelievo</label>
         <input type="text" id="wallet-input" value="AEfzvm...7dtw" />
 
         <div class="actions">
@@ -268,7 +261,6 @@
       walletSummary: document.getElementById('wallet-summary'),
       connectWalletBtn: document.getElementById('connect-wallet-btn'),
       toggleAiBtn: document.getElementById('toggle-ai-btn'),
-      treasuryBadge: document.getElementById('treasury-badge'),
       tapGain: document.getElementById('tap-gain'),
       tapBtn: document.getElementById('tap-btn'),
       tapStats: document.getElementById('tap-stats'),
@@ -291,21 +283,13 @@
     function renderState(data) {
       const shortW = shortAddr(data.walletAddress);
       els.connectWalletBtn.textContent = shortW;
-      els.walletSummary.textContent = `Wallet: ${shortW} • AI: ${data.aiActive ? 'ATTIVA' : 'IN PAUSA'} • Riscattati: ${data.totalClaimedFluo} FLUO`;
+      els.walletSummary.textContent = `Prelievo: ${shortW} • AI: ${data.aiActive ? 'ATTIVA' : 'IN PAUSA'} • Riscattati: ${data.totalClaimedFluo} FLUO`;
       els.tapGain.textContent = `+${(0.25 * (data.multiplier || 1)).toFixed(2)} FLUO`;
       els.tapStats.textContent = `Tap totali: ${data.tapCount} • Moltiplicatore: ${Number(data.multiplier || 1).toFixed(1)}x • In coda: ${data.pendingFluo} FLUO`;
       els.planSelect.value = data.selectedPlan || 'balanced';
       els.balanceInput.value = data.tradingBalance ?? 250;
       els.walletInput.value = data.walletAddress || '';
       els.tierInfo.textContent = `Tier ${data.tier} • Saldo: $${Number(data.tradingBalance).toFixed(2)} • Trade eseguiti: ${data.tradesExecuted}`;
-
-      if (data.onChainReady) {
-        els.treasuryBadge.textContent = `On-chain attivo • ${data.treasuryStatusMessage}`;
-        els.treasuryBadge.className = 'badge';
-      } else {
-        els.treasuryBadge.textContent = data.treasuryStatusMessage || 'TREASURY_PRIVATE_KEY_JSON non presente';
-        els.treasuryBadge.className = 'badge warn';
-      }
     }
 
     function renderLogs(logs) {
@@ -334,7 +318,7 @@
     });
 
     els.claimBtn.addEventListener('click', async () => {
-      els.claimStatus.textContent = 'Elaborazione riscatto...';
+      els.claimStatus.textContent = 'Registrazione prelievo in corso...';
       const walletAddress = els.walletInput.value.trim();
       const res = await fetch('/api/tap/claim', {
         method: 'POST',
@@ -343,11 +327,9 @@
       });
       const data = await res.json();
       if (!data.ok) {
-        els.claimStatus.textContent = data.error || 'Errore durante il riscatto';
-      } else if (data.onChain) {
-        els.claimStatus.textContent = `Inviati ${data.claimedAmount} FLUO su ${shortAddr(data.recipient)} | Tx: ${data.signature}`;
+        els.claimStatus.textContent = data.error || 'Errore durante la registrazione';
       } else {
-        els.claimStatus.textContent = data.message || `Registrati +${data.claimedAmount} FLUO nel log`;
+        els.claimStatus.textContent = data.message || `Prelievo di +${data.claimedAmount} FLUO registrato verso ${shortAddr(data.recipient)}`;
       }
       await refreshAll();
     });
@@ -374,6 +356,7 @@
         body: JSON.stringify({
           selectedPlan: els.planSelect.value,
           tradingBalance: Number(els.balanceInput.value),
+          walletAddress: els.walletInput.value.trim(),
         }),
       });
       const data = await res.json();
