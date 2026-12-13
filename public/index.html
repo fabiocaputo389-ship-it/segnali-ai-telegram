@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Trading Dashboard | 1-Click, Auto & API Connector</title>
+  <title>AI Trading Command Center 2026 | AlgosOne Mechanics & FLUO</title>
   <style>
     :root {
       --bg: #070d19;
@@ -28,7 +28,7 @@
       min-height: 100vh;
     }
 
-    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
 
     .header {
       background: var(--panel);
@@ -43,12 +43,12 @@
     }
 
     .brand { font-size: 1.2rem; font-weight: 800; color: var(--green); }
-    .muted { color: var(--muted); font-size: 0.85rem; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
 
     .pill {
       padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       border: 1px solid var(--border);
       background: rgba(6, 182, 212, 0.12);
@@ -61,9 +61,15 @@
       color: #6ee7b7;
     }
 
+    .pill.tier {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
     .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 12px;
     }
 
@@ -74,12 +80,12 @@
       padding: 14px;
     }
 
-    .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
-    .kpi-val { font-size: 1.35rem; font-weight: 800; }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 1.3rem; font-weight: 800; }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
       gap: 16px;
     }
 
@@ -108,7 +114,7 @@
     button {
       border: none;
       border-radius: 10px;
-      padding: 9px 14px;
+      padding: 9px 13px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -129,7 +135,7 @@
       margin-bottom: 12px;
     }
 
-    .row-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
     .logs {
       max-height: 240px;
@@ -154,13 +160,16 @@
   <div class="wrap">
     <div class="header">
       <div>
-        <div class="brand">AI TRADING COMMAND CENTER</div>
+        <div class="brand">AI TRADING COMMAND CENTER • 2026</div>
         <div class="muted" id="api-summary">Connessione API: controllo in corso...</div>
+        <div class="muted" id="tier-summary">Tier: caricamento...</div>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="pill tier" id="tier-pill">Tier 1</span>
         <span class="pill" id="mode-pill">Modalità: 1-Click</span>
         <span class="pill" id="live-pill">Simulazione</span>
         <button class="btn-ghost" id="gen-signal-btn">+ Nuovo Segnale</button>
+        <button class="btn-ghost" id="bank-btn">Trading-Bank (0)</button>
       </div>
     </div>
 
@@ -170,7 +179,7 @@
         <div class="kpi-val" id="kpi-balance">$1,000.00</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">FONDO DI RISERVA</div>
+        <div class="kpi-label">RESERVE FUND</div>
         <div class="kpi-val" id="kpi-reserve">$250.00</div>
       </div>
       <div class="kpi">
@@ -181,19 +190,23 @@
         <div class="kpi-label">WIN RATE AI</div>
         <div class="kpi-val" id="kpi-winrate">82.0%</div>
       </div>
+      <div class="kpi">
+        <div class="kpi-label">TRADING POINTS</div>
+        <div class="kpi-val" id="kpi-points">0</div>
+      </div>
     </div>
 
     <div class="grid">
       <div class="card">
-        <div class="card-title">Notifiche Trade (1-Click Approval)</div>
+        <div class="card-title">Notifiche Trade (1-Click Approval con Timer)</div>
         <div id="signals-list"></div>
       </div>
 
       <div class="card">
-        <div class="card-title">Controllo Automazione & Rischio</div>
+        <div class="card-title">Controllo Automazione, Risk & FLUO</div>
         <label for="exec-mode">Modalità Esecuzione</label>
         <select id="exec-mode">
-          <option value="false">Semi-Automatica (Approva con 1 clic)</option>
+          <option value="false">Semi-Automatica (1-Click Approval)</option>
           <option value="true">Completamente Automatica</option>
         </select>
 
@@ -201,7 +214,7 @@
         <input type="number" id="balance-input" min="50" step="10" value="1000" />
 
         <label for="max-alloc">Limite Massimo per Trade (% Saldo)</label>
-        <input type="number" id="max-alloc" min="1" max="50" step="1" value="15" />
+        <input type="number" id="max-alloc" min="1" max="20" step="1" value="10" />
 
         <label for="sl-input">Stop-Loss (%)</label>
         <input type="number" id="sl-input" min="0.2" max="25" step="0.1" value="2.0" />
@@ -209,21 +222,22 @@
         <label for="tp-input">Take-Profit (%)</label>
         <input type="number" id="tp-input" min="0.5" max="100" step="0.1" value="4.5" />
 
-        <label for="compound-select">Reinvestimento Profitti (Compounding)</label>
+        <label for="compound-select">Compounding</label>
         <select id="compound-select">
           <option value="true">Attivo (Reinvesti sul saldo)</option>
-          <option value="false">Disattivo (Accumula in riserva)</option>
+          <option value="false">Disattivo (Mantieni in riserva)</option>
         </select>
 
         <div class="row-btns">
           <button class="btn-primary" id="save-btn">Salva Parametri</button>
+          <button class="btn-primary" id="fluo-trade-btn">Trade FLUO Investimento</button>
         </div>
         <div id="status-bar"></div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title">Registro Operazioni & Eventi API</div>
+      <div class="card-title">Registro Operazioni, Tier & Eventi API</div>
       <div class="logs" id="logs-list"></div>
     </div>
   </div>
@@ -231,13 +245,17 @@
   <script>
     const els = {
       apiSummary: document.getElementById('api-summary'),
+      tierSummary: document.getElementById('tier-summary'),
+      tierPill: document.getElementById('tier-pill'),
       modePill: document.getElementById('mode-pill'),
       livePill: document.getElementById('live-pill'),
       genSignalBtn: document.getElementById('gen-signal-btn'),
+      bankBtn: document.getElementById('bank-btn'),
       kpiBalance: document.getElementById('kpi-balance'),
       kpiReserve: document.getElementById('kpi-reserve'),
       kpiProfit: document.getElementById('kpi-profit'),
       kpiWinrate: document.getElementById('kpi-winrate'),
+      kpiPoints: document.getElementById('kpi-points'),
       signalsList: document.getElementById('signals-list'),
       execMode: document.getElementById('exec-mode'),
       balanceInput: document.getElementById('balance-input'),
@@ -246,37 +264,52 @@
       tpInput: document.getElementById('tp-input'),
       compoundSelect: document.getElementById('compound-select'),
       saveBtn: document.getElementById('save-btn'),
+      fluoTradeBtn: document.getElementById('fluo-trade-btn'),
       statusBar: document.getElementById('status-bar'),
       logsList: document.getElementById('logs-list'),
     };
 
+    function formatRemaining(expiresAt) {
+      if (!expiresAt) return '';
+      const sec = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
     function renderState(s) {
+      const tier = s.tier || { level: 1, name: 'Tier 1', annualTarget: '15–25%', profitFeePct: 25, lossCompPct: 0, maxAllocCap: 10 };
       els.apiSummary.textContent = `Chiave API: ${s.maskedApiKey} • Configurata: ${s.apiConfigured ? 'Sì' : 'No'} • Trade eseguiti: ${s.totalTrades}`;
+      els.tierSummary.textContent = `${tier.name} (Target annuo: ${tier.annualTarget}) • Fee profitto: ${tier.profitFeePct}% • Comp. perdita: ${tier.lossCompPct}% • Cap allocazione: ${tier.maxAllocCap}%`;
+      els.tierPill.textContent = tier.name;
       els.modePill.textContent = s.autoMode ? 'Modalità: Auto' : 'Modalità: 1-Click';
       els.livePill.textContent = s.liveApiEnabled ? 'LIVE API ATTIVA' : 'Modalità Simulazione';
       els.livePill.className = s.liveApiEnabled ? 'pill live' : 'pill';
+      els.bankBtn.textContent = `Trading-Bank (${s.tradingBankCredits || 0})`;
 
       els.kpiBalance.textContent = `$${Number(s.tradingBalance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       els.kpiReserve.textContent = `$${Number(s.reserveFund).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       const sign = Number(s.totalProfit) >= 0 ? '+' : '';
       els.kpiProfit.textContent = `${sign}$${Number(s.totalProfit).toFixed(2)}`;
       els.kpiWinrate.textContent = `${Number(s.winRate).toFixed(1)}%`;
+      els.kpiPoints.textContent = Number(s.tradingPoints || 0).toLocaleString('en-US');
 
       els.execMode.value = String(Boolean(s.autoMode));
       els.balanceInput.value = s.tradingBalance;
-      els.maxAlloc.value = s.maxAllocationPercent;
+      els.maxAlloc.max = String(tier.maxAllocCap);
+      els.maxAlloc.value = Math.min(s.maxAllocationPercent, tier.maxAllocCap);
       els.slInput.value = s.stopLossPercent;
       els.tpInput.value = s.takeProfitPercent;
       els.compoundSelect.value = String(Boolean(s.autoCompound));
 
       if (!s.pendingSignals || s.pendingSignals.length === 0) {
-        els.signalsList.innerHTML = '<div class="muted">Nessun segnale in attesa. Clicca "+ Nuovo Segnale" o attendi il ciclo automatico.</div>';
+        els.signalsList.innerHTML = '<div class="muted">Nessun segnale 1-Click in attesa. Clicca "+ Nuovo Segnale" o attendi il ciclo.</div>';
       } else {
         els.signalsList.innerHTML = s.pendingSignals.map((sig) => `
           <div class="signal-item">
             <div>
-              <div><strong>${sig.side} ${sig.symbol}</strong> • Importo: <strong>$${sig.amountUsd}</strong></div>
-              <div class="muted">Target: +${sig.expectedReturnPct}% • Affidabilità AI: ${sig.confidence}%</div>
+              <div><strong>${sig.side} ${sig.symbol}</strong> <span class="muted">(${sig.sector || 'Multi'})</span> • <strong>$${sig.amountUsd}</strong></div>
+              <div class="muted">Target: +${sig.expectedReturnPct}% • Affidabilità: ${sig.confidence}% • Scade tra: ${formatRemaining(sig.expiresAt)}</div>
             </div>
             <div class="row-btns">
               <button class="btn-approve" onclick="decideSignal('${sig.id}', true)">Approva (1-Click)</button>
@@ -297,7 +330,7 @@
     }
 
     async function decideSignal(id, approve) {
-      els.statusBar.textContent = 'Elaborazione ordine...';
+      els.statusBar.textContent = 'Elaborazione ordine 1-Click...';
       const res = await fetch(`/api/signals/${encodeURIComponent(id)}/decision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -309,7 +342,7 @@
       } else if (data.dismissed) {
         els.statusBar.textContent = 'Segnale rifiutato.';
       } else {
-        els.statusBar.textContent = `Ordine completato (${data.live ? 'LIVE API' : 'Simulazione'}) • PnL: ${data.netPnl >= 0 ? '+' : ''}$${data.netPnl}`;
+        els.statusBar.textContent = `Ordine completato (${data.live ? 'LIVE API' : 'Simulazione'}) • Netto: ${data.netPnl >= 0 ? '+' : ''}$${data.netPnl} • +${data.earnedPoints} pts`;
       }
       await refreshAll();
     }
@@ -322,6 +355,16 @@
 
     els.genSignalBtn.addEventListener('click', async () => {
       await fetch('/api/signals/generate', { method: 'POST' });
+      await refreshAll();
+    });
+
+    els.bankBtn.addEventListener('click', async () => {
+      els.statusBar.textContent = 'Esecuzione Trading-Bank...';
+      const res = await fetch('/api/trading-bank/execute', { method: 'POST' });
+      const data = await res.json();
+      els.statusBar.textContent = data.ok
+        ? `Trading-Bank completato • Netto: ${data.netPnl >= 0 ? '+' : ''}$${data.netPnl} • +${data.earnedPoints} pts`
+        : `Errore: ${data.error}`;
       await refreshAll();
     });
 
@@ -340,6 +383,20 @@
       });
       const data = await res.json();
       els.statusBar.textContent = data.ok ? 'Parametri salvati.' : (data.error || 'Errore salvataggio');
+      await refreshAll();
+    });
+
+    els.fluoTradeBtn.addEventListener('click', async () => {
+      els.statusBar.textContent = 'Esecuzione trade FLUO investimento...';
+      const res = await fetch('/api/trade/fluo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      els.statusBar.textContent = data.ok
+        ? `Trade FLUO ($${data.tradeUsd}) completato • Netto: ${data.netPnl >= 0 ? '+' : ''}$${data.netPnl} • +${data.earnedPoints} pts`
+        : `Errore: ${data.error}`;
       await refreshAll();
     });
 
