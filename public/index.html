@@ -1,1376 +1,393 @@
+
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Token FLUO Cripto</title>
-  <style>
-    :root {
-      --bg-deep: #070914;
-      --bg-card: #121526;
-      --bg-card-soft: #181c33;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f5f7ff;
-      --muted: #98a2c2;
-      --blue-cta: #0b63f6;
-      --blue-bright: #1c75ff;
-      --teal-cta: #14869c;
-      --green: #22c55e;
-      --red: #ef4444;
-      --amber: #f59e0b;
-      --gold-grad: linear-gradient(120deg, #6f5320 0%, #a57d32 50%, #7d5b21 100%);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg-deep);
-      color: var(--text);
-      padding-bottom: 92px;
-      min-height: 100vh;
-    }
-
-    .container { max-width: 920px; margin: 0 auto; }
-
-    .hero-top {
-      background: radial-gradient(circle at 50% 0%, #24219c 0%, #111338 55%, var(--bg-deep) 100%);
-      padding: 16px 18px 26px;
-      text-align: center;
-      border-bottom-left-radius: 24px;
-      border-bottom-right-radius: 24px;
-    }
-
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 18px;
-    }
-
-    .top-left, .top-right { display: flex; align-items: center; gap: 14px; }
-
-    .icon-btn {
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 1.1rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-weight: 700;
-    }
-
-    .page-main-title {
-      font-size: 1.3rem;
-      font-weight: 800;
-      letter-spacing: 0.2px;
-      margin-bottom: 10px;
-      color: #fff;
-    }
-
-    .balance-label { font-size: 0.98rem; color: #d7defa; margin-bottom: 6px; font-weight: 500; }
-    .balance-big { font-size: 2.55rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 14px; }
-
-    .dots { display: flex; justify-content: center; gap: 7px; margin-bottom: 16px; }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); }
-    .dot.active { background: #fff; }
-
-    .sub-filter-row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 16px; }
-
-    .pill-dark {
-      background: rgba(14, 18, 38, 0.85);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-deposit-main {
-      width: 100%;
-      max-width: 540px;
-      background: var(--blue-cta);
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 15px 20px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-deposit-main:hover { background: var(--blue-bright); }
-
-    .sections { padding: 16px; display: grid; gap: 14px; }
-
-    .fluo-address-strip {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .addr-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.8rem;
-      color: #93c5fd;
-      word-break: break-all;
-    }
-
-    .banner-purple {
-      background: linear-gradient(90deg, #5d22c7 0%, #8638e8 100%);
-      border-radius: 18px;
-      padding: 15px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: #fff;
-      font-weight: 700;
-      font-size: 0.98rem;
-      cursor: pointer;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-    }
-
-    .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      font-size: 0.92rem;
-      color: #d6dcf5;
-      font-weight: 600;
-    }
-
-    .metric-big { font-size: 1.7rem; font-weight: 800; margin-bottom: 6px; }
-    .metric-meta { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
-    .line-bar { height: 3px; border-radius: 3px; background: linear-gradient(90deg, #3b82f6, #1d4ed8); margin-bottom: 6px; }
-    .dash-line { border-top: 1px dashed rgba(255, 255, 255, 0.2); }
-
-    .two-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-
-    .sec-heading {
-      font-size: 1.25rem;
-      font-weight: 800;
-      margin: 6px 0 4px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .gold-card { background: var(--gold-grad); border-radius: 18px; padding: 18px; color: #fff; }
-
-    .tabs-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
-    .tab-pill {
-      padding: 8px 16px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-card-soft);
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .tab-pill.active { background: #fff; color: #0b0f1d; }
-
-    .kv-list { display: grid; gap: 8px; margin-top: 10px; }
-    .kv-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.9rem;
-      padding: 7px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .btn-outline-pill {
-      width: 100%;
-      background: transparent;
-      border: 1px solid rgba(59, 130, 246, 0.55);
-      color: #fff;
-      border-radius: 999px;
-      padding: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    .trade-row {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .staking-step {
-      display: grid;
-      grid-template-columns: 28px 1fr;
-      gap: 12px;
-      align-items: start;
-      margin-bottom: 14px;
-    }
-
-    .step-badge {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #fff;
-      color: #0b0f1d;
-      font-weight: 800;
-      font-size: 0.84rem;
-      display: grid;
-      place-items: center;
-      margin-top: 2px;
-    }
-
-    .step-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 8px; }
-
-    .asset-balance-box {
-      background: var(--bg-card-soft);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-
-    .plan-detail-box {
-      background: #1b2038;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    .btn-teal-full {
-      width: 100%;
-      background: var(--teal-cta);
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 14px;
-      font-weight: 700;
-      font-size: 0.98rem;
-      cursor: pointer;
-      margin: 8px 0 12px;
-    }
-
-    .ring-wrap { display: flex; justify-content: center; margin: 14px 0; }
-    .ring {
-      width: 210px;
-      height: 210px;
-      border-radius: 50%;
-      background: conic-gradient(#1c75ff 0deg 145deg, rgba(255, 255, 255, 0.14) 145deg 360deg);
-      display: grid;
-      place-items: center;
-      position: relative;
-    }
-    .ring::after {
-      content: '';
-      width: 174px;
-      height: 174px;
-      border-radius: 50%;
-      background: var(--bg-deep);
-      position: absolute;
-    }
-    .ring-center { position: relative; z-index: 2; text-align: center; }
-    .ring-num { font-size: 3rem; font-weight: 800; line-height: 1.05; }
-    .ring-sub { font-size: 0.72rem; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
-
-    .profile-header-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .menu-item-row {
-      width: 100%;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      color: var(--text);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      margin-bottom: 8px;
-      text-align: left;
-    }
-
-    .menu-item-row.active-menu {
-      border-color: rgba(59, 130, 246, 0.65);
-      background: var(--bg-card-soft);
-    }
-
-    .badge-orange {
-      background: var(--amber);
-      color: #111827;
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      margin-left: 8px;
-    }
-
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
-    input, select {
-      width: 100%;
-      padding: 11px 13px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-deep);
-      color: var(--text);
-      margin-bottom: 10px;
-      font-size: 0.92rem;
-    }
-
-    .btn-mini {
-      background: var(--blue-cta);
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 8px 15px;
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-
-    .status-line { font-size: 0.85rem; color: #93c5fd; min-height: 20px; }
-
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #0d1020;
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 8px 4px 10px;
-      z-index: 40;
-    }
-
-    .bnav-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 0.72rem;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      cursor: pointer;
-    }
-    .bnav-btn.active { color: #3b82f6; }
-
-    @media (max-width: 640px) {
-      .two-cards { grid-template-columns: 1fr; }
-      .balance-big { font-size: 2.2rem; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HODLIE HUMANOID AI 4K</title>
+<style>
+:root{
+ --bg:#070b13;--panel:#101827;--line:#24364b;
+ --cyan:#19e5ff;--green:#00e5a0;--red:#ff526b;
+ --text:#edf5ff;--muted:#8498ad;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:radial-gradient(circle at 50% 0,#142b43,#070b13 55%);
+ color:var(--text);font-family:Arial,sans-serif;
+}
+header{
+ padding:20px 4%;display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid var(--line);
+ flex-wrap:wrap;gap:12px;
+}
+.logo{font-size:23px;font-weight:900;letter-spacing:2px}
+.logo span{color:var(--cyan)}
+.status{color:var(--green);font-size:12px}
+main{max-width:1600px;margin:auto;padding:20px}
+.grid{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:14px;
+}
+.panel{
+ background:linear-gradient(145deg,#142033,#0c1421);
+ border:1px solid var(--line);border-radius:15px;
+ padding:18px;box-shadow:0 10px 35px #0005;
+ min-width:0;
+}
+.panel h3{margin:0 0 15px;color:var(--cyan);font-size:13px}
+.metric{font-size:27px;font-weight:800}
+.small{color:var(--muted);font-size:12px;margin-top:8px}
+.wide{grid-column:span 2}
+.full{grid-column:1/-1}
+.robot{
+ min-height:235px;display:flex;align-items:center;
+ justify-content:center;flex-direction:column;
+ text-align:center;
+}
+.robot-face{
+ width:112px;height:112px;border-radius:32px;
+ border:2px solid var(--cyan);
+ box-shadow:0 0 30px #19e5ff55,inset 0 0 30px #19e5ff22;
+ display:flex;align-items:center;justify-content:center;
+ font-size:48px;margin:12px;
+}
+button,select,input{
+ background:#101f31;border:1px solid #2c526e;
+ color:white;padding:11px;border-radius:8px;
+}
+button{cursor:pointer;font-weight:bold}
+button:hover{border-color:var(--cyan)}
+.primary{background:#087d91;border:0}
+.danger{background:#8e2038;border:0}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+input,select{max-width:100%;width:100%;margin:5px 0}
+label{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}
+.good{color:var(--green)}
+.bad{color:var(--red)}
+.neutral{color:#f4c86b}
+.score{
+ height:7px;background:#23384b;border-radius:10px;
+ overflow:hidden;margin-top:7px
+}
+.score div{height:100%;background:var(--cyan)}
+#login{
+ max-width:380px;margin:12vh auto;
+}
+.hidden{display:none!important}
+#message{font-size:12px;color:var(--cyan);margin:10px 0}
+@media(max-width:900px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wide{grid-column:span 2}
+}
+@media(max-width:550px){
+ .grid{grid-template-columns:1fr}
+ .wide,.full{grid-column:span 1}
+ main{padding:10px}
+ .metric{font-size:22px}
+}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header class="hero-top" id="view-dashboard">
-      <div class="top-bar">
-        <div class="top-left">
-          <button class="icon-btn" id="open-account-btn" title="Il mio account">☰</button>
-          <button class="icon-btn" id="toggle-auto-top" title="Auto mode">◎ <span id="top-bank-count">0</span></button>
-        </div>
-        <div class="top-right">
-          <button class="icon-btn" id="gen-signal-top" title="Nuovo segnale 1-Click">🔔</button>
-          <button class="icon-btn" id="scroll-fluo-btn" title="Token FLUO Cripto">💬</button>
-          <button class="icon-btn" id="scroll-api-btn" title="API & Account">🎓</button>
-        </div>
-      </div>
 
-      <div class="page-main-title">Token FLUO Cripto</div>
-      <div class="balance-label">Saldo di trading</div>
-      <div class="balance-big" id="hero-balance">0 €</div>
-
-      <div class="dots">
-        <span class="dot active"></span>
-        <span class="dot"></span>
-        <span class="dot"></span>
-        <span class="dot"></span>
-        <span class="dot"></span>
-      </div>
-
-      <div class="sub-filter-row">
-        <button class="pill-dark" id="filter-all-balances">💼 Tutti i saldi</button>
-        <button class="pill-dark" id="open-settings-btn">⚙</button>
-      </div>
-
-      <button class="btn-deposit-main" id="main-deposit-btn">Deposita</button>
-    </header>
-
-    <main class="sections">
-      <div class="fluo-address-strip" id="fluo-section">
-        <div>
-          <div style="font-size:0.78rem; color:var(--muted); font-weight:700;">TOKEN FLUO CRIPTO • INDIRIZZO DA RENDER (<span id="fluo-chain">solana</span>)</div>
-          <div class="addr-code" id="fluo-address">Caricamento indirizzo...</div>
-          <div style="font-size:0.75rem; color:var(--muted); margin-top:3px;" id="fluo-source">Fonte: -</div>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn-mini" id="copy-fluo-addr">Copia indirizzo</button>
-          <button class="btn-mini" id="buy-fluo-btn">Trade FLUO</button>
-        </div>
-      </div>
-
-      <div class="banner-purple" id="purple-limit-banner">
-        <span>◎ Aumenta il limite di acquisto dei token</span>
-        <span>&gt;</span>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <span>Prezzo globale del token</span>
-          <span>&gt;</span>
-        </div>
-        <div class="metric-big" id="fluo-global-price">0 $</div>
-        <div class="metric-meta">
-          <span id="fluo-price-change">0.00 %</span>
-          <span>24h / 1 Mese</span>
-        </div>
-        <div class="line-bar"></div>
-        <div class="dash-line"></div>
-      </div>
-
-      <div class="two-cards">
-        <div class="card">
-          <div class="card-head">
-            <span>Portafoglio di token</span>
-            <span>&gt;</span>
-          </div>
-          <div class="metric-big" id="fluo-portfolio-val">0 $</div>
-          <div class="metric-meta">
-            <span id="fluo-tokens-qty">Investito: 0 $</span>
-            <span>1 Mese</span>
-          </div>
-          <div class="line-bar"></div>
-          <div class="dash-line"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <span>Fondo di riserva e distribuzione dei dividendi</span>
-            <span>&gt;</span>
-          </div>
-          <div class="metric-big" id="reserve-fund-val">0 $</div>
-          <div style="color:#f87171; font-weight:700; font-size:0.9rem; margin-bottom:6px;" id="reserve-delta">0 $</div>
-          <div style="font-size:0.84rem; color:#d6dcf5;">Prossimi pagamenti dei dividendi da annunciare</div>
-        </div>
-      </div>
-
-      <div class="sec-heading">
-        <span>Priority Buy Back Tickets</span>
-        <span style="font-size:1rem; color:var(--muted);">⌄</span>
-      </div>
-      <div class="gold-card">
-        <div style="font-size:1.45rem; font-weight:800; margin-bottom:4px;"><span id="buyback-tickets">0</span> Tickets</div>
-        <div style="font-size:0.9rem; opacity:0.9; margin-bottom:14px;">Balance</div>
-        <div style="font-size:0.86rem; line-height:1.45;">
-          ⓘ Earned by buying 100% of your Promo FLUO allocation. Used for priority queue during buyback.
-        </div>
-      </div>
-
-      <div class="sec-heading">Token distribuiti</div>
-      <div class="card">
-        <div class="card-head" style="margin-bottom:0;">
-          <span>🔍 Visualizza i token su Explorer</span>
-          <span>&gt;</span>
-        </div>
-      </div>
-
-      <div class="sec-heading">Fasi dei token</div>
-      <div class="tabs-row">
-        <button class="tab-pill active" data-phase-filter="all">Tutto</button>
-        <button class="tab-pill" data-phase-filter="buy">Acquista</button>
-        <button class="tab-pill" data-phase-filter="sell">Vendi</button>
-      </div>
-
-      <div class="card">
-        <div style="font-weight:800; font-size:0.95rem; margin-bottom:2px;">FASE DI RIACQUISTO 6</div>
-        <div style="color:var(--muted); font-size:0.84rem; margin-bottom:14px;">20 ott - 24 ott 2026</div>
-        <div class="kv-list">
-          <div class="kv-row"><span style="color:var(--muted);">Disponibili per me</span><strong id="phase-tokens-qty">0 FLUO</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">Investito reale FLUO</span><strong id="phase-invested-usd">0 $</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">Prezzo</span><strong id="phase-price-usd">0 $</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">Stato</span><strong>Attivo / Pronto</strong></div>
-        </div>
-        <button class="btn-outline-pill" id="sell-fluo-btn">Vendi token FLUO</button>
-      </div>
-
-      <div class="sec-heading">Grafico profitti</div>
-      <div class="tabs-row">
-        <button class="tab-pill active" data-chart-filter="all">Tutto</button>
-        <button class="tab-pill" data-chart-filter="auto">Auto Approvato</button>
-        <button class="tab-pill" data-chart-filter="1click">Approvato con 1Click</button>
-      </div>
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:14px;">
-          <span>Profitto in 7 giorni</span>
-          <span id="profit-7d-val">0 $</span>
-        </div>
-        <div id="chart-list" style="min-height:110px; display:grid; place-items:center; color:var(--muted); font-size:0.9rem;">
-          Nessun dato
-        </div>
-        <div style="border-top:1px solid var(--border); margin-top:14px; padding-top:12px; display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;">
-          <span>Dettagli profitto</span>
-          <span>⌃</span>
-        </div>
-      </div>
-
-      <div class="card" id="view-trading">
-        <div style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:12px;" id="active-ops-msg">
-          Attualmente non ci sono operazioni attive
-        </div>
-        <div id="pending-signals-box"></div>
-        <div style="text-align:center; font-weight:800; font-size:1.1rem; margin:12px 0 6px;">Ricarica il tuo saldo</div>
-        <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin-bottom:14px;">
-          Il trading inizierà dopo aver impostato il saldo o collegato l'API exchange
-        </div>
-        <div class="two-cards">
-          <button class="btn-outline-pill" style="margin-top:0;" id="quick-deposit-btn">Deposito</button>
-          <button class="btn-outline-pill" style="margin-top:0;" id="quick-open-trade-btn">Apri trade</button>
-        </div>
-      </div>
-
-      <div class="sec-heading">Operazioni chiuse</div>
-      <div id="closed-trades-list"></div>
-
-      <div class="sec-heading">Operazioni globali</div>
-      <div class="card" id="global-ops-list"></div>
-
-      <div class="sec-heading">Operazioni di trading</div>
-      <div class="card">
-        <div class="kv-list" style="margin-top:0;">
-          <div class="kv-row"><span style="color:var(--muted);">🏆 Livello dell'account</span><strong id="op-level-num">1</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">⇅ Auto Approved scambia oggi</span><strong id="op-auto-today">0 / 2</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">◎ Limite totale di approvazione giornaliera per 1Click</span><strong id="op-1click-today">0 / 5</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">📡 Banca di operazioni</span><strong id="op-bank-val">0</strong></div>
-          <div class="kv-row" style="border-bottom:none;"><span style="color:var(--muted);">⚖ Strategia di trading</span><strong id="op-strategy-val">Rischio standard</strong></div>
-        </div>
-      </div>
-
-      <div id="view-levels" class="card">
-        <div class="ring-wrap">
-          <div class="ring" id="level-ring">
-            <div class="ring-center">
-              <div class="ring-num" id="ring-level-num">1</div>
-              <div class="ring-sub">IL TUO LIVELLO</div>
-            </div>
-          </div>
-        </div>
-        <div style="text-align:center; font-size:1.35rem; font-weight:800;" id="points-progress-text">0 / 1,500</div>
-        <div style="text-align:center; color:var(--muted); font-size:0.88rem; margin-top:4px;">Il tuo saldo punti</div>
-        <button class="btn-teal-full" id="toggle-auto-btn">Attiva / Disattiva Auto Trading</button>
-      </div>
-
-      <div id="view-staking" class="card">
-        <div style="font-size:1.25rem; font-weight:800; margin-bottom:14px;">Picchettamento • Token FLUO Cripto</div>
-
-        <div class="staking-step">
-          <div class="step-badge">1</div>
-          <div>
-            <div class="step-title">Seleziona valuta (Conto corrente)</div>
-            <select id="staking-asset-select">
-              <option value="FLUO">Token FLUO Cripto (FLUO)</option>
-              <option value="USDT">Tether (USDT)</option>
-              <option value="XAUT">Tether Gold (XAUT)</option>
-              <option value="PAXG">Paxos Gold (PAXG)</option>
-              <option value="USDC">USD Coin (USDC)</option>
-              <option value="ETH">Ethereum (ETH)</option>
-              <option value="SOL">Solana (SOL)</option>
-              <option value="XRP">Ripple (XRP)</option>
-              <option value="BTC">Bitcoin (BTC)</option>
-              <option value="ADA">Cardano (ADA)</option>
-            </select>
-
-            <div class="asset-balance-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-                <div>
-                  <div style="font-size:1.15rem; font-weight:800;" id="staking-avail-tokens">0 FLUO</div>
-                  <div style="color:var(--muted); font-size:0.85rem;" id="staking-asset-label">Token FLUO Cripto</div>
-                </div>
-                <button class="btn-mini" id="staking-recharge-btn">Ricarica</button>
-              </div>
-              <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; justify-content:space-between; font-size:0.9rem;">
-                <span style="color:var(--muted);">In staking reale su FLUO</span>
-                <strong id="staking-active-usd">~0 FLUO (0.00 $)</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="staking-step">
-          <div class="step-badge">2</div>
-          <div>
-            <div class="step-title">Scegli un piano di staking</div>
-            <select id="staking-plan-select">
-              <option value="long_term">Piano a lungo termine (Fino a 6.5% APY • 180 gg)</option>
-              <option value="medium_90">Piano 90 Giorni (5.0% APY • 90 gg)</option>
-              <option value="flexible">Piano Flessibile (2.8% APY • Senza vincolo)</option>
-            </select>
-
-            <div class="plan-detail-box">
-              <div style="font-size:1.1rem; font-weight:800; margin-bottom:10px;" id="plan-box-title">Piano a lungo termine</div>
-              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.92rem; margin-bottom:10px;">
-                <span style="color:var(--muted);">◔ Profit</span>
-                <strong style="font-size:1.05rem;" id="plan-box-apy">Fino a 6.5% APY</strong>
-              </div>
-              <div style="font-size:0.88rem; color:#d6dcf5; line-height:1.45;" id="plan-box-desc">
-                Il piano a lungo termine prevede un APY fisso, ma i tuoi fondi non saranno disponibili per il prelievo fino alla scadenza del piano
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="staking-step">
-          <div class="step-badge">3</div>
-          <div>
-            <div class="step-title">Importo da mettere in staking su FLUO</div>
-            <label for="staking-amount-input">Quantità Token FLUO</label>
-            <input type="number" id="staking-amount-input" step="0.0001" min="0.0001" placeholder="Es. 5" value="5" />
-            <div style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;" id="staking-est-reward">
-              Controvalore: 0.00 $ • Ricompensa annua stimata: +0.3250 FLUO
-            </div>
-            <button class="btn-teal-full" id="create-fluo-staking-btn">Attiva Staking FLUO</button>
-          </div>
-        </div>
-
-        <div style="font-weight:800; font-size:0.95rem; margin-top:8px; margin-bottom:8px;">Posizioni di Staking FLUO Attive</div>
-        <div id="staking-positions-list">
-          <div style="color:var(--muted); font-size:0.86rem;">Nessuna posizione di staking FLUO attiva.</div>
-        </div>
-      </div>
-
-      <div id="view-account">
-        <div class="profile-header-card">
-          <div>
-            <div style="font-weight:800; font-size:1.08rem;" id="acc-name">Fabio Caputo</div>
-            <div style="color:var(--muted); font-size:0.86rem;" id="acc-email">fabiocaputo389@gmail.com</div>
-            <div style="font-size:0.76rem; color:var(--muted); margin-top:4px;" id="acc-api-badge">API: Non impostata</div>
-          </div>
-          <div style="color:#4ade80; font-weight:800; font-size:0.85rem;">VERIFICATO &gt;</div>
-        </div>
-
-        <button class="menu-item-row active-menu" data-account-tab="profilo"><span>👤 Profilo</span><span>&gt;</span></button>
-        <button class="menu-item-row" data-account-tab="saldo"><span>💼 Saldo & FLUO</span><span>&gt;</span></button>
-        <button class="menu-item-row" data-account-tab="password"><span>🔑 Password</span><span>&gt;</span></button>
-        <button class="menu-item-row" data-account-tab="sicurezza"><span>🛡 Sicurezza & API</span><span>&gt;</span></button>
-        <button class="menu-item-row" data-account-tab="fatture"><span>📄 Fatture</span><span>&gt;</span></button>
-        <button class="menu-item-row" data-account-tab="terminazione"><span>✋ Terminazione anticipata</span><span>&gt;</span></button>
-        <button class="menu-item-row" data-account-tab="prelievi"><span>↗ Prelievi <span class="badge-orange" id="withdraw-count-badge">0</span></span><span>&gt;</span></button>
-        <button class="menu-item-row" data-account-tab="rubrica"><span>📖 Rubrica</span><span>&gt;</span></button>
-        <button class="menu-item-row" data-account-tab="referral"><span>👥 Referral</span><span>&gt;</span></button>
-
-        <div class="card" id="account-detail-panel"></div>
-        <div class="status-line" id="status-line" style="margin-top:8px;"></div>
-      </div>
-    </main>
-  </div>
-
-  <nav class="bottom-nav">
-    <button class="bnav-btn active" data-nav="view-dashboard">🏠<span>Dashboard</span></button>
-    <button class="bnav-btn" data-nav="view-account">💼<span>Saldo</span></button>
-    <button class="bnav-btn" data-nav="view-trading">⇅<span>Trading</span></button>
-    <button class="bnav-btn" data-nav="view-levels">🏆<span>Livelli</span></button>
-    <button class="bnav-btn" data-nav="view-staking">%<span>Picchettam...</span></button>
-  </nav>
-
-  <script>
-    const els = {
-      topBankCount: document.getElementById('top-bank-count'),
-      heroBalance: document.getElementById('hero-balance'),
-      fluoChain: document.getElementById('fluo-chain'),
-      fluoAddress: document.getElementById('fluo-address'),
-      fluoSource: document.getElementById('fluo-source'),
-      fluoGlobalPrice: document.getElementById('fluo-global-price'),
-      fluoPriceChange: document.getElementById('fluo-price-change'),
-      fluoPortfolioVal: document.getElementById('fluo-portfolio-val'),
-      fluoTokensQty: document.getElementById('fluo-tokens-qty'),
-      reserveFundVal: document.getElementById('reserve-fund-val'),
-      reserveDelta: document.getElementById('reserve-delta'),
-      buybackTickets: document.getElementById('buyback-tickets'),
-      phaseTokensQty: document.getElementById('phase-tokens-qty'),
-      phaseInvestedUsd: document.getElementById('phase-invested-usd'),
-      phasePriceUsd: document.getElementById('phase-price-usd'),
-      profit7dVal: document.getElementById('profit-7d-val'),
-      chartList: document.getElementById('chart-list'),
-      activeOpsMsg: document.getElementById('active-ops-msg'),
-      pendingSignalsBox: document.getElementById('pending-signals-box'),
-      closedTradesList: document.getElementById('closed-trades-list'),
-      globalOpsList: document.getElementById('global-ops-list'),
-      opLevelNum: document.getElementById('op-level-num'),
-      opAutoToday: document.getElementById('op-auto-today'),
-      op1clickToday: document.getElementById('op-1click-today'),
-      opBankVal: document.getElementById('op-bank-val'),
-      opStrategyVal: document.getElementById('op-strategy-val'),
-      levelRing: document.getElementById('level-ring'),
-      ringLevelNum: document.getElementById('ring-level-num'),
-      pointsProgressText: document.getElementById('points-progress-text'),
-      stakingAssetSelect: document.getElementById('staking-asset-select'),
-      stakingAvailTokens: document.getElementById('staking-avail-tokens'),
-      stakingAssetLabel: document.getElementById('staking-asset-label'),
-      stakingActiveUsd: document.getElementById('staking-active-usd'),
-      stakingPlanSelect: document.getElementById('staking-plan-select'),
-      planBoxTitle: document.getElementById('plan-box-title'),
-      planBoxApy: document.getElementById('plan-box-apy'),
-      planBoxDesc: document.getElementById('plan-box-desc'),
-      stakingAmountInput: document.getElementById('staking-amount-input'),
-      stakingEstReward: document.getElementById('staking-est-reward'),
-      stakingPositionsList: document.getElementById('staking-positions-list'),
-      accName: document.getElementById('acc-name'),
-      accEmail: document.getElementById('acc-email'),
-      accApiBadge: document.getElementById('acc-api-badge'),
-      withdrawCountBadge: document.getElementById('withdraw-count-badge'),
-      accountDetailPanel: document.getElementById('account-detail-panel'),
-      statusLine: document.getElementById('status-line'),
-    };
-
-    let currentState = null;
-    let chartFilter = 'all';
-    let activeAccountTab = 'profilo';
-
-    function fmtUsd(n, decimals = 4) {
-      return `${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} $`;
-    }
-
-    function fmtEur(n) {
-      return `${Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
-    }
-
-    function updatePlanPreview() {
-      const plans = (currentState && currentState.stakingPlans) || {
-        long_term: {
-          name: 'Piano a lungo termine',
-          apy: 6.5,
-          description: 'Il piano a lungo termine prevede un APY fisso, ma i tuoi fondi non saranno disponibili per il prelievo fino alla scadenza del piano',
-        },
-        medium_90: {
-          name: 'Piano 90 Giorni',
-          apy: 5.0,
-          description: 'Rendimento annuo fisso del 5.0% APY con vincolo di 90 giorni e maturazione continua.',
-        },
-        flexible: {
-          name: 'Piano Flessibile',
-          apy: 2.8,
-          description: 'Rendimento variabile fino al 2.8% APY senza blocco temporale sulla riscossione.',
-        },
-      };
-
-      const selectedPlan = plans[els.stakingPlanSelect.value] || plans.long_term;
-      els.planBoxTitle.textContent = selectedPlan.name;
-      els.planBoxApy.textContent = `Fino a ${selectedPlan.apy}% APY`;
-      els.planBoxDesc.textContent = selectedPlan.description;
-
-      const qty = Math.max(0, Number(els.stakingAmountInput.value || 0));
-      const price = Math.max(0, Number((currentState && currentState.fluoTokenPriceUsd) || 0));
-      const estUsd = qty * price;
-      const estYearlyTokens = qty * (Number(selectedPlan.apy || 6.5) / 100);
-      els.stakingEstReward.textContent = `Controvalore: ${fmtUsd(estUsd, 2)} • Ricompensa annua stimata: +${estYearlyTokens.toFixed(4)} FLUO`;
-    }
-
-    function renderAccountTabPanel(s) {
-      const priceUsd = Number(s.fluoTokenPriceUsd || 0);
-      const investedUsd = Number(s.fluoInvestedUsd || 0);
-
-      if (activeAccountTab === 'profilo') {
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Profilo & Stato KYC</div>
-          <label for="prof-name">Nome completo</label>
-          <input type="text" id="prof-name" value="${s.userName || 'Fabio Caputo'}" />
-          <label for="prof-email">Email</label>
-          <input type="email" id="prof-email" value="${s.userEmail || ''}" />
-          <button class="btn-mini" onclick="saveProfile()">Salva Profilo</button>
-        `;
-      } else if (activeAccountTab === 'saldo') {
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Portafoglio Token FLUO Cripto & Saldo</div>
-          <div class="two-cards">
-            <div>
-              <label for="input-fluo-invested">Investito reale su FLUO ($)</label>
-              <input type="number" id="input-fluo-invested" step="0.0001" min="0" value="${investedUsd}" />
-            </div>
-            <div>
-              <label for="input-fluo-price">Prezzo globale FLUO ($)</label>
-              <input type="number" id="input-fluo-price" step="0.00000001" min="0" value="${priceUsd}" />
-            </div>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn-mini" onclick="saveFluoPosition()">Aggiorna Portafoglio FLUO</button>
-            <button class="pill-dark" onclick="setTradingBalancePrompt()">Imposta Saldo Trading</button>
-          </div>
-        `;
-      } else if (activeAccountTab === 'password') {
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Password Account</div>
-          <div style="color:var(--muted); font-size:0.84rem; margin-bottom:10px;">Ultimo aggiornamento: ${s.passwordLastUpdated || '15.11.2026'}</div>
-          <label for="new-pass">Nuova password</label>
-          <input type="password" id="new-pass" placeholder="Inserisci nuova password" />
-          <button class="btn-mini" onclick="updatePassword()">Aggiorna Password</button>
-        `;
-      } else if (activeAccountTab === 'sicurezza') {
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Sicurezza & Connessione API Exchange</div>
-          <label for="api-base-url">Base URL API</label>
-          <input type="text" id="api-base-url" value="${s.baseUrl || 'https://testnet.binance.vision'}" />
-          <label for="api-key-input">API Key</label>
-          <input type="text" id="api-key-input" placeholder="Incolla API Key (senza prelievo)" autocomplete="off" />
-          <label for="api-secret-input">API Secret</label>
-          <input type="password" id="api-secret-input" placeholder="Incolla API Secret" autocomplete="off" />
-          <label for="api-live-select">Esecuzione Ordini Reali</label>
-          <select id="api-live-select">
-            <option value="false" ${!s.liveApiEnabled ? 'selected' : ''}>Simulazione</option>
-            <option value="true" ${s.liveApiEnabled ? 'selected' : ''}>LIVE API</option>
-          </select>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn-mini" onclick="saveApiCreds()">Salva API</button>
-            <button class="pill-dark" onclick="syncExchangeBalance()">Sync Saldo Reale</button>
-            <button class="pill-dark" onclick="clearApiCreds()">Rimuovi API</button>
-          </div>
-        `;
-      } else if (activeAccountTab === 'fatture') {
-        const invs = s.invoices || [];
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Fatture & Commissioni</div>
-          ${invs.length === 0 ? '<div style="color:var(--muted); font-size:0.84rem;">Nessuna fattura registrata.</div>' : invs.map((inv) => `
-            <div class="kv-row">
-              <div><strong>${inv.id}</strong> • ${inv.title}<div style="font-size:0.78rem; color:var(--muted);">${inv.date}</div></div>
-              <strong>$${Number(inv.amountUsd || 0).toFixed(2)} • ${inv.status}</strong>
-            </div>
-          `).join('')}
-        `;
-      } else if (activeAccountTab === 'terminazione') {
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:8px;">Terminazione anticipata</div>
-          <div style="color:var(--muted); font-size:0.86rem; margin-bottom:12px;">
-            I piani di staking a lungo termine mantengono il capitale vincolato fino alla scadenza del periodo stabilito. Puoi riscattare i piani flessibili o scaduti dalla sezione Picchettamento.
-          </div>
-          <button class="pill-dark" onclick="document.getElementById('view-staking').scrollIntoView({behavior:'smooth'})">Vai a Picchettamento</button>
-        `;
-      } else if (activeAccountTab === 'prelievi') {
-        const wds = s.withdrawals || [];
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Prelievi</div>
-          <label for="wd-amount">Importo da prelevare ($)</label>
-          <input type="number" id="wd-amount" step="0.01" min="1" placeholder="Es. 50" />
-          <label for="wd-address">Indirizzo di destinazione</label>
-          <input type="text" id="wd-address" value="${s.fluoTokenAddress || ''}" placeholder="Indirizzo wallet" />
-          <button class="btn-mini" onclick="submitWithdrawal()">Esegui Prelievo</button>
-          <div class="kv-list" style="margin-top:12px;">
-            ${wds.length === 0 ? '<div style="color:var(--muted); font-size:0.84rem;">Nessun prelievo registrato.</div>' : wds.map((w) => `
-              <div class="kv-row">
-                <div><strong>-${fmtUsd(w.amountUsd, 2)}</strong> • ${w.date}<div style="font-size:0.76rem; color:var(--muted);">${w.address}</div></div>
-                <strong>${w.status}</strong>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      } else if (activeAccountTab === 'rubrica') {
-        const book = s.addressBook || [];
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Rubrica Indirizzi</div>
-          <label for="book-label">Etichetta</label>
-          <input type="text" id="book-label" placeholder="Es. Wallet FLUO Principale" />
-          <label for="book-address">Indirizzo Token / Wallet</label>
-          <input type="text" id="book-address" placeholder="Incolla indirizzo" />
-          <button class="btn-mini" onclick="addAddressBook()">Salva in Rubrica</button>
-          <div class="kv-list" style="margin-top:12px;">
-            ${book.length === 0 ? '<div style="color:var(--muted); font-size:0.84rem;">Nessun indirizzo in rubrica.</div>' : book.map((b) => `
-              <div class="kv-row">
-                <div><strong>${b.label}</strong> (${b.chain})<div class="addr-code">${b.address}</div></div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      } else if (activeAccountTab === 'referral') {
-        els.accountDetailPanel.innerHTML = `
-          <div style="font-weight:800; font-size:1rem; margin-bottom:8px;">Programma Referral</div>
-          <div class="kv-row"><span style="color:var(--muted);">Codice invito</span><strong>${s.referralCode || 'FLUO-FABIO-2026'}</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">Inviti attivi</span><strong>${s.referralCount || 0}</strong></div>
-          <div class="kv-row" style="border-bottom:none;"><span style="color:var(--muted);">Bonus accumulato</span><strong>$${Number(s.referralBonusUsd || 0).toFixed(2)}</strong></div>
-        `;
-      }
-    }
-
-    function render(s) {
-      currentState = s;
-      const lvl = s.levelInfo || { level: 1, maxPoints: 1500, autoLimit: 2, oneClickLimit: 5 };
-      const priceUsd = Number(s.fluoTokenPriceUsd || 0);
-      const investedUsd = Number(s.fluoInvestedUsd || 0);
-      const tokenQty = Number(s.fluoTokenAmount || 0);
-      const portfolioUsd = Number(s.fluoPortfolioValueUsd ?? (tokenQty * priceUsd));
-      const stakedTokens = Number(s.fluoStakedTokens || 0);
-      const stakedUsd = Number(s.fluoStakedUsd || (stakedTokens * priceUsd));
-
-      document.title = 'Token FLUO Cripto';
-      els.topBankCount.textContent = s.tradingBankCredits || 0;
-      els.heroBalance.textContent = fmtEur(s.tradingBalance);
-
-      els.fluoChain.textContent = s.fluoChain || 'solana';
-      els.fluoAddress.textContent = s.fluoTokenAddress || 'Non impostato';
-      const syncTime = s.fluoLastSyncedAt ? new Date(s.fluoLastSyncedAt).toLocaleTimeString('it-IT') : 'mai';
-      els.fluoSource.textContent = `Fonte: ${s.fluoPriceSource || '-'} • Sync: ${syncTime} • Portafoglio: ${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO • In staking: ${stakedTokens.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO`;
-
-      els.fluoGlobalPrice.textContent = priceUsd > 0 ? `${priceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 })} $` : '0 $';
-      els.fluoPriceChange.textContent = `${Number(s.fluoPriceChange1mPct || 0).toFixed(2)} %`;
-
-      els.fluoPortfolioVal.textContent = fmtUsd(portfolioUsd, 4);
-      els.fluoTokensQty.textContent = `Investito: ${fmtUsd(investedUsd, 2)}`;
-
-      els.reserveFundVal.textContent = fmtUsd(s.reserveFund, 2);
-      els.reserveDelta.textContent = `${Number(s.reserveDelta7d || 0) >= 0 ? '+' : ''}${fmtUsd(s.reserveDelta7d || 0, 2)}`;
-
-      els.buybackTickets.textContent = s.buyBackTickets || 0;
-      els.phaseTokensQty.textContent = `${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO`;
-      els.phaseInvestedUsd.textContent = fmtUsd(investedUsd, 4);
-      els.phasePriceUsd.textContent = priceUsd > 0 ? `${priceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 })} $` : '0 $';
-
-      els.profit7dVal.textContent = `${Number(s.profit7d || 0).toFixed(2)} $`;
-
-      const pts = (s.profitChartPoints || []).filter((p) => chartFilter === 'all' || p.mode === chartFilter);
-      if (pts.length === 0) {
-        els.chartList.textContent = 'Nessun dato';
-      } else {
-        els.chartList.innerHTML = pts.slice(-8).map((p) => (
-          `<div style="width:100%; display:flex; justify-content:space-between; font-size:0.84rem; color:#e2e8f0; padding:4px 0;">
-            <span>${p.label} (${p.mode})</span>
-            <strong style="color:${p.pnl >= 0 ? '#4ade80' : '#f87171'};">${p.pnl >= 0 ? '+' : ''}${Number(p.pnl).toFixed(2)} $</strong>
-          </div>`
-        )).join('');
-      }
-
-      const sigs = s.pendingSignals || [];
-      if (sigs.length === 0) {
-        els.activeOpsMsg.textContent = 'Attualmente non ci sono operazioni attive';
-        els.pendingSignalsBox.innerHTML = '';
-      } else {
-        els.activeOpsMsg.textContent = `Segnali 1-Click pronti (${sigs.length})`;
-        els.pendingSignalsBox.innerHTML = sigs.map((sig) => `
-          <div class="trade-row">
-            <div>
-              <div>${sig.side} ${sig.symbol} • $${sig.amountUsd}</div>
-              <div style="font-size:0.78rem; color:var(--muted); font-weight:500;">Target +${sig.expectedReturnPct}% • Affidabilità ${sig.confidence}%</div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button class="btn-mini" onclick="decideSignal('${sig.id}', true)">Approva</button>
-              <button class="pill-dark" onclick="decideSignal('${sig.id}', false)">Rifiuta</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      if (!s.closedTrades || s.closedTrades.length === 0) {
-        els.closedTradesList.innerHTML = '<div class="card" style="color:var(--muted); font-size:0.88rem;">Nessuna operazione chiusa registrata.</div>';
-      } else {
-        els.closedTradesList.innerHTML = s.closedTrades.slice(0, 6).map((t) => `
-          <div class="trade-row">
-            <span>${t.pair}</span>
-            <span style="color:var(--muted); font-weight:600;">${t.date}</span>
-            <span style="background:rgba(255,255,255,0.08); padding:3px 8px; border-radius:6px; font-size:0.78rem;">${t.tag || 'HY'}</span>
-            <span style="color:${t.pnlUsd >= 0 ? '#4ade80' : '#f87171'};">${Number(t.pnlUsd).toFixed(2)} $ ⌃</span>
-          </div>
-        `).join('');
-      }
-
-      if (!s.globalOperations || s.globalOperations.length === 0) {
-        els.globalOpsList.innerHTML = '<div style="color:var(--muted); font-size:0.86rem;">Nessun mercato/pool pubblico rilevato per l’indirizzo attuale.</div>';
-      } else {
-        els.globalOpsList.innerHTML = s.globalOperations.map((g, idx) => {
-          const rightText = g.isMcap
-            ? `MCap $${Number(g.pnlUsd).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-            : `${Number(g.pnlUsd) >= 0 ? '+' : ''}${Number(g.pnlUsd).toFixed(2)} %`;
-          return `
-            <div class="kv-row" style="${idx === (s.globalOperations.length - 1) ? 'border-bottom:none;' : ''}">
-              <strong>${g.pair}</strong>
-              <span style="color:var(--muted); font-weight:600;">${g.side}</span>
-              <strong style="color:${Number(g.pnlUsd) >= 0 ? '#4ade80' : '#f87171'};">${rightText}</strong>
-            </div>
-          `;
-        }).join('');
-      }
-
-      els.opLevelNum.textContent = lvl.level;
-      els.opAutoToday.textContent = `${s.autoApprovedToday || 0} / ${lvl.autoLimit}`;
-      els.op1clickToday.textContent = `${s.oneClickApprovedToday || 0} / ${lvl.oneClickLimit}`;
-      els.opBankVal.textContent = s.tradingBankCredits || 0;
-      els.opStrategyVal.textContent = s.strategy || 'Rischio standard';
-
-      const pct = Math.min(1, Math.max(0.05, Number(s.tradingPoints || 0) / Math.max(1, lvl.maxPoints)));
-      const deg = Math.round(pct * 360);
-      els.levelRing.style.background = `conic-gradient(#1c75ff 0deg ${deg}deg, rgba(255,255,255,0.14) ${deg}deg 360deg)`;
-      els.ringLevelNum.textContent = lvl.level;
-      els.pointsProgressText.textContent = `${Number(s.tradingPoints || 0).toLocaleString('en-US')} / ${Number(lvl.maxPoints).toLocaleString('en-US')}`;
-
-      const selectedAssetCode = els.stakingAssetSelect.value || 'FLUO';
-      const selectedAssetObj = (s.stakingAssets || []).find((a) => a.code === selectedAssetCode) || { label: 'Token FLUO Cripto (FLUO)' };
-      els.stakingAssetLabel.textContent = selectedAssetObj.label;
-      els.stakingAvailTokens.textContent = selectedAssetCode === 'FLUO'
-        ? `${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO`
-        : `${Number(s.tradingBalance || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${selectedAssetCode}`;
-      els.stakingActiveUsd.textContent = `~${stakedTokens.toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO (${fmtUsd(stakedUsd, 2)})`;
-
-      const positions = s.stakingPositions || [];
-      if (positions.length === 0) {
-        els.stakingPositionsList.innerHTML = '<div style="color:var(--muted); font-size:0.86rem;">Nessuna posizione di staking FLUO attiva.</div>';
-      } else {
-        els.stakingPositionsList.innerHTML = positions.map((p) => `
-          <div class="trade-row">
-            <div>
-              <div>${p.tokenTitle || 'Token FLUO Cripto'} • ${Number(p.stakedTokens).toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO</div>
-              <div style="font-size:0.78rem; color:var(--muted); font-weight:500;">
-                ${p.planName} (${p.apy}% APY) • Maturato: +${Number(p.accruedTokens || 0).toFixed(6)} FLUO • Stato: ${p.status}
-              </div>
-            </div>
-            <div>
-              ${p.status === 'ACTIVE'
-                ? `<button class="btn-mini" onclick="claimStaking('${p.id}')">${p.canClaim ? 'Riscatta' : 'Vincolato'}</button>`
-                : '<span style="color:#4ade80; font-size:0.82rem;">Riscattato</span>'}
-            </div>
-          </div>
-        `).join('');
-      }
-
-      updatePlanPreview();
-
-      els.accName.textContent = s.userName || 'Fabio Caputo';
-      els.accEmail.textContent = s.userEmail || 'fabiocaputo389@gmail.com';
-      els.accApiBadge.textContent = `API: ${s.maskedApiKey} • ${s.liveApiEnabled ? 'LIVE ATTIVA' : 'Simulazione'}`;
-      els.withdrawCountBadge.textContent = String((s.withdrawals || []).length);
-
-      renderAccountTabPanel(s);
-    }
-
-    async function refreshState() {
-      const res = await fetch('/api/state');
-      const data = await res.json();
-      render(data);
-    }
-
-    async function decideSignal(id, approve) {
-      const res = await fetch(`/api/signals/${encodeURIComponent(id)}/decision`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ approve }),
-      });
-      const data = await res.json();
-      els.statusLine.textContent = data.ok
-        ? (data.dismissed ? 'Segnale rifiutato.' : `Ordine eseguito • Netto: ${data.netPnl >= 0 ? '+' : ''}${Number(data.netPnl).toFixed(2)} $`)
-        : (data.error || 'Errore');
-      if (data.state) render(data.state);
-      else await refreshState();
-    }
-
-    async function depositFlow(target = 'trading') {
-      const raw = prompt(target === 'staking' ? 'Importo in $ da aggiungere per staking Token FLUO Cripto:' : 'Importo da depositare sul saldo di trading (€):', '150');
-      if (!raw) return;
-      const res = await fetch('/api/deposit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: Number(raw), target }),
-      });
-      const data = await res.json();
-      els.statusLine.textContent = data.ok ? 'Saldo aggiornato.' : (data.error || 'Errore deposito');
-      if (data.state) render(data.state);
-    }
-
-    async function fluoTradeFlow(side = 'BUY') {
-      const raw = prompt(side === 'BUY' ? 'Importo in $ da investire su Token FLUO Cripto:' : 'Importo in $ da vendere su Token FLUO Cripto:', '100');
-      if (!raw) return;
-      const res = await fetch('/api/trade/fluo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amountUsd: Number(raw), side }),
-      });
-      const data = await res.json();
-      els.statusLine.textContent = data.ok
-        ? `Trade Token FLUO Cripto (${side}) completato • Netto: ${data.netPnl >= 0 ? '+' : ''}${Number(data.netPnl).toFixed(2)} $`
-        : (data.error || 'Errore trade FLUO');
-      if (data.state) render(data.state);
-    }
-
-    async function claimStaking(id) {
-      const res = await fetch(`/api/staking/fluo/${encodeURIComponent(id)}/claim`, { method: 'POST' });
-      const data = await res.json();
-      els.statusLine.textContent = data.ok
-        ? `Staking FLUO riscattato: +${Number(data.rewardTokens || 0).toFixed(6)} FLUO ricompensa`
-        : (data.error || 'Impossibile riscattare ora');
-      if (data.state) render(data.state);
-    }
-
-    async function saveProfile() {
-      const res = await fetch('/api/account/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userName: document.getElementById('prof-name').value.trim(),
-          userEmail: document.getElementById('prof-email').value.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? 'Profilo aggiornato.' : (data.error || 'Errore');
-    }
-
-    async function updatePassword() {
-      const val = document.getElementById('new-pass').value.trim();
-      if (!val) {
-        els.statusLine.textContent = 'Inserisci una nuova password.';
-        return;
-      }
-      const res = await fetch('/api/account/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passwordUpdated: true }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = 'Password aggiornata.';
-    }
-
-    async function saveFluoPosition() {
-      const res = await fetch('/api/fluo/position', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          investedUsd: Number(document.getElementById('input-fluo-invested').value),
-          tokenPriceUsd: Number(document.getElementById('input-fluo-price').value),
-        }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? 'Portafoglio Token FLUO Cripto aggiornato.' : (data.error || 'Errore');
-    }
-
-    async function setTradingBalancePrompt() {
-      const raw = prompt('Nuovo saldo di trading (€):', String(currentState ? currentState.tradingBalance : 0));
-      if (raw === null) return;
-      const res = await fetch('/api/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tradingBalance: Number(raw) }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? 'Saldo di trading impostato.' : (data.error || 'Errore');
-    }
-
-    async function saveApiCreds() {
-      const res = await fetch('/api/credentials', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          baseUrl: document.getElementById('api-base-url').value.trim(),
-          apiKey: document.getElementById('api-key-input').value.trim(),
-          apiSecret: document.getElementById('api-secret-input').value.trim(),
-          liveEnabled: document.getElementById('api-live-select').value === 'true',
-        }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? 'Credenziali API salvate.' : (data.error || 'Errore salvataggio API.');
-    }
-
-    async function syncExchangeBalance() {
-      const res = await fetch('/api/account/sync', { method: 'POST' });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok
-        ? (data.balance !== null ? `Saldo sincronizzato: ${Number(data.balance).toFixed(2)} (${data.asset})` : 'Account verificato.')
-        : (data.error || 'Errore sincronizzazione');
-    }
-
-    async function clearApiCreds() {
-      const res = await fetch('/api/credentials', { method: 'DELETE' });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = 'Credenziali API rimosse.';
-    }
-
-    async function submitWithdrawal() {
-      const amount = Number(document.getElementById('wd-amount').value);
-      const address = document.getElementById('wd-address').value.trim();
-      const res = await fetch('/api/withdraw', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount, address }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? `Prelievo eseguito: -$${Number(amount).toFixed(2)}` : (data.error || 'Errore prelievo');
-    }
-
-    async function addAddressBook() {
-      const label = document.getElementById('book-label').value.trim();
-      const address = document.getElementById('book-address').value.trim();
-      const res = await fetch('/api/address-book', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label, address }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? 'Indirizzo salvato in rubrica.' : (data.error || 'Errore rubrica');
-    }
-
-    document.querySelectorAll('.menu-item-row[data-account-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.menu-item-row[data-account-tab]').forEach((b) => b.classList.remove('active-menu'));
-        btn.classList.add('active-menu');
-        activeAccountTab = btn.dataset.accountTab;
-        if (currentState) renderAccountTabPanel(currentState);
-      });
-    });
-
-    document.getElementById('create-fluo-staking-btn').addEventListener('click', async () => {
-      const amountTokens = Number(els.stakingAmountInput.value);
-      const res = await fetch('/api/staking/fluo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          assetCode: els.stakingAssetSelect.value,
-          planId: els.stakingPlanSelect.value,
-          amountTokens,
-        }),
-      });
-      const data = await res.json();
-      els.statusLine.textContent = data.ok
-        ? `Staking FLUO creato: ${Number(data.position.stakedTokens).toFixed(4)} FLUO (${data.position.planName})`
-        : (data.error || 'Errore creazione staking');
-      if (data.state) render(data.state);
-    });
-
-    els.stakingPlanSelect.addEventListener('change', updatePlanPreview);
-    els.stakingAmountInput.addEventListener('input', updatePlanPreview);
-    els.stakingAssetSelect.addEventListener('change', () => {
-      if (currentState) render(currentState);
-    });
-
-    document.getElementById('staking-recharge-btn').addEventListener('click', () => depositFlow('staking'));
-    document.getElementById('main-deposit-btn').addEventListener('click', () => depositFlow('trading'));
-    document.getElementById('quick-deposit-btn').addEventListener('click', () => depositFlow('trading'));
-    document.getElementById('buy-fluo-btn').addEventListener('click', () => fluoTradeFlow('BUY'));
-    document.getElementById('quick-open-trade-btn').addEventListener('click', () => fluoTradeFlow('BUY'));
-    document.getElementById('sell-fluo-btn').addEventListener('click', () => fluoTradeFlow('SELL'));
-
-    document.getElementById('copy-fluo-addr').addEventListener('click', async () => {
-      const addr = els.fluoAddress.textContent || '';
-      if (navigator.clipboard && addr) {
-        await navigator.clipboard.writeText(addr);
-      }
-      els.statusLine.textContent = 'Indirizzo Token FLUO Cripto copiato.';
-    });
-
-    document.getElementById('gen-signal-top').addEventListener('click', async () => {
-      const res = await fetch('/api/signals/generate', { method: 'POST' });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = 'Nuovo segnale 1-Click generato.';
-    });
-
-    document.getElementById('toggle-auto-top').addEventListener('click', async () => {
-      if (!currentState) return;
-      const res = await fetch('/api/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ autoMode: !currentState.autoMode }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = `Modalità Auto: ${!currentState.autoMode ? 'ATTIVA' : 'DISATTIVA'}`;
-    });
-
-    document.getElementById('toggle-auto-btn').addEventListener('click', async () => {
-      if (!currentState) return;
-      const res = await fetch('/api/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ autoMode: !currentState.autoMode }),
-      });
-      const data = await res.json();
-      if (data.state) render(data.state);
-      els.statusLine.textContent = `Modalità Auto: ${!currentState.autoMode ? 'ATTIVA' : 'DISATTIVA'}`;
-    });
-
-    document.querySelectorAll('.tab-pill[data-chart-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-pill[data-chart-filter]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        chartFilter = btn.dataset.chartFilter;
-        if (currentState) render(currentState);
-      });
-    });
-
-    document.querySelectorAll('.bnav-btn[data-nav]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.bnav-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (btn.dataset.nav === 'view-account') {
-          activeAccountTab = 'saldo';
-        }
-        const el = document.getElementById(btn.dataset.nav);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (currentState) render(currentState);
-      });
-    });
-
-    document.getElementById('scroll-fluo-btn').addEventListener('click', () => {
-      document.getElementById('fluo-section').scrollIntoView({ behavior: 'smooth' });
-    });
-    document.getElementById('scroll-api-btn').addEventListener('click', () => {
-      activeAccountTab = 'sicurezza';
-      if (currentState) render(currentState);
-      document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
-    });
-    document.getElementById('open-account-btn').addEventListener('click', () => {
-      activeAccountTab = 'profilo';
-      if (currentState) render(currentState);
-      document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
-    });
-    document.getElementById('open-settings-btn').addEventListener('click', () => {
-      activeAccountTab = 'saldo';
-      if (currentState) render(currentState);
-      document.getElementById('view-account').scrollIntoView({ behavior: 'smooth' });
-    });
-    document.getElementById('purple-limit-banner').addEventListener('click', () => {
-      document.getElementById('view-levels').scrollIntoView({ behavior: 'smooth' });
-    });
-
-    refreshState();
-    setInterval(refreshState, 15000);
-  </script>
+<section id="login" class="panel">
+ <h2>HODLIE <span style="color:var(--cyan)">AI</span></h2>
+ <p class="small">Accesso protetto alla sala operativa</p>
+ <input id="password" type="password" placeholder="Password dashboard">
+ <button class="primary" onclick="login()">ACCEDI</button>
+ <div id="loginMessage"></div>
+</section>
+
+<div id="dashboard" class="hidden">
+<header>
+ <div class="logo">HODLIE <span>HUMANOID AI</span> 4K</div>
+ <div class="status">● SERVER ONLINE</div>
+ <button onclick="logout()">ESCI</button>
+</header>
+
+<main>
+<div class="grid">
+
+<div class="panel robot wide">
+ <h3>CENTRAL AI BRAIN</h3>
+ <div class="robot-face">🤖</div>
+ <div style="font-weight:bold">HUMANOID QUANT CORE</div>
+ <div class="small" id="brainStatus">In attesa di scansione</div>
+</div>
+
+<div class="panel">
+ <h3>AI SCORE</h3>
+ <div class="metric" id="aiScore">--</div>
+ <div class="small">Miglior segnale rilevato</div>
+</div>
+
+<div class="panel">
+ <h3>BINGX CONNECTION</h3>
+ <div class="metric" id="connection">OFFLINE</div>
+ <div class="small" id="apiInfo">Controllo connessione</div>
+</div>
+
+<div class="panel">
+ <h3>USDT AVAILABLE</h3>
+ <div class="metric" id="balance">--</div>
+ <div class="small">Saldo Futures</div>
+</div>
+
+<div class="panel">
+ <h3>OPEN POSITIONS</h3>
+ <div class="metric" id="positions">--</div>
+ <div class="small">Posizioni restituite da BingX</div>
+</div>
+
+<div class="panel">
+ <h3>FLUO TOKEN</h3>
+ <div class="metric" id="fluoPrice">--</div>
+ <div class="small" id="fluoLiquidity">Liquidità: --</div>
+</div>
+
+<div class="panel">
+ <h3>MARKET SCANNER</h3>
+ <div class="metric" id="marketCount">--</div>
+ <div class="small">Contratti disponibili</div>
+</div>
+
+<div class="panel wide">
+ <h3>CONTROL CENTER</h3>
+ <div class="controls">
+  <button class="primary" onclick="scan()">AVVIA SCANNER</button>
+  <button onclick="refreshAll()">AGGIORNA DATI</button>
+  <button onclick="loadAccount()">ACCOUNT</button>
+ </div>
+ <div id="message"></div>
+ <p class="small">Scanner su timeframe 15 minuti. I segnali sono indicatori tecnici, non garanzie di rendimento.</p>
+</div>
+
+<div class="panel full">
+ <h3>AI SIGNAL RADAR</h3>
+ <div style="overflow-x:auto">
+ <table>
+ <thead>
+ <tr>
+ <th>CONTRATTO</th><th>PREZZO</th><th>EMA 9/21</th>
+ <th>RSI</th><th>VOLUME</th><th>SCORE</th><th>SEGNALE</th>
+ </tr>
+ </thead>
+ <tbody id="signals">
+ <tr><td colspan="7">Avvia lo scanner</td></tr>
+ </tbody>
+ </table>
+ </div>
+</div>
+
+<div class="panel wide">
+ <h3>MANUAL EXECUTION</h3>
+ <label>Contratto</label>
+ <input id="symbol" value="BTC/USDT:USDT">
+ <label>Direzione ordine</label>
+ <select id="side">
+  <option value="buy">BUY</option>
+  <option value="sell">SELL</option>
+ </select>
+ <label>Posizione Hedge</label>
+ <select id="positionSide">
+  <option value="LONG">LONG</option>
+  <option value="SHORT">SHORT</option>
+ </select>
+ <label>Quantità in asset base</label>
+ <input id="amount" type="number" min="0" step="any" placeholder="Quantità">
+ <button class="danger" onclick="placeOrder()">INVIA ORDINE REALE</button>
+ <p class="small">Disponibile soltanto con LIVE_TRADING_ENABLED=true e API autorizzate.</p>
+</div>
+
+<div class="panel wide">
+ <h3>FLUO WATCHTOWER</h3>
+ <div class="small">Solana mint</div>
+ <p style="overflow-wrap:anywhere;font-size:12px">
+  3R4Zb1aSDmZtPsdL4beUfM5ZiC37d3pUxspfJxiipump
+ </p>
+ <button onclick="loadFluo()">AGGIORNA FLUO</button>
+ <div id="fluoInfo" class="small">In attesa dei dati</div>
+ <p class="small">Modulo di monitoraggio: non effettua acquisti o vendite.</p>
+</div>
+
+<div class="panel full">
+ <h3>HUMANOID ACTIVITY LOG</h3>
+ <div id="logs" class="small">Sistema inizializzato.</div>
+</div>
+
+</div>
+</main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function log(message){
+ $("logs").innerHTML =
+  new Date().toLocaleTimeString()+" — "+message+"<br>"+
+  $("logs").innerHTML;
+}
+
+async function api(url, options={}){
+ const response = await fetch(url,{
+  ...options,
+  headers:{
+   "Content-Type":"application/json",
+   ...(options.headers||{})
+  }
+ });
+ const data = await response.json();
+ if(response.status===401){
+  $("dashboard").classList.add("hidden");
+  $("login").classList.remove("hidden");
+  throw new Error("Sessione terminata");
+ }
+ if(!response.ok) throw new Error(data.error||"Errore API");
+ return data;
+}
+
+async function login(){
+ try{
+  await api("/api/login",{
+   method:"POST",
+   body:JSON.stringify({password:$("password").value})
+  });
+  $("login").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  log("Accesso autorizzato");
+  refreshAll();
+ }catch(e){
+  $("loginMessage").textContent=e.message;
+ }
+}
+
+async function logout(){
+ await api("/api/logout",{method:"POST"});
+ location.reload();
+}
+
+async function loadStatus(){
+ const d=await api("/api/status");
+ $("connection").textContent=d.api_configured?"API OK":"NO API";
+ $("apiInfo").textContent=
+  d.live_enabled?"Trading live abilitato":"Trading live disabilitato";
+}
+
+async function loadAccount(){
+ try{
+  const d=await api("/api/account");
+  if(!d.connected){
+   $("balance").textContent="N/D";
+   $("positions").textContent="N/D";
+   log(d.message||d.error);
+   return;
+  }
+  $("balance").textContent=
+   Number(d.balance?.free||0).toFixed(2)+" USDT";
+  $("positions").textContent=
+   (d.positions||[]).filter(p=>Number(p.contracts||0)!==0).length;
+  log("Dati account aggiornati");
+ }catch(e){log(e.message)}
+}
+
+async function loadMarkets(){
+ try{
+  const d=await api("/api/markets");
+  $("marketCount").textContent=d.count;
+ }catch(e){log(e.message)}
+}
+
+async function scan(){
+ $("brainStatus").textContent="Analisi in corso...";
+ $("signals").innerHTML="<tr><td colspan='7'>Analisi mercati...</td></tr>";
+ try{
+  const d=await api("/api/scan");
+  $("signals").innerHTML=d.signals.map(s=>{
+   const color=s.signal==="LONG"?"good":
+    s.signal==="SHORT"?"bad":"neutral";
+   return `<tr>
+    <td>${s.symbol}</td>
+    <td>${Number(s.price).toPrecision(8)}</td>
+    <td>${s.ema9.toPrecision(6)} / ${s.ema21.toPrecision(6)}</td>
+    <td>${s.rsi}</td>
+    <td>${s.volume_ratio}x</td>
+    <td>
+     ${s.score}
+     <div class="score"><div style="width:${s.score}%"></div></div>
+    </td>
+    <td class="${color}">${s.signal}</td>
+   </tr>`;
+  }).join("");
+  const best=d.signals[0];
+  $("aiScore").textContent=best?best.score:"--";
+  $("brainStatus").textContent=
+   d.count+" contratti analizzati";
+  log("Scanner completato: "+d.count+" segnali");
+ }catch(e){
+  $("brainStatus").textContent="Errore scanner";
+  log(e.message);
+ }
+}
+
+async function loadFluo(){
+ try{
+  const d=await api("/api/fluo");
+  if(!d.found){
+   $("fluoPrice").textContent="N/D";
+   $("fluoInfo").textContent=d.message;
+   return;
+  }
+  $("fluoPrice").textContent=
+   "$"+Number(d.price_usd).toPrecision(7);
+  $("fluoLiquidity").textContent=
+   "Liquidità: $"+Number(d.liquidity?.usd||0).toLocaleString();
+  $("fluoInfo").innerHTML=
+   "DEX: "+d.dex+
+   " | Volume 24h: $"+
+   Number(d.volume?.h24||0).toLocaleString()+
+   (d.pair_url?`<br><a style="color:#19e5ff" target="_blank" rel="noopener" href="${d.pair_url}">Apri mercato</a>`:"");
+  log("FLUO aggiornato");
+ }catch(e){log(e.message)}
+}
+
+async function placeOrder(){
+ const confirmation=confirm(
+  "ATTENZIONE: stai richiedendo un ordine Futures. "+
+  "Puoi perdere il capitale. Confermi?"
+ );
+ if(!confirmation)return;
+
+ try{
+  const d=await api("/api/order",{
+   method:"POST",
+   body:JSON.stringify({
+    symbol:$("symbol").value,
+    side:$("side").value,
+    positionSide:$("positionSide").value,
+    amount:Number($("amount").value)
+   })
+  });
+  log("Ordine inviato: "+JSON.stringify(d.order?.id));
+  loadAccount();
+ }catch(e){log("ORDINE NON INVIATO: "+e.message)}
+}
+
+async function refreshAll(){
+ await loadStatus();
+ await loadMarkets();
+ await loadAccount();
+ await loadFluo();
+}
+
+setInterval(()=>{
+ if(!$("dashboard").classList.contains("hidden")){
+  loadStatus();
+  loadAccount();
+ }
+},30000);
+</script>
 </body>
 </html>
