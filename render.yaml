@@ -1,17 +1,24 @@
+
 services:
   - type: web
-    name: bingx-quant-desk-4k
-    runtime: node
+    name: hodlie-humanoid-bingx
+    runtime: python
     plan: free
-    buildCommand: npm install
-    startCommand: npm start
-    healthCheckPath: /api/health
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /health
     envVars:
-      - key: NODE_ENV
-        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_SECRET
+        generateValue: true
+      - key: DASHBOARD_PASSWORD
+        sync: false
       - key: BINGX_API_KEY
         sync: false
-      - key: BINGX_SECRET_KEY
+      - key: BINGX_API_SECRET
         sync: false
-      - key: BINGX_USE_VST_DEMO
+      - key: LIVE_TRADING_ENABLED
         value: "false"
+      - key: FLUO_MINT
+        value: "3R4Zb1aSDmZtPsdL4beUfM5ZiC37d3pUxspfJxiipump"
