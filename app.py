@@ -146,9 +146,9 @@ def fluo_build_tx():
         return jsonify({"error": f"Errore generazione transazione: {str(e)}"}), 500
 
 
-# ==========================================
-# 3. BINGX LIVE ACCOUNT, TRANSFER & FUTURES
-# ==========================================
+# =========================================================
+# 3. BINGX LIVE ACCOUNT, TRANSFER, WITHDRAW & FUTURES
+# =========================================================
 @app.route("/api/bingx/ticker", methods=["GET"])
 def bingx_ticker():
     symbol = request.args.get("symbol", "BTC-USDT")
@@ -213,6 +213,40 @@ def bingx_transfer():
 
     try:
         r = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        return jsonify(r.json())
+    except Exception as e:
+        return jsonify({"code": -1, "msg": str(e)}), 500
+
+
+@app.route("/api/bingx/withdraw", methods=["POST"])
+def bingx_withdraw():
+    body = request.get_json(force=True)
+    api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
+    secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
+    env_mode = body.get("envMode", "live")
+
+    coin = body.get("coin", "USDT").strip().upper()
+    address = body.get("address", "").strip()
+    amount = float(body.get("amount", 0))
+    network = body.get("network", "SOL").strip().upper()
+
+    if not api_key or not secret_key:
+        return jsonify({"code": -1, "msg": "Inserisci API Key e Secret Key BingX."}), 400
+    if not address or amount <= 0:
+        return jsonify({"code": -1, "msg": "Inserisci indirizzo di destinazione valido e importo > 0."}), 400
+
+    params = {
+        "coin": coin,
+        "address": address,
+        "amount": amount,
+        "network": network,
+        "timestamp": int(time.time() * 1000)
+    }
+    signed = sign_bingx(params, secret_key)
+    url = f"{get_bingx_base(env_mode)}/openApi/wallets/v1/capital/withdraw/apply?{signed}"
+
+    try:
+        r = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=10)
         return jsonify(r.json())
     except Exception as e:
         return jsonify({"code": -1, "msg": str(e)}), 500
