@@ -1,7 +1,7 @@
 {
-  "name": "algosone-fluo-dashboard",
-  "version": "5.0.0",
-  "description": "Dashboard AlgosOne con lettura indirizzo token FLUO da Render, prezzo globale token, portafoglio FLUO reale e API exchange",
+  "name": "token-fluo-cripto-dashboard",
+  "version": "6.0.0",
+  "description": "Dashboard Token FLUO Cripto con indirizzo da Render, prezzo globale, portafoglio FLUO reale, Picchettamento/Staking reale su FLUO e API exchange",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
