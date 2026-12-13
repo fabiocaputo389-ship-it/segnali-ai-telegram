@@ -1,19 +1,6 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
-const {
-  Connection,
-  Keypair,
-  PublicKey,
-  Transaction,
-  sendAndConfirmTransaction,
-} = require('@solana/web3.js');
-const {
-  getOrCreateAssociatedTokenAccount,
-  createTransferInstruction,
-  TOKEN_PROGRAM_ID,
-  ASSOCIATED_TOKEN_PROGRAM_ID,
-} = require('@solana/spl-token');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -22,12 +9,7 @@ const DATA_DIR = path.join(__dirname, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const LOGS_FILE = path.join(DATA_DIR, 'logs.json');
 
-const SOLANA_RPC_URL = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
 const OWNER_WALLET_ADDRESS = process.env.OWNER_WALLET_ADDRESS || 'AEfzvm...7dtw';
-const FLUO_MINT_ADDRESS = process.env.FLUO_MINT_ADDRESS || '';
-const FLUO_DECIMALS = Number.isFinite(Number(process.env.FLUO_DECIMALS))
-  ? parseInt(process.env.FLUO_DECIMALS, 10)
-  : 6;
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -98,107 +80,6 @@ function appendLog(type, message, meta = {}) {
   return entry;
 }
 
-function parseTreasuryKeypair() {
-  const raw = process.env.TREASURY_PRIVATE_KEY_JSON;
-  if (!raw || !raw.trim()) {
-    return { ok: false, reason: 'TREASURY_PRIVATE_KEY_JSON non configurata' };
-  }
-  try {
-    const parsed = JSON.parse(raw.trim());
-    if (!Array.isArray(parsed) || parsed.length !== 64) {
-      return {
-        ok: false,
-        reason: 'TREASURY_PRIVATE_KEY_JSON deve essere un array JSON di 64 numeri',
-      };
-    }
-    const secretBytes = Uint8Array.from(parsed.map((n) => Number(n)));
-    if (secretBytes.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) {
-      return {
-        ok: false,
-        reason: 'TREASURY_PRIVATE_KEY_JSON contiene valori byte non validi',
-      };
-    }
-    return { ok: true, keypair: Keypair.fromSecretKey(secretBytes) };
-  } catch (err) {
-    return {
-      ok: false,
-      reason: `Errore nel parsing di TREASURY_PRIVATE_KEY_JSON: ${err.message}`,
-    };
-  }
-}
-
-async function sendFluoSplOnChain(recipientAddress, amountFluo) {
-  const treasuryResult = parseTreasuryKeypair();
-  if (!treasuryResult.ok) {
-    return { sent: false, reason: treasuryResult.reason };
-  }
-  if (!FLUO_MINT_ADDRESS) {
-    return { sent: false, reason: 'FLUO_MINT_ADDRESS non configurato sul server' };
-  }
-
-  let recipientPubkey;
-  let mintPubkey;
-  try {
-    recipientPubkey = new PublicKey(recipientAddress);
-    mintPubkey = new PublicKey(FLUO_MINT_ADDRESS);
-  } catch {
-    return { sent: false, reason: 'Indirizzo wallet destinatario o FLUO_MINT_ADDRESS non valido' };
-  }
-
-  const rawAmount = BigInt(Math.round(Number(amountFluo) * Math.pow(10, FLUO_DECIMALS)));
-  if (rawAmount <= 0n) {
-    return { sent: false, reason: 'Importo FLUO troppo basso per il trasferimento on-chain' };
-  }
-
-  const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
-  const treasuryKeypair = treasuryResult.keypair;
-
-  const sourceAta = await getOrCreateAssociatedTokenAccount(
-    connection,
-    treasuryKeypair,
-    mintPubkey,
-    treasuryKeypair.publicKey,
-    false,
-    'confirmed',
-    undefined,
-    TOKEN_PROGRAM_ID,
-    ASSOCIATED_TOKEN_PROGRAM_ID
-  );
-
-  const destinationAta = await getOrCreateAssociatedTokenAccount(
-    connection,
-    treasuryKeypair,
-    mintPubkey,
-    recipientPubkey,
-    false,
-    'confirmed',
-    undefined,
-    TOKEN_PROGRAM_ID,
-    ASSOCIATED_TOKEN_PROGRAM_ID
-  );
-
-  const ix = createTransferInstruction(
-    sourceAta.address,
-    destinationAta.address,
-    treasuryKeypair.publicKey,
-    rawAmount,
-    [],
-    TOKEN_PROGRAM_ID
-  );
-
-  const tx = new Transaction().add(ix);
-  const signature = await sendAndConfirmTransaction(connection, tx, [treasuryKeypair], {
-    commitment: 'confirmed',
-  });
-
-  return {
-    sent: true,
-    signature,
-    treasuryPublicKey: treasuryKeypair.publicKey.toBase58(),
-    destinationAta: destinationAta.address.toBase58(),
-  };
-}
-
 function getTierForBalance(balance) {
   if (balance >= 50000) return 5;
   if (balance >= 10000) return 4;
@@ -250,16 +131,9 @@ setInterval(() => {
 
 app.get('/api/state', (req, res) => {
   const state = readState();
-  const treasuryCheck = parseTreasuryKeypair();
   res.json({
     ...state,
-    onChainReady: treasuryCheck.ok && Boolean(FLUO_MINT_ADDRESS),
-    treasuryConfigured: treasuryCheck.ok,
-    treasuryStatusMessage: treasuryCheck.ok
-      ? `Attiva (${treasuryCheck.keypair.publicKey.toBase58().slice(0, 6)}...${treasuryCheck.keypair.publicKey.toBase58().slice(-4)})`
-      : treasuryCheck.reason,
-    fluoMintConfigured: Boolean(FLUO_MINT_ADDRESS),
-    fluoDecimals: FLUO_DECIMALS,
+    mode: 'withdrawal_address_only',
   });
 });
 
@@ -276,11 +150,11 @@ app.get('/api/logs', (req, res) => {
 app.post('/api/wallet/connect', (req, res) => {
   const { walletAddress } = req.body || {};
   const state = readState();
-  if (typeof walletAddress === 'string' && walletAddress.trim().length >= 32) {
+  if (typeof walletAddress === 'string' && walletAddress.trim().length >= 6) {
     state.walletAddress = walletAddress.trim();
   }
   writeState(state);
-  appendLog('WALLET_CONNECT', `Wallet connesso: ${state.walletAddress}`);
+  appendLog('WALLET_CONNECT', `Indirizzo di prelievo impostato: ${state.walletAddress}`);
   res.json({ ok: true, walletAddress: state.walletAddress });
 });
 
@@ -293,9 +167,12 @@ app.post('/api/ai/toggle', (req, res) => {
 });
 
 app.post('/api/settings', (req, res) => {
-  const { selectedPlan, tradingBalance, autoCompound } = req.body || {};
+  const { selectedPlan, tradingBalance, autoCompound, walletAddress } = req.body || {};
   const state = readState();
 
+  if (typeof walletAddress === 'string' && walletAddress.trim().length >= 6) {
+    state.walletAddress = walletAddress.trim();
+  }
   if (selectedPlan && ['conservative', 'balanced', 'aggressive'].includes(selectedPlan)) {
     state.selectedPlan = selectedPlan;
   }
@@ -315,11 +192,11 @@ app.post('/api/settings', (req, res) => {
   }
 
   writeState(state);
-  appendLog('SETTINGS_UPDATE', 'Parametri di trading aggiornati', {
+  appendLog('SETTINGS_UPDATE', 'Parametri aggiornati', {
     selectedPlan: state.selectedPlan,
     tradingBalance: state.tradingBalance,
     tier: state.tier,
-    autoCompound: state.autoCompound,
+    walletAddress: state.walletAddress,
   });
   res.json({ ok: true, state });
 });
@@ -373,7 +250,7 @@ app.post('/api/tap', (req, res) => {
   });
 });
 
-app.post('/api/tap/claim', async (req, res) => {
+app.post('/api/tap/claim', (req, res) => {
   const state = readState();
   const recipient =
     (req.body && typeof req.body.walletAddress === 'string' && req.body.walletAddress.trim()) ||
@@ -384,74 +261,29 @@ app.post('/api/tap/claim', async (req, res) => {
   if (amountToClaim <= 0) {
     return res.status(400).json({
       ok: false,
-      error: 'Nessun saldo FLUO pendente da riscattare',
+      error: 'Nessun saldo FLUO pendente da prelevare',
     });
   }
 
-  try {
-    const transfer = await sendFluoSplOnChain(recipient, amountToClaim);
+  state.pendingFluo = 0;
+  state.totalClaimedFluo = Number((state.totalClaimedFluo + amountToClaim).toFixed(2));
+  state.walletAddress = recipient;
+  writeState(state);
 
-    if (transfer.sent) {
-      state.pendingFluo = 0;
-      state.totalClaimedFluo = Number((state.totalClaimedFluo + amountToClaim).toFixed(2));
-      state.walletAddress = recipient;
-      writeState(state);
+  const log = appendLog(
+    'WITHDRAWAL_RECORDED',
+    `Prelievo di +${amountToClaim} FLUO registrato verso l'indirizzo ${recipient}`,
+    { amount: amountToClaim, recipient }
+  );
 
-      const log = appendLog(
-        'TAP_CLAIM_ONCHAIN',
-        `Inviati ${amountToClaim} FLUO su ${recipient} | Tx: ${transfer.signature}`,
-        {
-          amount: amountToClaim,
-          recipient,
-          signature: transfer.signature,
-          treasury: transfer.treasuryPublicKey,
-        }
-      );
-
-      return res.json({
-        ok: true,
-        onChain: true,
-        claimedAmount: amountToClaim,
-        recipient,
-        signature: transfer.signature,
-        state,
-        log,
-      });
-    }
-
-    state.pendingFluo = 0;
-    state.totalClaimedFluo = Number((state.totalClaimedFluo + amountToClaim).toFixed(2));
-    state.walletAddress = recipient;
-    writeState(state);
-
-    const log = appendLog(
-      'TAP_CLAIM_RECORDED',
-      `Registrati +${amountToClaim} FLUO per ${recipient} (invio on-chain non attivo: ${transfer.reason})`,
-      { amount: amountToClaim, recipient, reason: transfer.reason }
-    );
-
-    return res.json({
-      ok: true,
-      onChain: false,
-      claimedAmount: amountToClaim,
-      recipient,
-      reason: transfer.reason,
-      message: `Registrati +${amountToClaim} FLUO nel log (invio on-chain non attivo: ${transfer.reason})`,
-      state,
-      log,
-    });
-  } catch (err) {
-    const log = appendLog(
-      'TAP_CLAIM_ERROR',
-      `Errore invio on-chain ${amountToClaim} FLUO verso ${recipient}: ${err.message}`,
-      { amount: amountToClaim, recipient, error: err.message }
-    );
-    return res.status(500).json({
-      ok: false,
-      error: `Errore transazione Solana: ${err.message}`,
-      log,
-    });
-  }
+  return res.json({
+    ok: true,
+    claimedAmount: amountToClaim,
+    recipient,
+    message: `Prelievo di +${amountToClaim} FLUO registrato verso ${recipient}`,
+    state,
+    log,
+  });
 });
 
 app.listen(PORT, () => {
