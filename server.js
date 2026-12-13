@@ -9,29 +9,33 @@ const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const LOGS_FILE = path.join(DATA_DIR, 'logs.json');
+const CREDS_FILE = path.join(DATA_DIR, 'credentials.json');
 
-const LIVE_API_ENABLED = process.env.LIVE_API_ENABLED === 'true';
-const API_KEY = process.env.EXCHANGE_API_KEY || '';
-const API_SECRET = process.env.EXCHANGE_API_SECRET || '';
-const EXCHANGE_BASE_URL = (process.env.EXCHANGE_BASE_URL || '').replace(/\/+$/, '');
-const DEFAULT_SYMBOL = process.env.DEFAULT_SYMBOL || 'BTCUSDT';
+// Lettura indirizzo token FLUO da variabili d'ambiente (Render -> Environment)
+const FLUO_TOKEN_ADDRESS = String(
+  process.env.FLUO_TOKEN_ADDRESS ||
+  process.env.FLUO_MINT_ADDRESS ||
+  process.env.TOKEN_FLUO_ADDRESS ||
+  ''
+).trim();
 
-const TIERS = {
-  1: { name: 'Tier 1', minPoints: 0, annualTarget: '15–25%', profitFeePct: 25, lossCompPct: 0, maxAllocCap: 10 },
-  2: { name: 'Tier 2', minPoints: 1500, annualTarget: '20–30%', profitFeePct: 23, lossCompPct: 1, maxAllocCap: 12 },
-  3: { name: 'Tier 3', minPoints: 5000, annualTarget: '25–35%', profitFeePct: 22, lossCompPct: 2, maxAllocCap: 15 },
-  4: { name: 'Tier 4', minPoints: 12000, annualTarget: '30–45%', profitFeePct: 21, lossCompPct: 3.5, maxAllocCap: 18 },
-  5: { name: 'Tier 5', minPoints: 25000, annualTarget: '40–55%', profitFeePct: 20, lossCompPct: 5, maxAllocCap: 20 },
+const FLUO_CHAIN = String(process.env.FLUO_CHAIN || 'solana').trim().toLowerCase();
+const DEFAULT_SYMBOL = String(process.env.DEFAULT_SYMBOL || 'BTCUSDT').trim();
+
+const LEVELS = {
+  1: { level: 1, name: 'Tier 1', minPoints: 0, maxPoints: 1500, autoLimit: 2, oneClickLimit: 5, profitFeePct: 25, lossCompPct: 0, maxAllocCap: 10 },
+  2: { level: 2, name: 'Tier 2', minPoints: 1500, maxPoints: 3500, autoLimit: 4, oneClickLimit: 8, profitFeePct: 23, lossCompPct: 1, maxAllocCap: 12 },
+  3: { level: 3, name: 'Tier 3', minPoints: 3500, maxPoints: 10000, autoLimit: 6, oneClickLimit: 12, profitFeePct: 22, lossCompPct: 2, maxAllocCap: 15 },
+  4: { level: 4, name: 'Tier 4', minPoints: 10000, maxPoints: 25000, autoLimit: 10, oneClickLimit: 18, profitFeePct: 21, lossCompPct: 3.5, maxAllocCap: 18 },
+  5: { level: 5, name: 'Tier 5', minPoints: 25000, maxPoints: 50000, autoLimit: 15, oneClickLimit: 25, profitFeePct: 20, lossCompPct: 5, maxAllocCap: 20 },
 };
 
-const MARKETS = [
-  { symbol: 'BTCUSDT', sector: 'Crypto' },
-  { symbol: 'ETHUSDT', sector: 'Crypto' },
-  { symbol: 'SOLUSDT', sector: 'Crypto' },
-  { symbol: 'FLUOUSD', sector: 'FLUO / Crypto' },
-  { symbol: 'EURUSD', sector: 'Forex' },
-  { symbol: 'XAUUSD', sector: 'Commodities' },
-  { symbol: 'SPX500', sector: 'Indices' },
+const GLOBAL_OPS_SEED = [
+  { pair: 'FLOW / USD', side: 'Short', pnlUsd: -27.73 },
+  { pair: 'ARB / USD', side: 'Long', pnlUsd: -361.62 },
+  { pair: 'HBAR / USD', side: 'Long', pnlUsd: -22.93 },
+  { pair: 'FTM / USD', side: 'Long', pnlUsd: -233.70 },
+  { pair: 'SUI / USD', side: 'Long', pnlUsd: 295.02 },
 ];
 
 app.use(express.json());
@@ -44,36 +48,105 @@ function ensureStorage() {
   if (!fs.existsSync(LOGS_FILE)) {
     fs.writeFileSync(LOGS_FILE, JSON.stringify([], null, 2));
   }
+  if (!fs.existsSync(CREDS_FILE)) {
+    const initialCreds = {
+      apiKey: String(process.env.EXCHANGE_API_KEY || '').trim(),
+      apiSecret: String(process.env.EXCHANGE_API_SECRET || '').trim(),
+      baseUrl: String(process.env.EXCHANGE_BASE_URL || 'https://testnet.binance.vision').trim().replace(/\/+$/, ''),
+      liveEnabled: process.env.LIVE_API_ENABLED === 'true',
+    };
+    fs.writeFileSync(CREDS_FILE, JSON.stringify(initialCreds, null, 2));
+  }
   if (!fs.existsSync(STATE_FILE)) {
+    const initialPrice = Number(process.env.FLUO_INITIAL_PRICE_USD || 50.3592);
+    const initialInvestedUsd = Number(process.env.FLUO_INITIAL_INVESTED_USD || 1614.7569);
+    const initialTokens = initialPrice > 0 ? Number((initialInvestedUsd / initialPrice).toFixed(6)) : 0;
+
     const initialState = {
+      userName: 'Fabio Caputo',
+      userEmail: 'fabiocaputo389@gmail.com',
+      kycStatus: 'VERIFICATO',
+      currencySymbol: '€',
       autoMode: false,
-      tradingBalance: 1000,
-      reserveFund: 250,
+      strategy: 'Rischio standard',
+      tradingBalance: 0,
+      stakingBalance: 0,
+      reserveFund: 169818730.75,
+      reserveDelta7d: -8318.65,
       totalProfit: 0,
+      profit7d: 0,
       winTrades: 0,
       totalTrades: 0,
-      tradingPoints: 1800,
-      tradingBankCredits: 3,
+      autoApprovedToday: 0,
+      oneClickApprovedToday: 0,
+      tradingPoints: 3129,
+      tradingBankCredits: 0,
+      buyBackTickets: 0,
       maxAllocationPercent: 10,
       stopLossPercent: 2.0,
       takeProfitPercent: 4.5,
       autoCompound: true,
+      fluoTokenPriceUsd: initialPrice,
+      fluoPriceChange1mPct: 0,
+      fluoInvestedUsd: initialInvestedUsd,
+      fluoTokenAmount: initialTokens,
+      fluoPriceSource: 'Configurato',
+      closedTrades: [
+        { pair: 'LTC / USD', date: '25.11.2026', tag: 'HY', pnlUsd: -6.83, mode: 'auto' },
+        { pair: 'SOL / USD', date: '24.11.2026', tag: 'HY', pnlUsd: -6.97, mode: 'auto' },
+        { pair: 'BTC / USD', date: '24.11.2026', tag: 'HY', pnlUsd: -4.10, mode: '1click' },
+        { pair: 'BTC / USD', date: '23.11.2026', tag: 'HY', pnlUsd: -7.84, mode: '1click' },
+      ],
+      globalOperations: GLOBAL_OPS_SEED,
+      profitChartPoints: [],
       pendingSignals: [
         {
-          id: `sig-init-${Date.now()}`,
-          symbol: DEFAULT_SYMBOL,
-          sector: 'Crypto',
+          id: `sig-fluo-${Date.now()}`,
+          symbol: 'FLUO / USD',
+          sector: 'FLUO Token',
           side: 'BUY',
-          amountUsd: 100,
-          expectedReturnPct: 2.4,
-          confidence: 86,
-          expiresAt: Date.now() + 120000,
+          amountUsd: 150,
+          expectedReturnPct: 3.2,
+          confidence: 89,
+          expiresAt: Date.now() + 180000,
           createdAt: new Date().toISOString(),
         },
       ],
     };
     fs.writeFileSync(STATE_FILE, JSON.stringify(initialState, null, 2));
   }
+}
+
+function readCredentials() {
+  ensureStorage();
+  try {
+    const raw = JSON.parse(fs.readFileSync(CREDS_FILE, 'utf8'));
+    return {
+      apiKey: String(raw.apiKey || '').trim(),
+      apiSecret: String(raw.apiSecret || '').trim(),
+      baseUrl: String(raw.baseUrl || 'https://testnet.binance.vision').trim().replace(/\/+$/, ''),
+      liveEnabled: Boolean(raw.liveEnabled),
+    };
+  } catch {
+    return {
+      apiKey: '',
+      apiSecret: '',
+      baseUrl: 'https://testnet.binance.vision',
+      liveEnabled: false,
+    };
+  }
+}
+
+function writeCredentials(creds) {
+  ensureStorage();
+  const clean = {
+    apiKey: String(creds.apiKey || '').trim(),
+    apiSecret: String(creds.apiSecret || '').trim(),
+    baseUrl: String(creds.baseUrl || 'https://testnet.binance.vision').trim().replace(/\/+$/, ''),
+    liveEnabled: Boolean(creds.liveEnabled),
+  };
+  fs.writeFileSync(CREDS_FILE, JSON.stringify(clean, null, 2));
+  return clean;
 }
 
 function readState() {
@@ -113,67 +186,125 @@ function appendLog(type, message, meta = {}) {
   return entry;
 }
 
-function computeTier(points) {
+function computeLevel(points) {
   const p = Number(points || 0);
-  if (p >= TIERS[5].minPoints) return { level: 5, ...TIERS[5] };
-  if (p >= TIERS[4].minPoints) return { level: 4, ...TIERS[4] };
-  if (p >= TIERS[3].minPoints) return { level: 3, ...TIERS[3] };
-  if (p >= TIERS[2].minPoints) return { level: 2, ...TIERS[2] };
-  return { level: 1, ...TIERS[1] };
+  if (p >= LEVELS[5].minPoints) return LEVELS[5];
+  if (p >= LEVELS[4].minPoints) return LEVELS[4];
+  if (p >= LEVELS[3].minPoints) return LEVELS[3];
+  if (p >= LEVELS[2].minPoints) return LEVELS[2];
+  return LEVELS[1];
 }
 
-function signPayload(queryOrBody) {
-  return crypto.createHmac('sha256', API_SECRET).update(queryOrBody).digest('hex');
+function formatDateIt(d = new Date()) {
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}.${mm}.${yyyy}`;
 }
 
-async function executeRealExchangeOrder(signal) {
-  if (!LIVE_API_ENABLED) {
-    return { live: false, info: 'LIVE_API_ENABLED=false (esecuzione simulata)' };
+async function syncFluoLivePrice(state) {
+  if (!FLUO_TOKEN_ADDRESS) {
+    return { updated: false, source: state.fluoPriceSource || 'Configurato', priceUsd: state.fluoTokenPriceUsd };
   }
-  if (!API_KEY || !API_SECRET || !EXCHANGE_BASE_URL) {
-    throw new Error('Credenziali API incomplete: imposta EXCHANGE_API_KEY, EXCHANGE_API_SECRET e EXCHANGE_BASE_URL');
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const url = `https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(FLUO_TOKEN_ADDRESS)}`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      return { updated: false, source: state.fluoPriceSource || 'DexScreener', priceUsd: state.fluoTokenPriceUsd };
+    }
+
+    const data = await res.json();
+    const pairs = Array.isArray(data.pairs) ? data.pairs : [];
+    if (pairs.length > 0) {
+      const sorted = [...pairs].sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0));
+      const topPair = sorted[0];
+      const livePrice = Number(topPair.priceUsd);
+      if (Number.isFinite(livePrice) && livePrice > 0) {
+        state.fluoTokenPriceUsd = Number(livePrice.toFixed(6));
+        state.fluoPriceChange1mPct = Number(topPair.priceChange?.h24 ?? 0);
+        state.fluoPriceSource = `DexScreener (${topPair.dexId || 'DEX'})`;
+        return { updated: true, source: state.fluoPriceSource, priceUsd: state.fluoTokenPriceUsd };
+      }
+    }
+  } catch {
+    // Mantiene il prezzo attuale se la rete/DEX non risponde
+  }
+
+  return { updated: false, source: state.fluoPriceSource || 'Configurato', priceUsd: state.fluoTokenPriceUsd };
+}
+
+function signQuery(queryString, secret) {
+  return crypto.createHmac('sha256', secret).update(queryString).digest('hex');
+}
+
+async function fetchExchangeAccountBalance(creds) {
+  if (!creds.apiKey || !creds.apiSecret || !creds.baseUrl) {
+    throw new Error('Inserisci API Key, API Secret e Base URL prima di sincronizzare il saldo.');
   }
 
   const timestamp = Date.now();
-  const payload = `symbol=${encodeURIComponent(signal.symbol)}&side=${encodeURIComponent(signal.side)}&quoteOrderQty=${encodeURIComponent(signal.amountUsd)}&timestamp=${timestamp}`;
-  const signature = signPayload(payload);
+  const query = `timestamp=${timestamp}`;
+  const signature = signQuery(query, creds.apiSecret);
 
-  const response = await fetch(`${EXCHANGE_BASE_URL}/api/v3/order?${payload}&signature=${signature}`, {
+  const res = await fetch(`${creds.baseUrl}/api/v3/account?${query}&signature=${signature}`, {
+    method: 'GET',
+    headers: { 'X-MBX-APIKEY': creds.apiKey },
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.msg || data.message || `Errore lettura account (${res.status})`);
+  }
+
+  const balances = Array.isArray(data.balances) ? data.balances : [];
+  const usdAsset = balances.find((b) => ['USDT', 'USDC', 'BUSD', 'USD'].includes(b.asset) && Number(b.free) > 0);
+  if (usdAsset) {
+    return { asset: usdAsset.asset, freeBalance: Number(usdAsset.free) };
+  }
+  return { asset: 'USDT', freeBalance: null };
+}
+
+async function executeRealExchangeOrder(signal) {
+  const creds = readCredentials();
+  if (!creds.liveEnabled) {
+    return { live: false, info: 'Simulazione attiva' };
+  }
+  if (!creds.apiKey || !creds.apiSecret || !creds.baseUrl) {
+    throw new Error('LIVE attivo ma API Key, API Secret o Base URL mancanti.');
+  }
+
+  const cleanSym = String(signal.symbol || DEFAULT_SYMBOL).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const exchangeSymbol = cleanSym.includes('FLUO') ? DEFAULT_SYMBOL : cleanSym;
+  const side = String(signal.side || 'BUY').toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
+  const amountUsd = Math.max(5, Number(signal.amountUsd || 10));
+
+  const timestamp = Date.now();
+  const query = `symbol=${encodeURIComponent(exchangeSymbol)}&side=${encodeURIComponent(side)}&type=MARKET&quoteOrderQty=${encodeURIComponent(amountUsd.toFixed(2))}&timestamp=${timestamp}`;
+  const signature = signQuery(query, creds.apiSecret);
+
+  const response = await fetch(`${creds.baseUrl}/api/v3/order?${query}&signature=${signature}`, {
     method: 'POST',
     headers: {
-      'X-MBX-APIKEY': API_KEY,
+      'X-MBX-APIKEY': creds.apiKey,
       'Content-Type': 'application/json',
     },
   });
 
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.msg || data.message || `Errore API exchange (${response.status})`);
+    throw new Error(data.msg || data.message || `Errore ordine API (${response.status})`);
   }
 
-  return { live: true, orderId: data.orderId || data.id || 'OK', raw: data };
-}
-
-function generateNewSignal(state, forcedMarket = null) {
-  const tier = computeTier(state.tradingPoints);
-  const market = forcedMarket || MARKETS[Math.floor(Math.random() * MARKETS.length)];
-  const side = Math.random() >= 0.45 ? 'BUY' : 'SELL';
-  const effectiveAllocCap = Math.min(state.maxAllocationPercent || 10, tier.maxAllocCap);
-  const maxUsd = Math.max(10, Number((state.tradingBalance * (effectiveAllocCap / 100)).toFixed(2)));
-  const amountUsd = Math.min(maxUsd, Number((Math.max(10, state.tradingBalance * 0.08)).toFixed(2)));
-  const expectedReturnPct = Number((1.4 + Math.random() * 3.1).toFixed(2));
-  const confidence = Math.floor(79 + Math.random() * 18);
-
   return {
-    id: `sig-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    symbol: market.symbol,
-    sector: market.sector,
-    side,
-    amountUsd,
-    expectedReturnPct,
-    confidence,
-    expiresAt: Date.now() + 120000,
-    createdAt: new Date().toISOString(),
+    live: true,
+    orderId: data.orderId || data.clientOrderId || 'LIVE-OK',
+    exchangeSymbol,
+    raw: data,
   };
 }
 
@@ -181,108 +312,175 @@ function purgeExpiredSignals(state) {
   const now = Date.now();
   const before = state.pendingSignals.length;
   state.pendingSignals = state.pendingSignals.filter((s) => !s.expiresAt || s.expiresAt > now);
-  const expiredCount = before - state.pendingSignals.length;
-  if (expiredCount > 0) {
-    appendLog('SIGNAL_EXPIRED', `${expiredCount} notifica 1-Click scaduta e rimossa`);
-  }
-  return expiredCount;
+  return before - state.pendingSignals.length;
 }
 
-async function settleTrade(state, signal, sourceTag = '1CLICK') {
-  const tier = computeTier(state.tradingPoints);
-  const realExec = await executeRealExchangeOrder(signal);
+function generateNewSignal(state) {
+  const lvl = computeLevel(state.tradingPoints);
+  const pairs = [
+    { symbol: 'FLUO / USD', sector: 'FLUO Token' },
+    { symbol: 'BTC / USD', sector: 'Crypto' },
+    { symbol: 'ETH / USD', sector: 'Crypto' },
+    { symbol: 'SOL / USD', sector: 'Crypto' },
+  ];
+  const chosen = pairs[Math.floor(Math.random() * pairs.length)];
+  const side = Math.random() >= 0.45 ? 'BUY' : 'SELL';
+  const baseCap = Math.max(50, state.tradingBalance > 0 ? state.tradingBalance : state.fluoInvestedUsd || 150);
+  const allocPct = Math.min(state.maxAllocationPercent || 10, lvl.maxAllocCap);
+  const amountUsd = Number(Math.max(15, baseCap * (allocPct / 100) * 0.5).toFixed(2));
+  const expectedReturnPct = Number((1.5 + Math.random() * 2.8).toFixed(2));
+  const confidence = Math.floor(80 + Math.random() * 17);
+
+  return {
+    id: `sig-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    symbol: chosen.symbol,
+    sector: chosen.sector,
+    side,
+    amountUsd,
+    expectedReturnPct,
+    confidence,
+    expiresAt: Date.now() + 180000,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+async function settleTrade(state, signal, modeTag = '1click') {
+  const lvl = computeLevel(state.tradingPoints);
+  const exec = await executeRealExchangeOrder(signal);
 
   const isWin = Math.random() < 0.78;
   const grossPnl = isWin
     ? Number((signal.amountUsd * (signal.expectedReturnPct / 100)).toFixed(2))
     : Number((-signal.amountUsd * ((state.stopLossPercent || 2.0) / 100) * 0.5).toFixed(2));
 
-  // AlgosOne 2026: commissione solo sui trade profittevoli; metà va al Reserve Fund, metà alle operazioni
-  const fee = grossPnl > 0 ? Number((grossPnl * (tier.profitFeePct / 100)).toFixed(2)) : 0;
-  const reserveAddition = fee > 0 ? Number((fee * 0.5).toFixed(2)) : 0;
+  const fee = grossPnl > 0 ? Number((grossPnl * (lvl.profitFeePct / 100)).toFixed(2)) : 0;
+  const reserveSplit = fee > 0 ? Number((fee * 0.5).toFixed(2)) : 0;
 
   let netPnl = grossPnl > 0 ? Number((grossPnl - fee).toFixed(2)) : grossPnl;
-  let compensationUsed = 0;
+  let compUsed = 0;
 
-  // Compensazione parziale sulle perdite dal Reserve Fund in base al Tier
-  if (netPnl < 0 && tier.lossCompPct > 0 && state.reserveFund > 0) {
-    const desiredComp = Number((Math.abs(grossPnl) * (tier.lossCompPct / 100)).toFixed(2));
-    compensationUsed = Math.min(state.reserveFund, desiredComp);
-    state.reserveFund = Number((state.reserveFund - compensationUsed).toFixed(2));
-    netPnl = Number((netPnl + compensationUsed).toFixed(2));
+  if (netPnl < 0 && lvl.lossCompPct > 0 && state.reserveFund > 0) {
+    const desired = Number((Math.abs(grossPnl) * (lvl.lossCompPct / 100)).toFixed(2));
+    compUsed = Math.min(state.reserveFund, desired);
+    state.reserveFund = Number((state.reserveFund - compUsed).toFixed(2));
+    netPnl = Number((netPnl + compUsed).toFixed(2));
   }
 
   state.totalProfit = Number((state.totalProfit + netPnl).toFixed(2));
-  if (state.autoCompound) {
-    state.tradingBalance = Number((state.tradingBalance + netPnl).toFixed(2));
-    if (reserveAddition > 0) {
-      state.reserveFund = Number((state.reserveFund + reserveAddition).toFixed(2));
+  state.profit7d = Number((state.profit7d + netPnl).toFixed(2));
+
+  if (reserveSplit > 0) {
+    state.reserveFund = Number((state.reserveFund + reserveSplit).toFixed(2));
+  }
+
+  if (state.autoCompound && state.tradingBalance > 0) {
+    state.tradingBalance = Number(Math.max(0, state.tradingBalance + netPnl).toFixed(2));
+  }
+
+  // Se il trade riguarda FLUO, aggiorna esattamente l'investito e i token FLUO in portafoglio
+  if (String(signal.symbol).toUpperCase().includes('FLUO')) {
+    const price = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+    if (signal.side === 'BUY') {
+      state.fluoInvestedUsd = Number((state.fluoInvestedUsd + signal.amountUsd + netPnl).toFixed(4));
+      state.fluoTokenAmount = Number((state.fluoInvestedUsd / price).toFixed(6));
+    } else {
+      const sellUsd = Math.min(state.fluoInvestedUsd, signal.amountUsd);
+      state.fluoInvestedUsd = Number(Math.max(0, state.fluoInvestedUsd - sellUsd + netPnl).toFixed(4));
+      state.fluoTokenAmount = Number((state.fluoInvestedUsd / price).toFixed(6));
     }
-  } else if (reserveAddition > 0) {
-    state.reserveFund = Number((state.reserveFund + reserveAddition).toFixed(2));
   }
 
-  // Accredito Trading Points e crediti Trading-Bank
-  const earnedPoints = Math.max(25, Math.round(signal.amountUsd * 1.2 + (isWin ? 80 : 15)));
+  const earnedPoints = Math.max(25, Math.round(signal.amountUsd * 1.2 + (isWin ? 85 : 15)));
   state.tradingPoints = Number(state.tradingPoints || 0) + earnedPoints;
-  if (isWin && state.totalTrades % 3 === 0) {
-    state.tradingBankCredits = Number(state.tradingBankCredits || 0) + 1;
-  }
-
   state.totalTrades += 1;
   if (netPnl >= 0) state.winTrades += 1;
+  if (modeTag === 'auto') state.autoApprovedToday += 1;
+  if (modeTag === '1click') state.oneClickApprovedToday += 1;
+
+  state.closedTrades.unshift({
+    pair: signal.symbol,
+    date: formatDateIt(new Date()),
+    tag: 'HY',
+    pnlUsd: netPnl,
+    mode: modeTag,
+  });
+  state.closedTrades = state.closedTrades.slice(0, 30);
+
+  state.profitChartPoints.push({
+    label: formatDateIt(new Date()),
+    pnl: netPnl,
+    total: state.totalProfit,
+    mode: modeTag,
+  });
+  state.profitChartPoints = state.profitChartPoints.slice(-30);
+
   state.pendingSignals = state.pendingSignals.filter((s) => s.id !== signal.id);
   writeState(state);
 
-  const newTier = computeTier(state.tradingPoints);
   const log = appendLog(
-    realExec.live ? `LIVE_${sourceTag}` : `TRADE_${sourceTag}`,
-    `${signal.side} ${signal.symbol} [${signal.sector}] ($${signal.amountUsd}) -> Netto ${netPnl >= 0 ? '+' : ''}$${netPnl} (Fee $${fee}, Comp. $${compensationUsed}, +${earnedPoints} pts) [${realExec.live ? `Order ${realExec.orderId}` : 'Simulato'}]`,
-    { signal, netPnl, fee, compensationUsed, earnedPoints, tier: newTier.level, live: realExec.live }
+    exec.live ? `LIVE_${modeTag.toUpperCase()}` : `TRADE_${modeTag.toUpperCase()}`,
+    `${signal.side} ${signal.symbol} ($${signal.amountUsd}) -> Netto ${netPnl >= 0 ? '+' : ''}$${netPnl} (+${earnedPoints} pts) [${exec.live ? `Order ${exec.orderId}` : 'Simulato'}]`,
+    { netPnl, earnedPoints, live: exec.live }
   );
 
-  return { ok: true, netPnl, fee, compensationUsed, earnedPoints, live: realExec.live, log };
+  return { ok: true, netPnl, earnedPoints, live: exec.live, log };
 }
 
-setInterval(async () => {
-  try {
-    const state = readState();
-    purgeExpiredSignals(state);
-    if (state.autoMode) {
-      const autoSig = generateNewSignal(state);
-      await settleTrade(state, autoSig, 'AUTO');
-    } else if (state.pendingSignals.length < 3) {
-      const nextSig = generateNewSignal(state);
-      state.pendingSignals.push(nextSig);
-      writeState(state);
-      appendLog('NEW_1CLICK_SIGNAL', `Nuova notifica 1-Click: ${nextSig.side} ${nextSig.symbol} ($${nextSig.amountUsd})`);
-    } else {
-      writeState(state);
-    }
-  } catch (err) {
-    appendLog('ENGINE_ERROR', `Errore ciclo motore AI: ${err.message}`);
-  }
-}, 20000);
-
-app.get('/api/state', (req, res) => {
-  const state = readState();
-  purgeExpiredSignals(state);
-  writeState(state);
-
-  const tier = computeTier(state.tradingPoints);
+function buildPublicPayload(state, creds) {
+  const lvl = computeLevel(state.tradingPoints);
+  const priceUsd = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+  const investedUsd = Number(state.fluoInvestedUsd || 0);
+  const tokenAmount = priceUsd > 0 ? Number((investedUsd / priceUsd).toFixed(6)) : 0;
+  const portfolioValueUsd = Number((tokenAmount * priceUsd).toFixed(4));
   const winRate = state.totalTrades > 0
     ? Number(((state.winTrades / state.totalTrades) * 100).toFixed(1))
     : 82.0;
 
-  res.json({
+  return {
     ...state,
-    tier,
-    tiersCatalog: TIERS,
+    fluoTokenAddress: FLUO_TOKEN_ADDRESS || 'Non impostato su Render (FLUO_TOKEN_ADDRESS)',
+    fluoTokenConfigured: Boolean(FLUO_TOKEN_ADDRESS),
+    fluoChain: FLUO_CHAIN,
+    fluoTokenPriceUsd: priceUsd,
+    fluoTokenAmount: tokenAmount,
+    fluoPortfolioValueUsd: portfolioValueUsd,
+    levelInfo: lvl,
+    levelsCatalog: LEVELS,
     winRate,
-    apiConfigured: Boolean(API_KEY && API_SECRET && EXCHANGE_BASE_URL),
-    liveApiEnabled: LIVE_API_ENABLED,
-    maskedApiKey: API_KEY ? `${API_KEY.slice(0, 4)}...${API_KEY.slice(-4)}` : 'Non impostata',
+    apiConfigured: Boolean(creds.apiKey && creds.apiSecret && creds.baseUrl),
+    liveApiEnabled: creds.liveEnabled,
+    baseUrl: creds.baseUrl,
+    maskedApiKey: creds.apiKey ? `${creds.apiKey.slice(0, 4)}...${creds.apiKey.slice(-4)}` : 'Non impostata',
+  };
+}
+
+app.get('/api/fluo/token', async (req, res) => {
+  const state = readState();
+  const creds = readCredentials();
+  await syncFluoLivePrice(state);
+  writeState(state);
+  const payload = buildPublicPayload(state, creds);
+  res.json({
+    ok: true,
+    address: payload.fluoTokenAddress,
+    configured: payload.fluoTokenConfigured,
+    chain: payload.fluoChain,
+    priceUsd: payload.fluoTokenPriceUsd,
+    priceChange1mPct: payload.fluoPriceChange1mPct,
+    priceSource: payload.fluoPriceSource,
+    investedUsd: payload.fluoInvestedUsd,
+    tokenAmount: payload.fluoTokenAmount,
+    portfolioValueUsd: payload.fluoPortfolioValueUsd,
   });
+});
+
+app.get('/api/state', async (req, res) => {
+  const state = readState();
+  const creds = readCredentials();
+  purgeExpiredSignals(state);
+  await syncFluoLivePrice(state);
+  writeState(state);
+  res.json(buildPublicPayload(state, creds));
 });
 
 app.get('/api/logs', (req, res) => {
@@ -295,19 +493,137 @@ app.get('/api/logs', (req, res) => {
   }
 });
 
-app.post('/api/settings', (req, res) => {
-  const { autoMode, maxAllocationPercent, stopLossPercent, takeProfitPercent, autoCompound, tradingBalance } = req.body || {};
+app.post('/api/deposit', (req, res) => {
+  const { amount, target } = req.body || {};
+  const val = Number(amount);
+  if (!Number.isFinite(val) || val <= 0) {
+    return res.status(400).json({ ok: false, error: 'Inserisci un importo valido maggiore di 0.' });
+  }
   const state = readState();
-  const tier = computeTier(state.tradingPoints);
+  const creds = readCredentials();
 
-  if (typeof autoMode === 'boolean') {
-    state.autoMode = autoMode;
+  if (target === 'staking') {
+    state.stakingBalance = Number((state.stakingBalance + val).toFixed(2));
+    appendLog('STAKING_DEPOSIT', `Picchettamento aggiunto: +$${val.toFixed(2)}`);
+  } else {
+    state.tradingBalance = Number((state.tradingBalance + val).toFixed(2));
+    appendLog('TRADING_DEPOSIT', `Deposito sul saldo di trading: +$${val.toFixed(2)}`);
   }
-  if (typeof autoCompound === 'boolean') {
-    state.autoCompound = autoCompound;
+
+  writeState(state);
+  res.json({ ok: true, state: buildPublicPayload(state, creds) });
+});
+
+app.post('/api/trade/fluo', async (req, res) => {
+  const state = readState();
+  const creds = readCredentials();
+  await syncFluoLivePrice(state);
+
+  const requestedUsd = Number(req.body && req.body.amountUsd);
+  const fallbackBase = state.tradingBalance > 0 ? state.tradingBalance : Math.max(150, state.fluoInvestedUsd || 150);
+  const tradeUsd = Number.isFinite(requestedUsd) && requestedUsd >= 5
+    ? Number(requestedUsd.toFixed(2))
+    : Number(Math.max(15, fallbackBase * 0.1).toFixed(2));
+
+  const side = (req.body && String(req.body.side || 'BUY').toUpperCase() === 'SELL') ? 'SELL' : 'BUY';
+
+  if (side === 'BUY' && state.tradingBalance > 0 && state.tradingBalance < tradeUsd) {
+    return res.status(400).json({ ok: false, error: 'Saldo di trading insufficiente per l’importo richiesto.' });
   }
+  if (side === 'BUY' && state.tradingBalance >= tradeUsd) {
+    state.tradingBalance = Number((state.tradingBalance - tradeUsd).toFixed(2));
+  }
+
+  const sig = {
+    id: `fluo-${Date.now()}`,
+    symbol: 'FLUO / USD',
+    sector: 'FLUO Token',
+    side,
+    amountUsd: tradeUsd,
+    expectedReturnPct: Number(state.takeProfitPercent || 4.5),
+    confidence: 90,
+    expiresAt: Date.now() + 180000,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    const result = await settleTrade(state, sig, 'fluo');
+    const latest = readState();
+    res.json({ ...result, tradeUsd, state: buildPublicPayload(latest, creds) });
+  } catch (err) {
+    appendLog('FLUO_TRADE_ERROR', `Errore trade FLUO: ${err.message}`);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/fluo/position', (req, res) => {
+  const { investedUsd, tokenPriceUsd } = req.body || {};
+  const state = readState();
+  const creds = readCredentials();
+
+  if (tokenPriceUsd !== undefined && Number(tokenPriceUsd) > 0) {
+    state.fluoTokenPriceUsd = Number(Number(tokenPriceUsd).toFixed(6));
+    state.fluoPriceSource = 'Manuale / Configurato';
+  }
+  if (investedUsd !== undefined && Number(investedUsd) >= 0) {
+    state.fluoInvestedUsd = Number(Number(investedUsd).toFixed(4));
+  }
+  const price = Math.max(0.000001, Number(state.fluoTokenPriceUsd || 50.3592));
+  state.fluoTokenAmount = Number((state.fluoInvestedUsd / price).toFixed(6));
+
+  writeState(state);
+  appendLog('FLUO_POSITION_UPDATED', `Portafoglio FLUO aggiornato: $${state.fluoInvestedUsd.toFixed(4)} @ $${price}`);
+  res.json({ ok: true, state: buildPublicPayload(state, creds) });
+});
+
+app.post('/api/signals/generate', (req, res) => {
+  const state = readState();
+  const creds = readCredentials();
+  const sig = generateNewSignal(state);
+  state.pendingSignals.push(sig);
+  writeState(state);
+  res.json({ ok: true, signal: sig, state: buildPublicPayload(state, creds) });
+});
+
+app.post('/api/signals/:id/decision', async (req, res) => {
+  const { id } = req.params;
+  const { approve } = req.body || {};
+  const state = readState();
+  const creds = readCredentials();
+  purgeExpiredSignals(state);
+  const sig = state.pendingSignals.find((s) => s.id === id);
+
+  if (!sig) {
+    writeState(state);
+    return res.status(404).json({ ok: false, error: 'Segnale non trovato o scaduto.' });
+  }
+
+  if (!approve) {
+    state.pendingSignals = state.pendingSignals.filter((s) => s.id !== id);
+    writeState(state);
+    return res.json({ ok: true, dismissed: true, state: buildPublicPayload(state, creds) });
+  }
+
+  try {
+    const result = await settleTrade(state, sig, '1click');
+    res.json({ ...result, state: buildPublicPayload(readState(), creds) });
+  } catch (err) {
+    appendLog('API_ORDER_ERROR', `Errore ordine 1-Click: ${err.message}`);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/settings', (req, res) => {
+  const { autoMode, strategy, maxAllocationPercent, stopLossPercent, takeProfitPercent, autoCompound, tradingBalance } = req.body || {};
+  const state = readState();
+  const creds = readCredentials();
+  const lvl = computeLevel(state.tradingPoints);
+
+  if (typeof autoMode === 'boolean') state.autoMode = autoMode;
+  if (typeof strategy === 'string' && strategy.trim()) state.strategy = strategy.trim();
+  if (typeof autoCompound === 'boolean') state.autoCompound = autoCompound;
   if (maxAllocationPercent !== undefined && !Number.isNaN(Number(maxAllocationPercent))) {
-    state.maxAllocationPercent = Math.min(tier.maxAllocCap, Math.max(1, Number(maxAllocationPercent)));
+    state.maxAllocationPercent = Math.min(lvl.maxAllocCap, Math.max(1, Number(maxAllocationPercent)));
   }
   if (stopLossPercent !== undefined && !Number.isNaN(Number(stopLossPercent))) {
     state.stopLossPercent = Math.min(25, Math.max(0.2, Number(stopLossPercent)));
@@ -315,112 +631,72 @@ app.post('/api/settings', (req, res) => {
   if (takeProfitPercent !== undefined && !Number.isNaN(Number(takeProfitPercent))) {
     state.takeProfitPercent = Math.min(100, Math.max(0.5, Number(takeProfitPercent)));
   }
-  if (tradingBalance !== undefined && !Number.isNaN(Number(tradingBalance)) && Number(tradingBalance) >= 50) {
+  if (tradingBalance !== undefined && !Number.isNaN(Number(tradingBalance)) && Number(tradingBalance) >= 0) {
     state.tradingBalance = Number(Number(tradingBalance).toFixed(2));
   }
 
   writeState(state);
-  appendLog('SETTINGS_UPDATED', 'Parametri AlgosOne 2026 aggiornati', {
-    autoMode: state.autoMode,
-    maxAllocationPercent: state.maxAllocationPercent,
-    stopLossPercent: state.stopLossPercent,
-    takeProfitPercent: state.takeProfitPercent,
-    autoCompound: state.autoCompound,
+  appendLog('SETTINGS_UPDATED', 'Impostazioni account e strategia aggiornate');
+  res.json({ ok: true, state: buildPublicPayload(state, creds) });
+});
+
+app.post('/api/credentials', (req, res) => {
+  const { apiKey, apiSecret, baseUrl, liveEnabled } = req.body || {};
+  const current = readCredentials();
+  const state = readState();
+
+  const updated = writeCredentials({
+    apiKey: apiKey && apiKey.trim() ? apiKey.trim() : current.apiKey,
+    apiSecret: apiSecret && apiSecret.trim() ? apiSecret.trim() : current.apiSecret,
+    baseUrl: baseUrl && baseUrl.trim() ? baseUrl.trim() : current.baseUrl,
+    liveEnabled: typeof liveEnabled === 'boolean' ? liveEnabled : current.liveEnabled,
   });
 
-  res.json({ ok: true, state });
-});
-
-app.post('/api/signals/generate', (req, res) => {
-  const state = readState();
-  const sig = generateNewSignal(state);
-  state.pendingSignals.push(sig);
-  writeState(state);
-  appendLog('SIGNAL_CREATED', `Nuovo segnale generato: ${sig.side} ${sig.symbol} ($${sig.amountUsd})`);
-  res.json({ ok: true, signal: sig, state });
-});
-
-app.post('/api/signals/:id/decision', async (req, res) => {
-  const { id } = req.params;
-  const { approve } = req.body || {};
-  const state = readState();
-  purgeExpiredSignals(state);
-  const signal = state.pendingSignals.find((s) => s.id === id);
-
-  if (!signal) {
-    writeState(state);
-    return res.status(404).json({ ok: false, error: 'Segnale non trovato o scaduto' });
+  if (updated.liveEnabled && (!updated.apiKey || !updated.apiSecret || !updated.baseUrl)) {
+    return res.status(400).json({ ok: false, error: 'Inserisci API Key, API Secret e Base URL per attivare LIVE API.' });
   }
 
-  if (!approve) {
-    state.pendingSignals = state.pendingSignals.filter((s) => s.id !== id);
-    writeState(state);
-    appendLog('SIGNAL_DISMISSED', `Segnale 1-Click ${signal.symbol} (${signal.side}) rifiutato`);
-    return res.json({ ok: true, dismissed: true, state: readState() });
-  }
+  appendLog('CREDENTIALS_UPDATED', `Credenziali API salvate (${updated.baseUrl}) • LIVE: ${updated.liveEnabled ? 'ATTIVA' : 'DISATTIVA'}`);
+  res.json({ ok: true, state: buildPublicPayload(state, updated) });
+});
+
+app.delete('/api/credentials', (req, res) => {
+  const current = readCredentials();
+  const state = readState();
+  const updated = writeCredentials({
+    apiKey: '',
+    apiSecret: '',
+    baseUrl: current.baseUrl,
+    liveEnabled: false,
+  });
+  appendLog('CREDENTIALS_CLEARED', 'Credenziali API rimosse');
+  res.json({ ok: true, state: buildPublicPayload(state, updated) });
+});
+
+app.post('/api/account/sync', async (req, res) => {
+  const creds = readCredentials();
+  const state = readState();
 
   try {
-    const result = await settleTrade(state, signal, '1CLICK');
-    res.json({ ...result, state: readState() });
+    const info = await fetchExchangeAccountBalance(creds);
+    if (typeof info.freeBalance === 'number' && !Number.isNaN(info.freeBalance) && info.freeBalance >= 0) {
+      state.tradingBalance = Number(info.freeBalance.toFixed(2));
+      writeState(state);
+    }
+    const log = appendLog(
+      'ACCOUNT_SYNC',
+      info.freeBalance !== null
+        ? `Saldo sincronizzato: $${Number(info.freeBalance).toFixed(2)} (${info.asset})`
+        : 'Connessione exchange verificata (nessun saldo quote libero)'
+    );
+    res.json({ ok: true, balance: info.freeBalance, asset: info.asset, log, state: buildPublicPayload(state, creds) });
   } catch (err) {
-    appendLog('API_ORDER_ERROR', `Errore ordine 1-Click ${signal.symbol}: ${err.message}`);
-    res.status(500).json({ ok: false, error: err.message });
-  }
-});
-
-app.post('/api/trading-bank/execute', async (req, res) => {
-  const state = readState();
-  if ((state.tradingBankCredits || 0) <= 0) {
-    return res.status(400).json({ ok: false, error: 'Nessun credito Trading-Bank disponibile' });
-  }
-
-  state.tradingBankCredits -= 1;
-  const sig = generateNewSignal(state);
-  sig.amountUsd = Number((sig.amountUsd * 1.25).toFixed(2));
-
-  try {
-    const result = await settleTrade(state, sig, 'TRADING_BANK');
-    res.json({ ...result, state: readState() });
-  } catch (err) {
-    appendLog('TRADING_BANK_ERROR', `Errore Trading-Bank: ${err.message}`);
-    res.status(500).json({ ok: false, error: err.message });
-  }
-});
-
-app.post('/api/trade/fluo', async (req, res) => {
-  const state = readState();
-  const tier = computeTier(state.tradingPoints);
-  const effectiveAllocCap = Math.min(state.maxAllocationPercent || 10, tier.maxAllocCap);
-  const maxAllowedUsd = Math.max(15, Number((state.tradingBalance * (effectiveAllocCap / 100)).toFixed(2)));
-  const requestedAmount = req.body && Number(req.body.amountUsd);
-
-  const tradeUsd =
-    Number.isFinite(requestedAmount) && requestedAmount >= 15
-      ? Math.min(requestedAmount, maxAllowedUsd)
-      : Math.min(maxAllowedUsd, Math.max(15, Number((state.tradingBalance * 0.08).toFixed(2))));
-
-  const signal = {
-    id: `fluo-${Date.now()}`,
-    symbol: 'FLUOUSD',
-    sector: 'FLUO / Crypto',
-    side: 'BUY',
-    amountUsd: tradeUsd,
-    expectedReturnPct: state.takeProfitPercent || 4.5,
-    confidence: 89,
-    expiresAt: Date.now() + 120000,
-    createdAt: new Date().toISOString(),
-  };
-
-  try {
-    const result = await settleTrade(state, signal, 'FLUO_TRADE');
-    res.json({ ...result, tradeUsd, state: readState() });
-  } catch (err) {
-    appendLog('FLUO_TRADE_ERROR', `Errore trade FLUO investimento: ${err.message}`);
-    res.status(500).json({ ok: false, error: err.message });
+    appendLog('ACCOUNT_SYNC_ERROR', `Errore sync saldo: ${err.message}`);
+    res.status(400).json({ ok: false, error: err.message });
   }
 });
 
 app.listen(PORT, () => {
   ensureStorage();
-  console.log(`AlgosOne 2026 + FLUO Dashboard attiva sulla porta ${PORT}`);
+  console.log(`AlgosOne FLUO Dashboard attiva sulla porta ${PORT} | FLUO_TOKEN_ADDRESS=${FLUO_TOKEN_ADDRESS || 'NON_IMPOSTATO'}`);
 });
