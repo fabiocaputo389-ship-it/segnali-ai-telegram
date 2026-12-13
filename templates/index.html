@@ -27,18 +27,28 @@
       backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .neon-cyan { box-shadow: 0 0 22px rgba(0, 245, 212, 0.16); border-color: rgba(0, 245, 212, 0.35); }
-    .neon-violet { box-shadow: 0 0 22px rgba(139, 92, 246, 0.18); border-color: rgba(139, 92, 246, 0.38); }
+    .neon-cyan { box-shadow: 0 0 24px rgba(0, 245, 212, 0.18); border-color: rgba(0, 245, 212, 0.36); }
+    .neon-violet { box-shadow: 0 0 24px rgba(139, 92, 246, 0.20); border-color: rgba(139, 92, 246, 0.40); }
     @keyframes pulseCore {
       0%, 100% { transform: scale(1); opacity: 0.9; }
-      50% { transform: scale(1.07); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 1; }
     }
-    @keyframes orbit {
+    @keyframes orbitSlow {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    .core-pulse { animation: pulseCore 2.4s infinite ease-in-out; transform-origin: center; }
-    .orbit-spin { animation: orbit 14s linear infinite; transform-origin: center; }
+    @keyframes orbitReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes breatheBot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .core-pulse { animation: pulseCore 2.2s infinite ease-in-out; transform-origin: center; }
+    .orbit-cw { animation: orbitSlow 18s linear infinite; transform-origin: center; }
+    .orbit-ccw { animation: orbitReverse 12s linear infinite; transform-origin: center; }
+    .bot-float { animation: breatheBot 3.4s infinite ease-in-out; transform-origin: center; }
   </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -79,34 +89,97 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
+      <!-- UMANOIDE 4K ULTRA A CODICE (SVG MULTI-STRATO + PARTICELLE CANVAS) -->
       <section class="lg:col-span-4 glass neon-cyan rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <span class="text-xs mono uppercase tracking-widest text-teal-400">NEURAL UNIT // FLUO-01</span>
-          <span class="text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">ONLINE LIVE</span>
+        <div class="flex items-center justify-between z-10">
+          <span class="text-xs mono uppercase tracking-widest text-teal-400">HUMANOID // FLUO-4K ULTRA</span>
+          <span id="aiModeBadge" class="text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">CORE STANDBY</span>
         </div>
 
-        <div class="my-4 flex flex-col items-center">
-          <svg viewBox="0 0 220 220" class="w-44 h-44">
+        <div class="my-3 relative flex flex-col items-center justify-center">
+          <canvas id="botParticlesCanvas" width="280" height="250" class="absolute inset-0 m-auto w-64 h-56 pointer-events-none opacity-80"></canvas>
+
+          <svg viewBox="0 0 280 260" class="w-60 h-56 bot-float z-10" shape-rendering="geometricPrecision">
             <defs>
-              <radialGradient id="visorGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.95"/>
-                <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.2"/>
+              <linearGradient id="titaniumShell" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#263148"/>
+                <stop offset="45%" stop-color="#111827"/>
+                <stop offset="100%" stop-color="#060911"/>
+              </linearGradient>
+              <linearGradient id="carbonWeave" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#182236"/>
+                <stop offset="100%" stop-color="#090d16"/>
+              </linearGradient>
+              <linearGradient id="visorGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00f5d4"/>
+                <stop offset="50%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#8b5cf6"/>
+              </linearGradient>
+              <radialGradient id="reactorGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#00f5d4" stop-opacity="1"/>
+                <stop offset="55%" stop-color="#8b5cf6" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#00f5d4" stop-opacity="0"/>
               </radialGradient>
+              <filter id="neonBloom" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.2" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
             </defs>
-            <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(0,245,212,0.18)" stroke-width="1.5" stroke-dasharray="6 6" class="orbit-spin"/>
-            <circle cx="110" cy="110" r="80" fill="none" stroke="rgba(139,92,246,0.28)" stroke-width="1.5"/>
-            <path d="M68,85 C68,50 152,50 152,85 L146,142 C142,164 126,176 110,176 C94,176 78,164 74,142 Z" fill="#0c1324" stroke="#00f5d4" stroke-width="2"/>
-            <rect x="76" y="92" width="68" height="20" rx="10" fill="url(#visorGrad)" class="core-pulse"/>
-            <circle cx="94" cy="102" r="3.5" fill="#05070d"/>
-            <circle cx="126" cy="102" r="3.5" fill="#05070d"/>
-            <rect x="92" y="138" width="36" height="6" rx="3" fill="#00f5d4" opacity="0.8"/>
+
+            <!-- Anelli Olografici -->
+            <ellipse cx="140" cy="128" rx="116" ry="116" fill="none" stroke="rgba(0,245,212,0.16)" stroke-width="1.2" stroke-dasharray="8 6" class="orbit-cw"/>
+            <ellipse cx="140" cy="128" rx="98" ry="34" fill="none" stroke="rgba(139,92,246,0.28)" stroke-width="1.2" transform="rotate(-14 140 128)" class="orbit-ccw"/>
+
+            <!-- Spalle & Torace Umanoide Corazzato -->
+            <path d="M52,188 C58,154 88,140 116,136 L164,136 C192,140 222,154 228,188 L236,246 L44,246 Z" fill="url(#carbonWeave)" stroke="#334155" stroke-width="1.8"/>
+            <path d="M68,184 C76,158 98,146 122,144 L158,144 C182,146 204,158 212,184 L196,242 L84,242 Z" fill="url(#titaniumShell)" stroke="rgba(0,245,212,0.28)" stroke-width="1.2"/>
+
+            <!-- Giunti Spalla & Clavicole -->
+            <circle cx="72" cy="168" r="14" fill="#0d1322" stroke="#00f5d4" stroke-width="1.4" opacity="0.8"/>
+            <circle cx="208" cy="168" r="14" fill="#0d1322" stroke="#8b5cf6" stroke-width="1.4" opacity="0.8"/>
+            <path d="M96,152 L124,166 M184,152 L156,166" stroke="#00f5d4" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+
+            <!-- Reattore Neurale Centrale sul Petto -->
+            <circle cx="140" cy="188" r="28" fill="url(#reactorGlow)" class="core-pulse"/>
+            <polygon points="140,168 157,178 157,198 140,208 123,198 123,178" fill="#070b14" stroke="#00f5d4" stroke-width="1.8" filter="url(#neonBloom)"/>
+            <circle cx="140" cy="188" r="8" fill="#00f5d4" class="core-pulse"/>
+
+            <!-- Collo Meccanico -->
+            <rect x="122" y="114" width="36" height="28" rx="6" fill="#0a0f1c" stroke="#475569" stroke-width="1.4"/>
+            <line x1="126" y1="123" x2="154" y2="123" stroke="#00f5d4" stroke-width="1.2" opacity="0.7"/>
+            <line x1="126" y1="131" x2="154" y2="131" stroke="#8b5cf6" stroke-width="1.2" opacity="0.7"/>
+
+            <!-- Cranio Umanoide Scolpito in 4K Vector Detail -->
+            <path d="M94,68 C94,30 186,30 186,68 L180,108 C175,124 156,134 140,134 C124,134 105,124 100,108 Z" fill="url(#titaniumShell)" stroke="#00f5d4" stroke-width="1.8"/>
+            <!-- Placca Frontale & Zigomi -->
+            <path d="M104,64 L140,46 L176,64 L168,114 L140,126 L112,114 Z" fill="url(#carbonWeave)" stroke="rgba(148,163,184,0.35)" stroke-width="1"/>
+            <!-- Cuffie / Sensori Laterali -->
+            <rect x="84" y="64" width="11" height="32" rx="4" fill="#1e293b" stroke="#00f5d4" stroke-width="1.3"/>
+            <rect x="185" y="64" width="11" height="32" rx="4" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.3"/>
+
+            <!-- Visiera Ottica ad Alta Luminosità -->
+            <path d="M104,76 Q140,70 176,76 L172,92 Q140,98 108,92 Z" fill="#04070e" stroke="url(#visorGlass)" stroke-width="1.6"/>
+            <path id="botVisorGlow" d="M107,79 Q140,74 173,79 L170,89 Q140,94 110,89 Z" fill="url(#visorGlass)" opacity="0.88" filter="url(#neonBloom)" class="core-pulse"/>
+            <!-- Pupille Ottiche -->
+            <circle cx="122" cy="84" r="3.6" fill="#05070d"/>
+            <circle cx="158" cy="84" r="3.6" fill="#05070d"/>
+            <circle cx="123.2" cy="82.8" r="1.2" fill="#ffffff"/>
+            <circle cx="159.2" cy="82.8" r="1.2" fill="#ffffff"/>
+
+            <!-- Griglia Vocale Inferiore -->
+            <line x1="126" y1="106" x2="154" y2="106" stroke="#00f5d4" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="131" y1="112" x2="149" y2="112" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
           </svg>
-          <p class="text-center text-xs text-slate-300 mono mt-2 min-h-[36px]">
-            Telemetria live attiva su Solana mainnet e BingX Perpetual Swap v2.
+
+          <p id="aiSpeech" class="text-center text-xs text-slate-300 mono mt-2 min-h-[36px] z-10">
+            Motore umanoide FLUO-4K attivo: telemetria live su BingX &amp; Solana Pump.it.
           </p>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-white/10">
+        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-white/10 z-10">
           <div class="bg-slate-900/80 p-2.5 rounded-xl border border-white/5">
             <div class="text-[10px] text-slate-400 uppercase">Leva Dinamica BingX</div>
             <div id="dynamicLeverageDisplay" class="text-base font-bold mono text-teal-400">20x AUTO</div>
@@ -382,6 +455,44 @@
       envMode: localStorage.getItem("bx_env_mode") || "live"
     };
 
+    // Particelle olografiche 4K intorno all'umanoide
+    (function initHumanoidParticles() {
+      const canvas = document.getElementById("botParticlesCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const pts = Array.from({ length: 28 }, (_, i) => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: (Math.random() - 0.5) * 0.6,
+        r: (i % 3 === 0) ? 2 : 1.2,
+        c: (i % 2 === 0) ? "rgba(0, 245, 212, 0.65)" : "rgba(139, 92, 246, 0.65)"
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of pts) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+          if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.c;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    function updateHumanoidState(label, speechText) {
+      const badge = document.getElementById("aiModeBadge");
+      const speech = document.getElementById("aiSpeech");
+      if (label) badge.textContent = label;
+      if (speechText) speech.textContent = speechText;
+    }
+
     function logMsg(msg, type = "info") {
       const box = document.getElementById("terminalLog");
       const time = new Date().toLocaleTimeString("it-IT");
@@ -389,6 +500,7 @@
       const line = document.createElement("div");
       line.innerHTML = `<span class="text-slate-500">[${time}]</span> <span class="${color}">${msg}</span>`;
       box.prepend(line);
+      updateHumanoidState(type === "err" ? "ALERT GUARD" : "LIVE QUANT", msg);
     }
 
     function clearLogs() {
