@@ -1,350 +1,274 @@
-
 import os
-import logging
-from datetime import datetime, timezone
-from functools import wraps
-
-from flask import (
-    Flask, jsonify, render_template,
-    request, session
-)
-
-from humanoid import brain
-from engine import TradingEngine
-from risk_engine import RiskEngine
-from store import EventStore
-from bingx import BingXClient
-
-
-logging.basicConfig(level=logging.INFO)
-log = logging.getLogger("HODLIE")
+import time
+import hmac
+import hashlib
+import urllib.parse
+import requests
+from flask import Flask, render_template, request, jsonify
+from flask_cors import CORS
 
 app = Flask(__name__)
+CORS(app)
 
-app_secret = os.getenv("APP_SECRET")
-if not app_secret:
-    raise RuntimeError("APP_SECRET non configurato su Render")
-
-app.secret_key = app_secret
-
-app.config.update(
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=(
-        os.getenv("COOKIE_SECURE", "true").lower() == "true"
-    )
-)
-
-store = EventStore()
-risk = RiskEngine()
-engine = TradingEngine()
+FLUO_MINT = "3R4Zb1aSDmZtPsdL4beUfM5ZiC37d3pUxspfJxiipump"
+BINGX_LIVE_URL = "https://open-api.bingx.com"
+BINGX_VST_URL = "https://open-api-vst.bingx.com"
 
 
-def get_client():
-    return BingXClient()
+def sign_bingx(params: dict, secret_key: str) -> str:
+    query = "&".join(f"{k}={params[k]}" for k in sorted(params.keys()))
+    signature = hmac.new(
+        secret_key.encode("utf-8"),
+        query.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+    return f"{query}&signature={signature}"
 
 
-def require_login(fn):
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        if not session.get("authenticated"):
-            return jsonify({
-                "error": "Autenticazione richiesta"
-            }), 401
-        return fn(*args, **kwargs)
-    return wrapper
+def get_bingx_base(env_mode: str) -> str:
+    return BINGX_LIVE_URL if env_mode == "live" else BINGX_VST_URL
 
 
 @app.route("/")
 def index():
-    if not session.get("authenticated"):
-        return render_template("login.html")
-    return render_template("index.html")
+    return render_template("index.html", fluo_mint=FLUO_MINT)
 
 
-@app.route("/api/login", methods=["POST"])
-def login():
-    password = os.getenv("DASHBOARD_PASSWORD")
-    data = request.get_json(silent=True) or {}
-    supplied = data.get("password", "")
+# ==========================================
+# 1. LIVE ON-CHAIN DATA: TOKEN FLUO (SOLANA)
+# ==========================================
+@app.route("/api/fluo/live", methods=["GET"])
+def fluo_live_data():
+    """Recupera in tempo reale prezzo USD/SOL, Market Cap, Liquidita e Volume di FLUO."""
+    result = {
+        "mint": FLUO_MINT,
+        "symbol": "FLUO",
+        "name": "FLUO",
+        "priceUsd": 0.0,
+        "priceNative": 0.0,
+        "marketCap": 0.0,
+        "fdv": 0.0,
+        "liquidityUsd": 0.0,
+        "volume24h": 0.0,
+        "priceChange24h": 0.0,
+        "txns24h": {"buys": 0, "sells": 0},
+        "dexId": "pumpfun",
+        "pairAddress": "",
+        "pumpUrl": f"https://pump.fun/coin/{FLUO_MINT}",
+        "dexUrl": f"https://dexscreener.com/solana/{FLUO_MINT}",
+        "source": "offline"
+    }
 
-    if not password:
+    try:
+        # Fonte primaria: DexScreener Token Pairs API
+        ds_url = f"https://api.dexscreener.com/tokens/v1/solana/{FLUO_MINT}"
+        r = requests.get(ds_url, timeout=6)
+        if r.status_code == 200:
+            pairs = r.json()
+            if isinstance(pairs, list) and len(pairs) > 0:
+                # Seleziona la pool con liquidita piu alta
+                best = max(pairs, key=lambda p: float((p.get("liquidity") or {}).get("usd", 0) or 0))
+                base_token = best.get("baseToken") or {}
+                txns = (best.get("txns") or {}).get("h24") or {}
+                result.update({
+                    "symbol": base_token.get("symbol", "FLUO"),
+                    "name": base_token.get("name", "FLUO"),
+                    "priceUsd": float(best.get("priceUsd") or 0),
+                    "priceNative": float(best.get("priceNative") or 0),
+                    "marketCap": float(best.get("marketCap") or best.get("fdv") or 0),
+                    "fdv": float(best.get("fdv") or 0),
+                    "liquidityUsd": float((best.get("liquidity") or {}).get("usd") or 0),
+                    "volume24h": float((best.get("volume") or {}).get("h24") or 0),
+                    "priceChange24h": float((best.get("priceChange") or {}).get("h24") or 0),
+                    "txns24h": {
+                        "buys": int(txns.get("buys") or 0),
+                        "sells": int(txns.get("sells") or 0)
+                    },
+                    "dexId": best.get("dexId", "pumpfun"),
+                    "pairAddress": best.get("pairAddress", ""),
+                    "source": "dexscreener-live"
+                })
+                return jsonify(result)
+    except Exception as e:
+        result["ds_error"] = str(e)
+
+    # Fallback: Jupiter Price API v2
+    try:
+        jup = requests.get(f"https://api.jup.ag/price/v2?ids={FLUO_MINT}", timeout=5)
+        if jup.status_code == 200:
+            data = (jup.json().get("data") or {}).get(FLUO_MINT)
+            if data and data.get("price"):
+                price = float(data["price"])
+                result["priceUsd"] = price
+                result["marketCap"] = price * 1_000_000_000  # Supply standard Pump 1B
+                result["source"] = "jupiter-live"
+    except Exception as e:
+        result["jup_error"] = str(e)
+
+    return jsonify(result)
+
+
+# =========================================================
+# 2. BUILD REAL SOLANA TX VIA PUMPPORTAL LOCAL API (NON-CUSTODIAL)
+# =========================================================
+@app.route("/api/fluo/build-tx", methods=["POST"])
+def fluo_build_tx():
+    """
+    Costruisce una transazione Solana reale non-custodial tramite PumpPortal Trade-Local API.
+    La chiave privata resta sempre nel wallet Phantom/Solflare dell'utente.
+    """
+    body = request.get_json(force=True)
+    public_key = body.get("publicKey", "").strip()
+    action = body.get("action", "buy")  # "buy" o "sell"
+    amount = body.get("amount", 0.05)
+    denominated_in_sol = body.get("denominatedInSol", "true")
+    slippage = int(body.get("slippage", 15))
+    priority_fee = float(body.get("priorityFee", 0.0005))
+    pool = body.get("pool", "auto")
+
+    if not public_key:
+        return jsonify({"error": "Collega prima il wallet Solana (Phantom / Solflare)."}), 400
+
+    payload = {
+        "publicKey": public_key,
+        "action": action,
+        "mint": FLUO_MINT,
+        "amount": amount,
+        "denominatedInSol": str(denominated_in_sol).lower(),
+        "slippage": slippage,
+        "priorityFee": priority_fee,
+        "pool": pool
+    }
+
+    try:
+        resp = requests.post(
+            "https://pumpportal.fun/api/trade-local",
+            json=payload,
+            timeout=10
+        )
+        if resp.status_code == 200:
+            import base64
+            tx_b64 = base64.b64encode(resp.content).decode("utf-8")
+            return jsonify({"status": "ok", "txBase64": tx_b64})
         return jsonify({
-            "error": "Configura DASHBOARD_PASSWORD su Render"
-        }), 503
-
-    if supplied != password:
-        return jsonify({
-            "error": "Password non valida"
-        }), 401
-
-    session.clear()
-    session["authenticated"] = True
-
-    return jsonify({"success": True})
+            "error": f"PumpPortal risposta {resp.status_code}: {resp.text}"
+        }), 400
+    except Exception as e:
+        return jsonify({"error": f"Errore generazione transazione: {str(e)}"}), 500
 
 
-@app.route("/api/logout", methods=["POST"])
-def logout():
-    session.clear()
-    return jsonify({"success": True})
+# ==========================================
+# 3. BINGX LIVE ACCOUNT & FUTURES EXECUTION
+# ==========================================
+@app.route("/api/bingx/ticker", methods=["GET"])
+def bingx_ticker():
+    symbol = request.args.get("symbol", "BTC-USDT")
+    try:
+        r = requests.get(
+            f"{BINGX_LIVE_URL}/openApi/swap/v2/quote/ticker",
+            params={"symbol": symbol},
+            timeout=5
+        )
+        return jsonify(r.json())
+    except Exception as e:
+        return jsonify({"code": -1, "msg": str(e)}), 500
 
 
-@app.route("/health")
-def health():
-    return jsonify({
-        "status": "ok",
-        "app": "HODLIE PRO 4K",
-        "time": datetime.now(timezone.utc).isoformat()
-    })
+@app.route("/api/bingx/balance", methods=["POST"])
+def bingx_balance():
+    body = request.get_json(force=True)
+    api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
+    secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
+    env_mode = body.get("envMode", "vst")
+
+    if not api_key or not secret_key:
+        return jsonify({"code": -1, "msg": "Inserisci API Key e Secret Key BingX."}), 400
+
+    params = {"timestamp": int(time.time() * 1000)}
+    signed = sign_bingx(params, secret_key)
+    url = f"{get_bingx_base(env_mode)}/openApi/swap/v2/user/balance?{signed}"
+
+    try:
+        r = requests.get(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        return jsonify(r.json())
+    except Exception as e:
+        return jsonify({"code": -1, "msg": str(e)}), 500
 
 
-@app.route("/api/status")
-@require_login
-def status():
-    configured = bool(
-        os.getenv("BINGX_API_KEY")
-        and os.getenv("BINGX_API_SECRET")
+@app.route("/api/bingx/positions", methods=["POST"])
+def bingx_positions():
+    body = request.get_json(force=True)
+    api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
+    secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
+    env_mode = body.get("envMode", "vst")
+
+    if not api_key or not secret_key:
+        return jsonify({"code": -1, "msg": "Chiavi API mancanti."}), 400
+
+    params = {"timestamp": int(time.time() * 1000)}
+    signed = sign_bingx(params, secret_key)
+    url = f"{get_bingx_base(env_mode)}/openApi/swap/v2/user/positions?{signed}"
+
+    try:
+        r = requests.get(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
+        return jsonify(r.json())
+    except Exception as e:
+        return jsonify({"code": -1, "msg": str(e)}), 500
+
+
+@app.route("/api/bingx/order", methods=["POST"])
+def bingx_order():
+    """Esegue un ordine reale/VST su BingX Perpetual Futures (Crypto, Indici, Materie Prime)."""
+    body = request.get_json(force=True)
+    api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
+    secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
+    env_mode = body.get("envMode", "vst")
+
+    symbol = body.get("symbol", "BTC-USDT")
+    side = body.get("side", "BUY")  # BUY o SELL
+    position_side = "LONG" if side == "BUY" else "SHORT"
+    quantity = float(body.get("quantity", 0.001))
+    leverage = int(body.get("leverage", 20))
+
+    if not api_key or not secret_key:
+        return jsonify({"code": -1, "msg": "Inserisci le chiavi API BingX per inviare ordini reali."}), 400
+
+    base_url = get_bingx_base(env_mode)
+    headers = {"X-BX-APIKEY": api_key}
+
+    # Imposta prima la leva sul lato richiesto
+    lev_params = {
+        "symbol": symbol,
+        "side": position_side,
+        "leverage": leverage,
+        "timestamp": int(time.time() * 1000)
+    }
+    requests.post(
+        f"{base_url}/openApi/swap/v2/trade/leverage?{sign_bingx(lev_params, secret_key)}",
+        headers=headers,
+        timeout=6
     )
 
-    return jsonify({
-        "exchange": "BingX",
-        "api_configured": configured,
-        "live_trading": true,
-        "execution_status": "DISABLED_PENDING_SAFETY_VALIDATION",
-        "engine": engine.status(),
-        "humanoid": brain.snapshot()
-    })
-
-
-@app.route("/api/exchange/check")
-@require_login
-def exchange_check():
+    # Invia ordine MARKET
+    order_params = {
+        "symbol": symbol,
+        "side": side,
+        "positionSide": position_side,
+        "type": "MARKET",
+        "quantity": quantity,
+        "timestamp": int(time.time() * 1000)
+    }
     try:
-        client = get_client()
-        result = client.connection_test()
-        return jsonify(result), 200 if result.get("connected") else 502
-
-    except Exception as exc:
-        log.exception("Errore verifica BingX")
-        return jsonify({
-            "connected": False,
-            "error": str(exc)
-        }), 502
-
-
-@app.route("/api/exchange/hedge")
-@require_login
-def exchange_hedge():
-    symbol = request.args.get("symbol", "").strip()
-
-    if not symbol:
-        return jsonify({
-            "error": "Indicare un simbolo, ad esempio BTC/USDT:USDT"
-        }), 400
-
-    try:
-        client = get_client()
-        mode = client.get_position_mode(symbol)
-
-        return jsonify({
-            "symbol": symbol,
-            "position_mode": mode,
-            "verified": True
-        })
-
-    except Exception as exc:
-        log.exception("Errore verifica Hedge")
-        return jsonify({
-            "verified": False,
-            "error": str(exc)
-        }), 502
-
-
-@app.route("/api/humanoid")
-@require_login
-def humanoid_status():
-    return jsonify(brain.snapshot())
-
-
-@app.route("/api/humanoid/control", methods=["POST"])
-@require_login
-def humanoid_control():
-    data = request.get_json(silent=True) or {}
-    action = data.get("action")
-
-    if action == "start":
-        brain.active = True
-
-    elif action == "stop":
-        brain.active = False
-
-    else:
-        return jsonify({
-            "error": "Azione non valida"
-        }), 400
-
-    store.add("HUMANOID", f"Comando: {action}")
-
-    return jsonify(brain.snapshot())
-
-
-@app.route("/api/markets")
-@require_login
-def markets():
-    try:
-        client = get_client()
-        exchange = client.exchange
-
-        exchange.load_markets()
-
-        items = []
-
-        for symbol, market in exchange.markets.items():
-            if market.get("swap") and market.get("quote") == "USDT":
-                items.append({
-                    "symbol": symbol,
-                    "base": market.get("base"),
-                    "quote": market.get("quote")
-                })
-
-        return jsonify({
-            "count": len(items),
-            "markets": items
-        })
-
-    except Exception as exc:
-        log.exception("Errore mercati")
-        return jsonify({"error": str(exc)}), 502
-
-
-@app.route("/api/scan")
-@require_login
-def scan():
-    try:
-        client = get_client()
-        exchange = client.exchange
-
-        exchange.load_markets()
-
-        symbols = [
-            symbol
-            for symbol, market in exchange.markets.items()
-            if market.get("swap") and market.get("quote") == "USDT"
-        ]
-
-        limit = min(
-            max(request.args.get("limit", 30, type=int), 1),
-            100
+        r = requests.post(
+            f"{base_url}/openApi/swap/v2/trade/order?{sign_bingx(order_params, secret_key)}",
+            headers=headers,
+            timeout=8
         )
-
-        results = engine.scan(exchange, symbols[:limit])
-        enriched = brain.process_scan(results)
-
-        store.add(
-            "SCANNER",
-            f"Scansione completata: {len(enriched)} mercati"
-        )
-
-        return jsonify({
-            "count": len(enriched),
-            "results": enriched
-        })
-
-    except Exception as exc:
-        log.exception("Errore scanner")
-        return jsonify({"error": str(exc)}), 502
-
-
-@app.route("/api/account")
-@require_login
-def account():
-    try:
-        client = get_client()
-
-        balance = client.get_balance()
-        positions = client.get_positions()
-
-        return jsonify({
-            "usdt": {
-                "free": balance.get("USDT_free"),
-                "used": balance.get("USDT_used"),
-                "total": balance.get("USDT_total")
-            },
-            "positions": positions
-        })
-
-    except Exception as exc:
-        log.exception("Errore account")
-        return jsonify({"error": str(exc)}), 502
-
-
-@app.route("/api/risk/assess", methods=["POST"])
-@require_login
-def risk_assess():
-    data = request.get_json(silent=True) or {}
-
-    try:
-        result = risk.assess(
-            equity=float(data.get("equity", 0)),
-            price=float(data.get("price", 0)),
-            direction=data.get("direction", ""),
-            score=int(data.get("score", 0)),
-            open_positions=int(data.get("open_positions", 0)),
-            daily_pnl=float(data.get("daily_pnl", 0))
-        )
-
-        return jsonify(result)
-
-    except (TypeError, ValueError):
-        return jsonify({
-            "allowed": False,
-            "reason": "Parametri di rischio non validi"
-        }), 400
-
-    except Exception as exc:
-        log.exception("Errore risk engine")
-        return jsonify({
-            "allowed": False,
-            "reason": str(exc)
-        }), 500
-
-
-@app.route("/api/order", methods=["POST"])
-@require_login
-def order():
-    # Blocco intenzionale: non vengono inviati ordini
-    # fino al completamento e alla verifica delle protezioni.
-    return jsonify({
-        "success": False,
-        "execution": "disabled",
-        "live_trading": False,
-        "message": (
-            "Esecuzione reale non abilitata. "
-            "Sono necessari test di quantità, margine, "
-            "Hedge Mode, TP/SL exchange-side, "
-            "idempotenza e protezioni di rischio."
-        )
-    }), 503
-
-
-@app.route("/api/logs")
-@require_login
-def logs():
-    return jsonify({
-        "events": store.latest(100)
-    })
-
-
-@app.errorhandler(404)
-def not_found(_):
-    return jsonify({
-        "error": "Endpoint non trovato"
-    }), 404
+        return jsonify(r.json())
+    except Exception as e:
+        return jsonify({"code": -1, "msg": str(e)}), 500
 
 
 if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=int(os.getenv("PORT", 5000))
-    )
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)
