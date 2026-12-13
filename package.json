@@ -1,7 +1,7 @@
 {
-  "name": "algosone-style-api-dashboard",
-  "version": "1.0.0",
-  "description": "Dashboard stile AlgosOne AI con gestione 1-click/auto, risk management e connettore API reale",
+  "name": "algosone-2026-fluo-dashboard",
+  "version": "2.0.0",
+  "description": "Dashboard AlgosOne AI 2026 con Tier 1-5, Trading Points, 1-Click/Auto/Trading-Bank, Reserve Fund, FLUO Trade e API Connector",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
