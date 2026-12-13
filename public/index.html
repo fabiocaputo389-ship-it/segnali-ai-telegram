@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlgosOne Dashboard | FLUO Token, Saldo & Trading</title>
+  <title>Token FLUO Cripto</title>
   <style>
     :root {
       --bg-deep: #070914;
@@ -15,7 +15,6 @@
       --blue-cta: #0b63f6;
       --blue-bright: #1c75ff;
       --teal-cta: #14869c;
-      --purple-banner: #6f2bd9;
       --green: #22c55e;
       --red: #ef4444;
       --gold-grad: linear-gradient(120deg, #6f5320 0%, #a57d32 50%, #7d5b21 100%);
@@ -31,12 +30,8 @@
       min-height: 100vh;
     }
 
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-    }
+    .container { max-width: 920px; margin: 0 auto; }
 
-    /* Hero header come primo screenshot */
     .hero-top {
       background: radial-gradient(circle at 50% 0%, #24219c 0%, #111338 55%, var(--bg-deep) 100%);
       padding: 16px 18px 28px;
@@ -49,21 +44,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
-    .top-left, .top-right {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 1.05rem;
-    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 14px; }
 
     .icon-btn {
       background: transparent;
       border: none;
       color: var(--text);
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -71,43 +61,22 @@
       font-weight: 700;
     }
 
-    .balance-label {
-      font-size: 1rem;
-      color: #d7defa;
-      margin-bottom: 8px;
-      font-weight: 500;
-    }
-
-    .balance-big {
-      font-size: 2.65rem;
+    .page-main-title {
+      font-size: 1.25rem;
       font-weight: 800;
-      letter-spacing: -0.5px;
-      margin-bottom: 14px;
+      letter-spacing: 0.2px;
+      margin-bottom: 12px;
+      color: #fff;
     }
 
-    .dots {
-      display: flex;
-      justify-content: center;
-      gap: 7px;
-      margin-bottom: 18px;
-    }
+    .balance-label { font-size: 0.98rem; color: #d7defa; margin-bottom: 6px; font-weight: 500; }
+    .balance-big { font-size: 2.55rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 14px; }
 
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.28);
-    }
-
+    .dots { display: flex; justify-content: center; gap: 7px; margin-bottom: 16px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); }
     .dot.active { background: #fff; }
 
-    .sub-filter-row {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
+    .sub-filter-row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 16px; }
 
     .pill-dark {
       background: rgba(14, 18, 38, 0.85);
@@ -115,7 +84,7 @@
       color: var(--text);
       border-radius: 999px;
       padding: 8px 14px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -135,12 +104,7 @@
 
     .btn-deposit-main:hover { background: var(--blue-bright); }
 
-    /* Sezioni principali */
-    .sections {
-      padding: 16px;
-      display: grid;
-      gap: 14px;
-    }
+    .sections { padding: 16px; display: grid; gap: 14px; }
 
     .fluo-address-strip {
       background: var(--bg-card);
@@ -191,36 +155,12 @@
       font-weight: 600;
     }
 
-    .metric-big {
-      font-size: 1.75rem;
-      font-weight: 800;
-      margin-bottom: 6px;
-    }
+    .metric-big { font-size: 1.7rem; font-weight: 800; margin-bottom: 6px; }
+    .metric-meta { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
+    .line-bar { height: 3px; border-radius: 3px; background: linear-gradient(90deg, #3b82f6, #1d4ed8); margin-bottom: 6px; }
+    .dash-line { border-top: 1px dashed rgba(255, 255, 255, 0.2); }
 
-    .metric-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .line-bar {
-      height: 3px;
-      border-radius: 3px;
-      background: linear-gradient(90deg, #3b82f6, #1d4ed8);
-      margin-bottom: 6px;
-    }
-
-    .dash-line {
-      border-top: 1px dashed rgba(255, 255, 255, 0.2);
-    }
-
-    .two-cards {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
+    .two-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
     .sec-heading {
       font-size: 1.25rem;
@@ -231,20 +171,9 @@
       align-items: center;
     }
 
-    .gold-card {
-      background: var(--gold-grad);
-      border-radius: 18px;
-      padding: 18px;
-      color: #fff;
-    }
+    .gold-card { background: var(--gold-grad); border-radius: 18px; padding: 18px; color: #fff; }
 
-    .tabs-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin: 10px 0 12px;
-    }
-
+    .tabs-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
     .tab-pill {
       padding: 8px 16px;
       border-radius: 999px;
@@ -255,24 +184,15 @@
       font-size: 0.85rem;
       cursor: pointer;
     }
+    .tab-pill.active { background: #fff; color: #0b0f1d; }
 
-    .tab-pill.active {
-      background: #fff;
-      color: #0b0f1d;
-    }
-
-    .kv-list {
-      display: grid;
-      gap: 10px;
-      margin-top: 10px;
-    }
-
+    .kv-list { display: grid; gap: 8px; margin-top: 10px; }
     .kv-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.92rem;
-      padding: 6px 0;
+      font-size: 0.9rem;
+      padding: 7px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
 
@@ -297,43 +217,51 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 8px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .ring-wrap {
-      display: flex;
-      justify-content: center;
-      margin: 14px 0;
+    /* Staking stepper e tendine come screenshot */
+    .staking-step {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      align-items: start;
+      margin-bottom: 14px;
     }
 
-    .ring {
-      width: 210px;
-      height: 210px;
+    .step-badge {
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
-      background: conic-gradient(#1c75ff 0deg 145deg, rgba(255, 255, 255, 0.14) 145deg 360deg);
+      background: #fff;
+      color: #0b0f1d;
+      font-weight: 800;
+      font-size: 0.84rem;
       display: grid;
       place-items: center;
-      position: relative;
+      margin-top: 2px;
     }
 
-    .ring::after {
-      content: '';
-      width: 174px;
-      height: 174px;
-      border-radius: 50%;
-      background: var(--bg-deep);
-      position: absolute;
+    .step-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 8px; }
+
+    .asset-balance-box {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
     }
 
-    .ring-center {
-      position: relative;
-      z-index: 2;
-      text-align: center;
+    .plan-detail-box {
+      background: #1b2038;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
     }
-
-    .ring-num { font-size: 3rem; font-weight: 800; line-height: 1.05; }
-    .ring-sub { font-size: 0.72rem; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
 
     .btn-teal-full {
       width: 100%;
@@ -345,8 +273,30 @@
       font-weight: 700;
       font-size: 0.98rem;
       cursor: pointer;
-      margin: 10px 0 14px;
+      margin: 8px 0 12px;
     }
+
+    .ring-wrap { display: flex; justify-content: center; margin: 14px 0; }
+    .ring {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: conic-gradient(#1c75ff 0deg 145deg, rgba(255, 255, 255, 0.14) 145deg 360deg);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+    .ring::after {
+      content: '';
+      width: 174px;
+      height: 174px;
+      border-radius: 50%;
+      background: var(--bg-deep);
+      position: absolute;
+    }
+    .ring-center { position: relative; z-index: 2; text-align: center; }
+    .ring-num { font-size: 3rem; font-weight: 800; line-height: 1.05; }
+    .ring-sub { font-size: 0.72rem; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
 
     .profile-box {
       background: var(--bg-card);
@@ -362,13 +312,13 @@
     label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
     input, select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 11px 13px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--bg-deep);
       color: var(--text);
       margin-bottom: 10px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
     }
 
     .btn-mini {
@@ -376,19 +326,14 @@
       color: #fff;
       border: none;
       border-radius: 999px;
-      padding: 8px 14px;
+      padding: 8px 15px;
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       cursor: pointer;
     }
 
-    .status-line {
-      font-size: 0.85rem;
-      color: #93c5fd;
-      min-height: 20px;
-    }
+    .status-line { font-size: 0.85rem; color: #93c5fd; min-height: 20px; }
 
-    /* Bottom nav come screenshot */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -414,7 +359,6 @@
       gap: 3px;
       cursor: pointer;
     }
-
     .bnav-btn.active { color: #3b82f6; }
 
     @media (max-width: 640px) {
@@ -434,11 +378,12 @@
         </div>
         <div class="top-right">
           <button class="icon-btn" id="gen-signal-top" title="Nuovo segnale 1-Click">🔔</button>
-          <button class="icon-btn" id="scroll-fluo-btn" title="Token FLUO">💬</button>
+          <button class="icon-btn" id="scroll-fluo-btn" title="Token FLUO Cripto">💬</button>
           <button class="icon-btn" id="scroll-api-btn" title="API & Guida">🎓</button>
         </div>
       </div>
 
+      <div class="page-main-title">Token FLUO Cripto</div>
       <div class="balance-label">Saldo di trading</div>
       <div class="balance-big" id="hero-balance">0 €</div>
 
@@ -462,7 +407,7 @@
       <!-- INDIRIZZO TOKEN FLUO LETTO DA RENDER -->
       <div class="fluo-address-strip" id="fluo-section">
         <div>
-          <div style="font-size:0.78rem; color:var(--muted); font-weight:700;">INDIRIZZO TOKEN FLUO (RENDER ENV • <span id="fluo-chain">solana</span>)</div>
+          <div style="font-size:0.78rem; color:var(--muted); font-weight:700;">TOKEN FLUO CRIPTO • INDIRIZZO DA RENDER (<span id="fluo-chain">solana</span>)</div>
           <div class="addr-code" id="fluo-address">Caricamento indirizzo...</div>
           <div style="font-size:0.75rem; color:var(--muted); margin-top:3px;" id="fluo-source">Fonte prezzo: -</div>
         </div>
@@ -502,7 +447,7 @@
           </div>
           <div class="metric-big" id="fluo-portfolio-val">1,614.7569 $</div>
           <div class="metric-meta">
-            <span id="fluo-tokens-qty">0 %</span>
+            <span id="fluo-tokens-qty">Investito: 1,614.76 $</span>
             <span>1 Mese</span>
           </div>
           <div class="line-bar"></div>
@@ -633,16 +578,88 @@
         <button class="btn-teal-full" id="toggle-auto-btn">Attiva / Disattiva Auto Trading</button>
       </div>
 
-      <!-- PICCHETTAMENTO -->
+      <!-- PICCHETTAMENTO REALE SU TOKEN FLUO CRIPTO -->
       <div id="view-staking" class="card">
-        <div style="text-align:center; color:var(--muted); font-size:0.95rem;">Saldo di puntata</div>
-        <div style="text-align:center; font-size:2.4rem; font-weight:800; margin:8px 0 14px;" id="staking-balance-val">0 €</div>
-        <button class="btn-teal-full" id="staking-action-btn">Picchettamento</button>
+        <div style="font-size:1.25rem; font-weight:800; margin-bottom:14px;">Picchettamento • Token FLUO Cripto</div>
+
+        <div class="staking-step">
+          <div class="step-badge">1</div>
+          <div>
+            <div class="step-title">Seleziona valuta (Conto corrente)</div>
+            <select id="staking-asset-select">
+              <option value="FLUO">Token FLUO Cripto (FLUO)</option>
+              <option value="USDT">Tether (USDT)</option>
+              <option value="XAUT">Tether Gold (XAUT)</option>
+              <option value="PAXG">Paxos Gold (PAXG)</option>
+              <option value="USDC">USD Coin (USDC)</option>
+              <option value="ETH">Ethereum (ETH)</option>
+              <option value="SOL">Solana (SOL)</option>
+              <option value="XRP">Ripple (XRP)</option>
+              <option value="BTC">Bitcoin (BTC)</option>
+              <option value="ADA">Cardano (ADA)</option>
+            </select>
+
+            <div class="asset-balance-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+                <div>
+                  <div style="font-size:1.15rem; font-weight:800;" id="staking-avail-tokens">0 FLUO</div>
+                  <div style="color:var(--muted); font-size:0.85rem;" id="staking-asset-label">Token FLUO Cripto</div>
+                </div>
+                <button class="btn-mini" id="staking-recharge-btn">Ricarica</button>
+              </div>
+              <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; justify-content:space-between; font-size:0.9rem;">
+                <span style="color:var(--muted);">In staking reale su FLUO</span>
+                <strong id="staking-active-usd">~0 $</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="staking-step">
+          <div class="step-badge">2</div>
+          <div>
+            <div class="step-title">Scegli un piano di staking</div>
+            <select id="staking-plan-select">
+              <option value="long_term">Piano a lungo termine (Fino a 6.5% APY • 180 gg)</option>
+              <option value="medium_90">Piano 90 Giorni (5.0% APY • 90 gg)</option>
+              <option value="flexible">Piano Flessibile (2.8% APY • Senza vincolo)</option>
+            </select>
+
+            <div class="plan-detail-box">
+              <div style="font-size:1.1rem; font-weight:800; margin-bottom:10px;" id="plan-box-title">Piano a lungo termine</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.92rem; margin-bottom:10px;">
+                <span style="color:var(--muted);">◔ Profit</span>
+                <strong style="font-size:1.05rem;" id="plan-box-apy">Fino a 6.5% APY</strong>
+              </div>
+              <div style="font-size:0.88rem; color:#d6dcf5; line-height:1.45;" id="plan-box-desc">
+                Il piano a lungo termine prevede un APY fisso, ma i tuoi fondi non saranno disponibili per il prelievo fino alla scadenza del piano
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="staking-step">
+          <div class="step-badge">3</div>
+          <div>
+            <div class="step-title">Importo da mettere in staking su FLUO</div>
+            <label for="staking-amount-input">Quantità Token FLUO</label>
+            <input type="number" id="staking-amount-input" step="0.0001" min="0.0001" placeholder="Es. 5" value="5" />
+            <div style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;" id="staking-est-reward">
+              Controvalore: 251.80 $ • Ricompensa annua stimata: +0.3250 FLUO
+            </div>
+            <button class="btn-teal-full" id="create-fluo-staking-btn">Attiva Staking FLUO</button>
+          </div>
+        </div>
+
+        <div style="font-weight:800; font-size:0.95rem; margin-top:8px; margin-bottom:8px;">Posizioni di Staking FLUO Attive</div>
+        <div id="staking-positions-list">
+          <div style="color:var(--muted); font-size:0.86rem;">Nessuna posizione di staking FLUO attiva.</div>
+        </div>
       </div>
 
       <!-- CONFIGURAZIONE REALE: POSIZIONE FLUO + API EXCHANGE -->
       <div class="card" id="view-account">
-        <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Portafoglio FLUO & Impostazioni Reali</div>
+        <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Portafoglio Token FLUO Cripto & Impostazioni Reali</div>
         <div class="two-cards">
           <div>
             <label for="input-fluo-invested">Investito reale su Token FLUO ($)</label>
@@ -734,7 +751,17 @@
       levelRing: document.getElementById('level-ring'),
       ringLevelNum: document.getElementById('ring-level-num'),
       pointsProgressText: document.getElementById('points-progress-text'),
-      stakingBalanceVal: document.getElementById('staking-balance-val'),
+      stakingAssetSelect: document.getElementById('staking-asset-select'),
+      stakingAvailTokens: document.getElementById('staking-avail-tokens'),
+      stakingAssetLabel: document.getElementById('staking-asset-label'),
+      stakingActiveUsd: document.getElementById('staking-active-usd'),
+      stakingPlanSelect: document.getElementById('staking-plan-select'),
+      planBoxTitle: document.getElementById('plan-box-title'),
+      planBoxApy: document.getElementById('plan-box-apy'),
+      planBoxDesc: document.getElementById('plan-box-desc'),
+      stakingAmountInput: document.getElementById('staking-amount-input'),
+      stakingEstReward: document.getElementById('staking-est-reward'),
+      stakingPositionsList: document.getElementById('staking-positions-list'),
       inputFluoInvested: document.getElementById('input-fluo-invested'),
       inputFluoPrice: document.getElementById('input-fluo-price'),
       apiBaseUrl: document.getElementById('api-base-url'),
@@ -757,6 +784,37 @@
       return `${Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
     }
 
+    function updatePlanPreview() {
+      const plans = (currentState && currentState.stakingPlans) || {
+        long_term: {
+          name: 'Piano a lungo termine',
+          apy: 6.5,
+          description: 'Il piano a lungo termine prevede un APY fisso, ma i tuoi fondi non saranno disponibili per il prelievo fino alla scadenza del piano',
+        },
+        medium_90: {
+          name: 'Piano 90 Giorni',
+          apy: 5.0,
+          description: 'Rendimento annuo fisso del 5.0% APY con vincolo di 90 giorni e maturazione continua.',
+        },
+        flexible: {
+          name: 'Piano Flessibile',
+          apy: 2.8,
+          description: 'Rendimento variabile fino al 2.8% APY senza blocco temporale sulla riscossione.',
+        },
+      };
+
+      const selectedPlan = plans[els.stakingPlanSelect.value] || plans.long_term;
+      els.planBoxTitle.textContent = selectedPlan.name;
+      els.planBoxApy.textContent = `Fino a ${selectedPlan.apy}% APY`;
+      els.planBoxDesc.textContent = selectedPlan.description;
+
+      const qty = Math.max(0, Number(els.stakingAmountInput.value || 0));
+      const price = Math.max(0.000001, Number((currentState && currentState.fluoTokenPriceUsd) || 50.3592));
+      const estUsd = qty * price;
+      const estYearlyTokens = qty * (Number(selectedPlan.apy || 6.5) / 100);
+      els.stakingEstReward.textContent = `Controvalore: ${fmtUsd(estUsd, 2)} • Ricompensa annua stimata: +${estYearlyTokens.toFixed(4)} FLUO`;
+    }
+
     function render(s) {
       currentState = s;
       const lvl = s.levelInfo || { level: 3, maxPoints: 10000, autoLimit: 6, oneClickLimit: 12 };
@@ -764,18 +822,20 @@
       const investedUsd = Number(s.fluoInvestedUsd || 0);
       const tokenQty = Number(s.fluoTokenAmount || 0);
       const portfolioUsd = Number(s.fluoPortfolioValueUsd ?? (tokenQty * priceUsd));
+      const stakedTokens = Number(s.fluoStakedTokens || 0);
+      const stakedUsd = Number(s.fluoStakedUsd || (stakedTokens * priceUsd));
 
+      document.title = 'Token FLUO Cripto';
       els.topBankCount.textContent = s.tradingBankCredits || 0;
       els.heroBalance.textContent = fmtEur(s.tradingBalance);
 
       els.fluoChain.textContent = s.fluoChain || 'solana';
       els.fluoAddress.textContent = s.fluoTokenAddress || 'Non impostato';
-      els.fluoSource.textContent = `Fonte prezzo: ${s.fluoPriceSource || 'Configurato'} • Quantità in portafoglio: ${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO`;
+      els.fluoSource.textContent = `Fonte prezzo: ${s.fluoPriceSource || 'Configurato'} • Portafoglio: ${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO • In staking: ${stakedTokens.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO`;
 
       els.fluoGlobalPrice.textContent = fmtUsd(priceUsd, 4);
       els.fluoPriceChange.textContent = `${Number(s.fluoPriceChange1mPct || 0).toFixed(2)} %`;
 
-      // Portafoglio token: esattamente quanto investito / controvalore FLUO
       els.fluoPortfolioVal.textContent = fmtUsd(portfolioUsd, 4);
       els.fluoTokensQty.textContent = `Investito: ${fmtUsd(investedUsd, 2)}`;
 
@@ -850,7 +910,37 @@
       els.ringLevelNum.textContent = lvl.level;
       els.pointsProgressText.textContent = `${Number(s.tradingPoints || 0).toLocaleString('en-US')} / ${Number(lvl.maxPoints).toLocaleString('en-US')}`;
 
-      els.stakingBalanceVal.textContent = fmtEur(s.stakingBalance);
+      const selectedAssetCode = els.stakingAssetSelect.value || 'FLUO';
+      const selectedAssetObj = (s.stakingAssets || []).find((a) => a.code === selectedAssetCode) || { label: 'Token FLUO Cripto (FLUO)' };
+      els.stakingAssetLabel.textContent = selectedAssetObj.label;
+      els.stakingAvailTokens.textContent = selectedAssetCode === 'FLUO'
+        ? `${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO`
+        : `${Number(s.tradingBalance || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${selectedAssetCode}`;
+      els.stakingActiveUsd.textContent = `~${stakedTokens.toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO (${fmtUsd(stakedUsd, 2)})`;
+
+      const positions = s.stakingPositions || [];
+      if (positions.length === 0) {
+        els.stakingPositionsList.innerHTML = '<div style="color:var(--muted); font-size:0.86rem;">Nessuna posizione di staking FLUO attiva.</div>';
+      } else {
+        els.stakingPositionsList.innerHTML = positions.map((p) => `
+          <div class="trade-row">
+            <div>
+              <div>${p.tokenTitle || 'Token FLUO Cripto'} • ${Number(p.stakedTokens).toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO</div>
+              <div style="font-size:0.78rem; color:var(--muted); font-weight:500;">
+                ${p.planName} (${p.apy}% APY) • Maturato: +${Number(p.accruedTokens || 0).toFixed(6)} FLUO • Stato: ${p.status}
+              </div>
+            </div>
+            <div>
+              ${p.status === 'ACTIVE'
+                ? `<button class="btn-mini" onclick="claimStaking('${p.id}')">${p.canClaim ? 'Riscatta' : 'Vincolato'}</button>`
+                : '<span style="color:#4ade80; font-size:0.82rem;">Riscattato</span>'}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      updatePlanPreview();
+
       els.accApiBadge.textContent = `API: ${s.maskedApiKey} • ${s.liveApiEnabled ? 'LIVE ATTIVA' : 'Simulazione'}`;
 
       if (!formSyncedOnce) {
@@ -883,7 +973,7 @@
     }
 
     async function depositFlow(target = 'trading') {
-      const raw = prompt(target === 'staking' ? 'Importo da picchettare (€):' : 'Importo da depositare sul saldo di trading (€):', '150');
+      const raw = prompt(target === 'staking' ? 'Importo in $ da aggiungere per staking Token FLUO Cripto:' : 'Importo da depositare sul saldo di trading (€):', '150');
       if (!raw) return;
       const res = await fetch('/api/deposit', {
         method: 'POST',
@@ -896,7 +986,7 @@
     }
 
     async function fluoTradeFlow(side = 'BUY') {
-      const raw = prompt(side === 'BUY' ? 'Importo in $ da investire su FLUO:' : 'Importo in $ da vendere su FLUO:', '100');
+      const raw = prompt(side === 'BUY' ? 'Importo in $ da investire su Token FLUO Cripto:' : 'Importo in $ da vendere su Token FLUO Cripto:', '100');
       if (!raw) return;
       const res = await fetch('/api/trade/fluo', {
         method: 'POST',
@@ -905,14 +995,47 @@
       });
       const data = await res.json();
       els.statusLine.textContent = data.ok
-        ? `Trade FLUO (${side}) completato • Netto: ${data.netPnl >= 0 ? '+' : ''}${Number(data.netPnl).toFixed(2)} $`
+        ? `Trade Token FLUO Cripto (${side}) completato • Netto: ${data.netPnl >= 0 ? '+' : ''}${Number(data.netPnl).toFixed(2)} $`
         : (data.error || 'Errore trade FLUO');
       if (data.state) render(data.state);
     }
 
+    async function claimStaking(id) {
+      const res = await fetch(`/api/staking/fluo/${encodeURIComponent(id)}/claim`, { method: 'POST' });
+      const data = await res.json();
+      els.statusLine.textContent = data.ok
+        ? `Staking FLUO riscattato: +${Number(data.rewardTokens || 0).toFixed(6)} FLUO ricompensa`
+        : (data.error || 'Impossibile riscattare ora');
+      if (data.state) render(data.state);
+    }
+
+    document.getElementById('create-fluo-staking-btn').addEventListener('click', async () => {
+      const amountTokens = Number(els.stakingAmountInput.value);
+      const res = await fetch('/api/staking/fluo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assetCode: els.stakingAssetSelect.value,
+          planId: els.stakingPlanSelect.value,
+          amountTokens,
+        }),
+      });
+      const data = await res.json();
+      els.statusLine.textContent = data.ok
+        ? `Staking FLUO creato: ${Number(data.position.stakedTokens).toFixed(4)} FLUO (${data.position.planName})`
+        : (data.error || 'Errore creazione staking');
+      if (data.state) render(data.state);
+    });
+
+    els.stakingPlanSelect.addEventListener('change', updatePlanPreview);
+    els.stakingAmountInput.addEventListener('input', updatePlanPreview);
+    els.stakingAssetSelect.addEventListener('change', () => {
+      if (currentState) render(currentState);
+    });
+
+    document.getElementById('staking-recharge-btn').addEventListener('click', () => depositFlow('staking'));
     document.getElementById('main-deposit-btn').addEventListener('click', () => depositFlow('trading'));
     document.getElementById('quick-deposit-btn').addEventListener('click', () => depositFlow('trading'));
-    document.getElementById('staking-action-btn').addEventListener('click', () => depositFlow('staking'));
     document.getElementById('buy-fluo-btn').addEventListener('click', () => fluoTradeFlow('BUY'));
     document.getElementById('quick-open-trade-btn').addEventListener('click', () => fluoTradeFlow('BUY'));
     document.getElementById('sell-fluo-btn').addEventListener('click', () => fluoTradeFlow('SELL'));
@@ -922,7 +1045,7 @@
       if (navigator.clipboard && addr) {
         await navigator.clipboard.writeText(addr);
       }
-      els.statusLine.textContent = 'Indirizzo token FLUO copiato.';
+      els.statusLine.textContent = 'Indirizzo Token FLUO Cripto copiato.';
     });
 
     document.getElementById('gen-signal-top').addEventListener('click', async () => {
@@ -967,7 +1090,7 @@
       });
       const data = await res.json();
       if (data.state) render(data.state);
-      els.statusLine.textContent = data.ok ? 'Portafoglio FLUO e prezzo aggiornati.' : (data.error || 'Errore');
+      els.statusLine.textContent = data.ok ? 'Portafoglio Token FLUO Cripto aggiornato.' : (data.error || 'Errore');
     });
 
     document.getElementById('set-balance-btn').addEventListener('click', async () => {
