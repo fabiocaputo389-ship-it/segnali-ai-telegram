@@ -89,6 +89,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
+      <!-- UMANOIDE 4K ULTRA A CODICE -->
       <section class="lg:col-span-4 glass neon-cyan rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
         <div class="flex items-center justify-between z-10">
           <span class="text-xs mono uppercase tracking-widest text-teal-400">HUMANOID // FLUO-4K ULTRA</span>
@@ -179,6 +180,7 @@
         </div>
       </section>
 
+      <!-- TOKEN FLUO: INSERIMENTO ACQUISTO + PHANTOM -->
       <section class="lg:col-span-8 glass neon-violet rounded-2xl p-5 flex flex-col justify-between">
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
           <div>
@@ -186,14 +188,14 @@
               <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/40 text-xs mono font-bold">PUMP.IT / SOLANA LIVE</span>
               <span id="fluoSourceBadge" class="text-[11px] mono text-emerald-400">Sincronizzazione...</span>
             </div>
-            <h2 class="text-2xl font-bold text-white mt-1">Token FLUO &mdash; Investimento Reale On-Chain</h2>
+            <h2 class="text-2xl font-bold text-white mt-1">Token FLUO &mdash; Acquisto &amp; Invio Wallet Phantom</h2>
             <div class="flex items-center gap-2 mt-1">
               <code class="text-xs mono text-teal-300 bg-slate-950 px-2.5 py-1 rounded border border-white/10 break-all">{{ fluo_mint }}</code>
               <button onclick="copyMint()" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Copia CA</button>
               <a href="https://pump.fun/coin/{{ fluo_mint }}" target="_blank" rel="noopener" class="text-xs px-2.5 py-1 rounded bg-violet-600/30 border border-violet-500/40 text-violet-200 hover:bg-violet-600/50">Apri Pump.it &nearr;</a>
             </div>
             <div class="text-[11px] mono text-slate-400 mt-1.5">
-              Destinazione FLUO: <span class="text-amber-300 break-all">{{ fluo_dest }}</span>
+              Wallet Phantom Attivo: <span id="phantomDestLabel" class="text-teal-300 break-all">Non connesso</span>
             </div>
           </div>
 
@@ -228,15 +230,19 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- INSERIMENTO ACQUISTO FLUO -->
           <div class="bg-slate-900/90 p-4 rounded-xl border border-teal-500/30 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-teal-300">Investi Realmente in FLUO</span>
-              <span class="text-[11px] mono text-slate-400">Jito MEV-Shield</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-300">Inserisci Acquisto FLUO</span>
+              <select id="buyModeSelect" class="bg-slate-950 border border-white/15 rounded px-2 py-0.5 text-[11px] mono text-teal-300">
+                <option value="sol">Importo in SOL</option>
+                <option value="fluo">Quantità in FLUO</option>
+              </select>
             </div>
 
             <div class="flex items-center gap-2">
-              <input id="solInvestAmount" type="number" step="0.01" min="0.005" value="0.05" class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-2 text-sm mono text-white focus:outline-none focus:border-teal-400" />
-              <span class="text-xs mono font-bold text-slate-300">SOL</span>
+              <input id="solInvestAmount" type="number" step="0.01" min="0.001" value="0.05" placeholder="Inserisci importo acquisto" class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-2 text-sm mono text-white focus:outline-none focus:border-teal-400" />
+              <span id="buyUnitLabel" class="text-xs mono font-bold text-slate-300">SOL</span>
             </div>
 
             <div class="grid grid-cols-4 gap-1.5 text-xs mono">
@@ -256,14 +262,15 @@
             </div>
           </div>
 
+          <!-- INVIO REALE SU PHANTOM / BINGX -->
           <div class="bg-slate-900/90 p-4 rounded-xl border border-violet-500/30 flex flex-col justify-between space-y-3">
             <div>
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-violet-300">Staking &amp; Transizione FLUO</span>
-                <span class="text-[11px] mono text-amber-300">DEST: AEfz...7dtw</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-violet-300">Invio Wallet Phantom &amp; BingX</span>
+                <button type="button" onclick="fillMyPhantomAddress()" class="text-[11px] mono text-teal-300 hover:underline">Usa Mio Phantom</button>
               </div>
               <p class="text-[11px] text-slate-400 mt-1">
-                Invia FLUO su <b>AEfzvmRSWMS2buceVKdQYpxd2o7j3utXkU3LMswL7dtw</b> o vendi/preleva su Pump.it / BingX.
+                Inserisci l'importo e invia direttamente sul tuo <b>wallet Phantom</b> connesso o su <b>BingX</b>.
               </p>
             </div>
 
@@ -271,9 +278,9 @@
               <input
                 id="stakeAmountInput"
                 type="number"
-                step="0.01"
-                min="0.01"
-                placeholder="Importo FLUO (es. 100)"
+                step="0.001"
+                min="0.001"
+                placeholder="Importo da inviare (es. 0.01)"
                 class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 text-xs mono text-white focus:outline-none focus:border-violet-400"
               />
               <button
@@ -288,29 +295,15 @@
             <input
               id="withdrawDestInput"
               type="text"
-              value="{{ fluo_dest }}"
-              class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 text-xs mono text-amber-200 focus:outline-none focus:border-teal-400"
+              placeholder="Indirizzo wallet Phantom di destinazione"
+              class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 text-xs mono text-teal-200 focus:outline-none focus:border-teal-400"
             />
 
-            <div class="bg-slate-950 p-2.5 rounded-lg border border-white/10 flex items-center justify-between text-xs mono">
-              <div>
-                <div class="text-slate-400">Allocato / Tracciato</div>
-                <div id="stakedFluoDisplay" class="text-sm font-bold text-violet-300">0.00</div>
-              </div>
-              <div class="text-right">
-                <div class="text-slate-400">Simulazione Reward</div>
-                <div id="stakingRewardsDisplay" class="text-sm font-bold text-emerald-400">+0.0000</div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-1.5">
-              <button onclick="transferFluoToDestination()" class="py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-[11px] transition">
-                Invia a Dest. FLUO
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="sendToPhantomWallet()" class="py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition">
+                Manda su Phantom
               </button>
-              <button onclick="withdrawToPumpIt()" class="py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-[11px] transition">
-                Preleva su Pump.it
-              </button>
-              <button onclick="withdrawToBingx()" class="py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition">
+              <button onclick="withdrawToBingx()" class="py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
                 Preleva su BingX
               </button>
             </div>
@@ -319,6 +312,7 @@
       </section>
     </div>
 
+    <!-- BINGX SECTION -->
     <section class="glass rounded-2xl p-5 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div>
@@ -390,6 +384,7 @@
     </section>
   </main>
 
+  <!-- MODAL CHIAVI API BINGX -->
   <div id="apiModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass neon-cyan rounded-2xl max-w-md w-full p-6 space-y-4">
       <div class="flex items-center justify-between">
@@ -425,10 +420,7 @@
 
   <script>
     const FLUO_MINT = "{{ fluo_mint }}";
-    const FLUO_DEFAULT_DEST = "{{ fluo_dest }}";
     const SOLANA_RPC = "https://api.mainnet-beta.solana.com";
-    const TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
-    const ASSOCIATED_TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
     const ASSETS = [
       { symbol: "BTC-USDT", label: "BTC / USDT", cat: "Crypto" },
@@ -447,10 +439,6 @@
       solBalance: 0,
       fluoBalance: 0,
       bingxAvailableBalance: 0,
-      stakedFluo: parseFloat(localStorage.getItem("fluo_staked") || "0"),
-      stakingRewards: parseFloat(localStorage.getItem("fluo_rewards") || "0"),
-      stakedUnit: localStorage.getItem("fluo_stake_unit") || "FLUO",
-      pumpTapping: false,
       bingxAutoBot: false,
       bingxTapping: false,
       twapActive: false,
@@ -458,6 +446,10 @@
       secretKey: localStorage.getItem("bx_secret_key") || "",
       envMode: localStorage.getItem("bx_env_mode") || "live"
     };
+
+    document.getElementById("buyModeSelect").addEventListener("change", (e) => {
+      document.getElementById("buyUnitLabel").textContent = e.target.value === "sol" ? "SOL" : "FLUO";
+    });
 
     (function initHumanoidParticles() {
       const canvas = document.getElementById("botParticlesCanvas");
@@ -541,8 +533,13 @@
       document.getElementById("solInvestAmount").value = val;
     }
 
+    function getSolanaProvider() {
+      if (window.phantom?.solana?.isPhantom) return window.phantom.solana;
+      return window.solana || window.solflare || null;
+    }
+
     async function connectSolanaWallet() {
-      const provider = window.solana || window.solflare;
+      const provider = getSolanaProvider();
       if (!provider) {
         logMsg("Estensione Phantom o Solflare non rilevata nel browser.", "err");
         window.open("https://phantom.app/", "_blank");
@@ -552,12 +549,25 @@
         const resp = await provider.connect();
         state.walletPubkey = resp.publicKey.toString();
         const shortAddr = `${state.walletPubkey.slice(0, 4)}...${state.walletPubkey.slice(-4)}`;
-        document.getElementById("walletBtn").textContent = `Wallet: ${shortAddr}`;
-        logMsg(`Wallet Solana connesso: ${shortAddr}`, "ok");
+        document.getElementById("walletBtn").textContent = `Phantom: ${shortAddr}`;
+        document.getElementById("phantomDestLabel").textContent = state.walletPubkey;
+        if (!document.getElementById("withdrawDestInput").value.trim()) {
+          document.getElementById("withdrawDestInput").value = state.walletPubkey;
+        }
+        logMsg(`Wallet Phantom connesso: ${shortAddr}`, "ok");
         await refreshSolanaBalances();
       } catch (err) {
         logMsg(`Connessione wallet annullata: ${err.message}`, "err");
       }
+    }
+
+    function fillMyPhantomAddress() {
+      if (!state.walletPubkey) {
+        connectSolanaWallet();
+        return;
+      }
+      document.getElementById("withdrawDestInput").value = state.walletPubkey;
+      logMsg("Indirizzo del tuo wallet Phantom impostato come destinazione.", "ok");
     }
 
     async function refreshSolanaBalances() {
@@ -583,114 +593,21 @@
       }
     }
 
-    function getAssociatedTokenAddressSync(mint, owner) {
-      const [ata] = solanaWeb3.PublicKey.findProgramAddressSync(
-        [owner.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), mint.toBuffer()],
-        ASSOCIATED_TOKEN_PROGRAM_ID
-      );
-      return ata;
-    }
-
-    function encodeU64LE(bigIntVal) {
-      const buf = new Uint8Array(8);
-      let v = BigInt(bigIntVal);
-      for (let i = 0; i < 8; i++) {
-        buf[i] = Number(v & 0xffn);
-        v >>= 8n;
-      }
-      return buf;
-    }
-
-    async function transferFluoToDestination() {
-      const amt = parseFloat(document.getElementById("stakeAmountInput").value);
-      const destStr = (document.getElementById("withdrawDestInput").value || FLUO_DEFAULT_DEST).trim();
-      if (isNaN(amt) || amt <= 0) {
-        logMsg("Inserisci un importo valido di FLUO da inviare.", "err");
-        return;
-      }
-      if (!state.walletPubkey) {
-        await connectSolanaWallet();
-        if (!state.walletPubkey) return;
-      }
-
-      try {
-        const prepResp = await fetch("/api/fluo/transfer-tx", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sender: state.walletPubkey,
-            destination: destStr,
-            amount: amt
-          })
-        });
-        const prep = await prepResp.json();
-        if (!prepResp.ok || !prep.rawAmount) {
-          logMsg(prep.error || "Errore preparazione trasferimento FLUO", "err");
-          return;
-        }
-
-        const connection = new solanaWeb3.Connection(SOLANA_RPC, "confirmed");
-        const senderPubkey = new solanaWeb3.PublicKey(state.walletPubkey);
-        const destPubkey = new solanaWeb3.PublicKey(prep.destination);
-        const mintPubkey = new solanaWeb3.PublicKey(prep.mint);
-
-        const sourceAta = getAssociatedTokenAddressSync(mintPubkey, senderPubkey);
-        const destAta = getAssociatedTokenAddressSync(mintPubkey, destPubkey);
-
-        const tx = new solanaWeb3.Transaction();
-        const destAccountInfo = await connection.getAccountInfo(destAta);
-        if (!destAccountInfo) {
-          tx.add(new solanaWeb3.TransactionInstruction({
-            keys: [
-              { pubkey: senderPubkey, isSigner: true, isWritable: true },
-              { pubkey: destAta, isSigner: false, isWritable: true },
-              { pubkey: destPubkey, isSigner: false, isWritable: false },
-              { pubkey: mintPubkey, isSigner: false, isWritable: false },
-              { pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false },
-              { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }
-            ],
-            programId: ASSOCIATED_TOKEN_PROGRAM_ID,
-            data: new Uint8Array(0)
-          }));
-        }
-
-        // SPL Token TransferChecked (instruction index = 12, amount u64 LE + decimals u8)
-        const amtBytes = encodeU64LE(prep.rawAmount);
-        const ixData = new Uint8Array(1 + 8 + 1);
-        ixData[0] = 12;
-        ixData.set(amtBytes, 1);
-        ixData[9] = prep.decimals;
-
-        tx.add(new solanaWeb3.TransactionInstruction({
-          keys: [
-            { pubkey: sourceAta, isSigner: false, isWritable: true },
-            { pubkey: mintPubkey, isSigner: false, isWritable: false },
-            { pubkey: destAta, isSigner: false, isWritable: true },
-            { pubkey: senderPubkey, isSigner: true, isWritable: false }
-          ],
-          programId: TOKEN_PROGRAM_ID,
-          data: ixData
-        }));
-
-        tx.recentBlockhash = prep.blockhash;
-        tx.feePayer = senderPubkey;
-
-        const provider = window.solana || window.solflare;
-        const signed = await provider.signAndSendTransaction(tx);
-        logMsg(`Inviati ${amt} FLUO a ${prep.destination.slice(0, 6)}...${prep.destination.slice(-4)} | Tx: ${signed.signature.slice(0, 12)}...`, "ok");
-        setTimeout(refreshSolanaBalances, 4000);
-      } catch (err) {
-        logMsg(`Errore trasferimento FLUO: ${err.message}`, "err");
-      }
-    }
-
     async function executeRealFluoTrade(action) {
       if (!state.walletPubkey) {
         await connectSolanaWallet();
         if (!state.walletPubkey) return;
       }
-      const solAmt = parseFloat(document.getElementById("solInvestAmount").value || "0.05");
-      logMsg(`Preparazione tx reale ${action.toUpperCase()} su FLUO (${action === 'buy' ? solAmt + ' SOL' : '100%'})...`, "info");
+      const amt = parseFloat(document.getElementById("solInvestAmount").value);
+      if (isNaN(amt) || amt <= 0) {
+        logMsg("Inserisci un importo di acquisto valido maggiore di 0.", "err");
+        return;
+      }
+      const buyMode = document.getElementById("buyModeSelect").value;
+      const denomInSol = action === "buy" ? (buyMode === "sol" ? "true" : "false") : "false";
+      const tradeAmount = action === "buy" ? amt : "100%";
+
+      logMsg(`Preparazione tx reale ${action.toUpperCase()} su FLUO (${action === "buy" ? amt + " " + buyMode.toUpperCase() : "100%"})...`, "info");
 
       try {
         const buildResp = await fetch("/api/fluo/build-tx", {
@@ -699,8 +616,8 @@
           body: JSON.stringify({
             publicKey: state.walletPubkey,
             action: action,
-            amount: action === "buy" ? solAmt : "100%",
-            denominatedInSol: action === "buy" ? "true" : "false",
+            amount: tradeAmount,
+            denominatedInSol: denomInSol,
             slippage: 15,
             priorityFee: 0.0005,
             pool: "auto"
@@ -714,18 +631,52 @@
 
         const rawBytes = Uint8Array.from(atob(buildData.txBase64), c => c.charCodeAt(0));
         const tx = solanaWeb3.VersionedTransaction.deserialize(rawBytes);
-        const provider = window.solana || window.solflare;
+        const provider = getSolanaProvider();
         const signed = await provider.signAndSendTransaction(tx);
-        logMsg(`Transazione inviata! Firma: ${signed.signature.slice(0, 12)}...`, "ok");
+        logMsg(`Transazione inviata su Solana! Firma: ${signed.signature.slice(0, 12)}...`, "ok");
         setTimeout(refreshSolanaBalances, 4000);
       } catch (err) {
         logMsg(`Errore firma wallet: ${err.message}`, "err");
       }
     }
 
-    function updateStakingUI() {
-      document.getElementById("stakedFluoDisplay").textContent = `${state.stakedFluo.toFixed(2)} ${state.stakedUnit}`;
-      document.getElementById("stakingRewardsDisplay").textContent = `+${state.stakingRewards.toFixed(4)} ${state.stakedUnit}`;
+    async function sendToPhantomWallet() {
+      const amt = parseFloat(document.getElementById("stakeAmountInput").value);
+      if (isNaN(amt) || amt <= 0) {
+        logMsg("Inserisci un importo valido (> 0) da inviare sul tuo wallet Phantom.", "err");
+        return;
+      }
+      if (!state.walletPubkey) {
+        await connectSolanaWallet();
+        if (!state.walletPubkey) return;
+      }
+
+      const destInput = document.getElementById("withdrawDestInput").value.trim() || state.walletPubkey;
+      try {
+        const provider = getSolanaProvider();
+        const connection = new solanaWeb3.Connection(SOLANA_RPC, "confirmed");
+        const senderPubkey = new solanaWeb3.PublicKey(state.walletPubkey);
+        const destPubkey = new solanaWeb3.PublicKey(destInput);
+        const lamports = Math.round(amt * solanaWeb3.LAMPORTS_PER_SOL);
+
+        const tx = new solanaWeb3.Transaction().add(
+          solanaWeb3.SystemProgram.transfer({
+            fromPubkey: senderPubkey,
+            toPubkey: destPubkey,
+            lamports: lamports
+          })
+        );
+        const { blockhash } = await connection.getLatestBlockhash("confirmed");
+        tx.recentBlockhash = blockhash;
+        tx.feePayer = senderPubkey;
+
+        logMsg(`Invio ${amt} SOL verso wallet Phantom ${destInput.slice(0, 6)}...${destInput.slice(-4)}...`, "info");
+        const signed = await provider.signAndSendTransaction(tx);
+        logMsg(`Inviato su Phantom! Firma: ${signed.signature.slice(0, 12)}...`, "ok");
+        setTimeout(refreshSolanaBalances, 4000);
+      } catch (err) {
+        logMsg(`Errore invio su Phantom: ${err.message}`, "err");
+      }
     }
 
     function importAmountFromBingx() {
@@ -741,57 +692,12 @@
       }
       const suggested = (bxBal * 0.5).toFixed(2);
       document.getElementById("stakeAmountInput").value = suggested;
-      state.stakedUnit = "USDT (BingX)";
-      localStorage.setItem("fluo_stake_unit", state.stakedUnit);
       logMsg(`Importato ${suggested} USDT dal saldo reale BingX.`, "ok");
-    }
-
-    async function withdrawToPumpIt() {
-      const amt = parseFloat(document.getElementById("stakeAmountInput").value);
-      if (isNaN(amt) || amt <= 0) {
-        logMsg("Inserisci un importo valido di FLUO da prelevare/vendere su Pump.it.", "err");
-        return;
-      }
-      if (!state.walletPubkey) {
-        await connectSolanaWallet();
-        if (!state.walletPubkey) return;
-      }
-
-      logMsg(`Creazione transazione reale di vendita/prelievo di ${amt} FLUO su Pump.it...`, "info");
-      try {
-        const buildResp = await fetch("/api/fluo/build-tx", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            publicKey: state.walletPubkey,
-            action: "sell",
-            amount: amt,
-            denominatedInSol: "false",
-            slippage: 15,
-            priorityFee: 0.0005,
-            pool: "auto"
-          })
-        });
-        const buildData = await buildResp.json();
-        if (!buildResp.ok || !buildData.txBase64) {
-          logMsg(buildData.error || "Errore PumpPortal sell tx", "err");
-          return;
-        }
-
-        const rawBytes = Uint8Array.from(atob(buildData.txBase64), c => c.charCodeAt(0));
-        const tx = solanaWeb3.VersionedTransaction.deserialize(rawBytes);
-        const provider = window.solana || window.solflare;
-        const signed = await provider.signAndSendTransaction(tx);
-        logMsg(`Prelievo/vendita FLUO inviato su Solana! Tx: ${signed.signature.slice(0, 12)}...`, "ok");
-        setTimeout(refreshSolanaBalances, 4000);
-      } catch (err) {
-        logMsg(`Errore firma prelievo Pump.it: ${err.message}`, "err");
-      }
     }
 
     async function withdrawToBingx() {
       const amt = parseFloat(document.getElementById("stakeAmountInput").value);
-      const dest = (document.getElementById("withdrawDestInput").value || FLUO_DEFAULT_DEST).trim();
+      const dest = document.getElementById("withdrawDestInput").value.trim();
 
       if (!state.apiKey || !state.secretKey) {
         logMsg("Inserisci prima le chiavi API BingX.", "err");
@@ -799,7 +705,7 @@
         return;
       }
       if (isNaN(amt) || amt <= 0 || !dest) {
-        logMsg("Inserisci importo > 0 e indirizzo di destinazione per il prelievo.", "err");
+        logMsg("Inserisci importo > 0 e indirizzo di destinazione per il prelievo BingX.", "err");
         return;
       }
 
@@ -972,7 +878,6 @@
     }
 
     function triggerKillSwitch() {
-      state.pumpTapping = false;
       state.bingxAutoBot = false;
       state.bingxTapping = false;
       state.twapActive = false;
@@ -982,29 +887,14 @@
       logMsg("KILL-SWITCH ATTIVATO: Tutti i motori automatici arrestati immediatamente.", "err");
     }
 
-    setInterval(() => {
-      if (state.stakedFluo > 0) {
-        state.stakingRewards += (state.stakedFluo * 1.428) / (365 * 86400 / 3);
-        localStorage.setItem("fluo_rewards", state.stakingRewards.toString());
-        updateStakingUI();
-      }
-      if (state.pumpTapping) {
-        logMsg(`[Pump.it HFT Tap] Scansione micro-spread su ${FLUO_MINT.slice(0, 6)}...`, "info");
-      }
-      if (state.bingxTapping && state.apiKey) {
-        logMsg(`[BingX HFT Tap] Analisi micro-impulso orderbook su ${state.selectedSymbol}`, "info");
-      }
-    }, 3000);
-
     setInterval(fetchFluoLive, 6000);
     setInterval(pollBingxTickers, 5000);
 
     renderAssetGrid();
-    updateStakingUI();
     fetchFluoLive();
     pollBingxTickers();
     if (state.apiKey && state.secretKey) refreshBingxAccount();
-    logMsg(`Sistema FLUO A.I inizializzato. Destinazione FLUO: ${FLUO_DEFAULT_DEST.slice(0, 6)}...${FLUO_DEFAULT_DEST.slice(-4)}`, "ok");
+    logMsg("Sistema FLUO A.I pronto: inserisci l'acquisto FLUO o invia sul wallet Phantom.", "ok");
   </script>
 </body>
 </html>
