@@ -1,7 +1,7 @@
 {
   "name": "token-fluo-cripto-full",
-  "version": "7.0.0",
-  "description": "Dashboard completa Token FLUO Cripto con indirizzo da Render, prezzo reale, portafoglio FLUO, staking reale, prelievi, rubrica, account e API exchange",
+  "version": "8.0.0",
+  "description": "Dashboard completa Token FLUO Cripto con sincronizzazione reale DEX/Pump.fun, API exchange, staking e account",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
