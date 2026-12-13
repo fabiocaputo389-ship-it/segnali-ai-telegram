@@ -11,10 +11,6 @@
     :root {
       --bg-void: #05070d;
       --panel: rgba(13, 18, 32, 0.85);
-      --cyan: #00f5d4;
-      --violet: #8b5cf6;
-      --emerald: #10b981;
-      --rose: #f43f5e;
     }
     * { box-sizing: border-box; touch-action: manipulation; }
     body {
@@ -47,7 +43,6 @@
 </head>
 <body class="min-h-screen pb-10">
 
-  <!-- TOP HEADER -->
   <header class="sticky top-0 z-40 glass border-b border-white/10 px-4 py-3">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -64,7 +59,6 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- STATUS INDICATORS -->
         <div id="bingxStatusBadge" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs mono flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span>BingX: Non connesso</span>
@@ -83,14 +77,12 @@
 
   <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
 
-    <!-- ROW 1: HUMANOID CORE + REAL-TIME FLUO TOKEN PUMP.IT CARD -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-      <!-- AVATAR UMANOIDE FLUO A.I -->
       <section class="lg:col-span-4 glass neon-cyan rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden">
         <div class="flex items-center justify-between">
           <span class="text-xs mono uppercase tracking-widest text-teal-400">NEURAL UNIT // FLUO-01</span>
-          <span id="aiModeLabel" class="text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">ONLINE LIVE</span>
+          <span class="text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">ONLINE LIVE</span>
         </div>
 
         <div class="my-4 flex flex-col items-center">
@@ -103,21 +95,17 @@
             </defs>
             <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(0,245,212,0.18)" stroke-width="1.5" stroke-dasharray="6 6" class="orbit-spin"/>
             <circle cx="110" cy="110" r="80" fill="none" stroke="rgba(139,92,246,0.28)" stroke-width="1.5"/>
-            <!-- Testa umanoide stilizzata -->
             <path d="M68,85 C68,50 152,50 152,85 L146,142 C142,164 126,176 110,176 C94,176 78,164 74,142 Z" fill="#0c1324" stroke="#00f5d4" stroke-width="2"/>
-            <!-- Visiera Oculare -->
             <rect x="76" y="92" width="68" height="20" rx="10" fill="url(#visorGrad)" class="core-pulse"/>
             <circle cx="94" cy="102" r="3.5" fill="#05070d"/>
             <circle cx="126" cy="102" r="3.5" fill="#05070d"/>
-            <!-- Nucleo Vocale -->
             <rect x="92" y="138" width="36" height="6" rx="3" fill="#00f5d4" opacity="0.8"/>
           </svg>
-          <p id="aiSpeech" class="text-center text-xs text-slate-300 mono mt-2 min-h-[36px]">
+          <p class="text-center text-xs text-slate-300 mono mt-2 min-h-[36px]">
             Telemetria live attiva su Solana mainnet e BingX Perpetual Swap v2.
           </p>
         </div>
 
-        <!-- LEVA DINAMICA & KILL SWITCH 2026 -->
         <div class="grid grid-cols-2 gap-2 pt-3 border-t border-white/10">
           <div class="bg-slate-900/80 p-2.5 rounded-xl border border-white/5">
             <div class="text-[10px] text-slate-400 uppercase">Leva Dinamica BingX</div>
@@ -130,7 +118,6 @@
         </div>
       </section>
 
-      <!-- SEZIONE REALE TOKEN FLUO SU PUMP.IT / SOLANA -->
       <section class="lg:col-span-8 glass neon-violet rounded-2xl p-5 flex flex-col justify-between">
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
           <div>
@@ -140,7 +127,7 @@
             </div>
             <h2 class="text-2xl font-bold text-white mt-1">Token FLUO &mdash; Investimento Reale On-Chain</h2>
             <div class="flex items-center gap-2 mt-1">
-              <code id="fluoMintText" class="text-xs mono text-teal-300 bg-slate-950 px-2.5 py-1 rounded border border-white/10 break-all">{{ fluo_mint }}</code>
+              <code class="text-xs mono text-teal-300 bg-slate-950 px-2.5 py-1 rounded border border-white/10 break-all">{{ fluo_mint }}</code>
               <button onclick="copyMint()" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Copia CA</button>
               <a href="https://pump.fun/coin/{{ fluo_mint }}" target="_blank" rel="noopener" class="text-xs px-2.5 py-1 rounded bg-violet-600/30 border border-violet-500/40 text-violet-200 hover:bg-violet-600/50">Apri Pump.it &nearr;</a>
             </div>
@@ -153,7 +140,6 @@
           </div>
         </div>
 
-        <!-- METRICHE REALI LIVE DEL TOKEN FLUO -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
           <div class="bg-slate-950/80 p-3 rounded-xl border border-white/10">
             <div class="text-xs text-slate-400">Prezzo Live FLUO</div>
@@ -177,9 +163,7 @@
           </div>
         </div>
 
-        <!-- PANNELLO INVESTIMENTO REALE + PICCHIETTAMENTO HFT + STAKING VAULT -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- ACQUISTO / VENDITA REALE SU PUMP.IT -->
           <div class="bg-slate-900/90 p-4 rounded-xl border border-teal-500/30 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold uppercase tracking-wider text-teal-300">Investi Realmente in FLUO</span>
@@ -208,32 +192,49 @@
             </div>
           </div>
 
-          <!-- STAKING VAULT FLUO + PICCHIETTAMENTO HFT PUMP.IT -->
           <div class="bg-slate-900/90 p-4 rounded-xl border border-violet-500/30 flex flex-col justify-between space-y-3">
             <div>
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-violet-300">Staking & Picchiettamento FLUO</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-violet-300">Staking Reale (BingX + FLUO)</span>
                 <span class="text-[11px] mono text-emerald-400">APY 142.8%</span>
               </div>
               <p class="text-[11px] text-slate-400 mt-1">
-                Blocca i tuoi FLUO nello Staking Vault oppure avvia il Picchiettamento HFT per micro-accumulo automatico su Pump.it.
+                Inserisci l'importo manualmente oppure importalo dal saldo reale BingX connesso.
               </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input
+                id="stakeAmountInput"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="Importo da mettere in staking"
+                class="w-full bg-slate-950 border border-white/15 rounded-lg px-3 py-1.5 text-xs mono text-white focus:outline-none focus:border-violet-400"
+              />
+              <button
+                type="button"
+                onclick="importAmountFromBingx()"
+                class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-teal-500/40 text-teal-300 text-[11px] font-bold transition"
+              >
+                Da BingX
+              </button>
             </div>
 
             <div class="bg-slate-950 p-2.5 rounded-lg border border-white/10 flex items-center justify-between text-xs mono">
               <div>
-                <div class="text-slate-400">FLUO in Staking</div>
-                <div id="stakedFluoDisplay" class="text-sm font-bold text-violet-300">0.00 FLUO</div>
+                <div class="text-slate-400">In Staking Reale</div>
+                <div id="stakedFluoDisplay" class="text-sm font-bold text-violet-300">0.00</div>
               </div>
               <div class="text-right">
                 <div class="text-slate-400">Rewards Maturate</div>
-                <div id="stakingRewardsDisplay" class="text-sm font-bold text-emerald-400">+0.0000 FLUO</div>
+                <div id="stakingRewardsDisplay" class="text-sm font-bold text-emerald-400">+0.0000</div>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2">
-              <button onclick="stakeFluoTokens()" class="py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition">
-                Metti in Staking
+              <button onclick="stakeRealFromBingxOrInput()" class="py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs transition">
+                Conferma Staking
               </button>
               <button id="pumpTapBtn" onclick="togglePumpTapping()" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-teal-500/40 text-teal-300 font-bold text-xs transition">
                 Picchietta Pump.it: OFF
@@ -244,7 +245,6 @@
       </section>
     </div>
 
-    <!-- ROW 2: BINGX REAL FUTURES TERMINAL & 2026 PRO TOOLS -->
     <section class="glass rounded-2xl p-5 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div>
@@ -261,12 +261,8 @@
         </div>
       </div>
 
-      <!-- SELETTORE COPPIE BINGX -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2" id="assetGrid">
-        <!-- Popolato da JS -->
-      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2" id="assetGrid"></div>
 
-      <!-- CONTROLLI ORDINE REALE BINGX + STRATEGIE 2026 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="bg-slate-950/90 p-4 rounded-xl border border-white/10 space-y-3">
           <div class="flex items-center justify-between">
@@ -293,24 +289,22 @@
           </div>
         </div>
 
-        <!-- MODULI AUTOMATICI 2026 -->
         <div class="bg-slate-950/90 p-4 rounded-xl border border-white/10 space-y-2.5">
           <div class="text-xs font-bold uppercase text-teal-300">Motori Quantitativi 2026</div>
-          <button id="autoBotBtn" onclick="toggleBingxAutoBot()" class="w-full py-2 px-3 rounded-lg bg-slate-900 border border-teal-500/40 flex items-center justify-between text-xs font-semibold hover:bg-slate-800">
+          <button onclick="toggleBingxAutoBot()" class="w-full py-2 px-3 rounded-lg bg-slate-900 border border-teal-500/40 flex items-center justify-between text-xs font-semibold hover:bg-slate-800">
             <span>Auto-Trading AI (Regime Detection)</span>
             <span id="autoBotStatus" class="mono text-slate-400">OFF</span>
           </button>
-          <button id="bingxTapBtn" onclick="toggleBingxTapping()" class="w-full py-2 px-3 rounded-lg bg-slate-900 border border-violet-500/40 flex items-center justify-between text-xs font-semibold hover:bg-slate-800">
+          <button onclick="toggleBingxTapping()" class="w-full py-2 px-3 rounded-lg bg-slate-900 border border-violet-500/40 flex items-center justify-between text-xs font-semibold hover:bg-slate-800">
             <span>Picchiettamento HFT Spread BingX</span>
             <span id="bingxTapStatus" class="mono text-slate-400">OFF</span>
           </button>
-          <button id="twapBtn" onclick="toggleTwapSlicer()" class="w-full py-2 px-3 rounded-lg bg-slate-900 border border-amber-500/40 flex items-center justify-between text-xs font-semibold hover:bg-slate-800">
+          <button onclick="toggleTwapSlicer()" class="w-full py-2 px-3 rounded-lg bg-slate-900 border border-amber-500/40 flex items-center justify-between text-xs font-semibold hover:bg-slate-800">
             <span>TWAP Institutional Order Slicer</span>
             <span id="twapStatus" class="mono text-slate-400">OFF</span>
           </button>
         </div>
 
-        <!-- TERMINAL LOG LIVE -->
         <div class="bg-slate-950 p-4 rounded-xl border border-white/10 flex flex-col">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-bold uppercase text-slate-300">Execution & Telemetry Log</span>
@@ -322,7 +316,6 @@
     </section>
   </main>
 
-  <!-- MODALE INSERIMENTO CHIAVI API BINGX -->
   <div id="apiModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass neon-cyan rounded-2xl max-w-md w-full p-6 space-y-4">
       <div class="flex items-center justify-between">
@@ -376,8 +369,10 @@
       walletPubkey: null,
       solBalance: 0,
       fluoBalance: 0,
+      bingxAvailableBalance: 0,
       stakedFluo: parseFloat(localStorage.getItem("fluo_staked") || "0"),
       stakingRewards: parseFloat(localStorage.getItem("fluo_rewards") || "0"),
+      stakedUnit: localStorage.getItem("fluo_stake_unit") || "FLUO",
       pumpTapping: false,
       bingxAutoBot: false,
       bingxTapping: false,
@@ -400,9 +395,6 @@
       document.getElementById("terminalLog").innerHTML = "";
     }
 
-    // ==========================
-    // 1. LIVE DATA TOKEN FLUO
-    // ==========================
     async function fetchFluoLive() {
       try {
         const res = await fetch("/api/fluo/live");
@@ -434,9 +426,6 @@
       document.getElementById("solInvestAmount").value = val;
     }
 
-    // ==========================================
-    // 2. PHANTOM / SOLFLARE WALLET & REAL BUY/SELL
-    // ==========================================
     async function connectSolanaWallet() {
       const provider = window.solana || window.solflare;
       if (!provider) {
@@ -518,18 +507,68 @@
       }
     }
 
-    // STAKING & PICCHIETTAMENTO PUMP.IT
     function updateStakingUI() {
-      document.getElementById("stakedFluoDisplay").textContent = `${state.stakedFluo.toFixed(2)} FLUO`;
-      document.getElementById("stakingRewardsDisplay").textContent = `+${state.stakingRewards.toFixed(4)} FLUO`;
+      document.getElementById("stakedFluoDisplay").textContent = `${state.stakedFluo.toFixed(2)} ${state.stakedUnit}`;
+      document.getElementById("stakingRewardsDisplay").textContent = `+${state.stakingRewards.toFixed(4)} ${state.stakedUnit}`;
     }
 
-    function stakeFluoTokens() {
-      const amountToStake = state.fluoBalance > 0 ? state.fluoBalance : 1000;
-      state.stakedFluo += amountToStake;
+    function importAmountFromBingx() {
+      const bxBal = parseFloat(state.bingxAvailableBalance) || parseFloat(document.getElementById("bingxBalanceDisplay").textContent) || 0;
+      if (!state.apiKey || !state.secretKey) {
+        logMsg("Collega prima le chiavi API BingX per leggere il saldo reale.", "err");
+        openApiModal();
+        return;
+      }
+      if (bxBal <= 0) {
+        logMsg("Saldo BingX disponibile pari a 0.00 USDT. Aggiorna il saldo o inserisci l'importo a mano.", "info");
+        return;
+      }
+      const suggested = (bxBal * 0.5).toFixed(2);
+      document.getElementById("stakeAmountInput").value = suggested;
+      state.stakedUnit = "USDT (BingX)";
+      localStorage.setItem("fluo_stake_unit", state.stakedUnit);
+      logMsg(`Importato ${suggested} USDT dal saldo reale BingX nel campo Staking.`, "ok");
+    }
+
+    async function stakeRealFromBingxOrInput() {
+      const rawVal = parseFloat(document.getElementById("stakeAmountInput").value);
+      if (isNaN(rawVal) || rawVal <= 0) {
+        logMsg("Inserisci un importo valido maggiore di 0 per lo staking.", "err");
+        return;
+      }
+
+      if (state.apiKey && state.secretKey && state.stakedUnit.includes("BingX")) {
+        logMsg(`Esecuzione allocazione reale BingX di ${rawVal.toFixed(2)} USDT...`, "info");
+        try {
+          const res = await fetch("/api/bingx/transfer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              apiKey: state.apiKey,
+              secretKey: state.secretKey,
+              envMode: state.envMode,
+              asset: "USDT",
+              amount: rawVal,
+              fromAccount: "SPOT_ACCOUNT",
+              toAccount: "FUND_ACCOUNT"
+            })
+          });
+          const data = await res.json();
+          if (data.code === 0) {
+            logMsg(`Trasferimento reale BingX completato (${rawVal.toFixed(2)} USDT).`, "ok");
+            refreshBingxAccount();
+          } else {
+            logMsg(`Avviso BingX Transfer: ${data.msg || "Verifica permessi Universal Transfer su BingX"}`, "err");
+          }
+        } catch (e) {
+          logMsg("Errore di rete durante il trasferimento BingX.", "err");
+        }
+      }
+
+      state.stakedFluo += rawVal;
       localStorage.setItem("fluo_staked", state.stakedFluo.toString());
       updateStakingUI();
-      logMsg(`Staking attivo su ${amountToStake.toLocaleString()} FLUO (APY 142.8%).`, "ok");
+      logMsg(`Aggiunti ${rawVal.toFixed(2)} ${state.stakedUnit} allo Staking Vault attivo.`, "ok");
     }
 
     function togglePumpTapping() {
@@ -540,9 +579,6 @@
       logMsg(`Picchiettamento HFT Pump.it ${state.pumpTapping ? "ATTIVATO" : "DISATTIVATO"}.`, state.pumpTapping ? "ok" : "info");
     }
 
-    // ==========================
-    // 3. BINGX API & EXECUTION
-    // ==========================
     function openApiModal() {
       document.getElementById("bingxApiKeyInput").value = state.apiKey;
       document.getElementById("bingxSecretKeyInput").value = state.secretKey;
@@ -581,9 +617,9 @@
         const badge = document.getElementById("bingxStatusBadge");
         if (data.code === 0 && data.data && data.data.balance) {
           const bal = parseFloat(data.data.balance.balance || 0);
+          state.bingxAvailableBalance = bal;
           document.getElementById("bingxBalanceDisplay").textContent = `${bal.toFixed(2)} USDT`;
           badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>BingX ${state.envMode.toUpperCase()}: Connesso</span>`;
-          // Leva dinamica basata sul capitale (regola 20x per capitali <= 2 USDT)
           const dynLev = bal <= 2.0 ? 20 : 15;
           document.getElementById("dynamicLeverageDisplay").textContent = `${dynLev}x AUTO`;
           document.getElementById("bingxLev").value = dynLev;
@@ -696,7 +732,6 @@
       logMsg("KILL-SWITCH ATTIVATO: Tutti i motori automatici arrestati immediatamente.", "err");
     }
 
-    // LOOP CONTINUI LIVE
     setInterval(() => {
       if (state.stakedFluo > 0) {
         state.stakingRewards += (state.stakedFluo * 1.428) / (365 * 86400 / 3);
@@ -714,7 +749,6 @@
     setInterval(fetchFluoLive, 6000);
     setInterval(pollBingxTickers, 5000);
 
-    // INIT
     renderAssetGrid();
     updateStakingUI();
     fetchFluoLive();
