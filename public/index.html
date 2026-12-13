@@ -224,7 +224,6 @@
       flex-wrap: wrap;
     }
 
-    /* Staking stepper e tendine */
     .staking-step {
       display: grid;
       grid-template-columns: 28px 1fr;
@@ -403,7 +402,6 @@
 </head>
 <body>
   <div class="container">
-    <!-- TOP HERO -->
     <header class="hero-top" id="view-dashboard">
       <div class="top-bar">
         <div class="top-left">
@@ -438,12 +436,11 @@
     </header>
 
     <main class="sections">
-      <!-- INDIRIZZO TOKEN FLUO LETTO DA RENDER -->
       <div class="fluo-address-strip" id="fluo-section">
         <div>
           <div style="font-size:0.78rem; color:var(--muted); font-weight:700;">TOKEN FLUO CRIPTO • INDIRIZZO DA RENDER (<span id="fluo-chain">solana</span>)</div>
           <div class="addr-code" id="fluo-address">Caricamento indirizzo...</div>
-          <div style="font-size:0.75rem; color:var(--muted); margin-top:3px;" id="fluo-source">Fonte prezzo: -</div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:3px;" id="fluo-source">Fonte: -</div>
         </div>
         <div style="display:flex; gap:8px;">
           <button class="btn-mini" id="copy-fluo-addr">Copia indirizzo</button>
@@ -451,37 +448,34 @@
         </div>
       </div>
 
-      <!-- BANNER VIOLA -->
       <div class="banner-purple" id="purple-limit-banner">
         <span>◎ Aumenta il limite di acquisto dei token</span>
         <span>&gt;</span>
       </div>
 
-      <!-- PREZZO GLOBALE DEL TOKEN -->
       <div class="card">
         <div class="card-head">
           <span>Prezzo globale del token</span>
           <span>&gt;</span>
         </div>
-        <div class="metric-big" id="fluo-global-price">50.3592 $</div>
+        <div class="metric-big" id="fluo-global-price">0 $</div>
         <div class="metric-meta">
-          <span id="fluo-price-change">0 %</span>
-          <span>1 Mese</span>
+          <span id="fluo-price-change">0.00 %</span>
+          <span>24h / 1 Mese</span>
         </div>
         <div class="line-bar"></div>
         <div class="dash-line"></div>
       </div>
 
-      <!-- PORTAFOGLIO DI TOKEN + FONDO DI RISERVA -->
       <div class="two-cards">
         <div class="card">
           <div class="card-head">
             <span>Portafoglio di token</span>
             <span>&gt;</span>
           </div>
-          <div class="metric-big" id="fluo-portfolio-val">1,614.7569 $</div>
+          <div class="metric-big" id="fluo-portfolio-val">0 $</div>
           <div class="metric-meta">
-            <span id="fluo-tokens-qty">Investito: 1,614.76 $</span>
+            <span id="fluo-tokens-qty">Investito: 0 $</span>
             <span>1 Mese</span>
           </div>
           <div class="line-bar"></div>
@@ -493,13 +487,12 @@
             <span>Fondo di riserva e distribuzione dei dividendi</span>
             <span>&gt;</span>
           </div>
-          <div class="metric-big" id="reserve-fund-val">169,818,730.75 $</div>
-          <div style="color:#f87171; font-weight:700; font-size:0.9rem; margin-bottom:6px;" id="reserve-delta">-8,318.65 $</div>
+          <div class="metric-big" id="reserve-fund-val">0 $</div>
+          <div style="color:#f87171; font-weight:700; font-size:0.9rem; margin-bottom:6px;" id="reserve-delta">0 $</div>
           <div style="font-size:0.84rem; color:#d6dcf5;">Prossimi pagamenti dei dividendi da annunciare</div>
         </div>
       </div>
 
-      <!-- PRIORITY BUY BACK TICKETS -->
       <div class="sec-heading">
         <span>Priority Buy Back Tickets</span>
         <span style="font-size:1rem; color:var(--muted);">⌄</span>
@@ -512,7 +505,6 @@
         </div>
       </div>
 
-      <!-- TOKEN DISTRIBUITI / FASI DEI TOKEN -->
       <div class="sec-heading">Token distribuiti</div>
       <div class="card">
         <div class="card-head" style="margin-bottom:0;">
@@ -533,14 +525,13 @@
         <div style="color:var(--muted); font-size:0.84rem; margin-bottom:14px;">20 ott - 24 ott 2026</div>
         <div class="kv-list">
           <div class="kv-row"><span style="color:var(--muted);">Disponibili per me</span><strong id="phase-tokens-qty">0 FLUO</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">Investito reale FLUO</span><strong id="phase-invested-usd">1,614.7569 $</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">Prezzo</span><strong id="phase-price-usd">50.3592 $</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">Investito reale FLUO</span><strong id="phase-invested-usd">0 $</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">Prezzo</span><strong id="phase-price-usd">0 $</strong></div>
           <div class="kv-row"><span style="color:var(--muted);">Stato</span><strong>Attivo / Pronto</strong></div>
         </div>
         <button class="btn-outline-pill" id="sell-fluo-btn">Vendi token FLUO</button>
       </div>
 
-      <!-- GRAFICO PROFITTI -->
       <div class="sec-heading">Grafico profitti</div>
       <div class="tabs-row">
         <button class="tab-pill active" data-chart-filter="all">Tutto</button>
@@ -561,15 +552,14 @@
         </div>
       </div>
 
-      <!-- OPERAZIONI ATTIVE / 1-CLICK -->
       <div class="card" id="view-trading">
         <div style="text-align:center; color:var(--muted); font-size:0.9rem; margin-bottom:12px;" id="active-ops-msg">
-          Attualmente non ci sono operazioni attive per il tuo conto AlgosOne
+          Attualmente non ci sono operazioni attive
         </div>
         <div id="pending-signals-box"></div>
         <div style="text-align:center; font-weight:800; font-size:1.1rem; margin:12px 0 6px;">Ricarica il tuo saldo</div>
         <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin-bottom:14px;">
-          Il trading inizierà automaticamente se hai raggiunto il Livello 1 e dopo aver ripristinato il saldo da 150$
+          Il trading inizierà dopo aver impostato il saldo o collegato l'API exchange
         </div>
         <div class="two-cards">
           <button class="btn-outline-pill" style="margin-top:0;" id="quick-deposit-btn">Deposito</button>
@@ -577,42 +567,37 @@
         </div>
       </div>
 
-      <!-- OPERAZIONI CHIUSE -->
       <div class="sec-heading">Operazioni chiuse</div>
       <div id="closed-trades-list"></div>
 
-      <!-- OPERAZIONI GLOBALI -->
       <div class="sec-heading">Operazioni globali</div>
       <div class="card" id="global-ops-list"></div>
 
-      <!-- OPERAZIONI DI TRADING -->
       <div class="sec-heading">Operazioni di trading</div>
       <div class="card">
         <div class="kv-list" style="margin-top:0;">
-          <div class="kv-row"><span style="color:var(--muted);">🏆 Livello dell'account</span><strong id="op-level-num">3</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">⇅ Auto Approved scambia oggi</span><strong id="op-auto-today">0 / 6</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">◎ Limite totale di approvazione giornaliera per 1Click</span><strong id="op-1click-today">0 / 12</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">🏆 Livello dell'account</span><strong id="op-level-num">1</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">⇅ Auto Approved scambia oggi</span><strong id="op-auto-today">0 / 2</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">◎ Limite totale di approvazione giornaliera per 1Click</span><strong id="op-1click-today">0 / 5</strong></div>
           <div class="kv-row"><span style="color:var(--muted);">📡 Banca di operazioni</span><strong id="op-bank-val">0</strong></div>
           <div class="kv-row" style="border-bottom:none;"><span style="color:var(--muted);">⚖ Strategia di trading</span><strong id="op-strategy-val">Rischio standard</strong></div>
         </div>
       </div>
 
-      <!-- LIVELLI -->
       <div id="view-levels" class="card">
         <div class="ring-wrap">
           <div class="ring" id="level-ring">
             <div class="ring-center">
-              <div class="ring-num" id="ring-level-num">3</div>
+              <div class="ring-num" id="ring-level-num">1</div>
               <div class="ring-sub">IL TUO LIVELLO</div>
             </div>
           </div>
         </div>
-        <div style="text-align:center; font-size:1.35rem; font-weight:800;" id="points-progress-text">3,129 / 10,000</div>
+        <div style="text-align:center; font-size:1.35rem; font-weight:800;" id="points-progress-text">0 / 1,500</div>
         <div style="text-align:center; color:var(--muted); font-size:0.88rem; margin-top:4px;">Il tuo saldo punti</div>
         <button class="btn-teal-full" id="toggle-auto-btn">Attiva / Disattiva Auto Trading</button>
       </div>
 
-      <!-- PICCHETTAMENTO REALE SU TOKEN FLUO CRIPTO -->
       <div id="view-staking" class="card">
         <div style="font-size:1.25rem; font-weight:800; margin-bottom:14px;">Picchettamento • Token FLUO Cripto</div>
 
@@ -643,7 +628,7 @@
               </div>
               <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; justify-content:space-between; font-size:0.9rem;">
                 <span style="color:var(--muted);">In staking reale su FLUO</span>
-                <strong id="staking-active-usd">~0 $</strong>
+                <strong id="staking-active-usd">~0 FLUO (0.00 $)</strong>
               </div>
             </div>
           </div>
@@ -679,7 +664,7 @@
             <label for="staking-amount-input">Quantità Token FLUO</label>
             <input type="number" id="staking-amount-input" step="0.0001" min="0.0001" placeholder="Es. 5" value="5" />
             <div style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;" id="staking-est-reward">
-              Controvalore: 251.80 $ • Ricompensa annua stimata: +0.3250 FLUO
+              Controvalore: 0.00 $ • Ricompensa annua stimata: +0.3250 FLUO
             </div>
             <button class="btn-teal-full" id="create-fluo-staking-btn">Attiva Staking FLUO</button>
           </div>
@@ -691,7 +676,6 @@
         </div>
       </div>
 
-      <!-- TENDINA / MENU ACCOUNT COMPLETO (COME SCREENSHOT 10) -->
       <div id="view-account">
         <div class="profile-header-card">
           <div>
@@ -718,7 +702,6 @@
     </main>
   </div>
 
-  <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
     <button class="bnav-btn active" data-nav="view-dashboard">🏠<span>Dashboard</span></button>
     <button class="bnav-btn" data-nav="view-account">💼<span>Saldo</span></button>
@@ -814,14 +797,14 @@
       els.planBoxDesc.textContent = selectedPlan.description;
 
       const qty = Math.max(0, Number(els.stakingAmountInput.value || 0));
-      const price = Math.max(0.000001, Number((currentState && currentState.fluoTokenPriceUsd) || 50.3592));
+      const price = Math.max(0, Number((currentState && currentState.fluoTokenPriceUsd) || 0));
       const estUsd = qty * price;
       const estYearlyTokens = qty * (Number(selectedPlan.apy || 6.5) / 100);
       els.stakingEstReward.textContent = `Controvalore: ${fmtUsd(estUsd, 2)} • Ricompensa annua stimata: +${estYearlyTokens.toFixed(4)} FLUO`;
     }
 
     function renderAccountTabPanel(s) {
-      const priceUsd = Number(s.fluoTokenPriceUsd || 50.3592);
+      const priceUsd = Number(s.fluoTokenPriceUsd || 0);
       const investedUsd = Number(s.fluoInvestedUsd || 0);
 
       if (activeAccountTab === 'profilo') {
@@ -843,7 +826,7 @@
             </div>
             <div>
               <label for="input-fluo-price">Prezzo globale FLUO ($)</label>
-              <input type="number" id="input-fluo-price" step="0.0001" min="0.000001" value="${priceUsd}" />
+              <input type="number" id="input-fluo-price" step="0.00000001" min="0" value="${priceUsd}" />
             </div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -883,7 +866,7 @@
         const invs = s.invoices || [];
         els.accountDetailPanel.innerHTML = `
           <div style="font-weight:800; font-size:1rem; margin-bottom:10px;">Fatture & Commissioni</div>
-          ${invs.map((inv) => `
+          ${invs.length === 0 ? '<div style="color:var(--muted); font-size:0.84rem;">Nessuna fattura registrata.</div>' : invs.map((inv) => `
             <div class="kv-row">
               <div><strong>${inv.id}</strong> • ${inv.title}<div style="font-size:0.78rem; color:var(--muted);">${inv.date}</div></div>
               <strong>$${Number(inv.amountUsd || 0).toFixed(2)} • ${inv.status}</strong>
@@ -926,7 +909,7 @@
           <input type="text" id="book-address" placeholder="Incolla indirizzo" />
           <button class="btn-mini" onclick="addAddressBook()">Salva in Rubrica</button>
           <div class="kv-list" style="margin-top:12px;">
-            ${book.map((b) => `
+            ${book.length === 0 ? '<div style="color:var(--muted); font-size:0.84rem;">Nessun indirizzo in rubrica.</div>' : book.map((b) => `
               <div class="kv-row">
                 <div><strong>${b.label}</strong> (${b.chain})<div class="addr-code">${b.address}</div></div>
               </div>
@@ -937,7 +920,7 @@
         els.accountDetailPanel.innerHTML = `
           <div style="font-weight:800; font-size:1rem; margin-bottom:8px;">Programma Referral</div>
           <div class="kv-row"><span style="color:var(--muted);">Codice invito</span><strong>${s.referralCode || 'FLUO-FABIO-2026'}</strong></div>
-          <div class="kv-row"><span style="color:var(--muted);">Inviti attivi</span><strong>${s.referralCount || 1}</strong></div>
+          <div class="kv-row"><span style="color:var(--muted);">Inviti attivi</span><strong>${s.referralCount || 0}</strong></div>
           <div class="kv-row" style="border-bottom:none;"><span style="color:var(--muted);">Bonus accumulato</span><strong>$${Number(s.referralBonusUsd || 0).toFixed(2)}</strong></div>
         `;
       }
@@ -945,8 +928,8 @@
 
     function render(s) {
       currentState = s;
-      const lvl = s.levelInfo || { level: 3, maxPoints: 10000, autoLimit: 6, oneClickLimit: 12 };
-      const priceUsd = Number(s.fluoTokenPriceUsd || 50.3592);
+      const lvl = s.levelInfo || { level: 1, maxPoints: 1500, autoLimit: 2, oneClickLimit: 5 };
+      const priceUsd = Number(s.fluoTokenPriceUsd || 0);
       const investedUsd = Number(s.fluoInvestedUsd || 0);
       const tokenQty = Number(s.fluoTokenAmount || 0);
       const portfolioUsd = Number(s.fluoPortfolioValueUsd ?? (tokenQty * priceUsd));
@@ -959,9 +942,10 @@
 
       els.fluoChain.textContent = s.fluoChain || 'solana';
       els.fluoAddress.textContent = s.fluoTokenAddress || 'Non impostato';
-      els.fluoSource.textContent = `Fonte prezzo: ${s.fluoPriceSource || 'Configurato'} • Portafoglio: ${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO • In staking: ${stakedTokens.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO`;
+      const syncTime = s.fluoLastSyncedAt ? new Date(s.fluoLastSyncedAt).toLocaleTimeString('it-IT') : 'mai';
+      els.fluoSource.textContent = `Fonte: ${s.fluoPriceSource || '-'} • Sync: ${syncTime} • Portafoglio: ${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO • In staking: ${stakedTokens.toLocaleString('en-US', { maximumFractionDigits: 6 })} FLUO`;
 
-      els.fluoGlobalPrice.textContent = fmtUsd(priceUsd, 4);
+      els.fluoGlobalPrice.textContent = priceUsd > 0 ? `${priceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 })} $` : '0 $';
       els.fluoPriceChange.textContent = `${Number(s.fluoPriceChange1mPct || 0).toFixed(2)} %`;
 
       els.fluoPortfolioVal.textContent = fmtUsd(portfolioUsd, 4);
@@ -973,7 +957,7 @@
       els.buybackTickets.textContent = s.buyBackTickets || 0;
       els.phaseTokensQty.textContent = `${tokenQty.toLocaleString('en-US', { maximumFractionDigits: 4 })} FLUO`;
       els.phaseInvestedUsd.textContent = fmtUsd(investedUsd, 4);
-      els.phasePriceUsd.textContent = fmtUsd(priceUsd, 4);
+      els.phasePriceUsd.textContent = priceUsd > 0 ? `${priceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 })} $` : '0 $';
 
       els.profit7dVal.textContent = `${Number(s.profit7d || 0).toFixed(2)} $`;
 
@@ -991,7 +975,7 @@
 
       const sigs = s.pendingSignals || [];
       if (sigs.length === 0) {
-        els.activeOpsMsg.textContent = 'Attualmente non ci sono operazioni attive per il tuo conto AlgosOne';
+        els.activeOpsMsg.textContent = 'Attualmente non ci sono operazioni attive';
         els.pendingSignalsBox.innerHTML = '';
       } else {
         els.activeOpsMsg.textContent = `Segnali 1-Click pronti (${sigs.length})`;
@@ -1009,22 +993,35 @@
         `).join('');
       }
 
-      els.closedTradesList.innerHTML = (s.closedTrades || []).slice(0, 6).map((t) => `
-        <div class="trade-row">
-          <span>${t.pair}</span>
-          <span style="color:var(--muted); font-weight:600;">${t.date}</span>
-          <span style="background:rgba(255,255,255,0.08); padding:3px 8px; border-radius:6px; font-size:0.78rem;">${t.tag || 'HY'}</span>
-          <span style="color:${t.pnlUsd >= 0 ? '#4ade80' : '#f87171'};">${Number(t.pnlUsd).toFixed(2)} $ ⌃</span>
-        </div>
-      `).join('');
+      if (!s.closedTrades || s.closedTrades.length === 0) {
+        els.closedTradesList.innerHTML = '<div class="card" style="color:var(--muted); font-size:0.88rem;">Nessuna operazione chiusa registrata.</div>';
+      } else {
+        els.closedTradesList.innerHTML = s.closedTrades.slice(0, 6).map((t) => `
+          <div class="trade-row">
+            <span>${t.pair}</span>
+            <span style="color:var(--muted); font-weight:600;">${t.date}</span>
+            <span style="background:rgba(255,255,255,0.08); padding:3px 8px; border-radius:6px; font-size:0.78rem;">${t.tag || 'HY'}</span>
+            <span style="color:${t.pnlUsd >= 0 ? '#4ade80' : '#f87171'};">${Number(t.pnlUsd).toFixed(2)} $ ⌃</span>
+          </div>
+        `).join('');
+      }
 
-      els.globalOpsList.innerHTML = (s.globalOperations || []).map((g, idx) => `
-        <div class="kv-row" style="${idx === (s.globalOperations.length - 1) ? 'border-bottom:none;' : ''}">
-          <strong>${g.pair}</strong>
-          <span style="color:var(--muted); font-weight:600;">${g.side}</span>
-          <strong style="color:${g.pnlUsd >= 0 ? '#4ade80' : '#f87171'};">${g.pnlUsd >= 0 ? '+' : ''}${Number(g.pnlUsd).toFixed(2)} USD</strong>
-        </div>
-      `).join('');
+      if (!s.globalOperations || s.globalOperations.length === 0) {
+        els.globalOpsList.innerHTML = '<div style="color:var(--muted); font-size:0.86rem;">Nessun mercato/pool pubblico rilevato per l’indirizzo attuale.</div>';
+      } else {
+        els.globalOpsList.innerHTML = s.globalOperations.map((g, idx) => {
+          const rightText = g.isMcap
+            ? `MCap $${Number(g.pnlUsd).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+            : `${Number(g.pnlUsd) >= 0 ? '+' : ''}${Number(g.pnlUsd).toFixed(2)} %`;
+          return `
+            <div class="kv-row" style="${idx === (s.globalOperations.length - 1) ? 'border-bottom:none;' : ''}">
+              <strong>${g.pair}</strong>
+              <span style="color:var(--muted); font-weight:600;">${g.side}</span>
+              <strong style="color:${Number(g.pnlUsd) >= 0 ? '#4ade80' : '#f87171'};">${rightText}</strong>
+            </div>
+          `;
+        }).join('');
+      }
 
       els.opLevelNum.textContent = lvl.level;
       els.opAutoToday.textContent = `${s.autoApprovedToday || 0} / ${lvl.autoLimit}`;
