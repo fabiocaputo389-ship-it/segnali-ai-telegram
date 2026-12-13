@@ -11,6 +11,8 @@ app = Flask(__name__)
 CORS(app)
 
 FLUO_MINT = "3R4Zb1aSDmZtPsdL4beUfM5ZiC37d3pUxspfJxiipump"
+FLUO_DESTINATION_ADDRESS = "AEfzvmRSWMS2buceVKdQYpxd2o7j3utXkU3LMswL7dtw"
+SOLANA_RPC_URL = os.getenv("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com")
 BINGX_LIVE_URL = "https://open-api.bingx.com"
 BINGX_VST_URL = "https://open-api-vst.bingx.com"
 
@@ -31,7 +33,11 @@ def get_bingx_base(env_mode: str) -> str:
 
 @app.route("/")
 def index():
-    return render_template("index.html", fluo_mint=FLUO_MINT)
+    return render_template(
+        "index.html",
+        fluo_mint=FLUO_MINT,
+        fluo_dest=FLUO_DESTINATION_ADDRESS
+    )
 
 
 # ==========================================
@@ -41,6 +47,7 @@ def index():
 def fluo_live_data():
     result = {
         "mint": FLUO_MINT,
+        "destination": FLUO_DESTINATION_ADDRESS,
         "symbol": "FLUO",
         "name": "FLUO",
         "priceUsd": 0.0,
@@ -147,6 +154,69 @@ def fluo_build_tx():
 
 
 # =========================================================
+# 2B. DIRECT SPL TOKEN TRANSFER FOR FLUO TO DESTINATION
+# =========================================================
+@app.route("/api/fluo/transfer-tx", methods=["POST"])
+def fluo_transfer_tx():
+    """
+    Recupera decimali e blockhash recente su Solana per consentire al frontend
+    di firmare e inviare realmente il trasferimento SPL di FLUO verso destination.
+    """
+    body = request.get_json(force=True)
+    sender = body.get("sender", "").strip()
+    destination = (body.get("destination") or FLUO_DESTINATION_ADDRESS).strip()
+    amount = float(body.get("amount", 0))
+
+    if not sender:
+        return jsonify({"error": "Collega prima il wallet mittente Solana."}), 400
+    if not destination:
+        return jsonify({"error": "Indirizzo di destinazione mancante."}), 400
+    if amount <= 0:
+        return jsonify({"error": "Inserisci un importo valido maggiore di 0."}), 400
+
+    try:
+        supply_resp = requests.post(
+            SOLANA_RPC_URL,
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "getTokenSupply",
+                "params": [FLUO_MINT]
+            },
+            timeout=8
+        ).json()
+        decimals = int((((supply_resp.get("result") or {}).get("value") or {}).get("decimals")) or 6)
+
+        bh_resp = requests.post(
+            SOLANA_RPC_URL,
+            json={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "getLatestBlockhash",
+                "params": [{"commitment": "confirmed"}]
+            },
+            timeout=8
+        ).json()
+        blockhash = (((bh_resp.get("result") or {}).get("value") or {}).get("blockhash"))
+        if not blockhash:
+            return jsonify({"error": "Impossibile ottenere il blockhash recente da Solana RPC."}), 502
+
+        raw_amount = int(round(amount * (10 ** decimals)))
+        return jsonify({
+            "status": "ok",
+            "mint": FLUO_MINT,
+            "sender": sender,
+            "destination": destination,
+            "amountUi": amount,
+            "decimals": decimals,
+            "rawAmount": str(raw_amount),
+            "blockhash": blockhash
+        })
+    except Exception as e:
+        return jsonify({"error": f"Errore preparazione trasferimento FLUO: {str(e)}"}), 500
+
+
+# =========================================================
 # 3. BINGX LIVE ACCOUNT, TRANSFER, WITHDRAW & FUTURES
 # =========================================================
 @app.route("/api/bingx/ticker", methods=["GET"])
@@ -226,7 +296,7 @@ def bingx_withdraw():
     env_mode = body.get("envMode", "live")
 
     coin = body.get("coin", "USDT").strip().upper()
-    address = body.get("address", "").strip()
+    address = (body.get("address") or FLUO_DESTINATION_ADDRESS).strip()
     amount = float(body.get("amount", 0))
     network = body.get("network", "SOL").strip().upper()
 
