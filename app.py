@@ -32,7 +32,7 @@ def get_bingx_base(env_mode: str) -> str:
 
 @app.route("/healthz", methods=["GET"])
 def healthz():
-    return jsonify({"status": "ok", "mint": FLUO_MINT})
+    return jsonify({"status": "ok", "mint": FLUO_MINT, "destination": FLUO_DESTINATION_ADDRESS})
 
 
 @app.route("/", methods=["GET"])
@@ -113,7 +113,7 @@ def fluo_live_data():
 @app.route("/api/fluo/build-tx", methods=["POST"])
 def fluo_build_tx():
     body = request.get_json(force=True)
-    public_key = body.get("publicKey", "").strip()
+    public_key = (body.get("publicKey") or FLUO_DESTINATION_ADDRESS).strip()
     action = body.get("action", "buy")
     amount = body.get("amount", 0.05)
     denominated_in_sol = body.get("denominatedInSol", "true")
@@ -122,7 +122,7 @@ def fluo_build_tx():
     pool = body.get("pool", "auto")
 
     if not public_key:
-        return jsonify({"error": "Inserisci o collega il portafoglio FLUO (Solana)."}), 400
+        return jsonify({"error": "Indirizzo portafoglio FLUO mancante."}), 400
 
     payload = {
         "publicKey": public_key,
@@ -143,7 +143,7 @@ def fluo_build_tx():
         )
         if resp.status_code == 200:
             tx_b64 = base64.b64encode(resp.content).decode("utf-8")
-            return jsonify({"status": "ok", "txBase64": tx_b64})
+            return jsonify({"status": "ok", "txBase64": tx_b64, "mint": FLUO_MINT, "publicKey": public_key})
         return jsonify({"error": f"PumpPortal risposta {resp.status_code}: {resp.text}"}), 400
     except Exception as e:
         return jsonify({"error": f"Errore generazione transazione: {str(e)}"}), 500
@@ -221,5 +221,5 @@ def bingx_order():
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
+    port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port, debug=False)
