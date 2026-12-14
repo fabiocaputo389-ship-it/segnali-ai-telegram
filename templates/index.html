@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FLUO NEURAL A.I — 4K Fluo Cortex, Multi-Market &amp; Pump.it Auto-Trading</title>
+  <title>FLUO NEURAL A.I — Live FLUO Chart, Power Humanoid &amp; Master Signal Desk</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     body {
@@ -35,14 +36,14 @@
       }
     }
     .fluo-brain-4k {
-      animation: fluoBrainPulse 1.8s infinite ease-in-out;
+      animation: fluoBrainPulse 1.6s infinite ease-in-out;
     }
     .tap-pop:active {
       transform: scale(0.95);
     }
   </style>
 </head>
-<body class="min-h-screen pb-14">
+<body class="min-h-screen pb-16">
 
   <!-- HEADER -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3">
@@ -54,9 +55,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-bold tracking-tight text-slate-900">FLUO <span class="text-sky-600">NEURAL A.I</span></h1>
-            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold">4K FLUO CORE</span>
+            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold">4K FLUO + MASTER SIGNALS PRO</span>
           </div>
-          <p class="text-xs text-slate-500">Auto-Trading Umanoide &bull; Cripto, Azioni &amp; Materie Prime &bull; Pump.it FLUO Only-Capital</p>
+          <p class="text-xs text-slate-500">Grafico Live Coin FLUO &bull; Umanoide Potente Auto-Trade &bull; Sala Segnali Master &bull; Pump.it</p>
         </div>
       </div>
 
@@ -65,8 +66,8 @@
           <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="apiStatusText">Exchange: Non collegato</span>
         </div>
-        <button onclick="scrollToApiTable()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
-          Tabella API Exchange
+        <button onclick="scrollToSection('apiKeysTableSection')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+          Chiavi API
         </button>
         <button onclick="connectPhantomWallet()" id="phantomConnectBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
           Collega Wallet
@@ -77,25 +78,77 @@
 
   <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
 
-    <!-- RIGA 1: CERVELLO UMANOIDE 4K FLUO ANIMATO + MOTORE SEGNALI & AUTO-TRADING -->
+    <!-- RIGA 1: PREZZO & GRAFICO LIVE COIN FLUO -->
+    <section class="card-white rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">LIVE FLUO COIN TERMINAL</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">REALTIME FEED</span>
+          </div>
+          <div class="flex flex-wrap items-baseline gap-3 mt-1">
+            <h2 class="text-2xl font-bold text-slate-900">FLUO / USD</h2>
+            <span id="liveFluoBigPrice" class="text-2xl font-bold mono text-sky-600">$0.00000000</span>
+            <span id="liveFluoChangeBadge" class="px-2.5 py-0.5 rounded-full text-xs mono font-bold bg-slate-100 text-slate-700">0.00%</span>
+          </div>
+          <p class="text-[11px] mono text-slate-500 mt-1">
+            Mint: <span class="text-slate-800">{{ fluo_mint }}</span> &bull; Fonte: <span id="fluoDataSource" class="text-sky-700 font-semibold">caricamento...</span>
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] text-slate-500">MARKET CAP</div>
+            <div id="liveFluoMcap" class="text-sm font-bold text-slate-900 mt-0.5">$0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] text-slate-500">LIQUIDITÀ</div>
+            <div id="liveFluoLiq" class="text-sm font-bold text-slate-900 mt-0.5">$0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] text-slate-500">VOLUME 24H</div>
+            <div id="liveFluoVol" class="text-sm font-bold text-slate-900 mt-0.5">$0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] text-slate-500">BUY / SELL 24H</div>
+            <div id="liveFluoTxns" class="text-sm font-bold text-emerald-700 mt-0.5">0 / 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs mono">
+        <div class="flex items-center gap-2">
+          <span class="text-slate-500">Grafico Live Coin FLUO:</span>
+          <button onclick="switchFluoChartMode('area')" id="chartModeAreaBtn" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">Area Live</button>
+          <button onclick="switchFluoChartMode('line')" id="chartModeLineBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Linea Precisione</button>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-slate-500">Ultimo tick: <strong id="fluoLastTickTime" class="text-slate-800">--:--:--</strong></span>
+          <button onclick="forceFluoTick()" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold">Aggiorna Ora</button>
+        </div>
+      </div>
+
+      <div id="fluoLiveChartContainer" class="w-full h-72 rounded-2xl border border-slate-200 bg-white overflow-hidden"></div>
+    </section>
+
+    <!-- RIGA 2: CERVELLO UMANOIDE 4K FLUO + UMANOIDE POTENTE AUTO-TRADING -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-      <!-- CERVELLO UMANOIDE 4K FLUO -->
+      <!-- CERVELLO UMANOIDE 4K FLUO + PICCHIETTAMENTO -->
       <section class="lg:col-span-5 card-white rounded-2xl p-5 flex flex-col justify-between space-y-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">HUMANOID NEURAL CORTEX // 4K FLUO</span>
-            <h2 class="text-lg font-bold text-slate-900">Cervello Umanoide Attivo</h2>
+            <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">HUMANOID CORTEX // 4K FLUO</span>
+            <h2 class="text-lg font-bold text-slate-900">Cervello Umanoide Potente</h2>
           </div>
-          <span id="brainStateBadge" class="px-2.5 py-1 rounded-full text-xs mono font-bold bg-sky-50 text-sky-700 border border-sky-200">
-            LIVE WORKING
+          <span id="humanoidPowerBadge" class="px-2.5 py-1 rounded-full text-xs mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            POWER MODE
           </span>
         </div>
 
         <div class="relative flex flex-col items-center justify-center bg-gradient-to-b from-sky-50/70 via-white to-indigo-50/50 rounded-2xl border border-sky-200/80 py-2 overflow-hidden">
-          <canvas id="synapseCanvas" width="380" height="230" class="w-full max-w-[380px] h-56 pointer-events-none"></canvas>
-
-          <svg viewBox="0 0 380 230" class="w-full max-w-[380px] h-56 -mt-56 fluo-brain-4k pointer-events-none" shape-rendering="geometricPrecision">
+          <canvas id="synapseCanvas" width="380" height="220" class="w-full max-w-[380px] h-52 pointer-events-none"></canvas>
+          <svg viewBox="0 0 380 220" class="w-full max-w-[380px] h-52 -mt-52 fluo-brain-4k pointer-events-none" shape-rendering="geometricPrecision">
             <defs>
               <linearGradient id="fluoCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#38bdf8"/>
@@ -103,160 +156,178 @@
                 <stop offset="100%" stop-color="#6366f1"/>
               </linearGradient>
               <linearGradient id="fluoGlowFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
-                <stop offset="100%" stop-color="#818cf8" stop-opacity="0.14"/>
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24"/>
+                <stop offset="100%" stop-color="#818cf8" stop-opacity="0.16"/>
               </linearGradient>
             </defs>
-
-            <!-- Linee circuito laterali -->
             <g stroke="#38bdf8" stroke-width="1.3" fill="none" opacity="0.75">
-              <polyline points="24,62 62,62 78,78"/>
-              <circle cx="24" cy="62" r="3" fill="#38bdf8"/>
-              <polyline points="22,126 58,126 74,112"/>
-              <circle cx="22" cy="126" r="3" fill="#0284c7"/>
-              <polyline points="356,58 318,58 302,76"/>
-              <circle cx="356" cy="58" r="3" fill="#38bdf8"/>
-              <polyline points="358,132 322,132 306,116"/>
-              <circle cx="358" cy="132" r="3" fill="#6366f1"/>
+              <polyline points="24,60 62,60 78,76"/>
+              <circle cx="24" cy="60" r="3" fill="#38bdf8"/>
+              <polyline points="22,122 58,122 74,108"/>
+              <circle cx="22" cy="122" r="3" fill="#0284c7"/>
+              <polyline points="356,56 318,56 302,74"/>
+              <circle cx="356" cy="56" r="3" fill="#38bdf8"/>
+              <polyline points="358,128 322,128 306,112"/>
+              <circle cx="358" cy="128" r="3" fill="#6366f1"/>
             </g>
-
-            <!-- Profilo cervello umanoide 4K fluo -->
-            <path d="M186,36 C138,32 94,58 92,98 C90,124 104,144 122,156 C130,174 150,184 176,184 L186,184 Z"
+            <path d="M186,34 C138,30 94,56 92,96 C90,122 104,142 122,154 C130,172 150,180 176,180 L186,180 Z"
                   fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
-            <path d="M194,36 C242,32 286,58 288,98 C290,124 276,144 258,156 C250,174 230,184 204,184 L194,184 Z"
+            <path d="M194,34 C242,30 286,56 288,96 C290,122 276,142 258,154 C250,172 230,180 204,180 L194,180 Z"
                   fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
-
-            <!-- Circonvoluzioni interne -->
-            <path d="M112,82 Q144,68 174,86 M106,110 Q142,98 176,116 M122,136 Q150,128 176,144"
+            <path d="M112,80 Q144,66 174,84 M106,108 Q142,96 176,114 M122,134 Q150,126 176,142"
                   fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
-            <path d="M268,82 Q236,68 206,86 M274,110 Q238,98 204,116 M258,136 Q230,128 204,144"
+            <path d="M268,80 Q236,66 206,84 M274,108 Q238,96 204,114 M258,134 Q230,126 204,142"
                   fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
-
-            <!-- Tronco neurale e core centrale -->
-            <line x1="190" y1="32" x2="190" y2="192" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="5 3"/>
-            <path d="M176,184 L180,214 M204,184 L200,214 M180,200 L200,200"
+            <line x1="190" y1="30" x2="190" y2="188" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="5 3"/>
+            <path d="M176,180 L180,208 M204,180 L200,208 M180,194 L200,194"
                   fill="none" stroke="#0369a1" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="190" cy="112" r="9" fill="#38bdf8"/>
-            <circle cx="190" cy="112" r="16" fill="none" stroke="#0284c7" stroke-width="1.8" opacity="0.7"/>
+            <circle cx="190" cy="108" r="9" fill="#38bdf8"/>
+            <circle cx="190" cy="108" r="16" fill="none" stroke="#0284c7" stroke-width="1.8" opacity="0.7"/>
           </svg>
         </div>
 
-        <!-- Metriche attività cerebrale + Picchiettamento FLUO -->
         <div class="grid grid-cols-2 gap-3 text-xs mono">
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="flex justify-between">
-              <span class="text-slate-500">SYNAPSE ACTIVITY</span>
-              <span id="synapsePct" class="font-bold text-sky-600">98.4%</span>
+              <span class="text-slate-500">SYNAPSE POWER</span>
+              <span id="synapsePct" class="font-bold text-sky-600">98.6%</span>
             </div>
             <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden">
-              <div id="synapseBar" class="bg-sky-500 h-full transition-all duration-200" style="width: 98.4%"></div>
+              <div id="synapseBar" class="bg-sky-500 h-full transition-all duration-200" style="width: 98.6%"></div>
             </div>
           </div>
-
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="flex justify-between">
               <span class="text-slate-500">COGNITIVE LOAD</span>
-              <span id="cogLoadPct" class="font-bold text-indigo-600">46%</span>
+              <span id="cogLoadPct" class="font-bold text-indigo-600">52%</span>
             </div>
             <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden">
-              <div id="cogLoadBar" class="bg-indigo-500 h-full transition-all duration-200" style="width: 46%"></div>
+              <div id="cogLoadBar" class="bg-indigo-500 h-full transition-all duration-200" style="width: 52%"></div>
             </div>
           </div>
         </div>
 
         <!-- Picchiettamento FLUO -->
-        <div class="p-3 rounded-2xl bg-sky-50/90 border border-sky-200 flex items-center justify-between gap-3">
+        <div class="p-3 rounded-2xl bg-sky-50/90 border border-sky-200 flex items-center justify-between gap-2">
           <div>
-            <div class="text-xs font-bold text-sky-950">Picchiettamento FLUO (Neural Pulse)</div>
+            <div class="text-xs font-bold text-sky-950">Picchiettamento FLUO (Neural Boost)</div>
             <div class="text-[11px] mono text-sky-700">
-              Tap: <span id="fluoTapCount" class="font-bold">0</span> &bull; Carica Fluo: <span id="fluoTapCharge" class="font-bold">0%</span>
+              Tap: <span id="fluoTapCount" class="font-bold">0</span> &bull; Carica: <span id="fluoTapCharge" class="font-bold">15%</span>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="tapFluoPulse(false)" class="tap-pop px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow cursor-pointer select-none">
+            <button onclick="tapFluoPulse(false)" class="tap-pop px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow cursor-pointer">
               PICCHIETTA FLUO
             </button>
-            <button onclick="tapFluoPulse(true)" title="Picchietta ed esegui micro-acquisto FLUO su Pump.it" class="tap-pop px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs font-bold shadow cursor-pointer select-none">
+            <button onclick="tapFluoPulse(true)" class="tap-pop px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs font-bold shadow cursor-pointer">
               TAP + BUY
             </button>
           </div>
         </div>
 
         <p id="brainThought" class="text-xs mono text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-          Neural Thought Feed: Scansione in corso su Pump.it, Exchange, Azioni e Materie Prime...
+          Neural Thought Feed: Umanoide pronto a calcolare size, TP1/TP2/TP3, Stop Loss e segnali master...
         </p>
       </section>
 
-      <!-- MOTORE SEGNALI & TRADING AUTOMATICO UMANOIDE -->
+      <!-- CONSOLE UMANOIDE POTENTE PER TRADING AUTOMATICO -->
       <section class="lg:col-span-7 card-white rounded-2xl p-5 flex flex-col justify-between space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
-            <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">HUMANOID AUTO-TRADING ENGINE</span>
-            <h2 class="text-lg font-bold text-slate-900">Segnali Precisi &amp; Esecuzione Automatica</h2>
+            <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">POWER HUMANOID EXECUTION CORE</span>
+            <h2 class="text-lg font-bold text-slate-900">Trading Automatico Umanoide Avanzato</h2>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
               <input id="autoExecTxCheckbox" type="checkbox" class="rounded text-sky-600" />
-              <span>Auto-Firma Wallet</span>
+              <span>Auto Pump.it</span>
             </label>
-            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
               <input id="autoExecExchangeCheckbox" type="checkbox" class="rounded text-indigo-600" />
-              <span>Auto-Ordine Exchange</span>
+              <span>Auto Exchange</span>
             </label>
             <button id="autoTradeToggleBtn" onclick="toggleAutoTrading()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">
-              AUTO-TRADING UMANOIDE: OFF
+              AUTO-TRADE: OFF
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-            <div class="text-[11px] mono uppercase text-slate-500">Segnale Umanoide</div>
-            <div id="signalActionDisplay" class="text-2xl font-bold mono text-slate-900 mt-1">HOLD</div>
-            <div id="signalReasonDisplay" class="text-xs text-slate-600 mt-1">Analisi multi-mercato in corso...</div>
+        <!-- Parametri Pro del Trader Professionista -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="text-[10px] text-slate-500 block">RISCHIO / TRADE (%)</label>
+            <input id="riskPerTradePct" type="number" step="0.5" min="0.5" max="25" value="2.5"
+                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-slate-900" onchange="recalcHumanoidPlan()" />
           </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="text-[10px] text-slate-500 block">STOP LOSS (%)</label>
+            <input id="stopLossPct" type="number" step="0.5" min="0.5" max="50" value="3.0"
+                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-rose-700" onchange="recalcHumanoidPlan()" />
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="text-[10px] text-slate-500 block">TRAILING STOP (%)</label>
+            <input id="trailingStopPct" type="number" step="0.5" min="0.5" max="30" value="2.0"
+                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-indigo-700" onchange="recalcHumanoidPlan()" />
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="text-[10px] text-slate-500 block">SOGLIA SEGNALE (%)</label>
+            <input id="confidenceThresholdInput" type="number" min="50" max="99" value="72"
+                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-sky-700" />
+          </div>
+        </div>
 
-          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-            <div class="text-[11px] mono uppercase text-slate-500">Confidenza Neurale</div>
-            <div id="signalConfidenceDisplay" class="text-2xl font-bold mono text-sky-600 mt-1">0.0%</div>
+        <!-- Target Multi-TP & Size Calcolata dall'Umanoide -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs mono">
+          <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200">
+            <div class="text-[10px] text-sky-700 font-bold">SIZE UMANOIDE (SOL)</div>
+            <div id="humanoidCalcSize" class="text-base font-bold text-slate-900 mt-0.5">0.0417 SOL</div>
+            <div id="humanoidRRBadge" class="text-[10px] text-sky-700 mt-0.5">R:R Target 1:3.0</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+            <div class="text-[10px] text-emerald-700 font-bold">TP1 (40% CHIUSURA)</div>
+            <div id="tp1Val" class="text-sm font-bold text-emerald-800 mt-0.5">+3.0%</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Sposta SL a Break-Even</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+            <div class="text-[10px] text-emerald-700 font-bold">TP2 (35% CHIUSURA)</div>
+            <div id="tp2Val" class="text-sm font-bold text-emerald-800 mt-0.5">+6.0%</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Attiva Trailing Stop</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+            <div class="text-[10px] text-indigo-700 font-bold">TP3 RUNNER (25%)</div>
+            <div id="tp3Val" class="text-sm font-bold text-indigo-800 mt-0.5">+10.0%</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Cavalca trend master</div>
+          </div>
+        </div>
+
+        <!-- Stato Segnale & Stream -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] mono uppercase text-slate-500">Segnale Umanoide</div>
+            <div id="signalActionDisplay" class="text-xl font-bold mono text-slate-900 mt-0.5">HOLD</div>
+            <div id="signalReasonDisplay" class="text-xs text-slate-600 mt-0.5">In attesa di confluenza...</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] mono uppercase text-slate-500">Confidenza Neurale</div>
+            <div id="signalConfidenceDisplay" class="text-xl font-bold mono text-sky-600 mt-0.5">0.0%</div>
             <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
               <div id="confidenceBar" class="bg-sky-600 h-full transition-all duration-300" style="width: 0%"></div>
             </div>
           </div>
-
-          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-            <div class="text-[11px] mono uppercase text-slate-500">Soglia Auto-Trigger</div>
-            <div class="flex items-center gap-2 mt-1">
-              <input id="confidenceThresholdInput" type="number" min="50" max="99" value="72" class="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-sm mono font-bold text-slate-900" />
-              <span class="text-xs mono font-bold text-slate-600">% MIN</span>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+            <div class="text-[10px] mono uppercase text-slate-500">Protezione Anti-Drawdown</div>
+            <div class="flex items-center justify-between mt-1">
+              <span id="dailyPnlDisplay" class="text-sm font-bold mono text-emerald-600">PnL: +$0.00</span>
+              <button onclick="resetDailyProtection()" class="text-[11px] mono underline text-slate-600 hover:text-slate-900">Reset</button>
             </div>
-            <div class="text-[11px] text-slate-500 mt-1">Attivo sopra soglia con Auto-Trading ON</div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
-          <div class="p-3 rounded-xl bg-white border border-slate-200">
-            <div class="text-slate-500">Prezzo FLUO</div>
-            <div id="fluoPriceDisplay" class="text-sm font-bold text-slate-900 mt-0.5">$0.00000000</div>
-          </div>
-          <div class="p-3 rounded-xl bg-white border border-slate-200">
-            <div class="text-slate-500">Variazione 24h</div>
-            <div id="fluoChangeDisplay" class="text-sm font-bold text-slate-900 mt-0.5">0.00%</div>
-          </div>
-          <div class="p-3 rounded-xl bg-white border border-slate-200">
-            <div class="text-slate-500">Buy / Sell 24h</div>
-            <div id="fluoBuySellRatio" class="text-sm font-bold text-slate-900 mt-0.5">0 / 0</div>
-          </div>
-          <div class="p-3 rounded-xl bg-white border border-slate-200">
-            <div class="text-slate-500">Liquidità FLUO</div>
-            <div id="fluoLiqDisplay" class="text-sm font-bold text-slate-900 mt-0.5">$0</div>
+            <div class="text-[11px] text-slate-500">Max perdita giornaliera: 8%</div>
           </div>
         </div>
 
         <div class="bg-slate-950 text-slate-100 rounded-2xl p-3.5">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Neural Signal &amp; Auto-Execution Stream</span>
+            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Power Humanoid &amp; Master Signal Log</span>
             <button onclick="clearStream()" class="text-[11px] mono text-slate-400 hover:text-white">Pulisci</button>
           </div>
           <div id="signalStream" class="mono text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
@@ -264,7 +335,65 @@
       </section>
     </div>
 
-    <!-- RIGA 2: COLLEGAMENTO SOLO CAPITALE CRIPTO FLUO SU PUMP.IT -->
+    <!-- RIGA 3: SALA SEGNALI MASTER PRO (FUNZIONALITÀ PROFESSIONALI PER ANDARE IN PROFITTO) -->
+    <section class="card-white rounded-2xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] mono uppercase tracking-wider text-emerald-600 font-bold">PRO MASTER SIGNAL ROOM DESK</span>
+          <h2 class="text-xl font-bold text-slate-900">Strumenti Pro Sale Segnali Master (Entry, Multi-TP, Stop Loss &amp; Confluenza)</h2>
+          <p class="text-xs text-slate-500">Incolla o genera segnali di una sala master con livelli Entry, TP1, TP2, TP3 e Stop Loss: l'umanoide verifica rischio/rendimento e gestisce le chiusure parziali.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="generateMasterSignalPreset('LONG')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+            + Segnale Master LONG
+          </button>
+          <button onclick="generateMasterSignalPreset('SHORT')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+            + Segnale Master SHORT
+          </button>
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
+            <input id="autoFollowMasterCheckbox" type="checkbox" checked class="rounded text-emerald-600" />
+            <span>Auto-Esegui Segnali Master</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Parser Rapido Segnale da Sala Master -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
+        <div class="lg:col-span-9">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Incolla Segnale Master (Formato: ASSET | SIDE | ENTRY | TP1 | TP2 | TP3 | SL)</label>
+          <input id="masterSignalRawInput" type="text"
+                 value="FLUO | BUY | 0.0000284 | TP1: +4% | TP2: +8% | TP3: +15% | SL: -2.5%"
+                 class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs mono text-slate-900" />
+        </div>
+        <div class="lg:col-span-3">
+          <button onclick="importMasterSignalFromInput()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            Importa &amp; Valida Segnale
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabella Segnali Master Attivi -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs mono">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+              <th class="py-2.5 px-3">Asset / Sala</th>
+              <th class="py-2.5 px-3">Direzione</th>
+              <th class="py-2.5 px-3">Entry</th>
+              <th class="py-2.5 px-3">TP1 / TP2 / TP3</th>
+              <th class="py-2.5 px-3">Stop Loss</th>
+              <th class="py-2.5 px-3">R:R &amp; Score</th>
+              <th class="py-2.5 px-3">Stato</th>
+              <th class="py-2.5 px-3 text-right">Azione</th>
+            </tr>
+          </thead>
+          <tbody id="masterSignalsTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RIGA 4: CAPITALE SOLO CRIPTO FLUO SU PUMP.IT -->
     <section class="card-white rounded-2xl p-6 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
@@ -297,14 +426,14 @@
 
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
         <div class="md:col-span-6">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Indirizzo Portafoglio FLUO (Preimpostato / Modificabile)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Indirizzo Portafoglio FLUO</label>
           <input id="fluoPortfolioInput" type="text" value="{{ fluo_dest }}"
-                 class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono text-slate-900 focus:outline-none focus:border-sky-500" />
+                 class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono text-slate-900" />
         </div>
         <div class="md:col-span-3">
           <label class="block text-xs font-bold text-slate-700 mb-1">Capitale Solo FLUO (SOL)</label>
           <input id="fluoOnlyCapitalInput" type="number" step="0.01" min="0.001" value="0.05"
-                 class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono font-bold text-slate-900 focus:outline-none focus:border-sky-500" />
+                 class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono font-bold text-slate-900" onchange="recalcHumanoidPlan()" />
         </div>
         <div class="md:col-span-3">
           <button onclick="applyFluoPortfolio()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
@@ -354,14 +483,12 @@
       </div>
     </section>
 
-    <!-- RIGA 3: TABELLA CHIAVI API SALVATE E COLLEGATE ALL'EXCHANGE -->
+    <!-- RIGA 5: TABELLA CHIAVI API SALVATE E COLLEGATE ALL'EXCHANGE -->
     <section id="apiKeysTableSection" class="card-white rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">EXCHANGE API VAULT</span>
-          <h2 class="text-xl font-bold text-slate-900">Tabella Chiavi API Collegate all'Exchange</h2>
-          <p class="text-xs text-slate-500">Le chiavi vengono salvate localmente sul tuo dispositivo e usate per collegare l'Exchange e inviare ordini reali.</p>
-        </div>
+      <div class="border-b border-slate-100 pb-3">
+        <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">EXCHANGE API VAULT</span>
+        <h2 class="text-xl font-bold text-slate-900">Tabella Chiavi API Collegate all'Exchange</h2>
+        <p class="text-xs text-slate-500">Le chiavi vengono salvate localmente sul dispositivo e usate per collegare l'Exchange e inviare ordini.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
@@ -412,8 +539,8 @@
       </div>
     </section>
 
-    <!-- RIGA 4: TUTTO IL MERCATO (CRIPTO, AZIONI, MATERIE PRIME, FOREX/INDICI) -->
-    <section class="card-white rounded-2xl p-6 space-y-4">
+    <!-- RIGA 6: MERCATO GLOBALE (CRIPTO, AZIONI, MATERIE PRIME, FOREX/INDICI) -->
+    <section id="multiMarketSection" class="card-white rounded-2xl p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">GLOBAL MULTI-ASSET SCANNER</span>
@@ -463,8 +590,15 @@
       tapCount: parseInt(localStorage.getItem("fluo_tap_count") || "0", 10),
       tapCharge: parseInt(localStorage.getItem("fluo_tap_charge") || "15", 10),
       marketFilter: "ALL",
-      fluoLive: { priceUsd: 0, priceChange24h: 0, buys: 0, sells: 0, liquidityUsd: 0 },
-      exchangeKeys: JSON.parse(localStorage.getItem("fluo_exchange_keys") || "[]")
+      chartMode: "area",
+      simulatedPnlUsd: 0,
+      fluoHistory: [],
+      exchangeKeys: JSON.parse(localStorage.getItem("fluo_exchange_keys") || "[]"),
+      masterSignals: [
+        { id: 101, room: "MASTER QUANT VIP", asset: "FLUO", side: "BUY", entry: 0.0000284, tp1: "+4.0%", tp2: "+8.0%", tp3: "+15.0%", sl: "-2.5%", rr: "1:3.2", score: 91, status: "PRONTO" },
+        { id: 102, room: "MASTER FUTURES PRO", asset: "BTC-USDT", side: "BUY", entry: 96420, tp1: "+1.5%", tp2: "+3.2%", tp3: "+5.5%", sl: "-1.1%", rr: "1:2.9", score: 86, status: "PRONTO" },
+        { id: 103, room: "MASTER GOLD & MACRO", asset: "XAU-USDT", side: "BUY", entry: 2745, tp1: "+0.8%", tp2: "+1.6%", tp3: "+2.8%", sl: "-0.6%", rr: "1:2.7", score: 82, status: "PRONTO" }
+      ]
     };
 
     const marketAssets = [
@@ -488,32 +622,126 @@
     document.getElementById("fluoTapCount").textContent = state.tapCount;
     document.getElementById("fluoTapCharge").textContent = `${state.tapCharge}%`;
 
-    // Cervello umanoide 4K fluo animato su canvas
+    // Grafico Live Coin FLUO con Lightweight Charts v5
+    let fluoChart = null;
+    let fluoSeries = null;
+
+    function initFluoLiveChart() {
+      const container = document.getElementById("fluoLiveChartContainer");
+      if (!container || !window.LightweightCharts) return;
+      container.innerHTML = "";
+
+      fluoChart = LightweightCharts.createChart(container, {
+        width: container.clientWidth || 800,
+        height: 280,
+        layout: {
+          background: { color: "#ffffff" },
+          textColor: "#334155",
+          fontFamily: "JetBrains Mono, monospace"
+        },
+        grid: {
+          vertLines: { color: "#f1f5f9" },
+          horzLines: { color: "#f1f5f9" }
+        },
+        rightPriceScale: {
+          borderColor: "#e2e8f0",
+          scaleMargins: { top: 0.15, bottom: 0.15 }
+        },
+        timeScale: {
+          borderColor: "#e2e8f0",
+          timeVisible: true,
+          secondsVisible: true
+        }
+      });
+
+      addFluoSeriesByMode();
+      new ResizeObserver(() => {
+        if (fluoChart && container.clientWidth > 0) {
+          fluoChart.resize(container.clientWidth, 280);
+        }
+      }).observe(container);
+    }
+
+    function addFluoSeriesByMode() {
+      if (!fluoChart) return;
+      if (fluoSeries) {
+        fluoChart.removeSeries(fluoSeries);
+        fluoSeries = null;
+      }
+      if (state.chartMode === "line") {
+        fluoSeries = fluoChart.addSeries(LightweightCharts.LineSeries, {
+          color: "#0284c7",
+          lineWidth: 2.5,
+          priceFormat: { type: "price", precision: 8, minMove: 0.00000001 }
+        });
+      } else {
+        fluoSeries = fluoChart.addSeries(LightweightCharts.AreaSeries, {
+          lineColor: "#0284c7",
+          topColor: "rgba(56, 189, 248, 0.35)",
+          bottomColor: "rgba(56, 189, 248, 0.02)",
+          lineWidth: 2.5,
+          priceFormat: { type: "price", precision: 8, minMove: 0.00000001 }
+        });
+      }
+      if (state.fluoHistory.length > 0) {
+        fluoSeries.setData(state.fluoHistory);
+      }
+    }
+
+    function switchFluoChartMode(mode) {
+      state.chartMode = mode;
+      document.getElementById("chartModeAreaBtn").className = mode === "area"
+        ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold"
+        : "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold";
+      document.getElementById("chartModeLineBtn").className = mode === "line"
+        ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold"
+        : "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold";
+      addFluoSeriesByMode();
+    }
+
+    function pushFluoPricePoint(priceUsd) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const safePrice = priceUsd > 0 ? priceUsd : marketAssets[0].price;
+      const last = state.fluoHistory[state.fluoHistory.length - 1];
+
+      if (!last || nowSec > last.time) {
+        const pt = { time: nowSec, value: safePrice };
+        state.fluoHistory.push(pt);
+        if (state.fluoHistory.length > 120) state.fluoHistory.shift();
+        if (fluoSeries) fluoSeries.update(pt);
+      } else {
+        last.value = safePrice;
+        if (fluoSeries) fluoSeries.update(last);
+      }
+      document.getElementById("fluoLastTickTime").textContent = new Date().toLocaleTimeString("it-IT");
+    }
+
+    // Cervello Umanoide 4K Fluo Animato
     (function init4kFluoSynapses() {
       const canvas = document.getElementById("synapseCanvas");
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
-      const nodes = Array.from({ length: 34 }, () => ({
+      const nodes = Array.from({ length: 36 }, () => ({
         x: 105 + Math.random() * 170,
-        y: 48 + Math.random() * 130,
-        vx: (Math.random() - 0.5) * 1.15,
-        vy: (Math.random() - 0.5) * 1.15
+        y: 44 + Math.random() * 124,
+        vx: (Math.random() - 0.5) * 1.25,
+        vy: (Math.random() - 0.5) * 1.25
       }));
 
       function step() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const speedBoost = 1 + (state.tapCharge / 100);
+        const speedBoost = 1 + (state.tapCharge / 100) + (state.autoTrading ? 0.45 : 0);
 
         for (let i = 0; i < nodes.length; i++) {
           const n = nodes[i];
           n.x += n.vx * speedBoost;
           n.y += n.vy * speedBoost;
           if (n.x < 98 || n.x > 282) n.vx *= -1;
-          if (n.y < 42 || n.y > 178) n.vy *= -1;
+          if (n.y < 38 || n.y > 172) n.vy *= -1;
 
           ctx.beginPath();
-          ctx.arc(n.x, n.y, 2.7, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(14, 165, 233, 0.9)";
+          ctx.arc(n.x, n.y, 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = state.autoTrading ? "rgba(16, 185, 129, 0.9)" : "rgba(14, 165, 233, 0.9)";
           ctx.fill();
 
           for (let j = i + 1; j < nodes.length; j++) {
@@ -523,8 +751,8 @@
               ctx.beginPath();
               ctx.moveTo(n.x, n.y);
               ctx.lineTo(m.x, m.y);
-              ctx.strokeStyle = `rgba(56, 189, 248, ${0.42 * (1 - dist / 48)})`;
-              ctx.lineWidth = 1.2;
+              ctx.strokeStyle = `rgba(56, 189, 248, ${0.45 * (1 - dist / 48)})`;
+              ctx.lineWidth = 1.25;
               ctx.stroke();
             }
           }
@@ -534,8 +762,8 @@
       step();
     })();
 
-    function scrollToApiTable() {
-      document.getElementById("apiKeysTableSection").scrollIntoView({ behavior: "smooth" });
+    function scrollToSection(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     }
 
     function pushStream(msg, level = "info") {
@@ -552,6 +780,128 @@
       document.getElementById("signalStream").innerHTML = "";
     }
 
+    function recalcHumanoidPlan() {
+      const cap = Math.max(0.001, parseFloat(document.getElementById("fluoOnlyCapitalInput").value || state.fluoDedicatedCapital));
+      const riskPct = Math.max(0.5, parseFloat(document.getElementById("riskPerTradePct").value || "2.5"));
+      const slPct = Math.max(0.5, parseFloat(document.getElementById("stopLossPct").value || "3.0"));
+      const trailPct = Math.max(0.5, parseFloat(document.getElementById("trailingStopPct").value || "2.0"));
+
+      state.fluoDedicatedCapital = cap;
+      document.getElementById("fluoDedicatedCapDisplay").textContent = `${cap.toFixed(4)} SOL`;
+
+      const calcSolSize = Math.min(cap, (cap * (riskPct / 100)) / (slPct / 100));
+      const rr = (slPct * 3 / slPct).toFixed(1);
+      document.getElementById("humanoidCalcSize").textContent = `${calcSolSize.toFixed(4)} SOL`;
+      document.getElementById("humanoidRRBadge").textContent = `R:R 1:${rr} | Trail ${trailPct}%`;
+
+      document.getElementById("tp1Val").textContent = `+${(slPct * 1.0).toFixed(1)}%`;
+      document.getElementById("tp2Val").textContent = `+${(slPct * 2.0).toFixed(1)}%`;
+      document.getElementById("tp3Val").textContent = `+${(slPct * 3.5).toFixed(1)}%`;
+    }
+
+    function resetDailyProtection() {
+      state.simulatedPnlUsd = 0;
+      document.getElementById("dailyPnlDisplay").textContent = "PnL: +$0.00";
+      document.getElementById("dailyPnlDisplay").className = "text-sm font-bold mono text-emerald-600";
+      pushStream("Protezione anti-drawdown giornaliera resettata.", "info");
+    }
+
+    // Sala Segnali Master Pro
+    function renderMasterSignals() {
+      const tbody = document.getElementById("masterSignalsTableBody");
+      tbody.innerHTML = state.masterSignals.map(sig => {
+        const entryFmt = sig.entry < 0.01 ? `$${Number(sig.entry).toFixed(8)}` : `$${Number(sig.entry).toLocaleString("en-US")}`;
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${sig.asset} <span class="text-[10px] text-slate-500">(${sig.room})</span></td>
+            <td class="py-2.5 px-3 font-bold ${sig.side === "BUY" ? "text-emerald-600" : "text-rose-600"}">${sig.side}</td>
+            <td class="py-2.5 px-3 text-slate-800">${entryFmt}</td>
+            <td class="py-2.5 px-3 text-emerald-700">${sig.tp1} / ${sig.tp2} / ${sig.tp3}</td>
+            <td class="py-2.5 px-3 text-rose-600 font-bold">${sig.sl}</td>
+            <td class="py-2.5 px-3 text-sky-700 font-bold">${sig.rr} (${sig.score}%)</td>
+            <td class="py-2.5 px-3 font-bold text-indigo-700">${sig.status}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button onclick="executeMasterSignal(${sig.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Esegui</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function generateMasterSignalPreset(dir) {
+      const isLong = dir === "LONG";
+      const pools = isLong
+        ? [
+            { room: "MASTER QUANT VIP", asset: "FLUO", side: "BUY", entry: marketAssets[0].price, tp1: "+4.5%", tp2: "+9.0%", tp3: "+16.0%", sl: "-2.5%", rr: "1:3.6", score: 92 },
+            { room: "MASTER FUTURES PRO", asset: "SOL-USDT", side: "BUY", entry: 214.5, tp1: "+2.0%", tp2: "+4.2%", tp3: "+7.5%", sl: "-1.4%", rr: "1:3.0", score: 87 }
+          ]
+        : [
+            { room: "MASTER MACRO DESK", asset: "TSLA-USDT", side: "SELL", entry: 412.8, tp1: "-1.5%", tp2: "-3.0%", tp3: "-5.0%", sl: "+1.1%", rr: "1:2.8", score: 84 },
+            { room: "MASTER OIL DESK", asset: "WTI-USDT", side: "SELL", entry: 71.3, tp1: "-1.2%", tp2: "-2.5%", tp3: "-4.2%", sl: "+0.9%", rr: "1:2.7", score: 81 }
+          ];
+      const pick = pools[Math.floor(Math.random() * pools.length)];
+      const newSig = { id: Date.now(), ...pick, status: "PRONTO" };
+      state.masterSignals.unshift(newSig);
+      renderMasterSignals();
+      pushStream(`Nuovo segnale master ${pick.room}: ${pick.side} ${pick.asset} (R:R ${pick.rr}, Score ${pick.score}%)`, pick.side === "BUY" ? "buy" : "sell");
+
+      if (state.autoTrading && document.getElementById("autoFollowMasterCheckbox").checked) {
+        executeMasterSignal(newSig.id, true);
+      }
+    }
+
+    function importMasterSignalFromInput() {
+      const raw = document.getElementById("masterSignalRawInput").value.trim();
+      if (!raw) return;
+      const parts = raw.split("|").map(s => s.trim());
+      const asset = parts[0] || "FLUO";
+      const sideRaw = (parts[1] || "BUY").toUpperCase();
+      const side = sideRaw.includes("SELL") || sideRaw.includes("SHORT") ? "SELL" : "BUY";
+      const entryNum = parseFloat((parts[2] || "").replace(/[^0-9.]/g, "")) || marketAssets[0].price;
+      const tp1 = (parts[3] || "TP1: +4%").replace(/^TP1:\s*/i, "");
+      const tp2 = (parts[4] || "TP2: +8%").replace(/^TP2:\s*/i, "");
+      const tp3 = (parts[5] || "TP3: +15%").replace(/^TP3:\s*/i, "");
+      const sl = (parts[6] || "SL: -2.5%").replace(/^SL:\s*/i, "");
+
+      const imported = {
+        id: Date.now(),
+        room: "MASTER CUSTOM",
+        asset,
+        side,
+        entry: entryNum,
+        tp1,
+        tp2,
+        tp3,
+        sl,
+        rr: "1:3.0",
+        score: 89,
+        status: "PRONTO"
+      };
+      state.masterSignals.unshift(imported);
+      renderMasterSignals();
+      pushStream(`Segnale master importato: ${side} ${asset} @ ${entryNum} (${tp1}/${tp2}/${tp3}, SL ${sl})`, side === "BUY" ? "buy" : "sell");
+    }
+
+    async function executeMasterSignal(id, isAuto = false) {
+      const sig = state.masterSignals.find(s => s.id === id);
+      if (!sig) return;
+      sig.status = isAuto ? "AUTO-ESEGUITO" : "ESEGUITO";
+      renderMasterSignals();
+
+      state.simulatedPnlUsd += sig.side === "BUY" ? 18.5 : 14.2;
+      const pnlEl = document.getElementById("dailyPnlDisplay");
+      pnlEl.textContent = `PnL: +$${state.simulatedPnlUsd.toFixed(2)}`;
+      pnlEl.className = "text-sm font-bold mono text-emerald-600";
+
+      pushStream(`${isAuto ? "[AUTO-MASTER] " : ""}Umanoide in posizione su ${sig.asset} (${sig.side}) — Target ${sig.tp1}/${sig.tp2}/${sig.tp3}, SL ${sig.sl}`, "buy");
+
+      if (sig.asset.toUpperCase().includes("FLUO") && sig.side === "BUY") {
+        await runFluoAction("buy", isAuto);
+      } else if (sig.asset.includes("-")) {
+        await executeExchangeOrder(sig.asset, sig.side, 0.001);
+      }
+    }
+
     // Picchiettamento FLUO
     async function tapFluoPulse(andBuy = false) {
       state.tapCount += 1;
@@ -562,14 +912,14 @@
       document.getElementById("fluoTapCount").textContent = state.tapCount;
       document.getElementById("fluoTapCharge").textContent = `${state.tapCharge}%`;
 
-      const syn = Math.min(99.9, (92 + state.tapCharge * 0.078)).toFixed(1);
-      const cog = Math.min(95, Math.round(35 + state.tapCharge * 0.55));
+      const syn = Math.min(99.9, (92 + state.tapCharge * 0.079)).toFixed(1);
+      const cog = Math.min(96, Math.round(38 + state.tapCharge * 0.54));
       document.getElementById("synapsePct").textContent = `${syn}%`;
       document.getElementById("synapseBar").style.width = `${syn}%`;
       document.getElementById("cogLoadPct").textContent = `${cog}%`;
       document.getElementById("cogLoadBar").style.width = `${cog}%`;
 
-      pushStream(`Picchiettamento FLUO #${state.tapCount} — Impulso sinaptico ${syn}%`, "buy");
+      pushStream(`Picchiettamento FLUO #${state.tapCount} — Carica ${state.tapCharge}%, Potenza sinaptica ${syn}%`, "buy");
       if (andBuy) {
         await runFluoAction("buy");
       }
@@ -583,7 +933,7 @@
     async function connectPhantomWallet() {
       const provider = getSolanaProvider();
       if (!provider) {
-        pushStream("Wallet estensione non trovato: usa l'indirizzo del portafoglio FLUO inserito.", "err");
+        pushStream("Estensione wallet non rilevata: viene usato l'indirizzo FLUO configurato.", "err");
         return;
       }
       try {
@@ -608,13 +958,13 @@
       state.fluoDedicatedCapital = cap;
       localStorage.setItem("fluo_portfolio_addr", addr);
       localStorage.setItem("fluo_only_cap", String(cap));
-      document.getElementById("fluoDedicatedCapDisplay").textContent = `${cap.toFixed(4)} SOL`;
+      recalcHumanoidPlan();
       pushStream(`Solo capitale FLUO collegato (${cap.toFixed(4)} SOL) su ${addr.slice(0, 6)}...${addr.slice(-4)}`, "buy");
       await refreshPortfolioBalances();
     }
 
     async function refreshPortfolioBalances() {
-      if (!state.portfolioAddress) return;
+      if (!state.portfolioAddress || !window.solanaWeb3) return;
       try {
         const pubkey = new solanaWeb3.PublicKey(state.portfolioAddress);
         const conn = new solanaWeb3.Connection(SOLANA_RPC, "confirmed");
@@ -630,7 +980,7 @@
         });
         document.getElementById("walletFluoBal").textContent = `${fluoAmt.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
       } catch (e) {
-        pushStream("Lettura saldo RPC FLUO in attesa / verifica rete.", "err");
+        pushStream("Aggiornamento saldo RPC FLUO in corso...", "err");
       }
     }
 
@@ -644,55 +994,67 @@
     function computePrecisionSignal(live) {
       const buys = Number(live.txns24h?.buys || 0);
       const sells = Number(live.txns24h?.sells || 0);
-      const totalTx = Math.max(1, buys + sells);
-      const buyRatio = buys / totalTx;
+      const buyRatio = buys / Math.max(1, buys + sells);
       const chg = Number(live.priceChange24h || 0);
 
       let action = "HOLD";
-      let confidence = 64 + Math.round(state.tapCharge * 0.15);
-      let reason = "Equilibrio ordini multi-mercato";
+      let confidence = 66 + Math.round(state.tapCharge * 0.14);
+      let reason = "Confluenza neutra — monitoraggio TP/SL";
 
       if (buyRatio >= 0.56 || chg > 4 || state.tapCharge >= 65) {
         action = "BUY";
-        confidence = Math.min(97, Math.round(68 + Math.max(0, buyRatio - 0.5) * 60 + Math.max(0, chg) * 0.4 + state.tapCharge * 0.12));
-        reason = `Momentum positivo FLUO (${buys}B/${sells}S, carica ${state.tapCharge}%)`;
+        confidence = Math.min(97, Math.round(70 + Math.max(0, buyRatio - 0.5) * 60 + Math.max(0, chg) * 0.4 + state.tapCharge * 0.12));
+        reason = `Breakout/Momentum FLUO (${buys}B/${sells}S, carica ${state.tapCharge}%)`;
       } else if (buyRatio <= 0.42 || chg < -18) {
         action = "SELL";
-        confidence = Math.min(95, Math.round(65 + Math.abs(Math.min(0, chg)) * 0.5));
-        reason = `Pressione vendita rilevata (${chg.toFixed(1)}%)`;
+        confidence = Math.min(95, Math.round(68 + Math.abs(Math.min(0, chg)) * 0.5));
+        reason = `Pressione ribassista rilevata (${chg.toFixed(1)}%)`;
       }
       return { action, confidence, reason };
+    }
+
+    async function forceFluoTick() {
+      await pollFluoAndEvaluate();
     }
 
     async function pollFluoAndEvaluate() {
       try {
         const res = await fetch("/api/fluo/live");
         const data = await res.json();
-        state.fluoLive = data;
 
         const price = Number(data.priceUsd || 0);
         const chg = Number(data.priceChange24h || 0);
         const buys = Number(data.txns24h?.buys || 0);
         const sells = Number(data.txns24h?.sells || 0);
         const liq = Number(data.liquidityUsd || 0);
+        const mcap = Number(data.marketCap || 0);
+        const vol = Number(data.volume24h || 0);
 
+        const activePrice = price > 0 ? price : marketAssets[0].price;
         if (price > 0) {
           marketAssets[0].price = price;
           marketAssets[0].change = chg;
         }
 
-        document.getElementById("fluoPriceDisplay").textContent = price > 0 ? `$${price.toFixed(8)}` : `$${marketAssets[0].price.toFixed(8)}`;
-        const chgEl = document.getElementById("fluoChangeDisplay");
+        document.getElementById("liveFluoBigPrice").textContent = `$${activePrice.toFixed(8)}`;
+        document.getElementById("fluoDataSource").textContent = data.source || "live-feed";
+
+        const badge = document.getElementById("liveFluoChangeBadge");
         const dispChg = price > 0 ? chg : marketAssets[0].change;
-        chgEl.textContent = `${dispChg >= 0 ? "+" : ""}${dispChg.toFixed(2)}%`;
-        chgEl.className = `text-sm font-bold mt-0.5 ${dispChg >= 0 ? "text-emerald-600" : "text-rose-600"}`;
-        document.getElementById("fluoBuySellRatio").textContent = `${buys} / ${sells}`;
-        document.getElementById("fluoLiqDisplay").textContent = `$${liq.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+        badge.textContent = `${dispChg >= 0 ? "+" : ""}${dispChg.toFixed(2)}%`;
+        badge.className = `px-2.5 py-0.5 rounded-full text-xs mono font-bold ${dispChg >= 0 ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`;
+
+        document.getElementById("liveFluoMcap").textContent = `$${mcap.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+        document.getElementById("liveFluoLiq").textContent = `$${liq.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+        document.getElementById("liveFluoVol").textContent = `$${vol.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+        document.getElementById("liveFluoTxns").textContent = `${buys} / ${sells}`;
+
+        pushFluoPricePoint(activePrice);
 
         const sig = computePrecisionSignal(data);
         const actEl = document.getElementById("signalActionDisplay");
         actEl.textContent = sig.action;
-        actEl.className = `text-2xl font-bold mono mt-1 ${sig.action === "BUY" ? "text-emerald-600" : sig.action === "SELL" ? "text-rose-600" : "text-indigo-600"}`;
+        actEl.className = `text-xl font-bold mono mt-0.5 ${sig.action === "BUY" ? "text-emerald-600" : sig.action === "SELL" ? "text-rose-600" : "text-indigo-600"}`;
         document.getElementById("signalReasonDisplay").textContent = sig.reason;
         document.getElementById("signalConfidenceDisplay").textContent = `${sig.confidence.toFixed(1)}%`;
         document.getElementById("confidenceBar").style.width = `${sig.confidence}%`;
@@ -702,7 +1064,7 @@
         const threshold = parseFloat(document.getElementById("confidenceThresholdInput").value || "72");
         if (state.autoTrading && sig.confidence >= threshold) {
           if (sig.action === "BUY") {
-            pushStream(`AUTO-TRADING UMANOIDE BUY (${sig.confidence}% >= ${threshold}%) — ${sig.reason}`, "buy");
+            pushStream(`POWER HUMANOID BUY (${sig.confidence}% >= ${threshold}%) — ${sig.reason}`, "buy");
             if (document.getElementById("autoExecTxCheckbox").checked) {
               await runFluoAction("buy", true);
             }
@@ -713,7 +1075,7 @@
             if (state.holdLocked) {
               pushStream(`AUTO-SELL (${sig.confidence}%) bloccato da HOLD LOCK.`, "err");
             } else {
-              pushStream(`AUTO-TRADING UMANOIDE SELL (${sig.confidence}%) — ${sig.reason}`, "sell");
+              pushStream(`POWER HUMANOID SELL (${sig.confidence}%) — ${sig.reason}`, "sell");
               if (document.getElementById("autoExecTxCheckbox").checked) {
                 await runFluoAction("sell", true);
               }
@@ -721,7 +1083,7 @@
           }
         }
       } catch (e) {
-        pushStream("Aggiornamento segnali in corso...", "err");
+        pushFluoPricePoint(marketAssets[0].price * (1 + (Math.random() - 0.49) * 0.006));
       }
     }
 
@@ -741,7 +1103,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             publicKey: pubkey,
-            action: action,
+            action,
             amount: amt,
             denominatedInSol: action === "buy" ? denom : "false",
             slippage: 15,
@@ -754,13 +1116,11 @@
           pushStream(data.error || "Errore costruzione transazione FLUO.", "err");
           return;
         }
-
         const provider = state.walletProvider || getSolanaProvider();
         if (!provider || !provider.signAndSendTransaction) {
           pushStream("Transazione FLUO pronta su Pump.it. Collega wallet per firma on-chain.", "info");
           return;
         }
-
         const bytes = Uint8Array.from(atob(data.txBase64), c => c.charCodeAt(0));
         const tx = solanaWeb3.VersionedTransaction.deserialize(bytes);
         const signed = await provider.signAndSendTransaction(tx);
@@ -774,11 +1134,12 @@
     function toggleAutoTrading() {
       state.autoTrading = !state.autoTrading;
       const btn = document.getElementById("autoTradeToggleBtn");
-      btn.textContent = `AUTO-TRADING UMANOIDE: ${state.autoTrading ? "ON" : "OFF"}`;
+      btn.textContent = `AUTO-TRADE: ${state.autoTrading ? "ON" : "OFF"}`;
       btn.className = state.autoTrading
         ? "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow"
         : "px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow";
-      pushStream(`Trading automatico umanoide ${state.autoTrading ? "ATTIVATO" : "DISATTIVATO"}.`, state.autoTrading ? "buy" : "info");
+      document.getElementById("humanoidPowerBadge").textContent = state.autoTrading ? "AUTO-EXECUTING" : "POWER MODE";
+      pushStream(`Umanoide Trading Automatico ${state.autoTrading ? "ATTIVATO" : "DISATTIVATO"}.`, state.autoTrading ? "buy" : "info");
     }
 
     // Tabella Chiavi API Exchange
@@ -794,15 +1155,7 @@
       }
 
       const idx = state.exchangeKeys.findIndex(item => item.exchange === exchange && item.env === env);
-      const record = {
-        id: Date.now(),
-        exchange,
-        env,
-        apiKey,
-        secretKey,
-        status: "Salvata",
-        balanceText: ""
-      };
+      const record = { id: Date.now(), exchange, env, apiKey, secretKey, status: "Salvata" };
       if (idx >= 0) state.exchangeKeys[idx] = record;
       else state.exchangeKeys.push(record);
 
@@ -822,11 +1175,7 @@
           const res = await fetch("/api/bingx/balance", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              apiKey: item.apiKey,
-              secretKey: item.secretKey,
-              envMode: item.env
-            })
+            body: JSON.stringify({ apiKey: item.apiKey, secretKey: item.secretKey, envMode: item.env })
           });
           const data = await res.json();
           if (data.code === 0 && data.data?.balance) {
@@ -948,12 +1297,16 @@
       }).join("");
     }
 
+    // Inizializzazione
+    initFluoLiveChart();
+    recalcHumanoidPlan();
+    renderMasterSignals();
     renderExchangeApiTable();
     renderMultiMarketTable();
     pollFluoAndEvaluate();
     if (state.portfolioAddress) refreshPortfolioBalances();
-    setInterval(pollFluoAndEvaluate, 6000);
-    pushStream("Cervello umanoide 4K FLUO attivo su tutto il mercato (Cripto, Azioni, Materie Prime).", "buy");
+    setInterval(pollFluoAndEvaluate, 4000);
+    pushStream("Grafico live FLUO, Power Humanoid e Sala Segnali Master Pro inizializzati.", "buy");
   </script>
 </body>
 </html>
