@@ -12,7 +12,6 @@ CORS(app)
 
 FLUO_MINT = "3R4Zb1aSDmZtPsdL4beUfM5ZiC37d3pUxspfJxiipump"
 FLUO_DESTINATION_ADDRESS = "AEfzvmRSWMS2buceVKdQYpxd2o7j3utXkU3LMswL7dtw"
-SOLANA_RPC_URL = os.getenv("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com")
 BINGX_LIVE_URL = "https://open-api.bingx.com"
 BINGX_VST_URL = "https://open-api-vst.bingx.com"
 
@@ -31,7 +30,12 @@ def get_bingx_base(env_mode: str) -> str:
     return BINGX_LIVE_URL if env_mode == "live" else BINGX_VST_URL
 
 
-@app.route("/")
+@app.route("/healthz", methods=["GET"])
+def healthz():
+    return jsonify({"status": "ok", "mint": FLUO_MINT})
+
+
+@app.route("/", methods=["GET"])
 def index():
     return render_template(
         "index.html",
@@ -40,9 +44,6 @@ def index():
     )
 
 
-# ==========================================
-# 1. LIVE ON-CHAIN DATA: TOKEN FLUO (SOLANA)
-# ==========================================
 @app.route("/api/fluo/live", methods=["GET"])
 def fluo_live_data():
     result = {
@@ -60,8 +61,6 @@ def fluo_live_data():
         "txns24h": {"buys": 0, "sells": 0},
         "dexId": "pumpfun",
         "pairAddress": "",
-        "pumpUrl": f"https://pump.fun/coin/{FLUO_MINT}",
-        "dexUrl": f"https://dexscreener.com/solana/{FLUO_MINT}",
         "source": "offline"
     }
 
@@ -111,9 +110,6 @@ def fluo_live_data():
     return jsonify(result)
 
 
-# =========================================================
-# 2. BUILD REAL SOLANA TX VIA PUMPPORTAL LOCAL API
-# =========================================================
 @app.route("/api/fluo/build-tx", methods=["POST"])
 def fluo_build_tx():
     body = request.get_json(force=True)
@@ -126,7 +122,7 @@ def fluo_build_tx():
     pool = body.get("pool", "auto")
 
     if not public_key:
-        return jsonify({"error": "Collega prima il wallet Solana (Phantom / Solflare)."}), 400
+        return jsonify({"error": "Inserisci o collega il portafoglio FLUO (Solana)."}), 400
 
     payload = {
         "publicKey": public_key,
@@ -153,91 +149,11 @@ def fluo_build_tx():
         return jsonify({"error": f"Errore generazione transazione: {str(e)}"}), 500
 
 
-# =========================================================
-# 2B. DIRECT SPL TOKEN TRANSFER FOR FLUO TO DESTINATION
-# =========================================================
-@app.route("/api/fluo/transfer-tx", methods=["POST"])
-def fluo_transfer_tx():
-    """
-    Recupera decimali e blockhash recente su Solana per consentire al frontend
-    di firmare e inviare realmente il trasferimento SPL di FLUO verso destination.
-    """
-    body = request.get_json(force=True)
-    sender = body.get("sender", "").strip()
-    destination = (body.get("destination") or FLUO_DESTINATION_ADDRESS).strip()
-    amount = float(body.get("amount", 0))
-
-    if not sender:
-        return jsonify({"error": "Collega prima il wallet mittente Solana."}), 400
-    if not destination:
-        return jsonify({"error": "Indirizzo di destinazione mancante."}), 400
-    if amount <= 0:
-        return jsonify({"error": "Inserisci un importo valido maggiore di 0."}), 400
-
-    try:
-        supply_resp = requests.post(
-            SOLANA_RPC_URL,
-            json={
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "getTokenSupply",
-                "params": [FLUO_MINT]
-            },
-            timeout=8
-        ).json()
-        decimals = int((((supply_resp.get("result") or {}).get("value") or {}).get("decimals")) or 6)
-
-        bh_resp = requests.post(
-            SOLANA_RPC_URL,
-            json={
-                "jsonrpc": "2.0",
-                "id": 2,
-                "method": "getLatestBlockhash",
-                "params": [{"commitment": "confirmed"}]
-            },
-            timeout=8
-        ).json()
-        blockhash = (((bh_resp.get("result") or {}).get("value") or {}).get("blockhash"))
-        if not blockhash:
-            return jsonify({"error": "Impossibile ottenere il blockhash recente da Solana RPC."}), 502
-
-        raw_amount = int(round(amount * (10 ** decimals)))
-        return jsonify({
-            "status": "ok",
-            "mint": FLUO_MINT,
-            "sender": sender,
-            "destination": destination,
-            "amountUi": amount,
-            "decimals": decimals,
-            "rawAmount": str(raw_amount),
-            "blockhash": blockhash
-        })
-    except Exception as e:
-        return jsonify({"error": f"Errore preparazione trasferimento FLUO: {str(e)}"}), 500
-
-
-# =========================================================
-# 3. BINGX LIVE ACCOUNT, TRANSFER, WITHDRAW & FUTURES
-# =========================================================
-@app.route("/api/bingx/ticker", methods=["GET"])
-def bingx_ticker():
-    symbol = request.args.get("symbol", "BTC-USDT")
-    try:
-        r = requests.get(
-            f"{BINGX_LIVE_URL}/openApi/swap/v2/quote/ticker",
-            params={"symbol": symbol},
-            timeout=5
-        )
-        return jsonify(r.json())
-    except Exception as e:
-        return jsonify({"code": -1, "msg": str(e)}), 500
-
-
 @app.route("/api/bingx/balance", methods=["POST"])
 def bingx_balance():
     body = request.get_json(force=True)
-    api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
-    secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
+    api_key = (body.get("apiKey") or os.getenv("BINGX_API_KEY", "")).strip()
+    secret_key = (body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")).strip()
     env_mode = body.get("envMode", "live")
 
     if not api_key or not secret_key:
@@ -254,79 +170,11 @@ def bingx_balance():
         return jsonify({"code": -1, "msg": str(e)}), 500
 
 
-@app.route("/api/bingx/transfer", methods=["POST"])
-def bingx_transfer():
-    body = request.get_json(force=True)
-    api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
-    secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
-    env_mode = body.get("envMode", "live")
-
-    asset = body.get("asset", "USDT").strip().upper()
-    amount = float(body.get("amount", 0))
-    from_account = body.get("fromAccount", "SPOT_ACCOUNT")
-    to_account = body.get("toAccount", "FUND_ACCOUNT")
-
-    if not api_key or not secret_key:
-        return jsonify({"code": -1, "msg": "Inserisci API Key e Secret Key BingX."}), 400
-    if amount <= 0:
-        return jsonify({"code": -1, "msg": "Inserisci un importo valido maggiore di 0."}), 400
-
-    params = {
-        "asset": asset,
-        "amount": amount,
-        "fromAccount": from_account,
-        "toAccount": to_account,
-        "timestamp": int(time.time() * 1000)
-    }
-    signed = sign_bingx(params, secret_key)
-    url = f"{get_bingx_base(env_mode)}/openApi/wallets/v1/capital/innerTransfer?{signed}"
-
-    try:
-        r = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=8)
-        return jsonify(r.json())
-    except Exception as e:
-        return jsonify({"code": -1, "msg": str(e)}), 500
-
-
-@app.route("/api/bingx/withdraw", methods=["POST"])
-def bingx_withdraw():
-    body = request.get_json(force=True)
-    api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
-    secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
-    env_mode = body.get("envMode", "live")
-
-    coin = body.get("coin", "USDT").strip().upper()
-    address = (body.get("address") or FLUO_DESTINATION_ADDRESS).strip()
-    amount = float(body.get("amount", 0))
-    network = body.get("network", "SOL").strip().upper()
-
-    if not api_key or not secret_key:
-        return jsonify({"code": -1, "msg": "Inserisci API Key e Secret Key BingX."}), 400
-    if not address or amount <= 0:
-        return jsonify({"code": -1, "msg": "Inserisci indirizzo di destinazione valido e importo > 0."}), 400
-
-    params = {
-        "coin": coin,
-        "address": address,
-        "amount": amount,
-        "network": network,
-        "timestamp": int(time.time() * 1000)
-    }
-    signed = sign_bingx(params, secret_key)
-    url = f"{get_bingx_base(env_mode)}/openApi/wallets/v1/capital/withdraw/apply?{signed}"
-
-    try:
-        r = requests.post(url, headers={"X-BX-APIKEY": api_key}, timeout=10)
-        return jsonify(r.json())
-    except Exception as e:
-        return jsonify({"code": -1, "msg": str(e)}), 500
-
-
 @app.route("/api/bingx/order", methods=["POST"])
 def bingx_order():
     body = request.get_json(force=True)
-    api_key = body.get("apiKey") or os.getenv("BINGX_API_KEY", "")
-    secret_key = body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")
+    api_key = (body.get("apiKey") or os.getenv("BINGX_API_KEY", "")).strip()
+    secret_key = (body.get("secretKey") or os.getenv("BINGX_SECRET_KEY", "")).strip()
     env_mode = body.get("envMode", "live")
 
     symbol = body.get("symbol", "BTC-USDT")
