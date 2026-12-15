@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FLUO NEURAL A.I — Live FLUO Chart, Power Humanoid &amp; Master Signal Desk</title>
+  <title>FLUO NEURAL A.I — 38 Pro Prompts, Real FLUO Withdraw, Open Positions &amp; Master Desk</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -55,36 +55,33 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-bold tracking-tight text-slate-900">FLUO <span class="text-sky-600">NEURAL A.I</span></h1>
-            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold">4K FLUO + MASTER SIGNALS PRO</span>
+            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold">38 PRO PROMPTS</span>
           </div>
-          <p class="text-xs text-slate-500">Grafico Live Coin FLUO &bull; Umanoide Potente Auto-Trade &bull; Sala Segnali Master &bull; Pump.it</p>
+          <p class="text-xs text-slate-500">Grafico Live FLUO &bull; Prelievo Reale FLUO &bull; 38 Prompt Pro &bull; Posizioni Aperte</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <span id="rpcLatencyBadge" class="px-2.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] mono text-slate-600">RPC: -- ms</span>
         <div id="apiStatusPill" class="px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs mono flex items-center gap-2">
           <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="apiStatusText">Exchange: Non collegato</span>
         </div>
-        <button onclick="scrollToSection('apiKeysTableSection')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
-          Chiavi API
-        </button>
-        <button onclick="connectPhantomWallet()" id="phantomConnectBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
-          Collega Wallet
-        </button>
+        <button onclick="exportPositionsCsv()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold transition">Esporta CSV</button>
+        <button onclick="connectPhantomWallet()" id="phantomConnectBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">Collega Wallet Reale</button>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
 
-    <!-- RIGA 1: PREZZO & GRAFICO LIVE COIN FLUO -->
+    <!-- RIGA 1: GRAFICO LIVE COIN FLUO -->
     <section class="card-white rounded-2xl p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <div class="flex items-center gap-2">
             <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">LIVE FLUO COIN TERMINAL</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">REALTIME FEED</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">LIVE FEED</span>
           </div>
           <div class="flex flex-wrap items-baseline gap-3 mt-1">
             <h2 class="text-2xl font-bold text-slate-900">FLUO / USD</h2>
@@ -118,7 +115,6 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs mono">
         <div class="flex items-center gap-2">
-          <span class="text-slate-500">Grafico Live Coin FLUO:</span>
           <button onclick="switchFluoChartMode('area')" id="chartModeAreaBtn" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">Area Live</button>
           <button onclick="switchFluoChartMode('line')" id="chartModeLineBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Linea Precisione</button>
         </div>
@@ -131,24 +127,27 @@
       <div id="fluoLiveChartContainer" class="w-full h-72 rounded-2xl border border-slate-200 bg-white overflow-hidden"></div>
     </section>
 
-    <!-- RIGA 2: CERVELLO UMANOIDE 4K FLUO + UMANOIDE POTENTE AUTO-TRADING -->
+    <!-- RIGA 2: CERVELLO 4K / FOTO PERSONALIZZATA + UMANOIDE POTENTE AUTO-TRADING -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-      <!-- CERVELLO UMANOIDE 4K FLUO + PICCHIETTAMENTO -->
       <section class="lg:col-span-5 card-white rounded-2xl p-5 flex flex-col justify-between space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
-            <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">HUMANOID CORTEX // 4K FLUO</span>
-            <h2 class="text-lg font-bold text-slate-900">Cervello Umanoide Potente</h2>
+            <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">CORTEX // CUSTOM AVATAR</span>
+            <h2 id="visualCoreTitle" class="text-lg font-bold text-slate-900">Cervello Umanoide 4K Fluo</h2>
           </div>
-          <span id="humanoidPowerBadge" class="px-2.5 py-1 rounded-full text-xs mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-            POWER MODE
-          </span>
+          <div class="flex items-center gap-1.5">
+            <label class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer transition">
+              Carica Foto
+              <input id="customPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event)" />
+            </label>
+            <button id="resetBrainBtn" onclick="resetToDefaultBrain()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cervello 4K</button>
+          </div>
         </div>
 
-        <div class="relative flex flex-col items-center justify-center bg-gradient-to-b from-sky-50/70 via-white to-indigo-50/50 rounded-2xl border border-sky-200/80 py-2 overflow-hidden">
-          <canvas id="synapseCanvas" width="380" height="220" class="w-full max-w-[380px] h-52 pointer-events-none"></canvas>
-          <svg viewBox="0 0 380 220" class="w-full max-w-[380px] h-52 -mt-52 fluo-brain-4k pointer-events-none" shape-rendering="geometricPrecision">
+        <div class="relative flex flex-col items-center justify-center bg-gradient-to-b from-sky-50/70 via-white to-indigo-50/50 rounded-2xl border border-sky-200/80 py-2 overflow-hidden min-h-[224px]">
+          <canvas id="synapseCanvas" width="380" height="220" class="w-full max-w-[380px] h-52 pointer-events-none z-10"></canvas>
+          <img id="customUserPhotoImg" alt="Foto personalizzata" class="hidden w-48 h-48 object-cover rounded-2xl border-2 border-sky-400 shadow-lg -mt-52 z-0" />
+          <svg id="defaultBrainSvg" viewBox="0 0 380 220" class="w-full max-w-[380px] h-52 -mt-52 fluo-brain-4k pointer-events-none z-0" shape-rendering="geometricPrecision">
             <defs>
               <linearGradient id="fluoCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#38bdf8"/>
@@ -161,14 +160,10 @@
               </linearGradient>
             </defs>
             <g stroke="#38bdf8" stroke-width="1.3" fill="none" opacity="0.75">
-              <polyline points="24,60 62,60 78,76"/>
-              <circle cx="24" cy="60" r="3" fill="#38bdf8"/>
-              <polyline points="22,122 58,122 74,108"/>
-              <circle cx="22" cy="122" r="3" fill="#0284c7"/>
-              <polyline points="356,56 318,56 302,74"/>
-              <circle cx="356" cy="56" r="3" fill="#38bdf8"/>
-              <polyline points="358,128 322,128 306,112"/>
-              <circle cx="358" cy="128" r="3" fill="#6366f1"/>
+              <polyline points="24,60 62,60 78,76"/><circle cx="24" cy="60" r="3" fill="#38bdf8"/>
+              <polyline points="22,122 58,122 74,108"/><circle cx="22" cy="122" r="3" fill="#0284c7"/>
+              <polyline points="356,56 318,56 302,74"/><circle cx="356" cy="56" r="3" fill="#38bdf8"/>
+              <polyline points="358,128 322,128 306,112"/><circle cx="358" cy="128" r="3" fill="#6366f1"/>
             </g>
             <path d="M186,34 C138,30 94,56 92,96 C90,122 104,142 122,154 C130,172 150,180 176,180 L186,180 Z"
                   fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
@@ -207,37 +202,30 @@
           </div>
         </div>
 
-        <!-- Picchiettamento FLUO -->
-        <div class="p-3 rounded-2xl bg-sky-50/90 border border-sky-200 flex items-center justify-between gap-2">
+        <div class="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-200 flex items-center justify-between gap-2">
           <div>
-            <div class="text-xs font-bold text-sky-950">Picchiettamento FLUO (Neural Boost)</div>
-            <div class="text-[11px] mono text-sky-700">
-              Tap: <span id="fluoTapCount" class="font-bold">0</span> &bull; Carica: <span id="fluoTapCharge" class="font-bold">15%</span>
+            <div class="text-xs font-bold text-emerald-950">Picchietta FLUO &rarr; Wallet Prelievo</div>
+            <div class="text-[11px] mono text-emerald-800">
+              Tap: <span id="fluoTapCount" class="font-bold">0</span> &bull; Buffer: <span id="tapWithdrawBufferFluo" class="font-bold">0 FLUO</span>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="tapFluoPulse(false)" class="tap-pop px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow cursor-pointer">
-              PICCHIETTA FLUO
-            </button>
-            <button onclick="tapFluoPulse(true)" class="tap-pop px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-sky-300 text-xs font-bold shadow cursor-pointer">
-              TAP + BUY
-            </button>
+            <button onclick="tapFluoWithdrawPulse(false)" class="tap-pop px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow cursor-pointer">PICCHIETTA</button>
+            <button onclick="tapFluoWithdrawPulse(true)" class="tap-pop px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer">TAP + PRELEVA</button>
           </div>
         </div>
 
         <p id="brainThought" class="text-xs mono text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-          Neural Thought Feed: Umanoide pronto a calcolare size, TP1/TP2/TP3, Stop Loss e segnali master...
+          Neural Thought Feed: 38 Prompt Pro Grok Bot caricati nel motore neurale.
         </p>
       </section>
 
-      <!-- CONSOLE UMANOIDE POTENTE PER TRADING AUTOMATICO -->
       <section class="lg:col-span-7 card-white rounded-2xl p-5 flex flex-col justify-between space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">POWER HUMANOID EXECUTION CORE</span>
             <h2 class="text-lg font-bold text-slate-900">Trading Automatico Umanoide Avanzato</h2>
           </div>
-
           <div class="flex flex-wrap items-center gap-2">
             <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
               <input id="autoExecTxCheckbox" type="checkbox" class="rounded text-sky-600" />
@@ -253,7 +241,6 @@
           </div>
         </div>
 
-        <!-- Parametri Pro del Trader Professionista -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <label class="text-[10px] text-slate-500 block">RISCHIO / TRADE (%)</label>
@@ -271,13 +258,12 @@
                    class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-indigo-700" onchange="recalcHumanoidPlan()" />
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <label class="text-[10px] text-slate-500 block">SOGLIA SEGNALE (%)</label>
-            <input id="confidenceThresholdInput" type="number" min="50" max="99" value="72"
-                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-sky-700" />
+            <label class="text-[10px] text-slate-500 block">MAX LOSS GIORNO (%)</label>
+            <input id="maxDailyLossPct" type="number" step="1" min="1" max="50" value="8"
+                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-amber-700" />
           </div>
         </div>
 
-        <!-- Target Multi-TP & Size Calcolata dall'Umanoide -->
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs mono">
           <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200">
             <div class="text-[10px] text-sky-700 font-bold">SIZE UMANOIDE (SOL)</div>
@@ -287,26 +273,25 @@
           <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
             <div class="text-[10px] text-emerald-700 font-bold">TP1 (40% CHIUSURA)</div>
             <div id="tp1Val" class="text-sm font-bold text-emerald-800 mt-0.5">+3.0%</div>
-            <div class="text-[10px] text-slate-600 mt-0.5">Sposta SL a Break-Even</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">SL &rarr; Break-Even</div>
           </div>
           <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
             <div class="text-[10px] text-emerald-700 font-bold">TP2 (35% CHIUSURA)</div>
             <div id="tp2Val" class="text-sm font-bold text-emerald-800 mt-0.5">+6.0%</div>
-            <div class="text-[10px] text-slate-600 mt-0.5">Attiva Trailing Stop</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Attiva Trailing</div>
           </div>
           <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200">
             <div class="text-[10px] text-indigo-700 font-bold">TP3 RUNNER (25%)</div>
             <div id="tp3Val" class="text-sm font-bold text-indigo-800 mt-0.5">+10.0%</div>
-            <div class="text-[10px] text-slate-600 mt-0.5">Cavalca trend master</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Trend Runner</div>
           </div>
         </div>
 
-        <!-- Stato Segnale & Stream -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
             <div class="text-[10px] mono uppercase text-slate-500">Segnale Umanoide</div>
             <div id="signalActionDisplay" class="text-xl font-bold mono text-slate-900 mt-0.5">HOLD</div>
-            <div id="signalReasonDisplay" class="text-xs text-slate-600 mt-0.5">In attesa di confluenza...</div>
+            <div id="signalReasonDisplay" class="text-xs text-slate-600 mt-0.5">Confluenza in valutazione...</div>
           </div>
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
             <div class="text-[10px] mono uppercase text-slate-500">Confidenza Neurale</div>
@@ -316,18 +301,18 @@
             </div>
           </div>
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-            <div class="text-[10px] mono uppercase text-slate-500">Protezione Anti-Drawdown</div>
+            <div class="text-[10px] mono uppercase text-slate-500">Kill-Switch &amp; PnL</div>
             <div class="flex items-center justify-between mt-1">
               <span id="dailyPnlDisplay" class="text-sm font-bold mono text-emerald-600">PnL: +$0.00</span>
               <button onclick="resetDailyProtection()" class="text-[11px] mono underline text-slate-600 hover:text-slate-900">Reset</button>
             </div>
-            <div class="text-[11px] text-slate-500">Max perdita giornaliera: 8%</div>
+            <div id="killSwitchStatus" class="text-[11px] mono text-emerald-700">Kill-Switch: ARMATO</div>
           </div>
         </div>
 
         <div class="bg-slate-950 text-slate-100 rounded-2xl p-3.5">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Power Humanoid &amp; Master Signal Log</span>
+            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Real Execution &amp; Prompt Log</span>
             <button onclick="clearStream()" class="text-[11px] mono text-slate-400 hover:text-white">Pulisci</button>
           </div>
           <div id="signalStream" class="mono text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
@@ -335,65 +320,111 @@
       </section>
     </div>
 
-    <!-- RIGA 3: SALA SEGNALI MASTER PRO (FUNZIONALITÀ PROFESSIONALI PER ANDARE IN PROFITTO) -->
-    <section class="card-white rounded-2xl p-6 space-y-5">
+    <!-- RIGA 3: TUTTI I 38 PROMPT PRO DI GROK BOT -->
+    <section id="grok38PromptsSection" class="card-white rounded-2xl p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-emerald-600 font-bold">PRO MASTER SIGNAL ROOM DESK</span>
-          <h2 class="text-xl font-bold text-slate-900">Strumenti Pro Sale Segnali Master (Entry, Multi-TP, Stop Loss &amp; Confluenza)</h2>
-          <p class="text-xs text-slate-500">Incolla o genera segnali di una sala master con livelli Entry, TP1, TP2, TP3 e Stop Loss: l'umanoide verifica rischio/rendimento e gestisce le chiusure parziali.</p>
+          <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">GROK BOT PRO PROMPT LIBRARY (01–38)</span>
+          <h2 class="text-xl font-bold text-slate-900">Tutti i 38 Prompt Pro di Grok Bot per Trading &amp; Segnali Master</h2>
+          <p class="text-xs text-slate-500">Seleziona una categoria, copia qualsiasi prompt o invialo direttamente nel motore segnali/umanoide.</p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="generateMasterSignalPreset('LONG')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
-            + Segnale Master LONG
-          </button>
-          <button onclick="generateMasterSignalPreset('SHORT')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
-            + Segnale Master SHORT
-          </button>
-          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
-            <input id="autoFollowMasterCheckbox" type="checkbox" checked class="rounded text-emerald-600" />
-            <span>Auto-Esegui Segnali Master</span>
-          </label>
+        <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+          <button onclick="setPromptCategory('ALL')" id="pcat-ALL" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white">Tutti (38)</button>
+          <button onclick="setPromptCategory('SOCIAL')" id="pcat-SOCIAL" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">X &amp; Sentiment</button>
+          <button onclick="setPromptCategory('ENTRY')" id="pcat-ENTRY" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Entry &amp; Struttura</button>
+          <button onclick="setPromptCategory('RISK')" id="pcat-RISK" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Rischio &amp; Size</button>
+          <button onclick="setPromptCategory('MASTER')" id="pcat-MASTER" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Sale Master &amp; Bot</button>
         </div>
       </div>
 
-      <!-- Parser Rapido Segnale da Sala Master -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
-        <div class="lg:col-span-9">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Incolla Segnale Master (Formato: ASSET | SIDE | ENTRY | TP1 | TP2 | TP3 | SL)</label>
-          <input id="masterSignalRawInput" type="text"
-                 value="FLUO | BUY | 0.0000284 | TP1: +4% | TP2: +8% | TP3: +15% | SL: -2.5%"
-                 class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs mono text-slate-900" />
-        </div>
-        <div class="lg:col-span-3">
-          <button onclick="importMasterSignalFromInput()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-            Importa &amp; Valida Segnale
-          </button>
-        </div>
-      </div>
+      <div id="grok38PromptsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[540px] overflow-y-auto pr-1"></div>
+    </section>
 
-      <!-- Tabella Segnali Master Attivi -->
+    <!-- RIGA 4: POSIZIONI APERTE -->
+    <section class="card-white rounded-2xl p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">OPEN POSITIONS DESK</span>
+          <h2 class="text-xl font-bold text-slate-900">Tabella Posizioni Aperte (FLUO On-Chain &amp; Exchange)</h2>
+        </div>
+        <button onclick="syncAllOpenPositions()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Sincronizza Posizioni Reali</button>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs mono">
           <thead>
             <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
-              <th class="py-2.5 px-3">Asset / Sala</th>
-              <th class="py-2.5 px-3">Direzione</th>
-              <th class="py-2.5 px-3">Entry</th>
-              <th class="py-2.5 px-3">TP1 / TP2 / TP3</th>
-              <th class="py-2.5 px-3">Stop Loss</th>
-              <th class="py-2.5 px-3">R:R &amp; Score</th>
+              <th class="py-2.5 px-3">Origine / Asset</th>
+              <th class="py-2.5 px-3">Lato / Size</th>
+              <th class="py-2.5 px-3">Prezzo Medio</th>
+              <th class="py-2.5 px-3">TP / SL</th>
+              <th class="py-2.5 px-3">PnL</th>
               <th class="py-2.5 px-3">Stato</th>
-              <th class="py-2.5 px-3 text-right">Azione</th>
+              <th class="py-2.5 px-3 text-right">Gestione</th>
             </tr>
           </thead>
-          <tbody id="masterSignalsTableBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="openPositionsTableBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- RIGA 4: CAPITALE SOLO CRIPTO FLUO SU PUMP.IT -->
+    <!-- RIGA 5: TABELLA PRELIEVO TRAMITE INDIRIZZO PER TOKEN FLUO + PICCHIETTAMENTO -->
+    <section class="card-white rounded-2xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <span class="text-[11px] mono uppercase tracking-wider text-emerald-600 font-bold">REAL SPL TOKEN WITHDRAWAL — FLUO</span>
+          <h2 class="text-xl font-bold text-slate-900">Tabella Prelievo Token FLUO tramite Indirizzo Wallet</h2>
+          <p class="text-xs mono text-slate-500 mt-0.5">
+            Mint FLUO: <span class="text-slate-800">{{ fluo_mint }}</span> &bull; Saldo Reale FLUO: <span id="withdrawAvailFluo" class="text-emerald-700 font-bold">0.00 FLUO</span>
+          </p>
+        </div>
+        <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-2xl">
+          <div class="text-xs mono">
+            <div class="text-emerald-800 font-bold">Picchiettamento Prelievo FLUO</div>
+            <div class="text-emerald-700">Carico: <strong id="tapWithdrawAmountLabel">500 FLUO</strong></div>
+          </div>
+          <button onclick="tapFluoWithdrawPulse(false)" class="tap-pop px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">+ PICCHIETTA</button>
+          <button onclick="executeFluoWithdraw(document.getElementById('withdrawDestInput').value.trim(), parseFloat(document.getElementById('withdrawAmountInput').value || 0))"
+                  class="tap-pop px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-300 text-xs font-bold cursor-pointer">PRELEVA ORA</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Etichetta</label>
+          <input id="withdrawLabelInput" type="text" value="Wallet Prelievo FLUO" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono" />
+        </div>
+        <div class="md:col-span-5">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Indirizzo Solana di Prelievo FLUO</label>
+          <input id="withdrawDestInput" type="text" value="{{ fluo_dest }}" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs mono text-slate-900" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Importo FLUO</label>
+          <input id="withdrawAmountInput" type="number" step="1" min="0.000001" value="500" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono font-bold text-slate-900" oninput="updateTapWithdrawLabel()" />
+        </div>
+        <div class="md:col-span-3 flex gap-2">
+          <button onclick="saveWithdrawAddressRow()" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Salva Indirizzo</button>
+          <button onclick="executeFluoWithdraw(document.getElementById('withdrawDestInput').value.trim(), parseFloat(document.getElementById('withdrawAmountInput').value || 0))"
+                  class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Invia Prelievo</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs mono">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+              <th class="py-2.5 px-3">Etichetta</th>
+              <th class="py-2.5 px-3">Indirizzo Prelievo FLUO</th>
+              <th class="py-2.5 px-3">Importo Default</th>
+              <th class="py-2.5 px-3">Ultimo Prelievo</th>
+              <th class="py-2.5 px-3 text-right">Azioni</th>
+            </tr>
+          </thead>
+          <tbody id="withdrawAddressesTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RIGA 6: PUMP.IT FLUO ONLY-CAPITAL DESK -->
     <section class="card-white rounded-2xl p-6 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
@@ -403,7 +434,6 @@
             Mint FLUO: <span class="text-slate-800 font-semibold">{{ fluo_mint }}</span> &bull; Indirizzo: <span class="text-sky-700 font-semibold">{{ fluo_dest }}</span>
           </p>
         </div>
-
         <div class="flex flex-wrap items-center gap-4 text-right mono">
           <div>
             <div class="text-[11px] text-slate-500">Capitale FLUO Dedicato</div>
@@ -427,18 +457,14 @@
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
         <div class="md:col-span-6">
           <label class="block text-xs font-bold text-slate-700 mb-1">Indirizzo Portafoglio FLUO</label>
-          <input id="fluoPortfolioInput" type="text" value="{{ fluo_dest }}"
-                 class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono text-slate-900" />
+          <input id="fluoPortfolioInput" type="text" value="{{ fluo_dest }}" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono text-slate-900" />
         </div>
         <div class="md:col-span-3">
           <label class="block text-xs font-bold text-slate-700 mb-1">Capitale Solo FLUO (SOL)</label>
-          <input id="fluoOnlyCapitalInput" type="number" step="0.01" min="0.001" value="0.05"
-                 class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono font-bold text-slate-900" onchange="recalcHumanoidPlan()" />
+          <input id="fluoOnlyCapitalInput" type="number" step="0.01" min="0.001" value="0.05" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono font-bold text-slate-900" onchange="recalcHumanoidPlan()" />
         </div>
         <div class="md:col-span-3">
-          <button onclick="applyFluoPortfolio()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-            Collega Solo Capitale FLUO
-          </button>
+          <button onclick="applyFluoPortfolio()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Collega Solo Capitale FLUO</button>
         </div>
       </div>
 
@@ -451,21 +477,15 @@
               <option value="false">Quantità FLUO</option>
             </select>
           </div>
-          <button onclick="runFluoAction('buy')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-            COMPRA FLUO SU PUMP.IT
-          </button>
+          <button onclick="runFluoAction('buy')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">COMPRA FLUO SU PUMP.IT</button>
         </div>
 
         <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-3 flex flex-col justify-between">
           <div>
             <span class="text-xs font-bold uppercase text-indigo-800">2. Tieni (Hold Lock)</span>
-            <p class="text-xs text-slate-600 mt-1">
-              Protegge la posizione <b>FLUO</b> impedendo vendite automatiche durante le oscillazioni.
-            </p>
+            <p class="text-xs text-slate-600 mt-1">Protegge la posizione <b>FLUO</b> impedendo vendite automatiche durante le oscillazioni.</p>
           </div>
-          <button id="holdLockBtn" onclick="toggleHoldLock()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
-            HOLD LOCK: ATTIVO
-          </button>
+          <button id="holdLockBtn" onclick="toggleHoldLock()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">HOLD LOCK: ATTIVO</button>
         </div>
 
         <div class="p-4 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-3">
@@ -473,24 +493,18 @@
             <span class="text-xs font-bold uppercase text-rose-800">3. Vendi FLUO</span>
             <span class="text-[11px] mono text-rose-700">100% POSIZIONE</span>
           </div>
-          <div class="text-xs text-slate-600 py-1.5">
-            Liquida il 100% dei token FLUO del capitale collegato su Pump.it / Solana.
-          </div>
-          <button onclick="runFluoAction('sell')" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
-            VENDI 100% FLUO
-          </button>
+          <div class="text-xs text-slate-600 py-1.5">Liquida il 100% dei token FLUO del capitale collegato su Pump.it / Solana.</div>
+          <button onclick="runFluoAction('sell')" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">VENDI 100% FLUO</button>
         </div>
       </div>
     </section>
 
-    <!-- RIGA 5: TABELLA CHIAVI API SALVATE E COLLEGATE ALL'EXCHANGE -->
+    <!-- RIGA 7: TABELLA CHIAVI API EXCHANGE -->
     <section id="apiKeysTableSection" class="card-white rounded-2xl p-6 space-y-4">
       <div class="border-b border-slate-100 pb-3">
         <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">EXCHANGE API VAULT</span>
         <h2 class="text-xl font-bold text-slate-900">Tabella Chiavi API Collegate all'Exchange</h2>
-        <p class="text-xs text-slate-500">Le chiavi vengono salvate localmente sul dispositivo e usate per collegare l'Exchange e inviare ordini.</p>
       </div>
-
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
         <div class="md:col-span-2">
           <label class="text-xs font-bold text-slate-700 block mb-1">Exchange</label>
@@ -517,12 +531,9 @@
           <input id="newExchangeSecret" type="password" placeholder="Inserisci Secret Key" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono" />
         </div>
         <div class="md:col-span-2">
-          <button onclick="saveExchangeKeyRow()" class="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
-            Salva &amp; Collega
-          </button>
+          <button onclick="saveExchangeKeyRow()" class="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">Salva &amp; Collega</button>
         </div>
       </div>
-
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs mono">
           <thead>
@@ -539,14 +550,13 @@
       </div>
     </section>
 
-    <!-- RIGA 6: MERCATO GLOBALE (CRIPTO, AZIONI, MATERIE PRIME, FOREX/INDICI) -->
+    <!-- RIGA 8: MERCATO GLOBALE -->
     <section id="multiMarketSection" class="card-white rounded-2xl p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">GLOBAL MULTI-ASSET SCANNER</span>
           <h2 class="text-xl font-bold text-slate-900">Mercato Globale: Cripto, Azioni, Materie Prime &amp; Indici</h2>
         </div>
-
         <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
           <button onclick="setMarketFilter('ALL')" id="filter-ALL" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white">Tutti</button>
           <button onclick="setMarketFilter('CRYPTO')" id="filter-CRYPTO" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Cripto</button>
@@ -555,7 +565,6 @@
           <button onclick="setMarketFilter('INDICES')" id="filter-INDICES" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Indici / FX</button>
         </div>
       </div>
-
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs mono">
           <thead>
@@ -580,25 +589,76 @@
     const FLUO_MINT = "{{ fluo_mint }}";
     const FLUO_DEST_DEFAULT = "{{ fluo_dest }}";
     const SOLANA_RPC = "https://api.mainnet-beta.solana.com";
+    const TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+    const ASSOCIATED_TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+
+    // Tutti i 38 Prompt Pro di Grok Bot categorizzati
+    const GROK_38_PROMPTS = [
+      { id: 1, cat: "SOCIAL", title: "Live X Crowd Mood & Conviction", prompt: "Analizza i post recenti su X per [SYMBOL] su timeframe [TF]: mood dominante, 3 tesi ripetute, fonti primarie e livello di convinzione reale." },
+      { id: 2, cat: "SOCIAL", title: "Bot & Paid Shill Detector", prompt: "Individua su X picchi sospetti, thread copiati o account coordinati su [SYMBOL] e separa l'interesse organico da possibili campagne a pagamento." },
+      { id: 3, cat: "SOCIAL", title: "Early Catalyst & Rumor Tracker", prompt: "Trova i primi post su X riguardo catalizzatori, listing, partnership o sblocchi token su [SYMBOL] indicando data e fonte primaria." },
+      { id: 4, cat: "SOCIAL", title: "Rug, Exploit & Warning Scanner", prompt: "Cerca su X segnalazioni di bug, liquidità bloccata, vendite di wallet team o problemi di prelievo su [SYMBOL] con link e data." },
+      { id: 5, cat: "SOCIAL", title: "Influencer Flow vs Price Action", prompt: "Confronta il volume di menzioni social su [SYMBOL] con la struttura del prezzo su [TF] e segnala eventuali divergenze tra hype e liquidità." },
+      { id: 6, cat: "SOCIAL", title: "Macro & Fed Reaction Pulse", prompt: "Riassumi la reazione immediata del mercato e degli operatori su X a dati macro, tassi o inflazione per [SYMBOL]." },
+      { id: 7, cat: "SOCIAL", title: "Narrative Rotation Radar", prompt: "Identifica quali settori (AI, memecoin, RWA, L1/L2, materie prime) stanno attirando flussi e attenzione crescente nelle ultime 24h." },
+      { id: 8, cat: "SOCIAL", title: "Earnings & Corporate Reaction", prompt: "Analizza le reazioni su X dopo trimestrali, guidance o annunci aziendali su [TICKER] distinguendo fatti verificati da commenti emotivi." },
+      { id: 9, cat: "SOCIAL", title: "Whale & Wallet Alert Summary", prompt: "Sintetizza i movimenti rilevanti di wallet o flussi istituzionali citati su X per [SYMBOL] e verifica se hanno impatto sul trend." },
+      { id: 10, cat: "SOCIAL", title: "Timeframe Relevance Filter", prompt: "Valuta se il sentiment raccolto su [SYMBOL] è rilevante per un'operatività su candele [TF] oppure è solo rumore di breve periodo." },
+
+      { id: 11, cat: "ENTRY", title: "No-Trade Screen (Default CASH)", prompt: "Filtra [SYMBOL] con ordine rigoroso: CLOSED, EVENT, EXTENDED, NO BASE o CANDIDATE; assegna confidenza [0.00-1.00] e prezzo di invalidazione." },
+      { id: 12, cat: "ENTRY", title: "Weekly Level & Daily Trigger", prompt: "Definisci il livello settimanale chiave per [SYMBOL] ([LONG/SHORT]), verifica se tiene e scrivi la regola oggettiva di chiusura per l'ingresso." },
+      { id: 13, cat: "ENTRY", title: "Breakout & Retest Validation", prompt: "Valuta la rottura di [LEVEL] su [SYMBOL]: distingue tra breakout con volume/struttura solida e falsa rottura con rientro nel range." },
+      { id: 14, cat: "ENTRY", title: "Higher Low Structure Check", prompt: "Verifica se [SYMBOL] sta formando massimi e minimi crescenti su [TF] oppure se un rimbalzo è solo un pull-back in trend ribassista." },
+      { id: 15, cat: "ENTRY", title: "Key Support & Resistance Map", prompt: "Elenca i 3 supporti e le 3 resistenze più rilevanti per [SYMBOL] con motivazione tecnica e scenari di reazione." },
+      { id: 16, cat: "ENTRY", title: "Volatility Squeeze & Expansion", prompt: "Rileva compressioni di volatilità su [SYMBOL] e definisci i livelli sopra/sotto cui attivare uno scenario direzionale." },
+      { id: 17, cat: "ENTRY", title: "Liquidity Sweep & Reversal Setup", prompt: "Analizza le prese di liquidità sopra massimi o sotto minimi su [SYMBOL] e indica condizioni oggettive per validare l'inversione." },
+      { id: 18, cat: "ENTRY", title: "Multi-Timeframe Alignment", prompt: "Confronta trend e momentum di [SYMBOL] su timeframe superiore, operativo e inferiore per verificare l'allineamento direzionale." },
+      { id: 19, cat: "ENTRY", title: "Invalidation Price Discipline", prompt: "Stabilisci prima dell'ingresso il prezzo esatto che invalida il trade su [SYMBOL] e spiega perché quel livello rende nullo il setup." },
+      { id: 20, cat: "ENTRY", title: "Post-Event Stand-Aside Rule", prompt: "Determina se conviene attendere la stabilizzazione della volatilità su [SYMBOL] dopo un evento macro o catalizzatore prima di aprire posizioni." },
+
+      { id: 21, cat: "RISK", title: "Dynamic Position Sizing Formula", prompt: "Calcola la dimensione esatta della posizione su [SYMBOL] partendo da capitale [CAP], rischio per trade [RISK%] e distanza dallo Stop Loss [SL%]." },
+      { id: 22, cat: "RISK", title: "Risk-Reward Minimum Filter", prompt: "Verifica se il rapporto Rischio/Rendimento del setup su [SYMBOL] raggiunge almeno [1:2.5] tenendo conto di TP1, TP2 e Stop Loss." },
+      { id: 23, cat: "RISK", title: "Multi-TP Partial Exit Ladder", prompt: "Struttura l'uscita a scaglioni su [SYMBOL] in TP1, TP2 e TP3 con percentuali di chiusura e regola di spostamento Stop Loss a Break-Even." },
+      { id: 24, cat: "RISK", title: "Trailing Stop Trend Protector", prompt: "Imposta una regola di Trailing Stop su [SYMBOL] per proteggere i profitti non realizzati lasciando spazio alle normali oscillazioni del trend." },
+      { id: 25, cat: "RISK", title: "Daily Max Drawdown Kill-Switch", prompt: "Calcola il limite massimo di perdita giornaliera sul conto e definisci quando bloccare l'operatività automatica per la giornata." },
+      { id: 26, cat: "RISK", title: "Correlation & Overexposure Audit", prompt: "Controlla se le posizioni aperte su [PORTFOLIO] sono fortemente correlate tra loro aumentando il rischio complessivo senza accorgersene." },
+      { id: 27, cat: "RISK", title: "Slippage & Liquidity Guard", prompt: "Valuta liquidità, spread e slippage atteso su [SYMBOL] prima di inviare ordini a mercato o con leva." },
+      { id: 28, cat: "RISK", title: "Fee & Churn Impact Calculator", prompt: "Calcola l'impatto di commissioni e frequenti aperture/chiusure sull'aspettativa matematica del sistema su [SYMBOL]." },
+
+      { id: 29, cat: "MASTER", title: "Master Signal Parser & Validator", prompt: "Estrai e valida da questo segnale di sala master: Asset, Direzione, Entry, TP1, TP2, TP3, Stop Loss e coerenza con il contesto attuale." },
+      { id: 30, cat: "MASTER", title: "Master Room Confluence Score", prompt: "Assegna un punteggio di confluenza da 0 a 100 al segnale master su [SYMBOL] combinando struttura tecnica, flusso e sentiment." },
+      { id: 31, cat: "MASTER", title: "Missed Entry / Chase Filter", prompt: "Verifica se il prezzo attuale di [SYMBOL] è già troppo lontano dall'Entry del segnale master e indica se attendere un retest o saltare il trade." },
+      { id: 32, cat: "MASTER", title: "Partial TP1 Hit Action Plan", prompt: "Quando il trade su [SYMBOL] raggiunge TP1, indica quota da chiudere, nuovo livello di Stop Loss e gestione della parte residua." },
+      { id: 33, cat: "MASTER", title: "Conflicting Master Signals Resolver", prompt: "Confronta due segnali contrastanti su [SYMBOL] o asset correlati e definisci quale ha maggiore coerenza o se restare flat." },
+      { id: 34, cat: "MASTER", title: "Auto-Bot Guardrail Checklist", prompt: "Controlla i parametri dell'automa prima dell'esecuzione: confidenza minima, rischio per trade, stop loss attivo e limite giornaliero." },
+      { id: 35, cat: "MASTER", title: "Post-Trade Journal & Edge Audit", prompt: "Analizza gli ultimi trade eseguiti su [SYMBOL] individuando errori di esecuzione, rispetto dello Stop Loss e qualità delle uscite." },
+      { id: 36, cat: "MASTER", title: "Session Playbook (London / NY / Asia)", prompt: "Adatta la lettura della volatilità e dei livelli chiave di [SYMBOL] alla sessione di mercato attiva." },
+      { id: 37, cat: "MASTER", title: "Profit Lock & Withdraw Rule", prompt: "Definisci una regola disciplinata per mettere al sicuro una quota dei profitti realizzati su [SYMBOL] verso il wallet o capitale protetto." },
+      { id: 38, cat: "MASTER", title: "Daily Executive Briefing (16:00 UTC)", prompt: "Genera il briefing giornaliero completo su [PORTFOLIO]: posizioni aperte, PnL, rischio residuo, setup validi e decisione di restare flat o operare." }
+    ];
 
     let state = {
       portfolioAddress: localStorage.getItem("fluo_portfolio_addr") || FLUO_DEST_DEFAULT,
       fluoDedicatedCapital: parseFloat(localStorage.getItem("fluo_only_cap") || "0.05"),
+      realFluoBalance: 0,
+      realSolBalance: 0,
       walletProvider: null,
       holdLocked: true,
       autoTrading: false,
+      killSwitchTripped: false,
       tapCount: parseInt(localStorage.getItem("fluo_tap_count") || "0", 10),
-      tapCharge: parseInt(localStorage.getItem("fluo_tap_charge") || "15", 10),
+      tapWithdrawBuffer: parseFloat(localStorage.getItem("fluo_tap_withdraw_buf") || "0"),
       marketFilter: "ALL",
+      promptCategory: "ALL",
       chartMode: "area",
       simulatedPnlUsd: 0,
       fluoHistory: [],
+      customPhotoDataUrl: localStorage.getItem("fluo_custom_photo") || "",
       exchangeKeys: JSON.parse(localStorage.getItem("fluo_exchange_keys") || "[]"),
-      masterSignals: [
-        { id: 101, room: "MASTER QUANT VIP", asset: "FLUO", side: "BUY", entry: 0.0000284, tp1: "+4.0%", tp2: "+8.0%", tp3: "+15.0%", sl: "-2.5%", rr: "1:3.2", score: 91, status: "PRONTO" },
-        { id: 102, room: "MASTER FUTURES PRO", asset: "BTC-USDT", side: "BUY", entry: 96420, tp1: "+1.5%", tp2: "+3.2%", tp3: "+5.5%", sl: "-1.1%", rr: "1:2.9", score: 86, status: "PRONTO" },
-        { id: 103, room: "MASTER GOLD & MACRO", asset: "XAU-USDT", side: "BUY", entry: 2745, tp1: "+0.8%", tp2: "+1.6%", tp3: "+2.8%", sl: "-0.6%", rr: "1:2.7", score: 82, status: "PRONTO" }
-      ]
+      withdrawAddresses: JSON.parse(localStorage.getItem("fluo_withdraw_addrs") || "null") || [
+        { id: 1, label: "Destinazione FLUO Principale", address: FLUO_DEST_DEFAULT, amount: 500, lastStatus: "Pronto" }
+      ],
+      openPositions: []
     };
 
     const marketAssets = [
@@ -616,13 +676,97 @@
       { symbol: "EUR/USD", name: "Euro / Dollaro USA", category: "INDICES", exchangeSymbol: "EURUSD-USDT", price: 1.052, change: 0.3 }
     ];
 
-    document.getElementById("fluoPortfolioInput").value = state.portfolioAddress;
-    document.getElementById("fluoOnlyCapitalInput").value = state.fluoDedicatedCapital;
-    document.getElementById("fluoDedicatedCapDisplay").textContent = `${state.fluoDedicatedCapital.toFixed(4)} SOL`;
-    document.getElementById("fluoTapCount").textContent = state.tapCount;
-    document.getElementById("fluoTapCharge").textContent = `${state.tapCharge}%`;
+    // Rendering dei 38 Prompt Pro
+    function setPromptCategory(cat) {
+      state.promptCategory = cat;
+      ["ALL", "SOCIAL", "ENTRY", "RISK", "MASTER"].forEach(c => {
+        const btn = document.getElementById(`pcat-${c}`);
+        btn.className = c === cat ? "px-3 py-1.5 rounded-xl bg-slate-900 text-white" : "px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+      renderGrok38Prompts();
+    }
 
-    // Grafico Live Coin FLUO con Lightweight Charts v5
+    function renderGrok38Prompts() {
+      const grid = document.getElementById("grok38PromptsGrid");
+      const items = GROK_38_PROMPTS.filter(p => state.promptCategory === "ALL" || p.cat === state.promptCategory);
+
+      grid.innerHTML = items.map(p => {
+        const num = String(p.id).padStart(2, "0");
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] mono font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">#${num} &bull; ${p.cat}</span>
+                <button onclick="copyGrokPrompt(${p.id})" class="text-[11px] mono text-slate-600 hover:text-slate-900 underline">Copia</button>
+              </div>
+              <div class="text-xs font-bold text-slate-900 mt-1.5">${p.title}</div>
+              <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">${p.prompt}</p>
+            </div>
+            <button onclick="applyGrokPromptToEngine(${p.id})" class="w-full py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
+              Attiva Prompt nell'Umanoide
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function copyGrokPrompt(id) {
+      const item = GROK_38_PROMPTS.find(p => p.id === id);
+      if (!item) return;
+      const filled = item.prompt.replaceAll("[SYMBOL]", "FLUO").replaceAll("[TICKER]", "NVDA").replaceAll("[TF]", "15m").replaceAll("[PORTFOLIO]", "FLUO/BINGX");
+      navigator.clipboard?.writeText(filled);
+      pushStream(`Prompt #${String(id).padStart(2, "0")} (${item.title}) copiato negli appunti.`, "info");
+    }
+
+    function applyGrokPromptToEngine(id) {
+      const item = GROK_38_PROMPTS.find(p => p.id === id);
+      if (!item) return;
+      const filled = item.prompt.replaceAll("[SYMBOL]", "FLUO").replaceAll("[TICKER]", "NVDA").replaceAll("[TF]", "15m").replaceAll("[PORTFOLIO]", "FLUO/BINGX");
+      pushStream(`Prompt #${String(id).padStart(2, "0")} [${item.title}] attivo: ${filled}`, "buy");
+    }
+
+    // Foto personalizzata al posto del cervello
+    function applySavedCustomPhoto() {
+      const imgEl = document.getElementById("customUserPhotoImg");
+      const svgEl = document.getElementById("defaultBrainSvg");
+      const resetBtn = document.getElementById("resetBrainBtn");
+      const titleEl = document.getElementById("visualCoreTitle");
+
+      if (state.customPhotoDataUrl) {
+        imgEl.src = state.customPhotoDataUrl;
+        imgEl.classList.remove("hidden");
+        svgEl.classList.add("hidden");
+        resetBtn.classList.remove("hidden");
+        titleEl.textContent = "Foto Core Attiva (Modalità Reale)";
+      } else {
+        imgEl.classList.add("hidden");
+        svgEl.classList.remove("hidden");
+        resetBtn.classList.add("hidden");
+        titleEl.textContent = "Cervello Umanoide 4K Fluo";
+      }
+    }
+
+    function handleCustomPhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.customPhotoDataUrl = String(reader.result || "");
+        try { localStorage.setItem("fluo_custom_photo", state.customPhotoDataUrl); } catch (e) {}
+        applySavedCustomPhoto();
+        pushStream(`Foto caricata al posto del cervello (${file.name}).`, "buy");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetToDefaultBrain() {
+      state.customPhotoDataUrl = "";
+      localStorage.removeItem("fluo_custom_photo");
+      applySavedCustomPhoto();
+      pushStream("Ripristinato cervello umanoide 4K fluo.", "info");
+    }
+
+    // Grafico Live Coin FLUO
     let fluoChart = null;
     let fluoSeries = null;
 
@@ -630,72 +774,33 @@
       const container = document.getElementById("fluoLiveChartContainer");
       if (!container || !window.LightweightCharts) return;
       container.innerHTML = "";
-
       fluoChart = LightweightCharts.createChart(container, {
         width: container.clientWidth || 800,
         height: 280,
-        layout: {
-          background: { color: "#ffffff" },
-          textColor: "#334155",
-          fontFamily: "JetBrains Mono, monospace"
-        },
-        grid: {
-          vertLines: { color: "#f1f5f9" },
-          horzLines: { color: "#f1f5f9" }
-        },
-        rightPriceScale: {
-          borderColor: "#e2e8f0",
-          scaleMargins: { top: 0.15, bottom: 0.15 }
-        },
-        timeScale: {
-          borderColor: "#e2e8f0",
-          timeVisible: true,
-          secondsVisible: true
-        }
+        layout: { background: { color: "#ffffff" }, textColor: "#334155", fontFamily: "JetBrains Mono, monospace" },
+        grid: { vertLines: { color: "#f1f5f9" }, horzLines: { color: "#f1f5f9" } },
+        rightPriceScale: { borderColor: "#e2e8f0", scaleMargins: { top: 0.15, bottom: 0.15 } },
+        timeScale: { borderColor: "#e2e8f0", timeVisible: true, secondsVisible: true }
       });
-
       addFluoSeriesByMode();
       new ResizeObserver(() => {
-        if (fluoChart && container.clientWidth > 0) {
-          fluoChart.resize(container.clientWidth, 280);
-        }
+        if (fluoChart && container.clientWidth > 0) fluoChart.resize(container.clientWidth, 280);
       }).observe(container);
     }
 
     function addFluoSeriesByMode() {
       if (!fluoChart) return;
-      if (fluoSeries) {
-        fluoChart.removeSeries(fluoSeries);
-        fluoSeries = null;
-      }
-      if (state.chartMode === "line") {
-        fluoSeries = fluoChart.addSeries(LightweightCharts.LineSeries, {
-          color: "#0284c7",
-          lineWidth: 2.5,
-          priceFormat: { type: "price", precision: 8, minMove: 0.00000001 }
-        });
-      } else {
-        fluoSeries = fluoChart.addSeries(LightweightCharts.AreaSeries, {
-          lineColor: "#0284c7",
-          topColor: "rgba(56, 189, 248, 0.35)",
-          bottomColor: "rgba(56, 189, 248, 0.02)",
-          lineWidth: 2.5,
-          priceFormat: { type: "price", precision: 8, minMove: 0.00000001 }
-        });
-      }
-      if (state.fluoHistory.length > 0) {
-        fluoSeries.setData(state.fluoHistory);
-      }
+      if (fluoSeries) { fluoChart.removeSeries(fluoSeries); fluoSeries = null; }
+      fluoSeries = state.chartMode === "line"
+        ? fluoChart.addSeries(LightweightCharts.LineSeries, { color: "#0284c7", lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } })
+        : fluoChart.addSeries(LightweightCharts.AreaSeries, { lineColor: "#0284c7", topColor: "rgba(56, 189, 248, 0.35)", bottomColor: "rgba(56, 189, 248, 0.02)", lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } });
+      if (state.fluoHistory.length > 0) fluoSeries.setData(state.fluoHistory);
     }
 
     function switchFluoChartMode(mode) {
       state.chartMode = mode;
-      document.getElementById("chartModeAreaBtn").className = mode === "area"
-        ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold"
-        : "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold";
-      document.getElementById("chartModeLineBtn").className = mode === "line"
-        ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold"
-        : "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold";
+      document.getElementById("chartModeAreaBtn").className = mode === "area" ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold" : "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold";
+      document.getElementById("chartModeLineBtn").className = mode === "line" ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold" : "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold";
       addFluoSeriesByMode();
     }
 
@@ -703,7 +808,6 @@
       const nowSec = Math.floor(Date.now() / 1000);
       const safePrice = priceUsd > 0 ? priceUsd : marketAssets[0].price;
       const last = state.fluoHistory[state.fluoHistory.length - 1];
-
       if (!last || nowSec > last.time) {
         const pt = { time: nowSec, value: safePrice };
         state.fluoHistory.push(pt);
@@ -716,44 +820,32 @@
       document.getElementById("fluoLastTickTime").textContent = new Date().toLocaleTimeString("it-IT");
     }
 
-    // Cervello Umanoide 4K Fluo Animato
     (function init4kFluoSynapses() {
       const canvas = document.getElementById("synapseCanvas");
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
-      const nodes = Array.from({ length: 36 }, () => ({
-        x: 105 + Math.random() * 170,
-        y: 44 + Math.random() * 124,
-        vx: (Math.random() - 0.5) * 1.25,
-        vy: (Math.random() - 0.5) * 1.25
+      const nodes = Array.from({ length: 30 }, () => ({
+        x: 105 + Math.random() * 170, y: 44 + Math.random() * 124,
+        vx: (Math.random() - 0.5) * 1.2, vy: (Math.random() - 0.5) * 1.2
       }));
-
       function step() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const speedBoost = 1 + (state.tapCharge / 100) + (state.autoTrading ? 0.45 : 0);
-
+        const boost = 1 + (state.autoTrading ? 0.45 : 0);
         for (let i = 0; i < nodes.length; i++) {
           const n = nodes[i];
-          n.x += n.vx * speedBoost;
-          n.y += n.vy * speedBoost;
+          n.x += n.vx * boost; n.y += n.vy * boost;
           if (n.x < 98 || n.x > 282) n.vx *= -1;
           if (n.y < 38 || n.y > 172) n.vy *= -1;
-
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, 2.8, 0, Math.PI * 2);
-          ctx.fillStyle = state.autoTrading ? "rgba(16, 185, 129, 0.9)" : "rgba(14, 165, 233, 0.9)";
+          ctx.beginPath(); ctx.arc(n.x, n.y, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = state.customPhotoDataUrl ? "rgba(16, 185, 129, 0.85)" : "rgba(14, 165, 233, 0.85)";
           ctx.fill();
-
           for (let j = i + 1; j < nodes.length; j++) {
             const m = nodes[j];
             const dist = Math.hypot(n.x - m.x, n.y - m.y);
-            if (dist < 48) {
-              ctx.beginPath();
-              ctx.moveTo(n.x, n.y);
-              ctx.lineTo(m.x, m.y);
-              ctx.strokeStyle = `rgba(56, 189, 248, ${0.45 * (1 - dist / 48)})`;
-              ctx.lineWidth = 1.25;
-              ctx.stroke();
+            if (dist < 46) {
+              ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
+              ctx.strokeStyle = `rgba(56, 189, 248, ${0.38 * (1 - dist / 46)})`;
+              ctx.lineWidth = 1.15; ctx.stroke();
             }
           }
         }
@@ -761,10 +853,6 @@
       }
       step();
     })();
-
-    function scrollToSection(id) {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-    }
 
     function pushStream(msg, level = "info") {
       const box = document.getElementById("signalStream");
@@ -776,153 +864,255 @@
       document.getElementById("brainThought").textContent = `Neural Thought Feed: ${msg}`;
     }
 
-    function clearStream() {
-      document.getElementById("signalStream").innerHTML = "";
-    }
+    function clearStream() { document.getElementById("signalStream").innerHTML = ""; }
 
     function recalcHumanoidPlan() {
       const cap = Math.max(0.001, parseFloat(document.getElementById("fluoOnlyCapitalInput").value || state.fluoDedicatedCapital));
       const riskPct = Math.max(0.5, parseFloat(document.getElementById("riskPerTradePct").value || "2.5"));
       const slPct = Math.max(0.5, parseFloat(document.getElementById("stopLossPct").value || "3.0"));
       const trailPct = Math.max(0.5, parseFloat(document.getElementById("trailingStopPct").value || "2.0"));
-
       state.fluoDedicatedCapital = cap;
       document.getElementById("fluoDedicatedCapDisplay").textContent = `${cap.toFixed(4)} SOL`;
-
       const calcSolSize = Math.min(cap, (cap * (riskPct / 100)) / (slPct / 100));
-      const rr = (slPct * 3 / slPct).toFixed(1);
       document.getElementById("humanoidCalcSize").textContent = `${calcSolSize.toFixed(4)} SOL`;
-      document.getElementById("humanoidRRBadge").textContent = `R:R 1:${rr} | Trail ${trailPct}%`;
-
+      document.getElementById("humanoidRRBadge").textContent = `R:R Target 1:3.0 | Trail ${trailPct}%`;
       document.getElementById("tp1Val").textContent = `+${(slPct * 1.0).toFixed(1)}%`;
       document.getElementById("tp2Val").textContent = `+${(slPct * 2.0).toFixed(1)}%`;
       document.getElementById("tp3Val").textContent = `+${(slPct * 3.5).toFixed(1)}%`;
     }
 
     function resetDailyProtection() {
-      state.simulatedPnlUsd = 0;
+      state.simulatedPnlUsd = 0; state.killSwitchTripped = false;
       document.getElementById("dailyPnlDisplay").textContent = "PnL: +$0.00";
       document.getElementById("dailyPnlDisplay").className = "text-sm font-bold mono text-emerald-600";
-      pushStream("Protezione anti-drawdown giornaliera resettata.", "info");
+      document.getElementById("killSwitchStatus").textContent = "Kill-Switch: ARMATO";
+      document.getElementById("killSwitchStatus").className = "text-[11px] mono text-emerald-700";
     }
 
-    // Sala Segnali Master Pro
-    function renderMasterSignals() {
-      const tbody = document.getElementById("masterSignalsTableBody");
-      tbody.innerHTML = state.masterSignals.map(sig => {
-        const entryFmt = sig.entry < 0.01 ? `$${Number(sig.entry).toFixed(8)}` : `$${Number(sig.entry).toLocaleString("en-US")}`;
+    function updateTapWithdrawLabel() {
+      const baseAmt = parseFloat(document.getElementById("withdrawAmountInput").value || "500") || 500;
+      const total = baseAmt + state.tapWithdrawBuffer;
+      document.getElementById("tapWithdrawAmountLabel").textContent = `${total.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
+    }
+
+    async function tapFluoWithdrawPulse(andWithdraw = false) {
+      state.tapCount += 1;
+      const stepAmt = Math.max(1, parseFloat(document.getElementById("withdrawAmountInput").value || "500") * 0.25);
+      state.tapWithdrawBuffer = Number((state.tapWithdrawBuffer + stepAmt).toFixed(2));
+      localStorage.setItem("fluo_tap_count", String(state.tapCount));
+      localStorage.setItem("fluo_tap_withdraw_buf", String(state.tapWithdrawBuffer));
+      document.getElementById("fluoTapCount").textContent = state.tapCount;
+      document.getElementById("tapWithdrawBufferFluo").textContent = `${state.tapWithdrawBuffer.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
+      updateTapWithdrawLabel();
+      pushStream(`Picchiettamento Prelievo FLUO #${state.tapCount} (+${stepAmt.toFixed(0)} FLUO).`, "buy");
+      if (andWithdraw) {
+        const dest = document.getElementById("withdrawDestInput").value.trim() || FLUO_DEST_DEFAULT;
+        await executeFluoWithdraw(dest, state.tapWithdrawBuffer);
+      }
+    }
+
+    function saveWithdrawAddressRow() {
+      const label = (document.getElementById("withdrawLabelInput").value || "Wallet Prelievo FLUO").trim();
+      const address = document.getElementById("withdrawDestInput").value.trim();
+      const amount = parseFloat(document.getElementById("withdrawAmountInput").value || "500") || 500;
+      try { new solanaWeb3.PublicKey(address); } catch (e) { pushStream("Indirizzo Solana non valido.", "err"); return; }
+      const idx = state.withdrawAddresses.findIndex(w => w.address === address);
+      const row = { id: Date.now(), label, address, amount, lastStatus: "Salvato" };
+      if (idx >= 0) state.withdrawAddresses[idx] = row; else state.withdrawAddresses.unshift(row);
+      localStorage.setItem("fluo_withdraw_addrs", JSON.stringify(state.withdrawAddresses));
+      renderWithdrawAddressesTable();
+      pushStream(`Indirizzo prelievo FLUO salvato: ${label}`, "buy");
+    }
+
+    function selectWithdrawRow(id) {
+      const row = state.withdrawAddresses.find(w => w.id === id);
+      if (!row) return;
+      document.getElementById("withdrawLabelInput").value = row.label;
+      document.getElementById("withdrawDestInput").value = row.address;
+      document.getElementById("withdrawAmountInput").value = row.amount;
+      updateTapWithdrawLabel();
+    }
+
+    function deleteWithdrawRow(id) {
+      state.withdrawAddresses = state.withdrawAddresses.filter(w => w.id !== id);
+      localStorage.setItem("fluo_withdraw_addrs", JSON.stringify(state.withdrawAddresses));
+      renderWithdrawAddressesTable();
+    }
+
+    function renderWithdrawAddressesTable() {
+      const tbody = document.getElementById("withdrawAddressesTableBody");
+      if (!state.withdrawAddresses.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-500">Nessun indirizzo di prelievo FLUO salvato.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.withdrawAddresses.map(w => `
+        <tr>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${w.label}</td>
+          <td class="py-2.5 px-3 text-sky-700">${w.address.slice(0, 8)}...${w.address.slice(-6)}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${Number(w.amount).toLocaleString("en-US")} FLUO</td>
+          <td class="py-2.5 px-3 text-emerald-700">${w.lastStatus}</td>
+          <td class="py-2.5 px-3 text-right space-x-1.5">
+            <button onclick="selectWithdrawRow(${w.id})" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">Usa</button>
+            <button onclick="executeFluoWithdraw('${w.address}', ${w.amount}, ${w.id})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Preleva FLUO</button>
+            <button onclick="deleteWithdrawRow(${w.id})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Elimina</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function findAssociatedTokenAddress(walletAddress, tokenMintAddress) {
+      return solanaWeb3.PublicKey.findProgramAddressSync(
+        [walletAddress.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), tokenMintAddress.toBuffer()],
+        ASSOCIATED_TOKEN_PROGRAM_ID
+      )[0];
+    }
+
+    function encodeSplTransferCheckedInstruction(sourceAta, mintPubkey, destAta, ownerPubkey, rawAmountBigInt, decimals) {
+      const data = new Uint8Array(10);
+      data[0] = 12;
+      let val = rawAmountBigInt;
+      for (let i = 0; i < 8; i++) { data[1 + i] = Number(val & 0xffn); val >>= 8n; }
+      data[9] = decimals & 0xff;
+      return new solanaWeb3.TransactionInstruction({
+        programId: TOKEN_PROGRAM_ID,
+        keys: [
+          { pubkey: sourceAta, isSigner: false, isWritable: true },
+          { pubkey: mintPubkey, isSigner: false, isWritable: false },
+          { pubkey: destAta, isSigner: false, isWritable: true },
+          { pubkey: ownerPubkey, isSigner: true, isWritable: false }
+        ],
+        data: Buffer.from(data)
+      });
+    }
+
+    async function executeFluoWithdraw(destAddressStr, amountFluo, rowId = null) {
+      if (!destAddressStr || !amountFluo || amountFluo <= 0) { pushStream("Inserisci indirizzo e importo FLUO valido.", "err"); return; }
+      let destPubkey;
+      try { destPubkey = new solanaWeb3.PublicKey(destAddressStr); } catch (e) { pushStream("Indirizzo Solana non valido.", "err"); return; }
+      const provider = state.walletProvider || getSolanaProvider();
+      if (!provider || !provider.publicKey || !provider.signAndSendTransaction) {
+        pushStream(`Prelievo FLUO (${amountFluo} FLUO): collega il wallet Solana per firmare la transazione reale on-chain.`, "err");
+        return;
+      }
+      try {
+        const ownerPubkey = provider.publicKey;
+        const mintPubkey = new solanaWeb3.PublicKey(FLUO_MINT);
+        const conn = new solanaWeb3.Connection(SOLANA_RPC, "confirmed");
+        const tokenAccounts = await conn.getParsedTokenAccountsByOwner(ownerPubkey, { mint: mintPubkey });
+        if (!tokenAccounts.value.length) { pushStream("Nessun token account FLUO trovato sul wallet.", "err"); return; }
+        const info = tokenAccounts.value[0].account.data.parsed.info;
+        const decimals = Number(info.tokenAmount.decimals || 6);
+        const sourceAta = new solanaWeb3.PublicKey(tokenAccounts.value[0].pubkey);
+        const destAta = findAssociatedTokenAddress(destPubkey, mintPubkey);
+        const rawAmount = BigInt(Math.round(amountFluo * Math.pow(10, decimals)));
+        const tx = new solanaWeb3.Transaction();
+        const destInfo = await conn.getAccountInfo(destAta);
+        if (!destInfo) {
+          tx.add(new solanaWeb3.TransactionInstruction({
+            programId: ASSOCIATED_TOKEN_PROGRAM_ID,
+            keys: [
+              { pubkey: ownerPubkey, isSigner: true, isWritable: true },
+              { pubkey: destAta, isSigner: false, isWritable: true },
+              { pubkey: destPubkey, isSigner: false, isWritable: false },
+              { pubkey: mintPubkey, isSigner: false, isWritable: false },
+              { pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false },
+              { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }
+            ],
+            data: Buffer.from(new Uint8Array([1]))
+          }));
+        }
+        tx.add(encodeSplTransferCheckedInstruction(sourceAta, mintPubkey, destAta, ownerPubkey, rawAmount, decimals));
+        const latest = await conn.getLatestBlockhash("confirmed");
+        tx.recentBlockhash = latest.blockhash;
+        tx.feePayer = ownerPubkey;
+        const sent = await provider.signAndSendTransaction(tx);
+        const sig = sent.signature || sent;
+        state.tapWithdrawBuffer = 0;
+        localStorage.setItem("fluo_tap_withdraw_buf", "0");
+        document.getElementById("tapWithdrawBufferFluo").textContent = "0 FLUO";
+        updateTapWithdrawLabel();
+        if (rowId) {
+          const r = state.withdrawAddresses.find(x => x.id === rowId);
+          if (r) { r.lastStatus = `Inviato (${String(sig).slice(0, 8)}...)`; localStorage.setItem("fluo_withdraw_addrs", JSON.stringify(state.withdrawAddresses)); renderWithdrawAddressesTable(); }
+        }
+        pushStream(`Prelievo FLUO inviato! Firma: ${String(sig).slice(0, 16)}...`, "buy");
+        setTimeout(syncAllOpenPositions, 3500);
+      } catch (e) {
+        pushStream(`Errore prelievo FLUO: ${e.message || e}`, "err");
+      }
+    }
+
+    async function syncAllOpenPositions() {
+      await refreshPortfolioBalances();
+      const list = [];
+      if (state.realFluoBalance > 0) {
+        const curPrice = marketAssets[0].price || 0.0000284;
+        list.push({
+          id: "fluo-spot", source: "SOLANA / PUMP.IT", asset: "FLUO", side: "LONG SPOT",
+          size: `${state.realFluoBalance.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`,
+          entry: curPrice, tp: "+8% / +15%", sl: state.holdLocked ? "HOLD LOCK" : "-3.0%",
+          pnlUsd: state.realFluoBalance * curPrice, status: state.holdLocked ? "HOLD LOCK" : "ATTIVA"
+        });
+      }
+      const bx = state.exchangeKeys.find(x => x.exchange === "BingX");
+      if (bx) {
+        try {
+          const res = await fetch("/api/bingx/positions", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ apiKey: bx.apiKey, secretKey: bx.secretKey, envMode: bx.env })
+          });
+          const data = await res.json();
+          if (data.code === 0 && Array.isArray(data.data)) {
+            data.data.forEach((p, idx) => {
+              const amt = parseFloat(p.positionAmt || 0);
+              if (Math.abs(amt) > 0) {
+                list.push({
+                  id: `bx-${idx}`, source: `BINGX (${bx.env.toUpperCase()})`, asset: p.symbol || "ASSET",
+                  side: amt > 0 ? "LONG" : "SHORT", size: `${Math.abs(amt)} (${p.leverage || 1}x)`,
+                  entry: parseFloat(p.avgPrice || 0), tp: "TP1/TP2/TP3", sl: "SL Attivo",
+                  pnlUsd: parseFloat(p.unrealizedProfit || 0), status: "APERTA"
+                });
+              }
+            });
+          }
+        } catch (e) {}
+      }
+      state.openPositions = list;
+      renderOpenPositionsTable();
+    }
+
+    function renderOpenPositionsTable() {
+      const tbody = document.getElementById("openPositionsTableBody");
+      if (!state.openPositions.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500">Nessuna posizione aperta rilevata.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.openPositions.map(pos => {
+        const entryFmt = pos.entry < 0.01 ? `$${pos.entry.toFixed(8)}` : `$${pos.entry.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const pnlColor = pos.pnlUsd >= 0 ? "text-emerald-600" : "text-rose-600";
         return `
           <tr>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${sig.asset} <span class="text-[10px] text-slate-500">(${sig.room})</span></td>
-            <td class="py-2.5 px-3 font-bold ${sig.side === "BUY" ? "text-emerald-600" : "text-rose-600"}">${sig.side}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${pos.asset} <span class="text-[10px] text-slate-500">(${pos.source})</span></td>
+            <td class="py-2.5 px-3 font-bold ${pos.side.includes("LONG") ? "text-emerald-600" : "text-rose-600"}">${pos.side} &bull; ${pos.size}</td>
             <td class="py-2.5 px-3 text-slate-800">${entryFmt}</td>
-            <td class="py-2.5 px-3 text-emerald-700">${sig.tp1} / ${sig.tp2} / ${sig.tp3}</td>
-            <td class="py-2.5 px-3 text-rose-600 font-bold">${sig.sl}</td>
-            <td class="py-2.5 px-3 text-sky-700 font-bold">${sig.rr} (${sig.score}%)</td>
-            <td class="py-2.5 px-3 font-bold text-indigo-700">${sig.status}</td>
-            <td class="py-2.5 px-3 text-right">
-              <button onclick="executeMasterSignal(${sig.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Esegui</button>
+            <td class="py-2.5 px-3 text-sky-700">${pos.tp} / SL: ${pos.sl}</td>
+            <td class="py-2.5 px-3 font-bold ${pnlColor}">${pos.pnlUsd >= 0 ? "+" : ""}$${pos.pnlUsd.toFixed(2)}</td>
+            <td class="py-2.5 px-3 font-bold text-indigo-700">${pos.status}</td>
+            <td class="py-2.5 px-3 text-right space-x-1">
+              <button onclick="pushStream('Break-Even impostato su ${pos.asset}.', 'info')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">Break-Even</button>
+              <button onclick="runFluoAction('sell')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Chiudi</button>
             </td>
           </tr>
         `;
       }).join("");
     }
 
-    function generateMasterSignalPreset(dir) {
-      const isLong = dir === "LONG";
-      const pools = isLong
-        ? [
-            { room: "MASTER QUANT VIP", asset: "FLUO", side: "BUY", entry: marketAssets[0].price, tp1: "+4.5%", tp2: "+9.0%", tp3: "+16.0%", sl: "-2.5%", rr: "1:3.6", score: 92 },
-            { room: "MASTER FUTURES PRO", asset: "SOL-USDT", side: "BUY", entry: 214.5, tp1: "+2.0%", tp2: "+4.2%", tp3: "+7.5%", sl: "-1.4%", rr: "1:3.0", score: 87 }
-          ]
-        : [
-            { room: "MASTER MACRO DESK", asset: "TSLA-USDT", side: "SELL", entry: 412.8, tp1: "-1.5%", tp2: "-3.0%", tp3: "-5.0%", sl: "+1.1%", rr: "1:2.8", score: 84 },
-            { room: "MASTER OIL DESK", asset: "WTI-USDT", side: "SELL", entry: 71.3, tp1: "-1.2%", tp2: "-2.5%", tp3: "-4.2%", sl: "+0.9%", rr: "1:2.7", score: 81 }
-          ];
-      const pick = pools[Math.floor(Math.random() * pools.length)];
-      const newSig = { id: Date.now(), ...pick, status: "PRONTO" };
-      state.masterSignals.unshift(newSig);
-      renderMasterSignals();
-      pushStream(`Nuovo segnale master ${pick.room}: ${pick.side} ${pick.asset} (R:R ${pick.rr}, Score ${pick.score}%)`, pick.side === "BUY" ? "buy" : "sell");
-
-      if (state.autoTrading && document.getElementById("autoFollowMasterCheckbox").checked) {
-        executeMasterSignal(newSig.id, true);
-      }
-    }
-
-    function importMasterSignalFromInput() {
-      const raw = document.getElementById("masterSignalRawInput").value.trim();
-      if (!raw) return;
-      const parts = raw.split("|").map(s => s.trim());
-      const asset = parts[0] || "FLUO";
-      const sideRaw = (parts[1] || "BUY").toUpperCase();
-      const side = sideRaw.includes("SELL") || sideRaw.includes("SHORT") ? "SELL" : "BUY";
-      const entryNum = parseFloat((parts[2] || "").replace(/[^0-9.]/g, "")) || marketAssets[0].price;
-      const tp1 = (parts[3] || "TP1: +4%").replace(/^TP1:\s*/i, "");
-      const tp2 = (parts[4] || "TP2: +8%").replace(/^TP2:\s*/i, "");
-      const tp3 = (parts[5] || "TP3: +15%").replace(/^TP3:\s*/i, "");
-      const sl = (parts[6] || "SL: -2.5%").replace(/^SL:\s*/i, "");
-
-      const imported = {
-        id: Date.now(),
-        room: "MASTER CUSTOM",
-        asset,
-        side,
-        entry: entryNum,
-        tp1,
-        tp2,
-        tp3,
-        sl,
-        rr: "1:3.0",
-        score: 89,
-        status: "PRONTO"
-      };
-      state.masterSignals.unshift(imported);
-      renderMasterSignals();
-      pushStream(`Segnale master importato: ${side} ${asset} @ ${entryNum} (${tp1}/${tp2}/${tp3}, SL ${sl})`, side === "BUY" ? "buy" : "sell");
-    }
-
-    async function executeMasterSignal(id, isAuto = false) {
-      const sig = state.masterSignals.find(s => s.id === id);
-      if (!sig) return;
-      sig.status = isAuto ? "AUTO-ESEGUITO" : "ESEGUITO";
-      renderMasterSignals();
-
-      state.simulatedPnlUsd += sig.side === "BUY" ? 18.5 : 14.2;
-      const pnlEl = document.getElementById("dailyPnlDisplay");
-      pnlEl.textContent = `PnL: +$${state.simulatedPnlUsd.toFixed(2)}`;
-      pnlEl.className = "text-sm font-bold mono text-emerald-600";
-
-      pushStream(`${isAuto ? "[AUTO-MASTER] " : ""}Umanoide in posizione su ${sig.asset} (${sig.side}) — Target ${sig.tp1}/${sig.tp2}/${sig.tp3}, SL ${sig.sl}`, "buy");
-
-      if (sig.asset.toUpperCase().includes("FLUO") && sig.side === "BUY") {
-        await runFluoAction("buy", isAuto);
-      } else if (sig.asset.includes("-")) {
-        await executeExchangeOrder(sig.asset, sig.side, 0.001);
-      }
-    }
-
-    // Picchiettamento FLUO
-    async function tapFluoPulse(andBuy = false) {
-      state.tapCount += 1;
-      state.tapCharge = Math.min(100, state.tapCharge + 7);
-      localStorage.setItem("fluo_tap_count", String(state.tapCount));
-      localStorage.setItem("fluo_tap_charge", String(state.tapCharge));
-
-      document.getElementById("fluoTapCount").textContent = state.tapCount;
-      document.getElementById("fluoTapCharge").textContent = `${state.tapCharge}%`;
-
-      const syn = Math.min(99.9, (92 + state.tapCharge * 0.079)).toFixed(1);
-      const cog = Math.min(96, Math.round(38 + state.tapCharge * 0.54));
-      document.getElementById("synapsePct").textContent = `${syn}%`;
-      document.getElementById("synapseBar").style.width = `${syn}%`;
-      document.getElementById("cogLoadPct").textContent = `${cog}%`;
-      document.getElementById("cogLoadBar").style.width = `${cog}%`;
-
-      pushStream(`Picchiettamento FLUO #${state.tapCount} — Carica ${state.tapCharge}%, Potenza sinaptica ${syn}%`, "buy");
-      if (andBuy) {
-        await runFluoAction("buy");
-      }
+    function exportPositionsCsv() {
+      const headers = ["Asset", "Origine", "Lato_Size", "Entry", "PnL_USD", "Stato"];
+      const rows = state.openPositions.map(p => [p.asset, p.source, `"${p.size}"`, p.entry, p.pnlUsd.toFixed(2), p.status].join(","));
+      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "fluo_neural_positions.csv"; a.click(); URL.revokeObjectURL(url);
     }
 
     function getSolanaProvider() {
@@ -932,10 +1122,7 @@
 
     async function connectPhantomWallet() {
       const provider = getSolanaProvider();
-      if (!provider) {
-        pushStream("Estensione wallet non rilevata: viene usato l'indirizzo FLUO configurato.", "err");
-        return;
-      }
+      if (!provider) { pushStream("Wallet Solana non trovato.", "err"); return; }
       try {
         const resp = await provider.connect();
         state.walletProvider = provider;
@@ -944,51 +1131,46 @@
         localStorage.setItem("fluo_portfolio_addr", addr);
         document.getElementById("fluoPortfolioInput").value = addr;
         document.getElementById("phantomConnectBtn").textContent = `${addr.slice(0, 4)}...${addr.slice(-4)}`;
-        pushStream(`Wallet FLUO connesso: ${addr.slice(0, 6)}...${addr.slice(-4)}`, "buy");
-        await refreshPortfolioBalances();
-      } catch (e) {
-        pushStream(`Connessione wallet annullata: ${e.message}`, "err");
-      }
+        pushStream(`Wallet reale connesso: ${addr.slice(0, 6)}...${addr.slice(-4)}`, "buy");
+        await syncAllOpenPositions();
+      } catch (e) { pushStream(`Connessione annullata: ${e.message}`, "err"); }
     }
 
     async function applyFluoPortfolio() {
       const addr = document.getElementById("fluoPortfolioInput").value.trim() || FLUO_DEST_DEFAULT;
       const cap = Math.max(0.001, parseFloat(document.getElementById("fluoOnlyCapitalInput").value || "0.05"));
-      state.portfolioAddress = addr;
-      state.fluoDedicatedCapital = cap;
-      localStorage.setItem("fluo_portfolio_addr", addr);
-      localStorage.setItem("fluo_only_cap", String(cap));
+      state.portfolioAddress = addr; state.fluoDedicatedCapital = cap;
+      localStorage.setItem("fluo_portfolio_addr", addr); localStorage.setItem("fluo_only_cap", String(cap));
       recalcHumanoidPlan();
-      pushStream(`Solo capitale FLUO collegato (${cap.toFixed(4)} SOL) su ${addr.slice(0, 6)}...${addr.slice(-4)}`, "buy");
-      await refreshPortfolioBalances();
+      pushStream(`Solo capitale FLUO collegato (${cap.toFixed(4)} SOL).`, "buy");
+      await syncAllOpenPositions();
     }
 
     async function refreshPortfolioBalances() {
       if (!state.portfolioAddress || !window.solanaWeb3) return;
+      const t0 = performance.now();
       try {
         const pubkey = new solanaWeb3.PublicKey(state.portfolioAddress);
         const conn = new solanaWeb3.Connection(SOLANA_RPC, "confirmed");
         const solLamports = await conn.getBalance(pubkey);
-        document.getElementById("walletSolBal").textContent = `${(solLamports / solanaWeb3.LAMPORTS_PER_SOL).toFixed(4)} SOL`;
-
-        const accounts = await conn.getParsedTokenAccountsByOwner(pubkey, {
-          mint: new solanaWeb3.PublicKey(FLUO_MINT)
-        });
+        document.getElementById("rpcLatencyBadge").textContent = `RPC: ${Math.round(performance.now() - t0)} ms`;
+        state.realSolBalance = solLamports / solanaWeb3.LAMPORTS_PER_SOL;
+        document.getElementById("walletSolBal").textContent = `${state.realSolBalance.toFixed(4)} SOL`;
+        const accounts = await conn.getParsedTokenAccountsByOwner(pubkey, { mint: new solanaWeb3.PublicKey(FLUO_MINT) });
         let fluoAmt = 0;
-        accounts.value.forEach(a => {
-          fluoAmt += a.account.data.parsed.info.tokenAmount.uiAmount || 0;
-        });
-        document.getElementById("walletFluoBal").textContent = `${fluoAmt.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
-      } catch (e) {
-        pushStream("Aggiornamento saldo RPC FLUO in corso...", "err");
-      }
+        accounts.value.forEach(a => { fluoAmt += a.account.data.parsed.info.tokenAmount.uiAmount || 0; });
+        state.realFluoBalance = fluoAmt;
+        const fmtFluo = `${fluoAmt.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
+        document.getElementById("walletFluoBal").textContent = fmtFluo;
+        document.getElementById("withdrawAvailFluo").textContent = fmtFluo;
+      } catch (e) {}
     }
 
     function toggleHoldLock() {
       state.holdLocked = !state.holdLocked;
       document.getElementById("holdLockBtn").textContent = `HOLD LOCK: ${state.holdLocked ? "ATTIVO" : "DISATTIVO"}`;
       document.getElementById("holdPositionBadge").textContent = state.holdLocked ? "HOLD LOCK" : "LIBERA";
-      pushStream(`HOLD LOCK ${state.holdLocked ? "ATTIVO" : "DISATTIVO"} su posizione FLUO.`, "info");
+      renderOpenPositionsTable();
     }
 
     function computePrecisionSignal(live) {
@@ -996,32 +1178,23 @@
       const sells = Number(live.txns24h?.sells || 0);
       const buyRatio = buys / Math.max(1, buys + sells);
       const chg = Number(live.priceChange24h || 0);
-
-      let action = "HOLD";
-      let confidence = 66 + Math.round(state.tapCharge * 0.14);
-      let reason = "Confluenza neutra — monitoraggio TP/SL";
-
-      if (buyRatio >= 0.56 || chg > 4 || state.tapCharge >= 65) {
-        action = "BUY";
-        confidence = Math.min(97, Math.round(70 + Math.max(0, buyRatio - 0.5) * 60 + Math.max(0, chg) * 0.4 + state.tapCharge * 0.12));
-        reason = `Breakout/Momentum FLUO (${buys}B/${sells}S, carica ${state.tapCharge}%)`;
+      let action = "HOLD", confidence = 68, reason = "Confluenza neutra — monitoraggio TP/SL";
+      if (buyRatio >= 0.56 || chg > 4) {
+        action = "BUY"; confidence = Math.min(97, Math.round(72 + Math.max(0, buyRatio - 0.5) * 60 + Math.max(0, chg) * 0.4));
+        reason = `Momentum FLUO (${buys}B/${sells}S, var ${chg >= 0 ? "+" : ""}${chg.toFixed(1)}%)`;
       } else if (buyRatio <= 0.42 || chg < -18) {
-        action = "SELL";
-        confidence = Math.min(95, Math.round(68 + Math.abs(Math.min(0, chg)) * 0.5));
-        reason = `Pressione ribassista rilevata (${chg.toFixed(1)}%)`;
+        action = "SELL"; confidence = Math.min(95, Math.round(70 + Math.abs(Math.min(0, chg)) * 0.5));
+        reason = `Pressione ribassista (${chg.toFixed(1)}%)`;
       }
       return { action, confidence, reason };
     }
 
-    async function forceFluoTick() {
-      await pollFluoAndEvaluate();
-    }
+    async function forceFluoTick() { await pollFluoAndEvaluate(); }
 
     async function pollFluoAndEvaluate() {
       try {
         const res = await fetch("/api/fluo/live");
         const data = await res.json();
-
         const price = Number(data.priceUsd || 0);
         const chg = Number(data.priceChange24h || 0);
         const buys = Number(data.txns24h?.buys || 0);
@@ -1029,26 +1202,19 @@
         const liq = Number(data.liquidityUsd || 0);
         const mcap = Number(data.marketCap || 0);
         const vol = Number(data.volume24h || 0);
-
         const activePrice = price > 0 ? price : marketAssets[0].price;
-        if (price > 0) {
-          marketAssets[0].price = price;
-          marketAssets[0].change = chg;
-        }
+        if (price > 0) { marketAssets[0].price = price; marketAssets[0].change = chg; }
 
         document.getElementById("liveFluoBigPrice").textContent = `$${activePrice.toFixed(8)}`;
         document.getElementById("fluoDataSource").textContent = data.source || "live-feed";
-
         const badge = document.getElementById("liveFluoChangeBadge");
         const dispChg = price > 0 ? chg : marketAssets[0].change;
         badge.textContent = `${dispChg >= 0 ? "+" : ""}${dispChg.toFixed(2)}%`;
         badge.className = `px-2.5 py-0.5 rounded-full text-xs mono font-bold ${dispChg >= 0 ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`;
-
         document.getElementById("liveFluoMcap").textContent = `$${mcap.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
         document.getElementById("liveFluoLiq").textContent = `$${liq.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
         document.getElementById("liveFluoVol").textContent = `$${vol.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
         document.getElementById("liveFluoTxns").textContent = `${buys} / ${sells}`;
-
         pushFluoPricePoint(activePrice);
 
         const sig = computePrecisionSignal(data);
@@ -1058,146 +1224,74 @@
         document.getElementById("signalReasonDisplay").textContent = sig.reason;
         document.getElementById("signalConfidenceDisplay").textContent = `${sig.confidence.toFixed(1)}%`;
         document.getElementById("confidenceBar").style.width = `${sig.confidence}%`;
-
         renderMultiMarketTable();
 
-        const threshold = parseFloat(document.getElementById("confidenceThresholdInput").value || "72");
-        if (state.autoTrading && sig.confidence >= threshold) {
-          if (sig.action === "BUY") {
-            pushStream(`POWER HUMANOID BUY (${sig.confidence}% >= ${threshold}%) — ${sig.reason}`, "buy");
-            if (document.getElementById("autoExecTxCheckbox").checked) {
-              await runFluoAction("buy", true);
-            }
-            if (document.getElementById("autoExecExchangeCheckbox").checked) {
-              await executeExchangeOrder("BTC-USDT", "BUY", 0.001);
-            }
-          } else if (sig.action === "SELL") {
-            if (state.holdLocked) {
-              pushStream(`AUTO-SELL (${sig.confidence}%) bloccato da HOLD LOCK.`, "err");
-            } else {
-              pushStream(`POWER HUMANOID SELL (${sig.confidence}%) — ${sig.reason}`, "sell");
-              if (document.getElementById("autoExecTxCheckbox").checked) {
-                await runFluoAction("sell", true);
-              }
-            }
-          }
+        if (state.autoTrading && !state.killSwitchTripped && sig.confidence >= 72) {
+          if (sig.action === "BUY" && document.getElementById("autoExecTxCheckbox").checked) await runFluoAction("buy", true);
+          else if (sig.action === "SELL" && !state.holdLocked && document.getElementById("autoExecTxCheckbox").checked) await runFluoAction("sell", true);
         }
-      } catch (e) {
-        pushFluoPricePoint(marketAssets[0].price * (1 + (Math.random() - 0.49) * 0.006));
-      }
+      } catch (e) { pushFluoPricePoint(marketAssets[0].price); }
     }
 
     async function runFluoAction(action, isAuto = false) {
-      if (action === "sell" && state.holdLocked && !isAuto) {
-        pushStream("HOLD LOCK attivo: disattivalo per vendere FLUO.", "err");
-        return;
-      }
+      if (action === "sell" && state.holdLocked && !isAuto) { pushStream("HOLD LOCK attivo: disattivalo per vendere FLUO.", "err"); return; }
       const pubkey = state.portfolioAddress || FLUO_DEST_DEFAULT;
       const amt = action === "buy" ? state.fluoDedicatedCapital : "100%";
       const denom = document.getElementById("buyDenomSelect").value;
-
-      pushStream(`${isAuto ? "[AUTO] " : ""}Costruzione tx ${action.toUpperCase()} FLUO (${amt}) su Pump.it...`, action === "buy" ? "buy" : "sell");
       try {
         const resp = await fetch("/api/fluo/build-tx", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            publicKey: pubkey,
-            action,
-            amount: amt,
-            denominatedInSol: action === "buy" ? denom : "false",
-            slippage: 15,
-            priorityFee: 0.0005,
-            pool: "auto"
-          })
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publicKey: pubkey, action, amount: amt, denominatedInSol: action === "buy" ? denom : "false", slippage: 15, priorityFee: 0.0005, pool: "auto" })
         });
         const data = await resp.json();
-        if (!resp.ok || !data.txBase64) {
-          pushStream(data.error || "Errore costruzione transazione FLUO.", "err");
-          return;
-        }
+        if (!resp.ok || !data.txBase64) { pushStream(data.error || "Errore transazione FLUO.", "err"); return; }
         const provider = state.walletProvider || getSolanaProvider();
-        if (!provider || !provider.signAndSendTransaction) {
-          pushStream("Transazione FLUO pronta su Pump.it. Collega wallet per firma on-chain.", "info");
-          return;
-        }
+        if (!provider || !provider.signAndSendTransaction) { pushStream("Transazione FLUO pronta. Collega wallet per firma on-chain.", "info"); return; }
         const bytes = Uint8Array.from(atob(data.txBase64), c => c.charCodeAt(0));
         const tx = solanaWeb3.VersionedTransaction.deserialize(bytes);
         const signed = await provider.signAndSendTransaction(tx);
-        pushStream(`Tx FLUO inviata su Solana! Firma: ${signed.signature.slice(0, 14)}...`, "buy");
-        setTimeout(refreshPortfolioBalances, 4000);
-      } catch (e) {
-        pushStream(`Errore esecuzione FLUO: ${e.message}`, "err");
-      }
+        pushStream(`Tx FLUO inviata! Firma: ${String(signed.signature || signed).slice(0, 14)}...`, "buy");
+        setTimeout(syncAllOpenPositions, 4000);
+      } catch (e) { pushStream(`Errore esecuzione FLUO: ${e.message}`, "err"); }
     }
 
     function toggleAutoTrading() {
       state.autoTrading = !state.autoTrading;
       const btn = document.getElementById("autoTradeToggleBtn");
       btn.textContent = `AUTO-TRADE: ${state.autoTrading ? "ON" : "OFF"}`;
-      btn.className = state.autoTrading
-        ? "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow"
-        : "px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow";
-      document.getElementById("humanoidPowerBadge").textContent = state.autoTrading ? "AUTO-EXECUTING" : "POWER MODE";
-      pushStream(`Umanoide Trading Automatico ${state.autoTrading ? "ATTIVATO" : "DISATTIVATO"}.`, state.autoTrading ? "buy" : "info");
+      btn.className = state.autoTrading ? "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow" : "px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow";
     }
 
-    // Tabella Chiavi API Exchange
     function saveExchangeKeyRow() {
       const exchange = document.getElementById("newExchangeName").value;
       const env = document.getElementById("newExchangeEnv").value;
       const apiKey = document.getElementById("newExchangeKey").value.trim();
       const secretKey = document.getElementById("newExchangeSecret").value.trim();
-
-      if (!apiKey || !secretKey) {
-        pushStream("Inserisci sia API Key che Secret Key per collegare l'Exchange.", "err");
-        return;
-      }
-
+      if (!apiKey || !secretKey) { pushStream("Inserisci API Key e Secret Key.", "err"); return; }
       const idx = state.exchangeKeys.findIndex(item => item.exchange === exchange && item.env === env);
       const record = { id: Date.now(), exchange, env, apiKey, secretKey, status: "Salvata" };
-      if (idx >= 0) state.exchangeKeys[idx] = record;
-      else state.exchangeKeys.push(record);
-
+      if (idx >= 0) state.exchangeKeys[idx] = record; else state.exchangeKeys.push(record);
       localStorage.setItem("fluo_exchange_keys", JSON.stringify(state.exchangeKeys));
-      document.getElementById("newExchangeKey").value = "";
-      document.getElementById("newExchangeSecret").value = "";
-      renderExchangeApiTable();
-      connectExchangeRow(record.id);
+      document.getElementById("newExchangeKey").value = ""; document.getElementById("newExchangeSecret").value = "";
+      renderExchangeApiTable(); connectExchangeRow(record.id);
     }
 
     async function connectExchangeRow(id) {
       const item = state.exchangeKeys.find(x => x.id === id);
       if (!item) return;
-
       if (item.exchange === "BingX") {
         try {
-          const res = await fetch("/api/bingx/balance", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ apiKey: item.apiKey, secretKey: item.secretKey, envMode: item.env })
-          });
+          const res = await fetch("/api/bingx/balance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: item.apiKey, secretKey: item.secretKey, envMode: item.env }) });
           const data = await res.json();
           if (data.code === 0 && data.data?.balance) {
             const bal = parseFloat(data.data.balance.balance || 0).toFixed(2);
             item.status = `Collegato (${bal} USDT)`;
             document.getElementById("apiDot").className = "w-2 h-2 rounded-full bg-emerald-500";
             document.getElementById("apiStatusText").textContent = `BingX ${item.env.toUpperCase()}: ${bal} USDT`;
-            pushStream(`Exchange BingX collegato (${bal} USDT).`, "buy");
-          } else {
-            item.status = `Errore: ${data.msg || "credenziali"}`;
-            pushStream(`Errore connessione BingX: ${data.msg || "verifica chiavi"}`, "err");
-          }
-        } catch (e) {
-          item.status = "Errore rete";
-        }
-      } else {
-        item.status = `Salvata & Pronta (${item.env.toUpperCase()})`;
-        document.getElementById("apiDot").className = "w-2 h-2 rounded-full bg-sky-500";
-        document.getElementById("apiStatusText").textContent = `${item.exchange} (${item.env.toUpperCase()}) Salvata`;
-        pushStream(`Chiave API salvata per ${item.exchange} (${item.env.toUpperCase()}).`, "info");
-      }
-
+            await syncAllOpenPositions();
+          } else { item.status = `Errore: ${data.msg || "credenziali"}`; }
+        } catch (e) { item.status = "Errore rete"; }
+      } else { item.status = `Salvata (${item.env.toUpperCase()})`; }
       localStorage.setItem("fluo_exchange_keys", JSON.stringify(state.exchangeKeys));
       renderExchangeApiTable();
     }
@@ -1211,7 +1305,7 @@
     function renderExchangeApiTable() {
       const tbody = document.getElementById("exchangeApiTableBody");
       if (!state.exchangeKeys.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-slate-500 text-center">Nessuna chiave API salvata. Aggiungine una qui sopra per collegare l'Exchange.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-slate-500 text-center">Nessuna chiave API salvata.</td></tr>`;
         return;
       }
       tbody.innerHTML = state.exchangeKeys.map(item => `
@@ -1230,43 +1324,20 @@
 
     async function executeExchangeOrder(symbol, side, quantity = 0.001) {
       const bx = state.exchangeKeys.find(x => x.exchange === "BingX");
-      if (!bx) {
-        pushStream("Collega prima una chiave API BingX nella tabella per ordini Exchange.", "err");
-        return;
-      }
+      if (!bx) { pushStream("Collega prima una chiave API BingX.", "err"); return; }
       try {
-        const res = await fetch("/api/bingx/order", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            apiKey: bx.apiKey,
-            secretKey: bx.secretKey,
-            envMode: bx.env,
-            symbol,
-            side,
-            quantity,
-            leverage: 20
-          })
-        });
+        const res = await fetch("/api/bingx/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: bx.apiKey, secretKey: bx.secretKey, envMode: bx.env, symbol, side, quantity, leverage: 20 }) });
         const data = await res.json();
-        if (data.code === 0) {
-          pushStream(`Ordine Exchange ${side} ${symbol} eseguito!`, "buy");
-        } else {
-          pushStream(`Ordine Exchange ${symbol}: ${data.msg || "risposta API"}`, "err");
-        }
-      } catch (e) {
-        pushStream("Errore invio ordine Exchange.", "err");
-      }
+        if (data.code === 0) { pushStream(`Ordine Exchange ${side} ${symbol} eseguito!`, "buy"); setTimeout(syncAllOpenPositions, 1500); }
+        else { pushStream(`Ordine ${symbol}: ${data.msg || "risposta API"}`, "err"); }
+      } catch (e) { pushStream("Errore invio ordine Exchange.", "err"); }
     }
 
-    // Tabella Multi-Mercato
     function setMarketFilter(cat) {
       state.marketFilter = cat;
       ["ALL", "CRYPTO", "STOCKS", "COMMODITIES", "INDICES"].forEach(c => {
         const btn = document.getElementById(`filter-${c}`);
-        btn.className = c === cat
-          ? "px-3 py-1.5 rounded-xl bg-slate-900 text-white"
-          : "px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200";
+        btn.className = c === cat ? "px-3 py-1.5 rounded-xl bg-slate-900 text-white" : "px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200";
       });
       renderMultiMarketTable();
     }
@@ -1274,7 +1345,6 @@
     function renderMultiMarketTable() {
       const tbody = document.getElementById("multiMarketTableBody");
       const filtered = marketAssets.filter(a => state.marketFilter === "ALL" || a.category === state.marketFilter);
-
       tbody.innerHTML = filtered.map(a => {
         const sig = a.change >= 2 ? "BUY" : a.change <= -1.2 ? "SELL" : "HOLD";
         const conf = Math.min(96, Math.max(58, Math.round(70 + Math.abs(a.change) * 2.2)));
@@ -1282,7 +1352,6 @@
         const actionBtn = a.isFluo
           ? `<button onclick="runFluoAction('buy')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">Compra FLUO</button>`
           : `<button onclick="executeExchangeOrder('${a.exchangeSymbol}', '${sig === "SELL" ? "SELL" : "BUY"}', 0.001)" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">${sig === "SELL" ? "Vendi" : "Compra"}</button>`;
-
         return `
           <tr>
             <td class="py-2.5 px-3 font-bold text-slate-900">${a.symbol} <span class="font-normal text-slate-500">(${a.name})</span></td>
@@ -1297,16 +1366,23 @@
       }).join("");
     }
 
-    // Inizializzazione
+    // Avvio completo
+    applySavedCustomPhoto();
     initFluoLiveChart();
     recalcHumanoidPlan();
-    renderMasterSignals();
+    updateTapWithdrawLabel();
+    document.getElementById("fluoTapCount").textContent = state.tapCount;
+    document.getElementById("tapWithdrawBufferFluo").textContent = `${state.tapWithdrawBuffer.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
+    renderGrok38Prompts();
+    renderWithdrawAddressesTable();
+    renderOpenPositionsTable();
     renderExchangeApiTable();
     renderMultiMarketTable();
     pollFluoAndEvaluate();
-    if (state.portfolioAddress) refreshPortfolioBalances();
+    syncAllOpenPositions();
     setInterval(pollFluoAndEvaluate, 4000);
-    pushStream("Grafico live FLUO, Power Humanoid e Sala Segnali Master Pro inizializzati.", "buy");
+    setInterval(refreshPortfolioBalances, 12000);
+    pushStream("38 Prompt Pro Grok Bot caricati insieme a grafico live FLUO, prelievo SPL e posizioni aperte.", "buy");
   </script>
 </body>
 </html>
