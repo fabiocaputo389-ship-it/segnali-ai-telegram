@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FLUO NEURAL A.I — 38 Pro Prompts, Real FLUO Withdraw, Open Positions &amp; Master Desk</title>
+  <title>FLUO NEURAL A.I — Grok Bot Live, 38 Pro Prompts, Real FLUO Withdraw &amp; Open Positions</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -55,13 +55,16 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-bold tracking-tight text-slate-900">FLUO <span class="text-sky-600">NEURAL A.I</span></h1>
-            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold">38 PRO PROMPTS</span>
+            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">GROK BOT ACTIVE</span>
           </div>
-          <p class="text-xs text-slate-500">Grafico Live FLUO &bull; Prelievo Reale FLUO &bull; 38 Prompt Pro &bull; Posizioni Aperte</p>
+          <p class="text-xs text-slate-500">Grok Bot Live &bull; 38 Prompt Pro &bull; Grafico Live FLUO &bull; Prelievo Reale &amp; Posizioni</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button onclick="scrollToSection('grokBotLiveSection')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+          Grok Bot Console
+        </button>
         <span id="rpcLatencyBadge" class="px-2.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] mono text-slate-600">RPC: -- ms</span>
         <div id="apiStatusPill" class="px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs mono flex items-center gap-2">
           <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
@@ -127,7 +130,96 @@
       <div id="fluoLiveChartContainer" class="w-full h-72 rounded-2xl border border-slate-200 bg-white overflow-hidden"></div>
     </section>
 
-    <!-- RIGA 2: CERVELLO 4K / FOTO PERSONALIZZATA + UMANOIDE POTENTE AUTO-TRADING -->
+    <!-- RIGA 2: GROK BOT LIVE EXECUTION CONSOLE + TUTTI I 38 PROMPT PRO -->
+    <section id="grokBotLiveSection" class="card-white rounded-2xl p-6 space-y-5 border-2 border-indigo-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">GROK BOT LIVE ENGINE &bull; 38 PRO PROMPTS</span>
+          <h2 class="text-xl font-bold text-slate-900">Grok Bot Operativo: Esecuzione Reale Prompt, Segnali &amp; Piano Multi-TP</h2>
+          <p class="text-xs text-slate-500">Scegli uno dei 38 prompt pro, imposta asset/timeframe e avvia Grok Bot per generare ed eseguire segnali sull'umanoide.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs mono">
+          <span id="grokEngineBadge" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">GROK BOT: PRONTO</span>
+          <button onclick="runActiveGrokPrompt()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow transition">
+            Esegui Grok Bot Ora
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs mono">
+            <div>
+              <label class="text-[10px] text-slate-500 font-bold block mb-1">ASSET / SYMBOL</label>
+              <input id="grokTargetSymbol" type="text" value="FLUO" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 font-bold block mb-1">TIMEFRAME</label>
+              <select id="grokTargetTf" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+                <option value="1m">1m</option>
+                <option value="5m">5m</option>
+                <option value="15m" selected>15m</option>
+                <option value="1h">1h</option>
+                <option value="4h">4h</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 font-bold block mb-1">PORTFOLIO</label>
+              <input id="grokTargetPortfolio" type="text" value="FLUO/BINGX" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label id="grokActivePromptLabel" class="text-xs font-bold text-slate-800">Prompt Attivo #01: Live X Crowd Mood &amp; Conviction</label>
+              <span id="grokActivePromptIdBadge" class="text-[11px] mono text-indigo-700 font-bold">#01 / 38</span>
+            </div>
+            <textarea id="grokActivePromptTextarea" rows="3"
+                      class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs mono text-slate-900 focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col justify-between bg-slate-950 text-slate-100 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Risultato Grok Bot</span>
+            <span id="grokLastSignalPill" class="px-2.5 py-0.5 rounded-full text-[11px] mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              BUY &bull; 88%
+            </span>
+          </div>
+
+          <p id="grokBotOutputText" class="text-xs mono text-slate-200 leading-relaxed min-h-[78px]">
+            Clicca "Esegui Grok Bot Ora" oppure seleziona uno dei 38 prompt pro qui sotto per generare il piano operativo.
+          </p>
+
+          <div class="grid grid-cols-4 gap-2 text-center text-[11px] mono bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+            <div><div class="text-slate-400 text-[9px]">TP1</div><div id="grokOutTp1" class="text-emerald-400 font-bold">+3.5%</div></div>
+            <div><div class="text-slate-400 text-[9px]">TP2</div><div id="grokOutTp2" class="text-emerald-400 font-bold">+7.5%</div></div>
+            <div><div class="text-slate-400 text-[9px]">TP3</div><div id="grokOutTp3" class="text-sky-400 font-bold">+13.5%</div></div>
+            <div><div class="text-slate-400 text-[9px]">SL</div><div id="grokOutSl" class="text-rose-400 font-bold">-2.2%</div></div>
+          </div>
+
+          <button onclick="applyGrokResultToHumanoid()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+            Applica Segnale Grok all'Umanoide
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-2 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">Libreria Completa 38 Prompt Pro Grok Bot</h3>
+          <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+            <button onclick="setPromptCategory('ALL')" id="pcat-ALL" class="px-3 py-1 rounded-xl bg-slate-900 text-white">Tutti (38)</button>
+            <button onclick="setPromptCategory('SOCIAL')" id="pcat-SOCIAL" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">X &amp; Sentiment</button>
+            <button onclick="setPromptCategory('ENTRY')" id="pcat-ENTRY" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Entry &amp; Struttura</button>
+            <button onclick="setPromptCategory('RISK')" id="pcat-RISK" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Rischio &amp; Size</button>
+            <button onclick="setPromptCategory('MASTER')" id="pcat-MASTER" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Sale Master &amp; Bot</button>
+          </div>
+        </div>
+        <div id="grok38PromptsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- RIGA 3: CERVELLO 4K / FOTO PERSONALIZZATA + UMANOIDE POTENTE AUTO-TRADING -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <section class="lg:col-span-5 card-white rounded-2xl p-5 flex flex-col justify-between space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -150,13 +242,10 @@
           <svg id="defaultBrainSvg" viewBox="0 0 380 220" class="w-full max-w-[380px] h-52 -mt-52 fluo-brain-4k pointer-events-none z-0" shape-rendering="geometricPrecision">
             <defs>
               <linearGradient id="fluoCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="50%" stop-color="#0284c7"/>
-                <stop offset="100%" stop-color="#6366f1"/>
+                <stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#6366f1"/>
               </linearGradient>
               <linearGradient id="fluoGlowFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24"/>
-                <stop offset="100%" stop-color="#818cf8" stop-opacity="0.16"/>
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24"/><stop offset="100%" stop-color="#818cf8" stop-opacity="0.16"/>
               </linearGradient>
             </defs>
             <g stroke="#38bdf8" stroke-width="1.3" fill="none" opacity="0.75">
@@ -183,22 +272,12 @@
 
         <div class="grid grid-cols-2 gap-3 text-xs mono">
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="flex justify-between">
-              <span class="text-slate-500">SYNAPSE POWER</span>
-              <span id="synapsePct" class="font-bold text-sky-600">98.6%</span>
-            </div>
-            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden">
-              <div id="synapseBar" class="bg-sky-500 h-full transition-all duration-200" style="width: 98.6%"></div>
-            </div>
+            <div class="flex justify-between"><span class="text-slate-500">SYNAPSE POWER</span><span id="synapsePct" class="font-bold text-sky-600">98.6%</span></div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden"><div id="synapseBar" class="bg-sky-500 h-full" style="width: 98.6%"></div></div>
           </div>
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="flex justify-between">
-              <span class="text-slate-500">COGNITIVE LOAD</span>
-              <span id="cogLoadPct" class="font-bold text-indigo-600">52%</span>
-            </div>
-            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden">
-              <div id="cogLoadBar" class="bg-indigo-500 h-full transition-all duration-200" style="width: 52%"></div>
-            </div>
+            <div class="flex justify-between"><span class="text-slate-500">COGNITIVE LOAD</span><span id="cogLoadPct" class="font-bold text-indigo-600">52%</span></div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden"><div id="cogLoadBar" class="bg-indigo-500 h-full" style="width: 52%"></div></div>
           </div>
         </div>
 
@@ -216,7 +295,7 @@
         </div>
 
         <p id="brainThought" class="text-xs mono text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-          Neural Thought Feed: 38 Prompt Pro Grok Bot caricati nel motore neurale.
+          Neural Thought Feed: Grok Bot collegato all'umanoide.
         </p>
       </section>
 
@@ -244,23 +323,19 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <label class="text-[10px] text-slate-500 block">RISCHIO / TRADE (%)</label>
-            <input id="riskPerTradePct" type="number" step="0.5" min="0.5" max="25" value="2.5"
-                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-slate-900" onchange="recalcHumanoidPlan()" />
+            <input id="riskPerTradePct" type="number" step="0.5" min="0.5" max="25" value="2.5" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-slate-900" onchange="recalcHumanoidPlan()" />
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <label class="text-[10px] text-slate-500 block">STOP LOSS (%)</label>
-            <input id="stopLossPct" type="number" step="0.5" min="0.5" max="50" value="3.0"
-                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-rose-700" onchange="recalcHumanoidPlan()" />
+            <input id="stopLossPct" type="number" step="0.5" min="0.5" max="50" value="3.0" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-rose-700" onchange="recalcHumanoidPlan()" />
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <label class="text-[10px] text-slate-500 block">TRAILING STOP (%)</label>
-            <input id="trailingStopPct" type="number" step="0.5" min="0.5" max="30" value="2.0"
-                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-indigo-700" onchange="recalcHumanoidPlan()" />
+            <input id="trailingStopPct" type="number" step="0.5" min="0.5" max="30" value="2.0" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-indigo-700" onchange="recalcHumanoidPlan()" />
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <label class="text-[10px] text-slate-500 block">MAX LOSS GIORNO (%)</label>
-            <input id="maxDailyLossPct" type="number" step="1" min="1" max="50" value="8"
-                   class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-amber-700" />
+            <input id="maxDailyLossPct" type="number" step="1" min="1" max="50" value="8" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-amber-700" />
           </div>
         </div>
 
@@ -271,17 +346,17 @@
             <div id="humanoidRRBadge" class="text-[10px] text-sky-700 mt-0.5">R:R Target 1:3.0</div>
           </div>
           <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-            <div class="text-[10px] text-emerald-700 font-bold">TP1 (40% CHIUSURA)</div>
+            <div class="text-[10px] text-emerald-700 font-bold">TP1 (40%)</div>
             <div id="tp1Val" class="text-sm font-bold text-emerald-800 mt-0.5">+3.0%</div>
             <div class="text-[10px] text-slate-600 mt-0.5">SL &rarr; Break-Even</div>
           </div>
           <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-            <div class="text-[10px] text-emerald-700 font-bold">TP2 (35% CHIUSURA)</div>
+            <div class="text-[10px] text-emerald-700 font-bold">TP2 (35%)</div>
             <div id="tp2Val" class="text-sm font-bold text-emerald-800 mt-0.5">+6.0%</div>
             <div class="text-[10px] text-slate-600 mt-0.5">Attiva Trailing</div>
           </div>
           <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200">
-            <div class="text-[10px] text-indigo-700 font-bold">TP3 RUNNER (25%)</div>
+            <div class="text-[10px] text-indigo-700 font-bold">TP3 (25%)</div>
             <div id="tp3Val" class="text-sm font-bold text-indigo-800 mt-0.5">+10.0%</div>
             <div class="text-[10px] text-slate-600 mt-0.5">Trend Runner</div>
           </div>
@@ -296,9 +371,7 @@
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
             <div class="text-[10px] mono uppercase text-slate-500">Confidenza Neurale</div>
             <div id="signalConfidenceDisplay" class="text-xl font-bold mono text-sky-600 mt-0.5">0.0%</div>
-            <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
-              <div id="confidenceBar" class="bg-sky-600 h-full transition-all duration-300" style="width: 0%"></div>
-            </div>
+            <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden"><div id="confidenceBar" class="bg-sky-600 h-full transition-all duration-300" style="width: 0%"></div></div>
           </div>
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
             <div class="text-[10px] mono uppercase text-slate-500">Kill-Switch &amp; PnL</div>
@@ -312,33 +385,13 @@
 
         <div class="bg-slate-950 text-slate-100 rounded-2xl p-3.5">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Real Execution &amp; Prompt Log</span>
+            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Real Execution &amp; Grok Bot Log</span>
             <button onclick="clearStream()" class="text-[11px] mono text-slate-400 hover:text-white">Pulisci</button>
           </div>
           <div id="signalStream" class="mono text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
         </div>
       </section>
     </div>
-
-    <!-- RIGA 3: TUTTI I 38 PROMPT PRO DI GROK BOT -->
-    <section id="grok38PromptsSection" class="card-white rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">GROK BOT PRO PROMPT LIBRARY (01–38)</span>
-          <h2 class="text-xl font-bold text-slate-900">Tutti i 38 Prompt Pro di Grok Bot per Trading &amp; Segnali Master</h2>
-          <p class="text-xs text-slate-500">Seleziona una categoria, copia qualsiasi prompt o invialo direttamente nel motore segnali/umanoide.</p>
-        </div>
-        <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-          <button onclick="setPromptCategory('ALL')" id="pcat-ALL" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white">Tutti (38)</button>
-          <button onclick="setPromptCategory('SOCIAL')" id="pcat-SOCIAL" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">X &amp; Sentiment</button>
-          <button onclick="setPromptCategory('ENTRY')" id="pcat-ENTRY" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Entry &amp; Struttura</button>
-          <button onclick="setPromptCategory('RISK')" id="pcat-RISK" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Rischio &amp; Size</button>
-          <button onclick="setPromptCategory('MASTER')" id="pcat-MASTER" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Sale Master &amp; Bot</button>
-        </div>
-      </div>
-
-      <div id="grok38PromptsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[540px] overflow-y-auto pr-1"></div>
-    </section>
 
     <!-- RIGA 4: POSIZIONI APERTE -->
     <section class="card-white rounded-2xl p-6 space-y-4">
@@ -592,7 +645,6 @@
     const TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
     const ASSOCIATED_TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
-    // Tutti i 38 Prompt Pro di Grok Bot categorizzati
     const GROK_38_PROMPTS = [
       { id: 1, cat: "SOCIAL", title: "Live X Crowd Mood & Conviction", prompt: "Analizza i post recenti su X per [SYMBOL] su timeframe [TF]: mood dominante, 3 tesi ripetute, fonti primarie e livello di convinzione reale." },
       { id: 2, cat: "SOCIAL", title: "Bot & Paid Shill Detector", prompt: "Individua su X picchi sospetti, thread copiati o account coordinati su [SYMBOL] e separa l'interesse organico da possibili campagne a pagamento." },
@@ -604,7 +656,6 @@
       { id: 8, cat: "SOCIAL", title: "Earnings & Corporate Reaction", prompt: "Analizza le reazioni su X dopo trimestrali, guidance o annunci aziendali su [TICKER] distinguendo fatti verificati da commenti emotivi." },
       { id: 9, cat: "SOCIAL", title: "Whale & Wallet Alert Summary", prompt: "Sintetizza i movimenti rilevanti di wallet o flussi istituzionali citati su X per [SYMBOL] e verifica se hanno impatto sul trend." },
       { id: 10, cat: "SOCIAL", title: "Timeframe Relevance Filter", prompt: "Valuta se il sentiment raccolto su [SYMBOL] è rilevante per un'operatività su candele [TF] oppure è solo rumore di breve periodo." },
-
       { id: 11, cat: "ENTRY", title: "No-Trade Screen (Default CASH)", prompt: "Filtra [SYMBOL] con ordine rigoroso: CLOSED, EVENT, EXTENDED, NO BASE o CANDIDATE; assegna confidenza [0.00-1.00] e prezzo di invalidazione." },
       { id: 12, cat: "ENTRY", title: "Weekly Level & Daily Trigger", prompt: "Definisci il livello settimanale chiave per [SYMBOL] ([LONG/SHORT]), verifica se tiene e scrivi la regola oggettiva di chiusura per l'ingresso." },
       { id: 13, cat: "ENTRY", title: "Breakout & Retest Validation", prompt: "Valuta la rottura di [LEVEL] su [SYMBOL]: distingue tra breakout con volume/struttura solida e falsa rottura con rientro nel range." },
@@ -615,7 +666,6 @@
       { id: 18, cat: "ENTRY", title: "Multi-Timeframe Alignment", prompt: "Confronta trend e momentum di [SYMBOL] su timeframe superiore, operativo e inferiore per verificare l'allineamento direzionale." },
       { id: 19, cat: "ENTRY", title: "Invalidation Price Discipline", prompt: "Stabilisci prima dell'ingresso il prezzo esatto che invalida il trade su [SYMBOL] e spiega perché quel livello rende nullo il setup." },
       { id: 20, cat: "ENTRY", title: "Post-Event Stand-Aside Rule", prompt: "Determina se conviene attendere la stabilizzazione della volatilità su [SYMBOL] dopo un evento macro o catalizzatore prima di aprire posizioni." },
-
       { id: 21, cat: "RISK", title: "Dynamic Position Sizing Formula", prompt: "Calcola la dimensione esatta della posizione su [SYMBOL] partendo da capitale [CAP], rischio per trade [RISK%] e distanza dallo Stop Loss [SL%]." },
       { id: 22, cat: "RISK", title: "Risk-Reward Minimum Filter", prompt: "Verifica se il rapporto Rischio/Rendimento del setup su [SYMBOL] raggiunge almeno [1:2.5] tenendo conto di TP1, TP2 e Stop Loss." },
       { id: 23, cat: "RISK", title: "Multi-TP Partial Exit Ladder", prompt: "Struttura l'uscita a scaglioni su [SYMBOL] in TP1, TP2 e TP3 con percentuali di chiusura e regola di spostamento Stop Loss a Break-Even." },
@@ -624,7 +674,6 @@
       { id: 26, cat: "RISK", title: "Correlation & Overexposure Audit", prompt: "Controlla se le posizioni aperte su [PORTFOLIO] sono fortemente correlate tra loro aumentando il rischio complessivo senza accorgersene." },
       { id: 27, cat: "RISK", title: "Slippage & Liquidity Guard", prompt: "Valuta liquidità, spread e slippage atteso su [SYMBOL] prima di inviare ordini a mercato o con leva." },
       { id: 28, cat: "RISK", title: "Fee & Churn Impact Calculator", prompt: "Calcola l'impatto di commissioni e frequenti aperture/chiusure sull'aspettativa matematica del sistema su [SYMBOL]." },
-
       { id: 29, cat: "MASTER", title: "Master Signal Parser & Validator", prompt: "Estrai e valida da questo segnale di sala master: Asset, Direzione, Entry, TP1, TP2, TP3, Stop Loss e coerenza con il contesto attuale." },
       { id: 30, cat: "MASTER", title: "Master Room Confluence Score", prompt: "Assegna un punteggio di confluenza da 0 a 100 al segnale master su [SYMBOL] combinando struttura tecnica, flusso e sentiment." },
       { id: 31, cat: "MASTER", title: "Missed Entry / Chase Filter", prompt: "Verifica se il prezzo attuale di [SYMBOL] è già troppo lontano dall'Entry del segnale master e indica se attendere un retest o saltare il trade." },
@@ -650,6 +699,8 @@
       tapWithdrawBuffer: parseFloat(localStorage.getItem("fluo_tap_withdraw_buf") || "0"),
       marketFilter: "ALL",
       promptCategory: "ALL",
+      activePromptId: 1,
+      lastGrokResult: { symbol: "FLUO", side: "BUY", confidence: 88, tp1: "+3.5%", tp2: "+7.5%", tp3: "+13.5%", sl: "-2.2%" },
       chartMode: "area",
       simulatedPnlUsd: 0,
       fluoHistory: [],
@@ -676,12 +727,80 @@
       { symbol: "EUR/USD", name: "Euro / Dollaro USA", category: "INDICES", exchangeSymbol: "EURUSD-USDT", price: 1.052, change: 0.3 }
     ];
 
-    // Rendering dei 38 Prompt Pro
+    function scrollToSection(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function selectGrokPrompt(id, autoRun = false) {
+      const item = GROK_38_PROMPTS.find(p => p.id === id);
+      if (!item) return;
+      state.activePromptId = item.id;
+      const num = String(item.id).padStart(2, "0");
+      document.getElementById("grokActivePromptLabel").textContent = `Prompt Attivo #${num}: ${item.title}`;
+      document.getElementById("grokActivePromptIdBadge").textContent = `#${num} / 38`;
+      document.getElementById("grokActivePromptTextarea").value = item.prompt;
+      renderGrok38Prompts();
+      if (autoRun) runActiveGrokPrompt();
+    }
+
+    async function runActiveGrokPrompt() {
+      const item = GROK_38_PROMPTS.find(p => p.id === state.activePromptId) || GROK_38_PROMPTS[0];
+      const symbol = (document.getElementById("grokTargetSymbol").value || "FLUO").trim().toUpperCase();
+      const timeframe = document.getElementById("grokTargetTf").value || "15m";
+      const portfolio = (document.getElementById("grokTargetPortfolio").value || "FLUO/BINGX").trim();
+      const promptText = document.getElementById("grokActivePromptTextarea").value.trim() || item.prompt;
+
+      document.getElementById("grokEngineBadge").textContent = "GROK BOT: IN ESECUZIONE...";
+      try {
+        const res = await fetch("/api/grok/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            promptId: item.id,
+            title: item.title,
+            prompt: promptText,
+            symbol,
+            timeframe,
+            portfolio
+          })
+        });
+        const data = await res.json();
+        state.lastGrokResult = data;
+
+        document.getElementById("grokEngineBadge").textContent = `GROK BOT: ${String(data.engine || "LIVE").toUpperCase()}`;
+        document.getElementById("grokBotOutputText").textContent = data.analysis || "Analisi completata.";
+        document.getElementById("grokLastSignalPill").textContent = `${data.side || "BUY"} • ${data.confidence || 85}%`;
+        document.getElementById("grokOutTp1").textContent = data.tp1 || "+3.5%";
+        document.getElementById("grokOutTp2").textContent = data.tp2 || "+7.5%";
+        document.getElementById("grokOutTp3").textContent = data.tp3 || "+13.5%";
+        document.getElementById("grokOutSl").textContent = data.sl || "-2.2%";
+
+        pushStream(`Grok Bot #${String(item.id).padStart(2, "0")} [${symbol}]: ${data.side} (${data.confidence}%) — TP1 ${data.tp1}, SL ${data.sl}`, data.side === "SELL" ? "sell" : "buy");
+      } catch (e) {
+        document.getElementById("grokEngineBadge").textContent = "GROK BOT: ATTIVO";
+        pushStream(`Errore esecuzione Grok Bot: ${e.message}`, "err");
+      }
+    }
+
+    async function applyGrokResultToHumanoid() {
+      const r = state.lastGrokResult;
+      if (!r) return;
+      document.getElementById("signalActionDisplay").textContent = r.side || "BUY";
+      document.getElementById("signalConfidenceDisplay").textContent = `${Number(r.confidence || 85).toFixed(1)}%`;
+      document.getElementById("confidenceBar").style.width = `${r.confidence || 85}%`;
+      document.getElementById("signalReasonDisplay").textContent = `Grok Bot ${r.symbol} (${r.tp1}/${r.tp2}/${r.tp3}, SL ${r.sl})`;
+      pushStream(`Piano Grok Bot (${r.side} ${r.symbol}) applicato all'umanoide.`, "buy");
+
+      if (state.autoTrading && (r.symbol || "").includes("FLUO") && r.side === "BUY" && document.getElementById("autoExecTxCheckbox").checked) {
+        await runFluoAction("buy", true);
+      }
+    }
+
     function setPromptCategory(cat) {
       state.promptCategory = cat;
       ["ALL", "SOCIAL", "ENTRY", "RISK", "MASTER"].forEach(c => {
         const btn = document.getElementById(`pcat-${c}`);
-        btn.className = c === cat ? "px-3 py-1.5 rounded-xl bg-slate-900 text-white" : "px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200";
+        btn.className = c === cat ? "px-3 py-1 rounded-xl bg-slate-900 text-white" : "px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200";
       });
       renderGrok38Prompts();
     }
@@ -692,18 +811,19 @@
 
       grid.innerHTML = items.map(p => {
         const num = String(p.id).padStart(2, "0");
+        const activeBorder = p.id === state.activePromptId ? "border-indigo-500 ring-2 ring-indigo-200" : "border-slate-200";
         return `
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-2.5">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border ${activeBorder} flex flex-col justify-between space-y-2.5">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] mono font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">#${num} &bull; ${p.cat}</span>
+                <span class="text-[10px] mono font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">#${num} &bull; ${p.cat}</span>
                 <button onclick="copyGrokPrompt(${p.id})" class="text-[11px] mono text-slate-600 hover:text-slate-900 underline">Copia</button>
               </div>
               <div class="text-xs font-bold text-slate-900 mt-1.5">${p.title}</div>
               <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">${p.prompt}</p>
             </div>
-            <button onclick="applyGrokPromptToEngine(${p.id})" class="w-full py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
-              Attiva Prompt nell'Umanoide
+            <button onclick="selectGrokPrompt(${p.id}, true)" class="w-full py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
+              Carica &amp; Esegui con Grok Bot
             </button>
           </div>
         `;
@@ -713,36 +833,23 @@
     function copyGrokPrompt(id) {
       const item = GROK_38_PROMPTS.find(p => p.id === id);
       if (!item) return;
-      const filled = item.prompt.replaceAll("[SYMBOL]", "FLUO").replaceAll("[TICKER]", "NVDA").replaceAll("[TF]", "15m").replaceAll("[PORTFOLIO]", "FLUO/BINGX");
+      const sym = (document.getElementById("grokTargetSymbol").value || "FLUO").toUpperCase();
+      const tf = document.getElementById("grokTargetTf").value || "15m";
+      const port = document.getElementById("grokTargetPortfolio").value || "FLUO/BINGX";
+      const filled = item.prompt.replaceAll("[SYMBOL]", sym).replaceAll("[TICKER]", sym).replaceAll("[TF]", tf).replaceAll("[PORTFOLIO]", port);
       navigator.clipboard?.writeText(filled);
-      pushStream(`Prompt #${String(id).padStart(2, "0")} (${item.title}) copiato negli appunti.`, "info");
+      pushStream(`Prompt #${String(id).padStart(2, "0")} copiato negli appunti.`, "info");
     }
 
-    function applyGrokPromptToEngine(id) {
-      const item = GROK_38_PROMPTS.find(p => p.id === id);
-      if (!item) return;
-      const filled = item.prompt.replaceAll("[SYMBOL]", "FLUO").replaceAll("[TICKER]", "NVDA").replaceAll("[TF]", "15m").replaceAll("[PORTFOLIO]", "FLUO/BINGX");
-      pushStream(`Prompt #${String(id).padStart(2, "0")} [${item.title}] attivo: ${filled}`, "buy");
-    }
-
-    // Foto personalizzata al posto del cervello
     function applySavedCustomPhoto() {
       const imgEl = document.getElementById("customUserPhotoImg");
       const svgEl = document.getElementById("defaultBrainSvg");
       const resetBtn = document.getElementById("resetBrainBtn");
       const titleEl = document.getElementById("visualCoreTitle");
-
       if (state.customPhotoDataUrl) {
-        imgEl.src = state.customPhotoDataUrl;
-        imgEl.classList.remove("hidden");
-        svgEl.classList.add("hidden");
-        resetBtn.classList.remove("hidden");
-        titleEl.textContent = "Foto Core Attiva (Modalità Reale)";
+        imgEl.src = state.customPhotoDataUrl; imgEl.classList.remove("hidden"); svgEl.classList.add("hidden"); resetBtn.classList.remove("hidden"); titleEl.textContent = "Foto Core Attiva";
       } else {
-        imgEl.classList.add("hidden");
-        svgEl.classList.remove("hidden");
-        resetBtn.classList.add("hidden");
-        titleEl.textContent = "Cervello Umanoide 4K Fluo";
+        imgEl.classList.add("hidden"); svgEl.classList.remove("hidden"); resetBtn.classList.add("hidden"); titleEl.textContent = "Cervello Umanoide 4K Fluo";
       }
     }
 
@@ -760,32 +867,23 @@
     }
 
     function resetToDefaultBrain() {
-      state.customPhotoDataUrl = "";
-      localStorage.removeItem("fluo_custom_photo");
-      applySavedCustomPhoto();
-      pushStream("Ripristinato cervello umanoide 4K fluo.", "info");
+      state.customPhotoDataUrl = ""; localStorage.removeItem("fluo_custom_photo"); applySavedCustomPhoto();
     }
 
-    // Grafico Live Coin FLUO
-    let fluoChart = null;
-    let fluoSeries = null;
-
+    let fluoChart = null, fluoSeries = null;
     function initFluoLiveChart() {
       const container = document.getElementById("fluoLiveChartContainer");
       if (!container || !window.LightweightCharts) return;
       container.innerHTML = "";
       fluoChart = LightweightCharts.createChart(container, {
-        width: container.clientWidth || 800,
-        height: 280,
+        width: container.clientWidth || 800, height: 280,
         layout: { background: { color: "#ffffff" }, textColor: "#334155", fontFamily: "JetBrains Mono, monospace" },
         grid: { vertLines: { color: "#f1f5f9" }, horzLines: { color: "#f1f5f9" } },
         rightPriceScale: { borderColor: "#e2e8f0", scaleMargins: { top: 0.15, bottom: 0.15 } },
         timeScale: { borderColor: "#e2e8f0", timeVisible: true, secondsVisible: true }
       });
       addFluoSeriesByMode();
-      new ResizeObserver(() => {
-        if (fluoChart && container.clientWidth > 0) fluoChart.resize(container.clientWidth, 280);
-      }).observe(container);
+      new ResizeObserver(() => { if (fluoChart && container.clientWidth > 0) fluoChart.resize(container.clientWidth, 280); }).observe(container);
     }
 
     function addFluoSeriesByMode() {
@@ -824,29 +922,16 @@
       const canvas = document.getElementById("synapseCanvas");
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
-      const nodes = Array.from({ length: 30 }, () => ({
-        x: 105 + Math.random() * 170, y: 44 + Math.random() * 124,
-        vx: (Math.random() - 0.5) * 1.2, vy: (Math.random() - 0.5) * 1.2
-      }));
+      const nodes = Array.from({ length: 30 }, () => ({ x: 105 + Math.random() * 170, y: 44 + Math.random() * 124, vx: (Math.random() - 0.5) * 1.2, vy: (Math.random() - 0.5) * 1.2 }));
       function step() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const boost = 1 + (state.autoTrading ? 0.45 : 0);
         for (let i = 0; i < nodes.length; i++) {
-          const n = nodes[i];
-          n.x += n.vx * boost; n.y += n.vy * boost;
-          if (n.x < 98 || n.x > 282) n.vx *= -1;
-          if (n.y < 38 || n.y > 172) n.vy *= -1;
-          ctx.beginPath(); ctx.arc(n.x, n.y, 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = state.customPhotoDataUrl ? "rgba(16, 185, 129, 0.85)" : "rgba(14, 165, 233, 0.85)";
-          ctx.fill();
+          const n = nodes[i]; n.x += n.vx; n.y += n.vy;
+          if (n.x < 98 || n.x > 282) n.vx *= -1; if (n.y < 38 || n.y > 172) n.vy *= -1;
+          ctx.beginPath(); ctx.arc(n.x, n.y, 2.5, 0, Math.PI * 2); ctx.fillStyle = "rgba(14, 165, 233, 0.85)"; ctx.fill();
           for (let j = i + 1; j < nodes.length; j++) {
-            const m = nodes[j];
-            const dist = Math.hypot(n.x - m.x, n.y - m.y);
-            if (dist < 46) {
-              ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
-              ctx.strokeStyle = `rgba(56, 189, 248, ${0.38 * (1 - dist / 46)})`;
-              ctx.lineWidth = 1.15; ctx.stroke();
-            }
+            const m = nodes[j]; const dist = Math.hypot(n.x - m.x, n.y - m.y);
+            if (dist < 46) { ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y); ctx.strokeStyle = `rgba(56, 189, 248, ${0.38 * (1 - dist / 46)})`; ctx.lineWidth = 1.15; ctx.stroke(); }
           }
         }
         requestAnimationFrame(step);
@@ -873,8 +958,7 @@
       const trailPct = Math.max(0.5, parseFloat(document.getElementById("trailingStopPct").value || "2.0"));
       state.fluoDedicatedCapital = cap;
       document.getElementById("fluoDedicatedCapDisplay").textContent = `${cap.toFixed(4)} SOL`;
-      const calcSolSize = Math.min(cap, (cap * (riskPct / 100)) / (slPct / 100));
-      document.getElementById("humanoidCalcSize").textContent = `${calcSolSize.toFixed(4)} SOL`;
+      document.getElementById("humanoidCalcSize").textContent = `${Math.min(cap, (cap * (riskPct / 100)) / (slPct / 100)).toFixed(4)} SOL`;
       document.getElementById("humanoidRRBadge").textContent = `R:R Target 1:3.0 | Trail ${trailPct}%`;
       document.getElementById("tp1Val").textContent = `+${(slPct * 1.0).toFixed(1)}%`;
       document.getElementById("tp2Val").textContent = `+${(slPct * 2.0).toFixed(1)}%`;
@@ -886,13 +970,11 @@
       document.getElementById("dailyPnlDisplay").textContent = "PnL: +$0.00";
       document.getElementById("dailyPnlDisplay").className = "text-sm font-bold mono text-emerald-600";
       document.getElementById("killSwitchStatus").textContent = "Kill-Switch: ARMATO";
-      document.getElementById("killSwitchStatus").className = "text-[11px] mono text-emerald-700";
     }
 
     function updateTapWithdrawLabel() {
       const baseAmt = parseFloat(document.getElementById("withdrawAmountInput").value || "500") || 500;
-      const total = baseAmt + state.tapWithdrawBuffer;
-      document.getElementById("tapWithdrawAmountLabel").textContent = `${total.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
+      document.getElementById("tapWithdrawAmountLabel").textContent = `${(baseAmt + state.tapWithdrawBuffer).toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
     }
 
     async function tapFluoWithdrawPulse(andWithdraw = false) {
@@ -904,11 +986,7 @@
       document.getElementById("fluoTapCount").textContent = state.tapCount;
       document.getElementById("tapWithdrawBufferFluo").textContent = `${state.tapWithdrawBuffer.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
       updateTapWithdrawLabel();
-      pushStream(`Picchiettamento Prelievo FLUO #${state.tapCount} (+${stepAmt.toFixed(0)} FLUO).`, "buy");
-      if (andWithdraw) {
-        const dest = document.getElementById("withdrawDestInput").value.trim() || FLUO_DEST_DEFAULT;
-        await executeFluoWithdraw(dest, state.tapWithdrawBuffer);
-      }
+      if (andWithdraw) await executeFluoWithdraw(document.getElementById("withdrawDestInput").value.trim() || FLUO_DEST_DEFAULT, state.tapWithdrawBuffer);
     }
 
     function saveWithdrawAddressRow() {
@@ -921,7 +999,6 @@
       if (idx >= 0) state.withdrawAddresses[idx] = row; else state.withdrawAddresses.unshift(row);
       localStorage.setItem("fluo_withdraw_addrs", JSON.stringify(state.withdrawAddresses));
       renderWithdrawAddressesTable();
-      pushStream(`Indirizzo prelievo FLUO salvato: ${label}`, "buy");
     }
 
     function selectWithdrawRow(id) {
@@ -961,15 +1038,11 @@
     }
 
     function findAssociatedTokenAddress(walletAddress, tokenMintAddress) {
-      return solanaWeb3.PublicKey.findProgramAddressSync(
-        [walletAddress.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), tokenMintAddress.toBuffer()],
-        ASSOCIATED_TOKEN_PROGRAM_ID
-      )[0];
+      return solanaWeb3.PublicKey.findProgramAddressSync([walletAddress.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), tokenMintAddress.toBuffer()], ASSOCIATED_TOKEN_PROGRAM_ID)[0];
     }
 
     function encodeSplTransferCheckedInstruction(sourceAta, mintPubkey, destAta, ownerPubkey, rawAmountBigInt, decimals) {
-      const data = new Uint8Array(10);
-      data[0] = 12;
+      const data = new Uint8Array(10); data[0] = 12;
       let val = rawAmountBigInt;
       for (let i = 0; i < 8; i++) { data[1 + i] = Number(val & 0xffn); val >>= 8n; }
       data[9] = decimals & 0xff;
@@ -1011,35 +1084,27 @@
           tx.add(new solanaWeb3.TransactionInstruction({
             programId: ASSOCIATED_TOKEN_PROGRAM_ID,
             keys: [
-              { pubkey: ownerPubkey, isSigner: true, isWritable: true },
-              { pubkey: destAta, isSigner: false, isWritable: true },
-              { pubkey: destPubkey, isSigner: false, isWritable: false },
-              { pubkey: mintPubkey, isSigner: false, isWritable: false },
-              { pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false },
-              { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }
+              { pubkey: ownerPubkey, isSigner: true, isWritable: true }, { pubkey: destAta, isSigner: false, isWritable: true },
+              { pubkey: destPubkey, isSigner: false, isWritable: false }, { pubkey: mintPubkey, isSigner: false, isWritable: false },
+              { pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false }, { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }
             ],
             data: Buffer.from(new Uint8Array([1]))
           }));
         }
         tx.add(encodeSplTransferCheckedInstruction(sourceAta, mintPubkey, destAta, ownerPubkey, rawAmount, decimals));
         const latest = await conn.getLatestBlockhash("confirmed");
-        tx.recentBlockhash = latest.blockhash;
-        tx.feePayer = ownerPubkey;
+        tx.recentBlockhash = latest.blockhash; tx.feePayer = ownerPubkey;
         const sent = await provider.signAndSendTransaction(tx);
         const sig = sent.signature || sent;
-        state.tapWithdrawBuffer = 0;
-        localStorage.setItem("fluo_tap_withdraw_buf", "0");
-        document.getElementById("tapWithdrawBufferFluo").textContent = "0 FLUO";
-        updateTapWithdrawLabel();
+        state.tapWithdrawBuffer = 0; localStorage.setItem("fluo_tap_withdraw_buf", "0");
+        document.getElementById("tapWithdrawBufferFluo").textContent = "0 FLUO"; updateTapWithdrawLabel();
         if (rowId) {
           const r = state.withdrawAddresses.find(x => x.id === rowId);
           if (r) { r.lastStatus = `Inviato (${String(sig).slice(0, 8)}...)`; localStorage.setItem("fluo_withdraw_addrs", JSON.stringify(state.withdrawAddresses)); renderWithdrawAddressesTable(); }
         }
         pushStream(`Prelievo FLUO inviato! Firma: ${String(sig).slice(0, 16)}...`, "buy");
         setTimeout(syncAllOpenPositions, 3500);
-      } catch (e) {
-        pushStream(`Errore prelievo FLUO: ${e.message || e}`, "err");
-      }
+      } catch (e) { pushStream(`Errore prelievo FLUO: ${e.message || e}`, "err"); }
     }
 
     async function syncAllOpenPositions() {
@@ -1127,11 +1192,9 @@
         const resp = await provider.connect();
         state.walletProvider = provider;
         const addr = resp.publicKey.toString();
-        state.portfolioAddress = addr;
-        localStorage.setItem("fluo_portfolio_addr", addr);
+        state.portfolioAddress = addr; localStorage.setItem("fluo_portfolio_addr", addr);
         document.getElementById("fluoPortfolioInput").value = addr;
         document.getElementById("phantomConnectBtn").textContent = `${addr.slice(0, 4)}...${addr.slice(-4)}`;
-        pushStream(`Wallet reale connesso: ${addr.slice(0, 6)}...${addr.slice(-4)}`, "buy");
         await syncAllOpenPositions();
       } catch (e) { pushStream(`Connessione annullata: ${e.message}`, "err"); }
     }
@@ -1141,9 +1204,7 @@
       const cap = Math.max(0.001, parseFloat(document.getElementById("fluoOnlyCapitalInput").value || "0.05"));
       state.portfolioAddress = addr; state.fluoDedicatedCapital = cap;
       localStorage.setItem("fluo_portfolio_addr", addr); localStorage.setItem("fluo_only_cap", String(cap));
-      recalcHumanoidPlan();
-      pushStream(`Solo capitale FLUO collegato (${cap.toFixed(4)} SOL).`, "buy");
-      await syncAllOpenPositions();
+      recalcHumanoidPlan(); await syncAllOpenPositions();
     }
 
     async function refreshPortfolioBalances() {
@@ -1174,10 +1235,8 @@
     }
 
     function computePrecisionSignal(live) {
-      const buys = Number(live.txns24h?.buys || 0);
-      const sells = Number(live.txns24h?.sells || 0);
-      const buyRatio = buys / Math.max(1, buys + sells);
-      const chg = Number(live.priceChange24h || 0);
+      const buys = Number(live.txns24h?.buys || 0), sells = Number(live.txns24h?.sells || 0);
+      const buyRatio = buys / Math.max(1, buys + sells), chg = Number(live.priceChange24h || 0);
       let action = "HOLD", confidence = 68, reason = "Confluenza neutra — monitoraggio TP/SL";
       if (buyRatio >= 0.56 || chg > 4) {
         action = "BUY"; confidence = Math.min(97, Math.round(72 + Math.max(0, buyRatio - 0.5) * 60 + Math.max(0, chg) * 0.4));
@@ -1195,13 +1254,9 @@
       try {
         const res = await fetch("/api/fluo/live");
         const data = await res.json();
-        const price = Number(data.priceUsd || 0);
-        const chg = Number(data.priceChange24h || 0);
-        const buys = Number(data.txns24h?.buys || 0);
-        const sells = Number(data.txns24h?.sells || 0);
-        const liq = Number(data.liquidityUsd || 0);
-        const mcap = Number(data.marketCap || 0);
-        const vol = Number(data.volume24h || 0);
+        const price = Number(data.priceUsd || 0), chg = Number(data.priceChange24h || 0);
+        const buys = Number(data.txns24h?.buys || 0), sells = Number(data.txns24h?.sells || 0);
+        const liq = Number(data.liquidityUsd || 0), mcap = Number(data.marketCap || 0), vol = Number(data.volume24h || 0);
         const activePrice = price > 0 ? price : marketAssets[0].price;
         if (price > 0) { marketAssets[0].price = price; marketAssets[0].change = chg; }
 
@@ -1263,10 +1318,8 @@
     }
 
     function saveExchangeKeyRow() {
-      const exchange = document.getElementById("newExchangeName").value;
-      const env = document.getElementById("newExchangeEnv").value;
-      const apiKey = document.getElementById("newExchangeKey").value.trim();
-      const secretKey = document.getElementById("newExchangeSecret").value.trim();
+      const exchange = document.getElementById("newExchangeName").value, env = document.getElementById("newExchangeEnv").value;
+      const apiKey = document.getElementById("newExchangeKey").value.trim(), secretKey = document.getElementById("newExchangeSecret").value.trim();
       if (!apiKey || !secretKey) { pushStream("Inserisci API Key e Secret Key.", "err"); return; }
       const idx = state.exchangeKeys.findIndex(item => item.exchange === exchange && item.env === env);
       const record = { id: Date.now(), exchange, env, apiKey, secretKey, status: "Salvata" };
@@ -1373,6 +1426,7 @@
     updateTapWithdrawLabel();
     document.getElementById("fluoTapCount").textContent = state.tapCount;
     document.getElementById("tapWithdrawBufferFluo").textContent = `${state.tapWithdrawBuffer.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
+    selectGrokPrompt(1, false);
     renderGrok38Prompts();
     renderWithdrawAddressesTable();
     renderOpenPositionsTable();
@@ -1382,7 +1436,7 @@
     syncAllOpenPositions();
     setInterval(pollFluoAndEvaluate, 4000);
     setInterval(refreshPortfolioBalances, 12000);
-    pushStream("38 Prompt Pro Grok Bot caricati insieme a grafico live FLUO, prelievo SPL e posizioni aperte.", "buy");
+    pushStream("Grok Bot Console e 38 Prompt Pro attivi e pronti all'esecuzione.", "buy");
   </script>
 </body>
 </html>
