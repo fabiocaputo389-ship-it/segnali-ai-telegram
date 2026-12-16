@@ -3,19 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FLUO NEURAL A.I — Neon Fluo Pro Dashboard, Evolved Brain &amp; Grok Bot</title>
+  <title>FLUO NEURAL SIGNAL ROOM — Live Pump.fun, Scanner Pro &amp; Humanoid AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --neon-cyan: #00f5d4;
-      --neon-blue: #00bbf9;
-      --neon-violet: #9b5de5;
-      --neon-pink: #f15bb5;
-      --neon-lime: #aacc00;
-    }
     body {
       background-color: #030508;
       background-image:
@@ -33,679 +26,237 @@
       background: linear-gradient(155deg, rgba(10, 15, 26, 0.94), rgba(5, 8, 16, 0.96));
       backdrop-filter: blur(14px);
       border: 1px solid rgba(0, 245, 212, 0.22);
-      box-shadow:
-        0 0 24px -6px rgba(0, 245, 212, 0.16),
-        inset 0 0 18px -12px rgba(0, 187, 249, 0.25);
+      box-shadow: 0 0 24px -6px rgba(0, 245, 212, 0.16), inset 0 0 18px -12px rgba(0, 187, 249, 0.25);
     }
-    .neon-card-violet {
-      border-color: rgba(155, 93, 229, 0.34);
-      box-shadow:
-        0 0 26px -6px rgba(155, 93, 229, 0.22),
-        inset 0 0 18px -12px rgba(0, 245, 212, 0.18);
-    }
-    .neon-text-cyan {
-      color: #00f5d4;
-      text-shadow: 0 0 12px rgba(0, 245, 212, 0.55);
-    }
-    .neon-text-blue {
-      color: #00bbf9;
-      text-shadow: 0 0 12px rgba(0, 187, 249, 0.55);
-    }
-    .neon-text-violet {
-      color: #c77dff;
-      text-shadow: 0 0 12px rgba(155, 93, 229, 0.55);
-    }
+    .neon-text-cyan { color: #00f5d4; text-shadow: 0 0 12px rgba(0, 245, 212, 0.55); }
     .neon-btn-cyan {
       background: linear-gradient(135deg, #00f5d4, #00bbf9);
       color: #030712;
       box-shadow: 0 0 16px rgba(0, 245, 212, 0.38);
-    }
-    .neon-btn-cyan:hover {
-      box-shadow: 0 0 24px rgba(0, 245, 212, 0.65);
-    }
-    .neon-btn-violet {
-      background: linear-gradient(135deg, #9b5de5, #00bbf9);
-      color: #ffffff;
-      box-shadow: 0 0 16px rgba(155, 93, 229, 0.4);
-    }
-    .neon-btn-violet:hover {
-      box-shadow: 0 0 24px rgba(155, 93, 229, 0.68);
     }
     .neon-input {
       background: rgba(3, 7, 14, 0.9);
       border: 1px solid rgba(0, 187, 249, 0.28);
       color: #f0f9ff;
     }
-    .neon-input:focus {
-      outline: none;
-      border-color: #00f5d4;
-      box-shadow: 0 0 10px rgba(0, 245, 212, 0.3);
+    .neon-input:focus { outline: none; border-color: #00f5d4; }
+    @keyframes brainPulse {
+      0%, 100% { filter: drop-shadow(0 0 10px rgba(0, 245, 212, 0.65)); }
+      50% { filter: drop-shadow(0 0 20px rgba(155, 93, 229, 0.85)); }
     }
-    @keyframes fluoBrainPulse {
-      0%, 100% {
-        filter: drop-shadow(0 0 10px rgba(0, 245, 212, 0.65)) drop-shadow(0 0 22px rgba(0, 187, 249, 0.4));
-      }
-      50% {
-        filter: drop-shadow(0 0 18px rgba(0, 245, 212, 1)) drop-shadow(0 0 34px rgba(155, 93, 229, 0.65));
-      }
-    }
-    .fluo-brain-4k {
-      animation: fluoBrainPulse 1.6s infinite ease-in-out;
-    }
-    .tap-pop:active {
-      transform: scale(0.95);
-    }
+    .brain-pulse { animation: brainPulse 1.8s infinite ease-in-out; }
   </style>
 </head>
 <body class="min-h-screen pb-16">
 
-  <!-- HEADER NEON -->
+  <!-- HEADER -->
   <header class="sticky top-0 z-40 bg-[#050811]/95 backdrop-blur-md border-b border-cyan-400/20 px-4 py-3">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-black border border-cyan-400/60 text-cyan-300 flex items-center justify-center font-bold text-lg shadow-[0_0_16px_rgba(0,245,212,0.35)]">
-          F
-        </div>
+        <div class="w-10 h-10 rounded-xl bg-black border border-cyan-400/60 text-cyan-300 flex items-center justify-center font-bold text-lg">F</div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-xl font-bold tracking-tight text-white">FLUO <span class="neon-text-cyan">NEURAL A.I</span></h1>
-            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-300 border border-cyan-400/40 font-semibold">NEON PRO V4</span>
+            <h1 class="text-xl font-bold text-white">FLUO <span class="neon-text-cyan">SIGNAL ROOM</span></h1>
+            <span id="wsStatusBadge" class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40 font-bold">WS: CONNESSIONE...</span>
           </div>
-          <p class="text-xs text-slate-400">Evolved Neural Brain &bull; Pro Quant Params &bull; Grok Bot &amp; 38 Prompts &bull; Live FLUO</p>
+          <p class="text-xs text-slate-400">Live Pump.fun Stream &bull; Sala Segnali &amp; Scanner Pro &bull; Cervello AI Umanoide</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="scrollToSection('grokBotLiveSection')" class="px-3 py-2 rounded-xl neon-btn-violet text-xs font-bold transition">
-          Grok Bot (38)
-        </button>
-        <span id="rpcLatencyBadge" class="px-2.5 py-1.5 rounded-full bg-black/70 border border-cyan-400/25 text-[11px] mono text-cyan-300">RPC: -- ms</span>
-        <div id="apiStatusPill" class="px-3 py-1.5 rounded-full bg-black/70 border border-slate-700 text-xs mono flex items-center gap-2">
-          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
-          <span id="apiStatusText" class="text-slate-200">Exchange: Non collegato</span>
-        </div>
-        <button onclick="exportPositionsCsv()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-200 border border-cyan-400/30 text-xs font-semibold transition">CSV</button>
-        <button onclick="connectPhantomWallet()" id="phantomConnectBtn" class="px-3.5 py-2 rounded-xl neon-btn-cyan text-xs font-bold transition">Collega Wallet</button>
+      <div class="flex flex-wrap items-center gap-2 text-xs mono">
+        <span id="walletSolBadge" class="px-2.5 py-1.5 rounded-xl bg-black/70 border border-cyan-400/25 text-cyan-200">SOL: 0.0000</span>
+        <span id="walletFluoBadge" class="px-2.5 py-1.5 rounded-xl bg-black/70 border border-emerald-400/25 text-emerald-300">FLUO: 0.00</span>
+        <button onclick="connectWallet()" id="connectWalletBtn" class="px-3.5 py-2 rounded-xl neon-btn-cyan font-bold">Collega Wallet</button>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
 
-    <!-- RIGA 1: GRAFICO LIVE COIN FLUO NEON -->
+    <!-- COLLEGAMENTO LIVE ESATTO FLUO PUMP.FUN + GRAFICO -->
     <section class="neon-card rounded-2xl p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-cyan-400/15 pb-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-[11px] mono uppercase tracking-wider neon-text-cyan font-bold">LIVE FLUO COIN TERMINAL</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/40">REAL-TIME STREAM</span>
-          </div>
-          <div class="flex flex-wrap items-baseline gap-3 mt-1">
-            <h2 class="text-2xl font-bold text-white">FLUO / USD</h2>
-            <span id="liveFluoBigPrice" class="text-2xl font-bold mono neon-text-cyan">$0.00000000</span>
-            <span id="liveFluoChangeBadge" class="px-2.5 py-0.5 rounded-full text-xs mono font-bold bg-slate-900 text-cyan-200 border border-cyan-400/30">0.00%</span>
+      <div class="flex flex-wrap items-end justify-between gap-3 border-b border-cyan-400/15 pb-4">
+        <div class="flex-1 min-w-[260px]">
+          <label class="text-[11px] mono uppercase text-cyan-300 font-bold block mb-1">
+            Mint Address (CA) Esatto Moneta FLUO su Pump.fun
+          </label>
+          <div class="flex gap-2">
+            <input id="fluoMintInput" type="text" value="{{ fluo_mint }}" placeholder="Incolla il Mint Address (...pump) di FLUO"
+                   class="flex-1 neon-input rounded-xl px-3.5 py-2 text-xs mono" />
+            <button onclick="applyFluoMint()" class="px-4 py-2 rounded-xl neon-btn-cyan text-xs font-bold whitespace-nowrap">
+              Collega Live FLUO
+            </button>
           </div>
           <p class="text-[11px] mono text-slate-400 mt-1">
-            Mint: <span class="text-cyan-200">{{ fluo_mint }}</span> &bull; Fonte: <span id="fluoDataSource" class="text-emerald-300 font-semibold">caricamento...</span>
+            Asset attivo: <strong id="fluoAssetTitle" class="text-white">FLUO</strong> &bull;
+            Pool/DEX: <strong id="fluoDexName" class="text-cyan-300">-</strong> &bull;
+            Stato: <strong id="fluoFeedStatus" class="text-amber-300">In attesa del Mint CA</strong>
           </p>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
-          <div class="p-3 rounded-xl bg-black/60 border border-cyan-400/20">
-            <div class="text-[10px] text-slate-400">MARKET CAP</div>
-            <div id="liveFluoMcap" class="text-sm font-bold text-white mt-0.5">$0</div>
-          </div>
-          <div class="p-3 rounded-xl bg-black/60 border border-cyan-400/20">
-            <div class="text-[10px] text-slate-400">LIQUIDITÀ</div>
-            <div id="liveFluoLiq" class="text-sm font-bold text-cyan-300 mt-0.5">$0</div>
-          </div>
-          <div class="p-3 rounded-xl bg-black/60 border border-cyan-400/20">
-            <div class="text-[10px] text-slate-400">VOLUME 24H</div>
-            <div id="liveFluoVol" class="text-sm font-bold text-sky-300 mt-0.5">$0</div>
-          </div>
-          <div class="p-3 rounded-xl bg-black/60 border border-cyan-400/20">
-            <div class="text-[10px] text-slate-400">BUY / SELL 24H</div>
-            <div id="liveFluoTxns" class="text-sm font-bold text-emerald-300 mt-0.5">0 / 0</div>
-          </div>
+        <div class="flex items-baseline gap-3 mono">
+          <span id="fluoLivePrice" class="text-2xl font-bold neon-text-cyan">$0.00000000</span>
+          <span id="fluoLiveChange" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700">0.00%</span>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs mono">
-        <div class="flex items-center gap-2">
-          <button onclick="switchFluoChartMode('area')" id="chartModeAreaBtn" class="px-2.5 py-1 rounded-lg neon-btn-cyan font-bold">Area Neon</button>
-          <button onclick="switchFluoChartMode('line')" id="chartModeLineBtn" class="px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-700 font-bold">Linea Precisione</button>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
+        <div class="p-3 rounded-xl bg-black/65 border border-cyan-400/20">
+          <div class="text-[10px] text-slate-400">MARKET CAP</div>
+          <div id="fluoMcapVal" class="text-sm font-bold text-white mt-0.5">$0</div>
         </div>
-        <div class="flex items-center gap-3">
-          <span class="text-slate-400">Ultimo tick: <strong id="fluoLastTickTime" class="text-cyan-300">--:--:--</strong></span>
-          <button onclick="forceFluoTick()" class="px-3 py-1 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 text-cyan-200 border border-cyan-400/40 font-bold">Aggiorna Ora</button>
+        <div class="p-3 rounded-xl bg-black/65 border border-cyan-400/20">
+          <div class="text-[10px] text-slate-400">LIQUIDITÀ</div>
+          <div id="fluoLiqVal" class="text-sm font-bold text-cyan-300 mt-0.5">$0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-black/65 border border-cyan-400/20">
+          <div class="text-[10px] text-slate-400">VOLUME 24H</div>
+          <div id="fluoVolVal" class="text-sm font-bold text-sky-300 mt-0.5">$0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-black/65 border border-cyan-400/20">
+          <div class="text-[10px] text-slate-400">BUY / SELL 24H</div>
+          <div id="fluoTxnsVal" class="text-sm font-bold text-emerald-300 mt-0.5">0 / 0</div>
         </div>
       </div>
 
-      <div id="fluoLiveChartContainer" class="w-full h-72 rounded-2xl border border-cyan-400/25 bg-[#050811] overflow-hidden"></div>
+      <div id="fluoChartBox" class="w-full h-64 rounded-2xl border border-cyan-400/25 bg-[#050811] overflow-hidden"></div>
     </section>
 
-    <!-- RIGA 2: CERVELLO OPERATIVO EVOLUTO (4 LOBI) + PARAMETRI & ESECUZIONE PRO -->
+    <!-- CERVELLO AI UMANOIDE + PARAMETRI PRO & AUTO-TRADING -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Cervello Operativo Evoluto -->
-      <section class="lg:col-span-5 neon-card neon-card-violet rounded-2xl p-5 flex flex-col justify-between space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-400/20 pb-3">
+      <section class="lg:col-span-5 neon-card rounded-2xl p-5 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between border-b border-cyan-400/15 pb-3">
           <div>
-            <span class="text-[11px] mono uppercase tracking-wider neon-text-violet font-bold">EVOLVED OPERATIONAL CORTEX V4</span>
-            <h2 id="visualCoreTitle" class="text-lg font-bold text-white">Cervello Operativo Evoluto</h2>
+            <span class="text-[11px] mono uppercase text-purple-300 font-bold">HUMANOID AI BRAIN</span>
+            <h2 class="text-lg font-bold text-white">Cervello Operativo Multi-Lobo</h2>
           </div>
-          <div class="flex items-center gap-1.5">
-            <label class="px-2.5 py-1.5 rounded-xl neon-btn-cyan text-xs font-bold cursor-pointer transition">
-              Carica Foto
-              <input id="customPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event)" />
-            </label>
-            <button id="resetBrainBtn" onclick="resetToDefaultBrain()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-900 text-cyan-200 border border-cyan-400/30 text-xs font-bold">Cervello 4K</button>
-          </div>
+          <span id="brainRegimePill" class="px-2.5 py-1 rounded-full text-[11px] mono font-bold bg-cyan-400/15 text-cyan-200 border border-cyan-400/35">SCANNING</span>
         </div>
 
-        <div class="relative flex flex-col items-center justify-center bg-gradient-to-b from-cyan-950/35 via-[#060913] to-purple-950/30 rounded-2xl border border-cyan-400/25 py-2 overflow-hidden min-h-[224px]">
-          <canvas id="synapseCanvas" width="380" height="220" class="w-full max-w-[380px] h-52 pointer-events-none z-10"></canvas>
-          <img id="customUserPhotoImg" alt="Foto personalizzata" class="hidden w-48 h-48 object-cover rounded-2xl border-2 border-cyan-400 shadow-[0_0_24px_rgba(0,245,212,0.5)] -mt-52 z-0" />
-          <svg id="defaultBrainSvg" viewBox="0 0 380 220" class="w-full max-w-[380px] h-52 -mt-52 fluo-brain-4k pointer-events-none z-0" shape-rendering="geometricPrecision">
+        <div class="flex items-center justify-center bg-black/60 rounded-2xl border border-cyan-400/20 py-3">
+          <svg viewBox="0 0 360 170" class="w-full max-w-[340px] h-40 brain-pulse">
             <defs>
-              <linearGradient id="fluoCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <linearGradient id="brainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#00f5d4"/><stop offset="50%" stop-color="#00bbf9"/><stop offset="100%" stop-color="#9b5de5"/>
               </linearGradient>
-              <linearGradient id="fluoGlowFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.24"/><stop offset="100%" stop-color="#9b5de5" stop-opacity="0.22"/>
-              </linearGradient>
             </defs>
-            <g stroke="#00f5d4" stroke-width="1.3" fill="none" opacity="0.8">
-              <polyline points="24,60 62,60 78,76"/><circle cx="24" cy="60" r="3" fill="#00f5d4"/>
-              <polyline points="22,122 58,122 74,108"/><circle cx="22" cy="122" r="3" fill="#00bbf9"/>
-              <polyline points="356,56 318,56 302,74"/><circle cx="356" cy="56" r="3" fill="#00f5d4"/>
-              <polyline points="358,128 322,128 306,112"/><circle cx="358" cy="128" r="3" fill="#c77dff"/>
-            </g>
-            <path d="M186,34 C138,30 94,56 92,96 C90,122 104,142 122,154 C130,172 150,180 176,180 L186,180 Z"
-                  fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
-            <path d="M194,34 C242,30 286,56 288,96 C290,122 276,142 258,154 C250,172 230,180 204,180 L194,180 Z"
-                  fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
-            <path d="M112,80 Q144,66 174,84 M106,108 Q142,96 176,114 M122,134 Q150,126 176,142"
-                  fill="none" stroke="#00f5d4" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
-            <path d="M268,80 Q236,66 206,84 M274,108 Q238,96 204,114 M258,134 Q230,126 204,142"
-                  fill="none" stroke="#c77dff" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
-            <line x1="190" y1="30" x2="190" y2="188" stroke="#00bbf9" stroke-width="2.2" stroke-dasharray="5 3"/>
-            <path d="M176,180 L180,208 M204,180 L200,208 M180,194 L200,194"
-                  fill="none" stroke="#00f5d4" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="190" cy="108" r="9" fill="#00f5d4"/>
-            <circle cx="190" cy="108" r="16" fill="none" stroke="#c77dff" stroke-width="1.8" opacity="0.8"/>
+            <path d="M176,26 C132,22 92,46 90,82 C88,106 102,124 118,135 C126,150 144,158 168,158 L176,158 Z"
+                  fill="rgba(0,245,212,0.14)" stroke="url(#brainGrad)" stroke-width="3"/>
+            <path d="M184,26 C228,22 268,46 270,82 C272,106 258,124 242,135 C234,150 216,158 192,158 L184,158 Z"
+                  fill="rgba(155,93,229,0.14)" stroke="url(#brainGrad)" stroke-width="3"/>
+            <line x1="180" y1="22" x2="180" y2="164" stroke="#00bbf9" stroke-width="2" stroke-dasharray="4 3"/>
+            <circle cx="180" cy="92" r="8" fill="#00f5d4"/>
+            <circle cx="180" cy="92" r="15" fill="none" stroke="#c77dff" stroke-width="1.6"/>
           </svg>
         </div>
 
-        <!-- 4 Lobi Operativi del Cervello Evoluto -->
         <div class="grid grid-cols-2 gap-2 text-[11px] mono">
-          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/25">
-            <div class="flex justify-between"><span class="text-slate-400">LOBO FLUSSO &amp; X</span><span id="lobeFlowScore" class="font-bold text-cyan-300">91%</span></div>
-            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden"><div id="lobeFlowBar" class="bg-cyan-400 h-full" style="width:91%"></div></div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <div class="flex justify-between"><span class="text-slate-400">FLUSSO &amp; ORDERFLOW</span><span id="scoreFlow" class="text-cyan-300 font-bold">0%</span></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1"><div id="barFlow" class="bg-cyan-400 h-full rounded-full" style="width:0%"></div></div>
           </div>
-          <div class="p-2.5 rounded-xl bg-black/65 border border-sky-400/25">
-            <div class="flex justify-between"><span class="text-slate-400">STRUTTURA &amp; LIQ</span><span id="lobeStructScore" class="font-bold text-sky-300">87%</span></div>
-            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden"><div id="lobeStructBar" class="bg-sky-400 h-full" style="width:87%"></div></div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <div class="flex justify-between"><span class="text-slate-400">STRUTTURA &amp; LIQ</span><span id="scoreStruct" class="text-sky-300 font-bold">0%</span></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1"><div id="barStruct" class="bg-sky-400 h-full rounded-full" style="width:0%"></div></div>
           </div>
-          <div class="p-2.5 rounded-xl bg-black/65 border border-purple-400/25">
-            <div class="flex justify-between"><span class="text-slate-400">KELLY &amp; RISCHIO</span><span id="lobeRiskScore" class="font-bold text-purple-300">94%</span></div>
-            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden"><div id="lobeRiskBar" class="bg-purple-400 h-full" style="width:94%"></div></div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <div class="flex justify-between"><span class="text-slate-400">RISCHIO / R:R</span><span id="scoreRisk" class="text-purple-300 font-bold">0%</span></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1"><div id="barRisk" class="bg-purple-400 h-full rounded-full" style="width:0%"></div></div>
           </div>
-          <div class="p-2.5 rounded-xl bg-black/65 border border-emerald-400/25">
-            <div class="flex justify-between"><span class="text-slate-400">REGIME &amp; GUARD</span><span id="lobeRegimeScore" class="font-bold text-emerald-300">TREND+</span></div>
-            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden"><div id="lobeRegimeBar" class="bg-emerald-400 h-full" style="width:89%"></div></div>
-          </div>
-        </div>
-
-        <!-- Picchiettamento Prelievo FLUO -->
-        <div class="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-400/35 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-bold text-emerald-200">Picchietta FLUO &rarr; Wallet Prelievo</div>
-            <div class="text-[11px] mono text-emerald-300/90">
-              Tap: <span id="fluoTapCount" class="font-bold">0</span> &bull; Buffer: <span id="tapWithdrawBufferFluo" class="font-bold">0 FLUO</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="tapFluoWithdrawPulse(false)" class="tap-pop px-3 py-2 rounded-xl neon-btn-cyan text-xs font-bold cursor-pointer">+ TAP</button>
-            <button onclick="tapFluoWithdrawPulse(true)" class="tap-pop px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer">PRELEVA</button>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <div class="flex justify-between"><span class="text-slate-400">CONFLUENZA TOTALE</span><span id="scoreTotal" class="text-emerald-300 font-bold">0%</span></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1"><div id="barTotal" class="bg-emerald-400 h-full rounded-full" style="width:0%"></div></div>
           </div>
         </div>
 
-        <p id="brainThought" class="text-xs mono text-cyan-200 bg-black/75 border border-cyan-400/25 rounded-xl p-2.5">
-          Cortex Decision: Inizializzazione 4 lobi operativi e parametri quantitativi...
+        <p id="brainThoughtBox" class="text-xs mono text-cyan-200 bg-black/80 border border-cyan-400/20 rounded-xl p-2.5">
+          Cervello pronto: imposta il Mint CA di FLUO per avviare la valutazione live.
         </p>
       </section>
 
-      <!-- Parametri Pro & Motore Esecutivo Evoluto -->
       <section class="lg:col-span-7 neon-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/15 pb-3">
           <div>
-            <span class="text-[11px] mono uppercase tracking-wider neon-text-cyan font-bold">PRO QUANT PARAMETERS &amp; HUMANOID EXECUTION</span>
-            <h2 class="text-lg font-bold text-white">Controlli Livello Professionale &amp; Auto-Trading</h2>
+            <span class="text-[11px] mono uppercase text-cyan-300 font-bold">PRO EXECUTION &amp; RISK ENGINE</span>
+            <h2 class="text-lg font-bold text-white">Parametri Professionali &amp; Trade Automatico</h2>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="flex items-center gap-1.5 text-xs font-semibold text-cyan-200 bg-black/70 px-2.5 py-1.5 rounded-xl border border-cyan-400/30 cursor-pointer">
-              <input id="autoExecTxCheckbox" type="checkbox" class="rounded accent-cyan-400" />
-              <span>Auto Pump.it</span>
+          <div class="flex flex-wrap items-center gap-2 text-xs mono">
+            <label class="flex items-center gap-1.5 bg-black/70 px-2.5 py-1.5 rounded-xl border border-cyan-400/30 cursor-pointer">
+              <input id="autoBuyFluoCheck" type="checkbox" class="accent-cyan-400" />
+              <span>Auto Buy FLUO</span>
             </label>
-            <label class="flex items-center gap-1.5 text-xs font-semibold text-purple-200 bg-black/70 px-2.5 py-1.5 rounded-xl border border-purple-400/30 cursor-pointer">
-              <input id="autoExecExchangeCheckbox" type="checkbox" class="rounded accent-purple-400" />
-              <span>Auto Exchange</span>
-            </label>
-            <button id="autoTradeToggleBtn" onclick="toggleAutoTrading()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-[0_0_16px_rgba(16,185,129,0.45)]">
+            <button id="autoTradeBtn" onclick="toggleAutoTrade()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">
               AUTO-TRADE: OFF
             </button>
           </div>
         </div>
 
-        <!-- Parametri Pro (8 controlli istituzionali) -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs mono">
           <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
-            <label class="text-[10px] text-slate-400 block">RISCHIO / TRADE (%)</label>
-            <input id="riskPerTradePct" type="number" step="0.25" min="0.25" max="25" value="2.0" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-cyan-300" onchange="recalcHumanoidPlan()" />
+            <label class="text-[10px] text-slate-400 block">SIZE TRADE (SOL)</label>
+            <input id="tradeSizeSol" type="number" step="0.01" min="0.005" value="0.05" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-emerald-300" onchange="recalcLevels()" />
           </div>
-          <div class="p-2.5 rounded-xl bg-black/65 border border-rose-400/25">
-            <label class="text-[10px] text-slate-400 block">STOP LOSS ATR/FIXED (%)</label>
-            <input id="stopLossPct" type="number" step="0.25" min="0.25" max="50" value="2.5" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-rose-400" onchange="recalcHumanoidPlan()" />
-          </div>
-          <div class="p-2.5 rounded-xl bg-black/65 border border-purple-400/25">
-            <label class="text-[10px] text-slate-400 block">TRAILING STOP (%)</label>
-            <input id="trailingStopPct" type="number" step="0.25" min="0.25" max="30" value="1.8" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-purple-300" onchange="recalcHumanoidPlan()" />
-          </div>
-          <div class="p-2.5 rounded-xl bg-black/65 border border-amber-400/25">
-            <label class="text-[10px] text-slate-400 block">MAX LOSS GIORNO (%)</label>
-            <input id="maxDailyLossPct" type="number" step="0.5" min="1" max="50" value="6.0" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-amber-300" onchange="recalcHumanoidPlan()" />
-          </div>
-
           <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
-            <label class="text-[10px] text-slate-400 block">LEVA DINAMICA (X)</label>
-            <input id="proLeverageInput" type="number" step="1" min="1" max="100" value="15" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-sky-300" onchange="recalcHumanoidPlan()" />
+            <label class="text-[10px] text-slate-400 block">STOP LOSS (%)</label>
+            <input id="slPctInput" type="number" step="0.5" min="0.5" max="50" value="3.0" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-rose-400" onchange="recalcLevels()" />
           </div>
           <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
             <label class="text-[10px] text-slate-400 block">R:R MINIMO (1:X)</label>
-            <input id="minRrInput" type="number" step="0.25" min="1" max="10" value="2.5" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-emerald-300" onchange="recalcHumanoidPlan()" />
+            <input id="minRrInput" type="number" step="0.25" min="1" max="10" value="2.5" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-cyan-300" onchange="recalcLevels()" />
           </div>
           <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
-            <label class="text-[10px] text-slate-400 block">MAX SLIPPAGE (%)</label>
-            <input id="maxSlippageInput" type="number" step="0.5" min="0.5" max="35" value="12.0" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-cyan-200" onchange="recalcHumanoidPlan()" />
-          </div>
-          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
-            <label class="text-[10px] text-slate-400 block">COOLDOWN TRADE (SEC)</label>
-            <input id="tradeCooldownSec" type="number" step="5" min="0" max="600" value="30" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-purple-200" onchange="recalcHumanoidPlan()" />
+            <label class="text-[10px] text-slate-400 block">SLIPPAGE MAX (%)</label>
+            <input id="slippageInput" type="number" step="1" min="1" max="40" value="12" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-purple-300" />
           </div>
         </div>
 
-        <!-- Size & Multi-TP Ladder -->
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs mono">
-          <div class="p-3 rounded-2xl bg-cyan-950/35 border border-cyan-400/35">
-            <div class="text-[10px] text-cyan-300 font-bold">SIZE / KELLY (SOL)</div>
-            <div id="humanoidCalcSize" class="text-base font-bold text-white mt-0.5">0.0400 SOL</div>
-            <div id="humanoidRRBadge" class="text-[10px] text-cyan-300/90 mt-0.5">R:R Min 1:2.5 | 15x</div>
-          </div>
+        <div class="grid grid-cols-3 gap-3 text-xs mono">
           <div class="p-3 rounded-2xl bg-emerald-950/30 border border-emerald-400/30">
-            <div class="text-[10px] text-emerald-300 font-bold">TP1 (40% CHIUSURA)</div>
-            <div id="tp1Val" class="text-sm font-bold text-emerald-300 mt-0.5">+2.5%</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">SL &rarr; Break-Even</div>
+            <div class="text-[10px] text-emerald-300 font-bold">TP1 (40%)</div>
+            <div id="levelTp1" class="text-sm font-bold text-emerald-300 mt-0.5">+3.0%</div>
           </div>
           <div class="p-3 rounded-2xl bg-sky-950/30 border border-sky-400/30">
-            <div class="text-[10px] text-sky-300 font-bold">TP2 (35% CHIUSURA)</div>
-            <div id="tp2Val" class="text-sm font-bold text-sky-300 mt-0.5">+5.0%</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">Attiva Trailing</div>
+            <div class="text-[10px] text-sky-300 font-bold">TP2 (35%)</div>
+            <div id="levelTp2" class="text-sm font-bold text-sky-300 mt-0.5">+6.0%</div>
           </div>
           <div class="p-3 rounded-2xl bg-purple-950/30 border border-purple-400/30">
-            <div class="text-[10px] text-purple-300 font-bold">TP3 RUNNER (25%)</div>
-            <div id="tp3Val" class="text-sm font-bold text-purple-300 mt-0.5">+8.8%</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">Trend Runner</div>
+            <div class="text-[10px] text-purple-300 font-bold">TP3 (25%)</div>
+            <div id="levelTp3" class="text-sm font-bold text-purple-300 mt-0.5">+7.5%</div>
           </div>
         </div>
 
-        <!-- Segnale Cervello Evoluto, Confidenza & Kill-Switch -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="p-3.5 rounded-2xl bg-black/70 border border-cyan-400/25">
-            <div class="text-[10px] mono uppercase text-slate-400">Decisione Cervello Pro</div>
-            <div id="signalActionDisplay" class="text-xl font-bold mono neon-text-cyan mt-0.5">HOLD</div>
-            <div id="signalReasonDisplay" class="text-xs text-slate-400 mt-0.5">Valutazione multi-lobo...</div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-black/70 border border-cyan-400/25">
-            <div class="text-[10px] mono uppercase text-slate-400">Confluenza Neurale</div>
-            <div id="signalConfidenceDisplay" class="text-xl font-bold mono neon-text-blue mt-0.5">0.0%</div>
-            <div class="w-full bg-slate-800 h-2 rounded-full mt-2 overflow-hidden">
-              <div id="confidenceBar" class="bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 h-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-black/70 border border-cyan-400/25 flex flex-col justify-between">
-            <div class="text-[10px] mono uppercase text-slate-400">Kill-Switch &amp; PnL</div>
-            <div class="flex items-center justify-between mt-1">
-              <span id="dailyPnlDisplay" class="text-sm font-bold mono text-emerald-300">PnL: +$0.00</span>
-              <button onclick="resetDailyProtection()" class="text-[11px] mono underline text-cyan-300 hover:text-white">Reset</button>
-            </div>
-            <div id="killSwitchStatus" class="text-[11px] mono text-emerald-300">Kill-Switch: ARMATO</div>
-          </div>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="executeFluoTrade('buy')" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">
+            COMPRA FLUO ORA (PUMP.FUN)
+          </button>
+          <button onclick="executeFluoTrade('sell')" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">
+            VENDI 100% FLUO ORA
+          </button>
         </div>
 
-        <div class="bg-black/90 text-slate-100 rounded-2xl p-3.5 border border-cyan-400/20">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] mono uppercase neon-text-cyan font-bold">Neural Brain &amp; Execution Telemetry</span>
-            <button onclick="clearStream()" class="text-[11px] mono text-slate-400 hover:text-cyan-300">Pulisci</button>
-          </div>
-          <div id="signalStream" class="mono text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
+        <div class="bg-black/90 rounded-2xl p-3 border border-cyan-400/20">
+          <div class="text-[10px] mono uppercase text-cyan-300 font-bold mb-1.5">Live Signal &amp; Execution Log</div>
+          <div id="liveLogBox" class="mono text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
         </div>
       </section>
     </div>
 
-    <!-- RIGA 3: GROK BOT LIVE + TUTTI I 38 PROMPT PRO -->
-    <section id="grokBotLiveSection" class="neon-card neon-card-violet rounded-2xl p-6 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-400/20 pb-3">
-        <div>
-          <span class="text-[11px] mono uppercase tracking-wider neon-text-violet font-bold">GROK BOT LIVE ENGINE &bull; 38 PRO PROMPTS</span>
-          <h2 class="text-xl font-bold text-white">Grok Bot Operativo: Esecuzione Reale Prompt &amp; Piano Multi-TP</h2>
-          <p class="text-xs text-slate-400">Seleziona uno dei 38 prompt pro, imposta asset/timeframe ed esegui l'analisi per inviarla al cervello operativo.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs mono">
-          <span id="grokEngineBadge" class="px-3 py-1.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/40 font-bold">GROK BOT: PRONTO</span>
-          <button onclick="runActiveGrokPrompt()" class="px-4 py-2 rounded-xl neon-btn-violet font-bold transition">
-            Esegui Grok Bot Ora
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-7 space-y-3 bg-black/65 p-4 rounded-2xl border border-cyan-400/20">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs mono">
-            <div>
-              <label class="text-[10px] text-slate-400 font-bold block mb-1">ASSET / SYMBOL</label>
-              <input id="grokTargetSymbol" type="text" value="FLUO" class="w-full neon-input rounded-xl px-3 py-2 font-bold text-cyan-300" />
-            </div>
-            <div>
-              <label class="text-[10px] text-slate-400 font-bold block mb-1">TIMEFRAME</label>
-              <select id="grokTargetTf" class="w-full neon-input rounded-xl px-3 py-2 font-bold text-sky-300">
-                <option value="1m">1m</option>
-                <option value="5m">5m</option>
-                <option value="15m" selected>15m</option>
-                <option value="1h">1h</option>
-                <option value="4h">4h</option>
-              </select>
-            </div>
-            <div>
-              <label class="text-[10px] text-slate-400 font-bold block mb-1">PORTFOLIO</label>
-              <input id="grokTargetPortfolio" type="text" value="FLUO/BINGX" class="w-full neon-input rounded-xl px-3 py-2 font-bold text-purple-300" />
-            </div>
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label id="grokActivePromptLabel" class="text-xs font-bold text-cyan-200">Prompt Attivo #01: Live X Crowd Mood &amp; Conviction</label>
-              <span id="grokActivePromptIdBadge" class="text-[11px] mono text-purple-300 font-bold">#01 / 38</span>
-            </div>
-            <textarea id="grokActivePromptTextarea" rows="3"
-                      class="w-full neon-input rounded-xl p-3 text-xs mono text-slate-100"></textarea>
-          </div>
-        </div>
-
-        <div class="lg:col-span-5 flex flex-col justify-between bg-black/85 text-slate-100 rounded-2xl p-4 space-y-3 border border-purple-400/30">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span class="text-[11px] mono uppercase neon-text-cyan font-bold">Risultato Grok Bot</span>
-            <span id="grokLastSignalPill" class="px-2.5 py-0.5 rounded-full text-[11px] mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/40">
-              BUY &bull; 88%
-            </span>
-          </div>
-
-          <p id="grokBotOutputText" class="text-xs mono text-slate-200 leading-relaxed min-h-[78px]">
-            Clicca "Esegui Grok Bot Ora" oppure seleziona uno dei 38 prompt pro qui sotto per generare il piano operativo.
-          </p>
-
-          <div class="grid grid-cols-4 gap-2 text-center text-[11px] mono bg-[#070b14] p-2.5 rounded-xl border border-cyan-400/20">
-            <div><div class="text-slate-400 text-[9px]">TP1</div><div id="grokOutTp1" class="text-emerald-300 font-bold">+3.5%</div></div>
-            <div><div class="text-slate-400 text-[9px]">TP2</div><div id="grokOutTp2" class="text-sky-300 font-bold">+7.5%</div></div>
-            <div><div class="text-slate-400 text-[9px]">TP3</div><div id="grokOutTp3" class="text-purple-300 font-bold">+13.5%</div></div>
-            <div><div class="text-slate-400 text-[9px]">SL</div><div id="grokOutSl" class="text-rose-400 font-bold">-2.2%</div></div>
-          </div>
-
-          <button onclick="applyGrokResultToHumanoid()" class="w-full py-2.5 px-4 rounded-xl neon-btn-cyan text-xs font-bold transition">
-            Applica Segnale Grok al Cervello Operativo
-          </button>
-        </div>
-      </div>
-
-      <div class="pt-2 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-white">Libreria Completa 38 Prompt Pro Grok Bot</h3>
-          <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-            <button onclick="setPromptCategory('ALL')" id="pcat-ALL" class="px-3 py-1 rounded-xl neon-btn-cyan font-bold">Tutti (38)</button>
-            <button onclick="setPromptCategory('SOCIAL')" id="pcat-SOCIAL" class="px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">X &amp; Sentiment</button>
-            <button onclick="setPromptCategory('ENTRY')" id="pcat-ENTRY" class="px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Entry &amp; Struttura</button>
-            <button onclick="setPromptCategory('RISK')" id="pcat-RISK" class="px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Rischio &amp; Size</button>
-            <button onclick="setPromptCategory('MASTER')" id="pcat-MASTER" class="px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Sale Master &amp; Bot</button>
-          </div>
-        </div>
-        <div id="grok38PromptsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1"></div>
-      </div>
-    </section>
-
-    <!-- RIGA 4: POSIZIONI APERTE -->
+    <!-- SALA SEGNALI & SCANNER MULTI-MERCATO -->
     <section class="neon-card rounded-2xl p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-3">
         <div>
-          <span class="text-[11px] mono uppercase tracking-wider neon-text-blue font-bold">OPEN POSITIONS DESK</span>
-          <h2 class="text-xl font-bold text-white">Tabella Posizioni Aperte (FLUO On-Chain &amp; Exchange)</h2>
-        </div>
-        <button onclick="syncAllOpenPositions()" class="px-3.5 py-2 rounded-xl neon-btn-cyan text-xs font-bold">Sincronizza Posizioni</button>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs mono">
-          <thead>
-            <tr class="border-b border-cyan-400/20 text-slate-400 uppercase text-[11px]">
-              <th class="py-2.5 px-3">Origine / Asset</th>
-              <th class="py-2.5 px-3">Lato / Size</th>
-              <th class="py-2.5 px-3">Prezzo Medio</th>
-              <th class="py-2.5 px-3">TP / SL</th>
-              <th class="py-2.5 px-3">PnL</th>
-              <th class="py-2.5 px-3">Stato</th>
-              <th class="py-2.5 px-3 text-right">Gestione</th>
-            </tr>
-          </thead>
-          <tbody id="openPositionsTableBody" class="divide-y divide-slate-800/80"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- RIGA 5: TABELLA PRELIEVO TRAMITE INDIRIZZO PER TOKEN FLUO + PICCHIETTAMENTO -->
-    <section class="neon-card rounded-2xl p-6 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-4">
-        <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-emerald-300 font-bold">REAL SPL TOKEN WITHDRAWAL — FLUO</span>
-          <h2 class="text-xl font-bold text-white">Tabella Prelievo Token FLUO tramite Indirizzo Wallet</h2>
-          <p class="text-xs mono text-slate-400 mt-0.5">
-            Mint FLUO: <span class="text-cyan-200">{{ fluo_mint }}</span> &bull; Saldo Reale FLUO: <span id="withdrawAvailFluo" class="text-emerald-300 font-bold">0.00 FLUO</span>
-          </p>
-        </div>
-        <div class="flex items-center gap-3 bg-emerald-950/35 border border-emerald-400/35 px-4 py-2.5 rounded-2xl">
-          <div class="text-xs mono">
-            <div class="text-emerald-200 font-bold">Picchiettamento Prelievo FLUO</div>
-            <div class="text-emerald-300">Carico: <strong id="tapWithdrawAmountLabel">500 FLUO</strong></div>
-          </div>
-          <button onclick="tapFluoWithdrawPulse(false)" class="tap-pop px-3 py-2 rounded-xl neon-btn-cyan text-xs font-bold cursor-pointer">+ PICCHIETTA</button>
-          <button onclick="executeFluoWithdraw(document.getElementById('withdrawDestInput').value.trim(), parseFloat(document.getElementById('withdrawAmountInput').value || 0))"
-                  class="tap-pop px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer">PRELEVA ORA</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-black/65 p-4 rounded-2xl border border-cyan-400/20">
-        <div class="md:col-span-2">
-          <label class="block text-xs font-bold text-slate-300 mb-1">Etichetta</label>
-          <input id="withdrawLabelInput" type="text" value="Wallet Prelievo FLUO" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono" />
-        </div>
-        <div class="md:col-span-5">
-          <label class="block text-xs font-bold text-slate-300 mb-1">Indirizzo Solana di Prelievo FLUO</label>
-          <input id="withdrawDestInput" type="text" value="{{ fluo_dest }}" class="w-full neon-input rounded-xl px-3.5 py-2 text-xs mono text-cyan-200" />
-        </div>
-        <div class="md:col-span-2">
-          <label class="block text-xs font-bold text-slate-300 mb-1">Importo FLUO</label>
-          <input id="withdrawAmountInput" type="number" step="1" min="0.000001" value="500" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono font-bold text-emerald-300" oninput="updateTapWithdrawLabel()" />
-        </div>
-        <div class="md:col-span-3 flex gap-2">
-          <button onclick="saveWithdrawAddressRow()" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-200 border border-cyan-400/35 text-xs font-bold transition">Salva</button>
-          <button onclick="executeFluoWithdraw(document.getElementById('withdrawDestInput').value.trim(), parseFloat(document.getElementById('withdrawAmountInput').value || 0))"
-                  class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">Invia</button>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs mono">
-          <thead>
-            <tr class="border-b border-cyan-400/20 text-slate-400 uppercase text-[11px]">
-              <th class="py-2.5 px-3">Etichetta</th>
-              <th class="py-2.5 px-3">Indirizzo Prelievo FLUO</th>
-              <th class="py-2.5 px-3">Importo Default</th>
-              <th class="py-2.5 px-3">Ultimo Prelievo</th>
-              <th class="py-2.5 px-3 text-right">Azioni</th>
-            </tr>
-          </thead>
-          <tbody id="withdrawAddressesTableBody" class="divide-y divide-slate-800/80"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- RIGA 6: PUMP.IT FLUO ONLY-CAPITAL DESK -->
-    <section class="neon-card rounded-2xl p-6 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-4">
-        <div>
-          <span class="text-[11px] mono uppercase tracking-wider neon-text-cyan font-bold">PUMP.IT FLUO ONLY-CAPITAL DESK</span>
-          <h2 class="text-xl font-bold text-white">Capitale Esclusivo Cripto FLUO su Pump.it</h2>
-          <p class="text-xs mono text-slate-400 mt-0.5">
-            Mint FLUO: <span class="text-cyan-200 font-semibold">{{ fluo_mint }}</span> &bull; Indirizzo: <span class="text-purple-300 font-semibold">{{ fluo_dest }}</span>
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-4 text-right mono">
-          <div>
-            <div class="text-[11px] text-slate-400">Capitale FLUO Dedicato</div>
-            <div id="fluoDedicatedCapDisplay" class="text-sm font-bold text-emerald-300">0.0500 SOL</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-slate-400">Saldo SOL Wallet</div>
-            <div id="walletSolBal" class="text-sm font-bold text-white">0.0000 SOL</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-slate-400">Saldo Reale FLUO</div>
-            <div id="walletFluoBal" class="text-sm font-bold neon-text-cyan">0.00 FLUO</div>
-          </div>
-          <div>
-            <div class="text-[11px] text-slate-400">Posizione Hold</div>
-            <div id="holdPositionBadge" class="text-sm font-bold neon-text-violet">HOLD LOCK</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-black/65 p-4 rounded-2xl border border-cyan-400/20">
-        <div class="md:col-span-6">
-          <label class="block text-xs font-bold text-slate-300 mb-1">Indirizzo Portafoglio FLUO</label>
-          <input id="fluoPortfolioInput" type="text" value="{{ fluo_dest }}" class="w-full neon-input rounded-xl px-3.5 py-2.5 text-xs mono" />
-        </div>
-        <div class="md:col-span-3">
-          <label class="block text-xs font-bold text-slate-300 mb-1">Capitale Solo FLUO (SOL)</label>
-          <input id="fluoOnlyCapitalInput" type="number" step="0.01" min="0.001" value="0.05" class="w-full neon-input rounded-xl px-3.5 py-2.5 text-xs mono font-bold text-emerald-300" onchange="recalcHumanoidPlan()" />
-        </div>
-        <div class="md:col-span-3">
-          <button onclick="applyFluoPortfolio()" class="w-full py-2.5 px-4 rounded-xl neon-btn-cyan text-xs font-bold transition">Collega Capitale FLUO</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="p-4 rounded-2xl bg-emerald-950/25 border border-emerald-400/30 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase text-emerald-300">1. Compra FLUO (Pump.it)</span>
-            <select id="buyDenomSelect" class="neon-input rounded-lg px-2 py-1 text-xs mono">
-              <option value="true">Usa Capitale SOL</option>
-              <option value="false">Quantità FLUO</option>
-            </select>
-          </div>
-          <button onclick="runFluoAction('buy')" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">COMPRA FLUO SU PUMP.IT</button>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-purple-950/25 border border-purple-400/30 space-y-3 flex flex-col justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase neon-text-violet">2. Tieni (Hold Lock)</span>
-            <p class="text-xs text-slate-400 mt-1">Protegge la posizione <b class="text-cyan-200">FLUO</b> impedendo vendite automatiche durante le oscillazioni.</p>
-          </div>
-          <button id="holdLockBtn" onclick="toggleHoldLock()" class="w-full py-2.5 rounded-xl neon-btn-violet text-xs font-bold transition">HOLD LOCK: ATTIVO</button>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-rose-950/25 border border-rose-400/30 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase text-rose-300">3. Vendi FLUO</span>
-            <span class="text-[11px] mono text-rose-300">100% POSIZIONE</span>
-          </div>
-          <div class="text-xs text-slate-400 py-1.5">Liquida il 100% dei token FLUO del capitale collegato su Pump.it / Solana.</div>
-          <button onclick="runFluoAction('sell')" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition">VENDI 100% FLUO</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- RIGA 7: TABELLA CHIAVI API EXCHANGE -->
-    <section id="apiKeysTableSection" class="neon-card rounded-2xl p-6 space-y-4">
-      <div class="border-b border-cyan-400/15 pb-3">
-        <span class="text-[11px] mono uppercase tracking-wider neon-text-violet font-bold">EXCHANGE API VAULT</span>
-        <h2 class="text-xl font-bold text-white">Tabella Chiavi API Collegate all'Exchange</h2>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-black/65 p-4 rounded-2xl border border-cyan-400/20">
-        <div class="md:col-span-2">
-          <label class="text-xs font-bold text-slate-300 block mb-1">Exchange</label>
-          <select id="newExchangeName" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono font-semibold">
-            <option value="BingX">BingX</option>
-            <option value="Bybit">Bybit</option>
-            <option value="Binance">Binance</option>
-            <option value="OKX">OKX</option>
-          </select>
-        </div>
-        <div class="md:col-span-2">
-          <label class="text-xs font-bold text-slate-300 block mb-1">Ambiente</label>
-          <select id="newExchangeEnv" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono">
-            <option value="live">REAL MAINNET</option>
-            <option value="vst">DEMO / VST</option>
-          </select>
-        </div>
-        <div class="md:col-span-3">
-          <label class="text-xs font-bold text-slate-300 block mb-1">API Key</label>
-          <input id="newExchangeKey" type="password" placeholder="Inserisci API Key" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono" />
-        </div>
-        <div class="md:col-span-3">
-          <label class="text-xs font-bold text-slate-300 block mb-1">Secret Key</label>
-          <input id="newExchangeSecret" type="password" placeholder="Inserisci Secret Key" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono" />
-        </div>
-        <div class="md:col-span-2">
-          <button onclick="saveExchangeKeyRow()" class="w-full py-2 px-3 rounded-xl neon-btn-cyan text-xs font-bold transition">Salva &amp; Collega</button>
-        </div>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs mono">
-          <thead>
-            <tr class="border-b border-cyan-400/20 text-slate-400 uppercase text-[11px]">
-              <th class="py-2.5 px-3">Exchange</th>
-              <th class="py-2.5 px-3">Ambiente</th>
-              <th class="py-2.5 px-3">API Key</th>
-              <th class="py-2.5 px-3">Stato Connessione</th>
-              <th class="py-2.5 px-3 text-right">Azioni</th>
-            </tr>
-          </thead>
-          <tbody id="exchangeApiTableBody" class="divide-y divide-slate-800/80"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- RIGA 8: MERCATO GLOBALE -->
-    <section id="multiMarketSection" class="neon-card rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-3">
-        <div>
-          <span class="text-[11px] mono uppercase tracking-wider neon-text-cyan font-bold">GLOBAL MULTI-ASSET SCANNER</span>
-          <h2 class="text-xl font-bold text-white">Mercato Globale: Cripto, Azioni, Materie Prime &amp; Indici</h2>
+          <span class="text-[11px] mono uppercase text-cyan-300 font-bold">PRO SIGNAL ROOM &amp; SCANNER</span>
+          <h2 class="text-xl font-bold text-white">Sala Segnali Live &amp; Scanner (Cripto, Azioni, Materie Prime, Indici)</h2>
         </div>
         <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-          <button onclick="setMarketFilter('ALL')" id="filter-ALL" class="px-3 py-1.5 rounded-xl neon-btn-cyan font-bold">Tutti</button>
-          <button onclick="setMarketFilter('CRYPTO')" id="filter-CRYPTO" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Cripto</button>
-          <button onclick="setMarketFilter('STOCKS')" id="filter-STOCKS" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Azioni</button>
-          <button onclick="setMarketFilter('COMMODITIES')" id="filter-COMMODITIES" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Materie Prime</button>
-          <button onclick="setMarketFilter('INDICES')" id="filter-INDICES" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Indici / FX</button>
+          <button onclick="setCat('ALL')" id="cat-ALL" class="px-3 py-1.5 rounded-xl neon-btn-cyan font-bold">Tutti</button>
+          <button onclick="setCat('CRYPTO')" id="cat-CRYPTO" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700">Cripto</button>
+          <button onclick="setCat('STOCKS')" id="cat-STOCKS" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700">Azioni</button>
+          <button onclick="setCat('COMMODITIES')" id="cat-COMMODITIES" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700">Materie Prime</button>
+          <button onclick="setCat('INDICES')" id="cat-INDICES" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700">Indici</button>
         </div>
       </div>
+
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs mono">
           <thead>
@@ -714,12 +265,13 @@
               <th class="py-2.5 px-3">Mercato</th>
               <th class="py-2.5 px-3">Prezzo</th>
               <th class="py-2.5 px-3">Var 24h</th>
-              <th class="py-2.5 px-3">Segnale AI</th>
-              <th class="py-2.5 px-3">Confidenza</th>
-              <th class="py-2.5 px-3 text-right">Esegui</th>
+              <th class="py-2.5 px-3">Segnale</th>
+              <th class="py-2.5 px-3">TP / SL</th>
+              <th class="py-2.5 px-3">Confluenza</th>
+              <th class="py-2.5 px-3 text-right">Azione</th>
             </tr>
           </thead>
-          <tbody id="multiMarketTableBody" class="divide-y divide-slate-800/80"></tbody>
+          <tbody id="scannerTableBody" class="divide-y divide-slate-800/80"></tbody>
         </table>
       </div>
     </section>
@@ -727,854 +279,339 @@
   </main>
 
   <script>
-    const FLUO_MINT = "{{ fluo_mint }}";
-    const FLUO_DEST_DEFAULT = "{{ fluo_dest }}";
     const SOLANA_RPC = "https://api.mainnet-beta.solana.com";
-    const TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
-    const ASSOCIATED_TOKEN_PROGRAM_ID = new solanaWeb3.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
-
-    const GROK_38_PROMPTS = [
-      { id: 1, cat: "SOCIAL", title: "Live X Crowd Mood & Conviction", prompt: "Analizza i post recenti su X per [SYMBOL] su timeframe [TF]: mood dominante, 3 tesi ripetute, fonti primarie e livello di convinzione reale." },
-      { id: 2, cat: "SOCIAL", title: "Bot & Paid Shill Detector", prompt: "Individua su X picchi sospetti, thread copiati o account coordinati su [SYMBOL] e separa l'interesse organico da possibili campagne a pagamento." },
-      { id: 3, cat: "SOCIAL", title: "Early Catalyst & Rumor Tracker", prompt: "Trova i primi post su X riguardo catalizzatori, listing, partnership o sblocchi token su [SYMBOL] indicando data e fonte primaria." },
-      { id: 4, cat: "SOCIAL", title: "Rug, Exploit & Warning Scanner", prompt: "Cerca su X segnalazioni di bug, liquidità bloccata, vendite di wallet team o problemi di prelievo su [SYMBOL] con link e data." },
-      { id: 5, cat: "SOCIAL", title: "Influencer Flow vs Price Action", prompt: "Confronta il volume di menzioni social su [SYMBOL] con la struttura del prezzo su [TF] e segnala eventuali divergenze tra hype e liquidità." },
-      { id: 6, cat: "SOCIAL", title: "Macro & Fed Reaction Pulse", prompt: "Riassumi la reazione immediata del mercato e degli operatori su X a dati macro, tassi o inflazione per [SYMBOL]." },
-      { id: 7, cat: "SOCIAL", title: "Narrative Rotation Radar", prompt: "Identifica quali settori (AI, memecoin, RWA, L1/L2, materie prime) stanno attirando flussi e attenzione crescente nelle ultime 24h." },
-      { id: 8, cat: "SOCIAL", title: "Earnings & Corporate Reaction", prompt: "Analizza le reazioni su X dopo trimestrali, guidance o annunci aziendali su [TICKER] distinguendo fatti verificati da commenti emotivi." },
-      { id: 9, cat: "SOCIAL", title: "Whale & Wallet Alert Summary", prompt: "Sintetizza i movimenti rilevanti di wallet o flussi istituzionali citati su X per [SYMBOL] e verifica se hanno impatto sul trend." },
-      { id: 10, cat: "SOCIAL", title: "Timeframe Relevance Filter", prompt: "Valuta se il sentiment raccolto su [SYMBOL] è rilevante per un'operatività su candele [TF] oppure è solo rumore di breve periodo." },
-      { id: 11, cat: "ENTRY", title: "No-Trade Screen (Default CASH)", prompt: "Filtra [SYMBOL] con ordine rigoroso: CLOSED, EVENT, EXTENDED, NO BASE o CANDIDATE; assegna confidenza [0.00-1.00] e prezzo di invalidazione." },
-      { id: 12, cat: "ENTRY", title: "Weekly Level & Daily Trigger", prompt: "Definisci il livello settimanale chiave per [SYMBOL] ([LONG/SHORT]), verifica se tiene e scrivi la regola oggettiva di chiusura per l'ingresso." },
-      { id: 13, cat: "ENTRY", title: "Breakout & Retest Validation", prompt: "Valuta la rottura di [LEVEL] su [SYMBOL]: distingue tra breakout con volume/struttura solida e falsa rottura con rientro nel range." },
-      { id: 14, cat: "ENTRY", title: "Higher Low Structure Check", prompt: "Verifica se [SYMBOL] sta formando massimi e minimi crescenti su [TF] oppure se un rimbalzo è solo un pull-back in trend ribassista." },
-      { id: 15, cat: "ENTRY", title: "Key Support & Resistance Map", prompt: "Elenca i 3 supporti e le 3 resistenze più rilevanti per [SYMBOL] con motivazione tecnica e scenari di reazione." },
-      { id: 16, cat: "ENTRY", title: "Volatility Squeeze & Expansion", prompt: "Rileva compressioni di volatilità su [SYMBOL] e definisci i livelli sopra/sotto cui attivare uno scenario direzionale." },
-      { id: 17, cat: "ENTRY", title: "Liquidity Sweep & Reversal Setup", prompt: "Analizza le prese di liquidità sopra massimi o sotto minimi su [SYMBOL] e indica condizioni oggettive per validare l'inversione." },
-      { id: 18, cat: "ENTRY", title: "Multi-Timeframe Alignment", prompt: "Confronta trend e momentum di [SYMBOL] su timeframe superiore, operativo e inferiore per verificare l'allineamento direzionale." },
-      { id: 19, cat: "ENTRY", title: "Invalidation Price Discipline", prompt: "Stabilisci prima dell'ingresso il prezzo esatto che invalida il trade su [SYMBOL] e spiega perché quel livello rende nullo il setup." },
-      { id: 20, cat: "ENTRY", title: "Post-Event Stand-Aside Rule", prompt: "Determina se conviene attendere la stabilizzazione della volatilità su [SYMBOL] dopo un evento macro o catalizzatore prima di aprire posizioni." },
-      { id: 21, cat: "RISK", title: "Dynamic Position Sizing Formula", prompt: "Calcola la dimensione esatta della posizione su [SYMBOL] partendo da capitale [CAP], rischio per trade [RISK%] e distanza dallo Stop Loss [SL%]." },
-      { id: 22, cat: "RISK", title: "Risk-Reward Minimum Filter", prompt: "Verifica se il rapporto Rischio/Rendimento del setup su [SYMBOL] raggiunge almeno [1:2.5] tenendo conto di TP1, TP2 e Stop Loss." },
-      { id: 23, cat: "RISK", title: "Multi-TP Partial Exit Ladder", prompt: "Struttura l'uscita a scaglioni su [SYMBOL] in TP1, TP2 e TP3 con percentuali di chiusura e regola di spostamento Stop Loss a Break-Even." },
-      { id: 24, cat: "RISK", title: "Trailing Stop Trend Protector", prompt: "Imposta una regola di Trailing Stop su [SYMBOL] per proteggere i profitti non realizzati lasciando spazio alle normali oscillazioni del trend." },
-      { id: 25, cat: "RISK", title: "Daily Max Drawdown Kill-Switch", prompt: "Calcola il limite massimo di perdita giornaliera sul conto e definisci quando bloccare l'operatività automatica per la giornata." },
-      { id: 26, cat: "RISK", title: "Correlation & Overexposure Audit", prompt: "Controlla se le posizioni aperte su [PORTFOLIO] sono fortemente correlate tra loro aumentando il rischio complessivo senza accorgersene." },
-      { id: 27, cat: "RISK", title: "Slippage & Liquidity Guard", prompt: "Valuta liquidità, spread e slippage atteso su [SYMBOL] prima di inviare ordini a mercato o con leva." },
-      { id: 28, cat: "RISK", title: "Fee & Churn Impact Calculator", prompt: "Calcola l'impatto di commissioni e frequenti aperture/chiusure sull'aspettativa matematica del sistema su [SYMBOL]." },
-      { id: 29, cat: "MASTER", title: "Master Signal Parser & Validator", prompt: "Estrai e valida da questo segnale di sala master: Asset, Direzione, Entry, TP1, TP2, TP3, Stop Loss e coerenza con il contesto attuale." },
-      { id: 30, cat: "MASTER", title: "Master Room Confluence Score", prompt: "Assegna un punteggio di confluenza da 0 a 100 al segnale master su [SYMBOL] combinando struttura tecnica, flusso e sentiment." },
-      { id: 31, cat: "MASTER", title: "Missed Entry / Chase Filter", prompt: "Verifica se il prezzo attuale di [SYMBOL] è già troppo lontano dall'Entry del segnale master e indica se attendere un retest o saltare il trade." },
-      { id: 32, cat: "MASTER", title: "Partial TP1 Hit Action Plan", prompt: "Quando il trade su [SYMBOL] raggiunge TP1, indica quota da chiudere, nuovo livello di Stop Loss e gestione della parte residua." },
-      { id: 33, cat: "MASTER", title: "Conflicting Master Signals Resolver", prompt: "Confronta due segnali contrastanti su [SYMBOL] o asset correlati e definisci quale ha maggiore coerenza o se restare flat." },
-      { id: 34, cat: "MASTER", title: "Auto-Bot Guardrail Checklist", prompt: "Controlla i parametri dell'automa prima dell'esecuzione: confidenza minima, rischio per trade, stop loss attivo e limite giornaliero." },
-      { id: 35, cat: "MASTER", title: "Post-Trade Journal & Edge Audit", prompt: "Analizza gli ultimi trade eseguiti su [SYMBOL] individuando errori di esecuzione, rispetto dello Stop Loss e qualità delle uscite." },
-      { id: 36, cat: "MASTER", title: "Session Playbook (London / NY / Asia)", prompt: "Adatta la lettura della volatilità e dei livelli chiave di [SYMBOL] alla sessione di mercato attiva." },
-      { id: 37, cat: "MASTER", title: "Profit Lock & Withdraw Rule", prompt: "Definisci una regola disciplinata per mettere al sicuro una quota dei profitti realizzati su [SYMBOL] verso il wallet o capitale protetto." },
-      { id: 38, cat: "MASTER", title: "Daily Executive Briefing (16:00 UTC)", prompt: "Genera il briefing giornaliero completo su [PORTFOLIO]: posizioni aperte, PnL, rischio residuo, setup validi e decisione di restare flat o operare." }
-    ];
-
     let state = {
-      portfolioAddress: localStorage.getItem("fluo_portfolio_addr") || FLUO_DEST_DEFAULT,
-      fluoDedicatedCapital: parseFloat(localStorage.getItem("fluo_only_cap") || "0.05"),
-      realFluoBalance: 0,
-      realSolBalance: 0,
+      mint: (document.getElementById("fluoMintInput").value || "").trim(),
+      walletPubkey: null,
       walletProvider: null,
-      holdLocked: true,
-      autoTrading: false,
-      killSwitchTripped: false,
-      lastTradeTs: 0,
-      tapCount: parseInt(localStorage.getItem("fluo_tap_count") || "0", 10),
-      tapWithdrawBuffer: parseFloat(localStorage.getItem("fluo_tap_withdraw_buf") || "0"),
-      marketFilter: "ALL",
-      promptCategory: "ALL",
-      activePromptId: 1,
-      lastGrokResult: { symbol: "FLUO", side: "BUY", confidence: 88, tp1: "+3.5%", tp2: "+7.5%", tp3: "+13.5%", sl: "-2.2%" },
-      chartMode: "area",
-      simulatedPnlUsd: 0,
-      fluoHistory: [],
-      customPhotoDataUrl: localStorage.getItem("fluo_custom_photo") || "",
-      exchangeKeys: JSON.parse(localStorage.getItem("fluo_exchange_keys") || "[]"),
-      withdrawAddresses: JSON.parse(localStorage.getItem("fluo_withdraw_addrs") || "null") || [
-        { id: 1, label: "Destinazione FLUO Principale", address: FLUO_DEST_DEFAULT, amount: 500, lastStatus: "Pronto" }
-      ],
-      openPositions: []
+      autoTrade: false,
+      category: "ALL",
+      history: [],
+      ws: null,
+      fluo: { name: "FLUO", symbol: "FLUO", price: 0, change24h: 0, liq: 0, mcap: 0, vol: 0, buys: 0, sells: 0 }
     };
 
-    const marketAssets = [
-      { symbol: "FLUO", name: "FLUO (Pump.it)", category: "CRYPTO", exchangeSymbol: "FLUO-USDT", price: 0.0000284, change: 14.2, isFluo: true },
-      { symbol: "BTC", name: "Bitcoin", category: "CRYPTO", exchangeSymbol: "BTC-USDT", price: 96420.0, change: 2.8 },
-      { symbol: "SOL", name: "Solana", category: "CRYPTO", exchangeSymbol: "SOL-USDT", price: 214.5, change: 4.6 },
-      { symbol: "ETH", name: "Ethereum", category: "CRYPTO", exchangeSymbol: "ETH-USDT", price: 3680.0, change: 1.9 },
-      { symbol: "NVDA", name: "NVIDIA Corp.", category: "STOCKS", exchangeSymbol: "NVDA-USDT", price: 138.4, change: 3.4 },
-      { symbol: "AAPL", name: "Apple Inc.", category: "STOCKS", exchangeSymbol: "AAPL-USDT", price: 247.2, change: 1.1 },
-      { symbol: "TSLA", name: "Tesla Inc.", category: "STOCKS", exchangeSymbol: "TSLA-USDT", price: 412.8, change: -1.5 },
-      { symbol: "XAU/USD", name: "Oro Spot (Gold)", category: "COMMODITIES", exchangeSymbol: "XAU-USDT", price: 2745.0, change: 0.9 },
-      { symbol: "WTI", name: "Petrolio Greggio WTI", category: "COMMODITIES", exchangeSymbol: "WTI-USDT", price: 71.3, change: -0.8 },
-      { symbol: "XAG/USD", name: "Argento Spot (Silver)", category: "COMMODITIES", exchangeSymbol: "XAG-USDT", price: 31.85, change: 1.7 },
-      { symbol: "NAS100", name: "Nasdaq 100 Index", category: "INDICES", exchangeSymbol: "NAS100-USDT", price: 21480.0, change: 1.4 },
-      { symbol: "EUR/USD", name: "Euro / Dollaro USA", category: "INDICES", exchangeSymbol: "EURUSD-USDT", price: 1.052, change: 0.3 }
+    const scannerRows = [
+      { symbol: "FLUO", name: "FLUO (Pump.fun)", cat: "CRYPTO", price: 0, change: 0, isFluo: true },
+      { symbol: "BTC/USDT", name: "Bitcoin", cat: "CRYPTO", price: 96420, change: 2.8 },
+      { symbol: "SOL/USDT", name: "Solana", cat: "CRYPTO", price: 214.5, change: 4.6 },
+      { symbol: "NVDA", name: "NVIDIA", cat: "STOCKS", price: 138.4, change: 3.4 },
+      { symbol: "XAU/USD", name: "Oro Spot", cat: "COMMODITIES", price: 2745.0, change: 0.9 },
+      { symbol: "NAS100", name: "Nasdaq 100", cat: "INDICES", price: 21480.0, change: 1.4 }
     ];
 
-    function scrollToSection(id) {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-    }
-
-    // Cervello Operativo Evoluto a 4 lobi
-    function evolveBrainLobes(live) {
-      const buys = Number(live.txns24h?.buys || 0);
-      const sells = Number(live.txns24h?.sells || 0);
-      const totalTx = Math.max(1, buys + sells);
-      const buyRatio = buys / totalTx;
-      const chg = Number(live.priceChange24h || 0);
-      const liq = Number(live.liquidityUsd || 0);
-      const minRr = Math.max(1, parseFloat(document.getElementById("minRrInput")?.value || "2.5"));
-      const rrTarget = parseFloat((document.getElementById("tp3Val")?.textContent || "+8.8%").replace("%", "")) / Math.max(0.25, parseFloat(document.getElementById("stopLossPct")?.value || "2.5"));
-
-      const flowScore = Math.min(99, Math.max(35, Math.round(45 + buyRatio * 48 + Math.min(12, Math.max(-10, chg * 0.5)))));
-      const structScore = Math.min(98, Math.max(40, Math.round(55 + Math.min(30, liq / 2000) + (Math.abs(chg) > 2 ? 10 : 0))));
-      const riskScore = rrTarget >= minRr ? Math.min(99, Math.round(78 + (rrTarget - minRr) * 6)) : Math.max(35, Math.round(65 - (minRr - rrTarget) * 15));
-      const regimeLabel = Math.abs(chg) >= 6 ? "EXPANSION+" : (chg >= 0 ? "TREND+" : "DEFENSIVE");
-      const regimePct = Math.min(97, Math.max(45, Math.round(62 + Math.abs(chg) * 1.4)));
-
-      document.getElementById("lobeFlowScore").textContent = `${flowScore}%`;
-      document.getElementById("lobeFlowBar").style.width = `${flowScore}%`;
-      document.getElementById("lobeStructScore").textContent = `${structScore}%`;
-      document.getElementById("lobeStructBar").style.width = `${structScore}%`;
-      document.getElementById("lobeRiskScore").textContent = `${riskScore}%`;
-      document.getElementById("lobeRiskBar").style.width = `${riskScore}%`;
-      document.getElementById("lobeRegimeScore").textContent = regimeLabel;
-      document.getElementById("lobeRegimeBar").style.width = `${regimePct}%`;
-
-      const confluenza = Number(((flowScore * 0.35) + (structScore * 0.25) + (riskScore * 0.25) + (regimePct * 0.15)).toFixed(1));
-      let decision = "HOLD";
-      let reason = `Regime ${regimeLabel} | R:R ${rrTarget.toFixed(1)}x vs min ${minRr.toFixed(1)}x`;
-
-      if (state.killSwitchTripped) {
-        decision = "DEFENSIVE LOCK";
-        reason = "Kill-Switch giornaliero attivato: protezione capitale";
-      } else if (confluenza >= 76 && buyRatio >= 0.54 && chg >= -5) {
-        decision = confluenza >= 88 ? "EXECUTE LONG+" : "BUY";
-        reason = `4 Lobi allineati (${buys}B/${sells}S, R:R ${rrTarget.toFixed(1)}x)`;
-      } else if (confluenza >= 74 && (buyRatio <= 0.42 || chg <= -15)) {
-        decision = "SELL";
-        reason = `Pressione distributiva (${chg.toFixed(1)}%, R:R ${rrTarget.toFixed(1)}x)`;
-      }
-
-      document.getElementById("brainThought").textContent =
-        `Evolved Cortex [${regimeLabel}]: ${decision} (${confluenza}%) — Flusso ${flowScore}% | Struttura ${structScore}% | Kelly/Rischio ${riskScore}%.`;
-
-      return { action: decision, confidence: confluenza, reason };
-    }
-
-    function selectGrokPrompt(id, autoRun = false) {
-      const item = GROK_38_PROMPTS.find(p => p.id === id);
-      if (!item) return;
-      state.activePromptId = item.id;
-      const num = String(item.id).padStart(2, "0");
-      document.getElementById("grokActivePromptLabel").textContent = `Prompt Attivo #${num}: ${item.title}`;
-      document.getElementById("grokActivePromptIdBadge").textContent = `#${num} / 38`;
-      document.getElementById("grokActivePromptTextarea").value = item.prompt;
-      renderGrok38Prompts();
-      if (autoRun) runActiveGrokPrompt();
-    }
-
-    async function runActiveGrokPrompt() {
-      const item = GROK_38_PROMPTS.find(p => p.id === state.activePromptId) || GROK_38_PROMPTS[0];
-      const symbol = (document.getElementById("grokTargetSymbol").value || "FLUO").trim().toUpperCase();
-      const timeframe = document.getElementById("grokTargetTf").value || "15m";
-      const portfolio = (document.getElementById("grokTargetPortfolio").value || "FLUO/BINGX").trim();
-      const promptText = document.getElementById("grokActivePromptTextarea").value.trim() || item.prompt;
-
-      document.getElementById("grokEngineBadge").textContent = "GROK BOT: IN ESECUZIONE...";
-      try {
-        const res = await fetch("/api/grok/run", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ promptId: item.id, title: item.title, prompt: promptText, symbol, timeframe, portfolio })
-        });
-        const data = await res.json();
-        state.lastGrokResult = data;
-
-        document.getElementById("grokEngineBadge").textContent = `GROK BOT: ${String(data.engine || "LIVE").toUpperCase()}`;
-        document.getElementById("grokBotOutputText").textContent = data.analysis || "Analisi completata.";
-        document.getElementById("grokLastSignalPill").textContent = `${data.side || "BUY"} • ${data.confidence || 85}%`;
-        document.getElementById("grokOutTp1").textContent = data.tp1 || "+3.5%";
-        document.getElementById("grokOutTp2").textContent = data.tp2 || "+7.5%";
-        document.getElementById("grokOutTp3").textContent = data.tp3 || "+13.5%";
-        document.getElementById("grokOutSl").textContent = data.sl || "-2.2%";
-
-        pushStream(`Grok Bot #${String(item.id).padStart(2, "0")} [${symbol}]: ${data.side} (${data.confidence}%) — TP1 ${data.tp1}, SL ${data.sl}`, data.side === "SELL" ? "sell" : "buy");
-      } catch (e) {
-        document.getElementById("grokEngineBadge").textContent = "GROK BOT: ATTIVO";
-        pushStream(`Errore esecuzione Grok Bot: ${e.message}`, "err");
-      }
-    }
-
-    async function applyGrokResultToHumanoid() {
-      const r = state.lastGrokResult;
-      if (!r) return;
-      document.getElementById("signalActionDisplay").textContent = r.side || "BUY";
-      document.getElementById("signalConfidenceDisplay").textContent = `${Number(r.confidence || 85).toFixed(1)}%`;
-      document.getElementById("confidenceBar").style.width = `${r.confidence || 85}%`;
-      document.getElementById("signalReasonDisplay").textContent = `Grok Bot ${r.symbol} (${r.tp1}/${r.tp2}/${r.tp3}, SL ${r.sl})`;
-      pushStream(`Piano Grok Bot (${r.side} ${r.symbol}) applicato al cervello operativo.`, "buy");
-      if (state.autoTrading && (r.symbol || "").includes("FLUO") && r.side === "BUY" && document.getElementById("autoExecTxCheckbox").checked) {
-        await runFluoAction("buy", true);
-      }
-    }
-
-    function setPromptCategory(cat) {
-      state.promptCategory = cat;
-      ["ALL", "SOCIAL", "ENTRY", "RISK", "MASTER"].forEach(c => {
-        const btn = document.getElementById(`pcat-${c}`);
-        btn.className = c === cat ? "px-3 py-1 rounded-xl neon-btn-cyan font-bold" : "px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40";
-      });
-      renderGrok38Prompts();
-    }
-
-    function renderGrok38Prompts() {
-      const grid = document.getElementById("grok38PromptsGrid");
-      const items = GROK_38_PROMPTS.filter(p => state.promptCategory === "ALL" || p.cat === state.promptCategory);
-
-      grid.innerHTML = items.map(p => {
-        const num = String(p.id).padStart(2, "0");
-        const activeStyle = p.id === state.activePromptId ? "border-cyan-400 shadow-[0_0_14px_rgba(0,245,212,0.22)]" : "border-cyan-400/15";
-        return `
-          <div class="p-3.5 rounded-2xl bg-black/70 border ${activeStyle} flex flex-col justify-between space-y-2.5">
-            <div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] mono font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/30">#${num} &bull; ${p.cat}</span>
-                <button onclick="copyGrokPrompt(${p.id})" class="text-[11px] mono text-cyan-300 hover:text-white underline">Copia</button>
-              </div>
-              <div class="text-xs font-bold text-white mt-1.5">${p.title}</div>
-              <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${p.prompt}</p>
-            </div>
-            <button onclick="selectGrokPrompt(${p.id}, true)" class="w-full py-1.5 px-3 rounded-xl bg-cyan-400/15 hover:bg-cyan-400/25 text-cyan-200 border border-cyan-400/35 text-[11px] font-bold transition">
-              Carica &amp; Esegui con Grok Bot
-            </button>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function copyGrokPrompt(id) {
-      const item = GROK_38_PROMPTS.find(p => p.id === id);
-      if (!item) return;
-      const sym = (document.getElementById("grokTargetSymbol").value || "FLUO").toUpperCase();
-      const tf = document.getElementById("grokTargetTf").value || "15m";
-      const port = document.getElementById("grokTargetPortfolio").value || "FLUO/BINGX";
-      const filled = item.prompt.replaceAll("[SYMBOL]", sym).replaceAll("[TICKER]", sym).replaceAll("[TF]", tf).replaceAll("[PORTFOLIO]", port);
-      navigator.clipboard?.writeText(filled);
-      pushStream(`Prompt #${String(id).padStart(2, "0")} copiato negli appunti.`, "info");
-    }
-
-    function applySavedCustomPhoto() {
-      const imgEl = document.getElementById("customUserPhotoImg");
-      const svgEl = document.getElementById("defaultBrainSvg");
-      const resetBtn = document.getElementById("resetBrainBtn");
-      const titleEl = document.getElementById("visualCoreTitle");
-      if (state.customPhotoDataUrl) {
-        imgEl.src = state.customPhotoDataUrl; imgEl.classList.remove("hidden"); svgEl.classList.add("hidden"); resetBtn.classList.remove("hidden"); titleEl.textContent = "Foto Core Neon Attiva";
-      } else {
-        imgEl.classList.add("hidden"); svgEl.classList.remove("hidden"); resetBtn.classList.add("hidden"); titleEl.textContent = "Cervello Operativo Evoluto";
-      }
-    }
-
-    function handleCustomPhotoUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.customPhotoDataUrl = String(reader.result || "");
-        try { localStorage.setItem("fluo_custom_photo", state.customPhotoDataUrl); } catch (e) {}
-        applySavedCustomPhoto();
-        pushStream(`Foto caricata nel core neon (${file.name}).`, "buy");
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function resetToDefaultBrain() {
-      state.customPhotoDataUrl = ""; localStorage.removeItem("fluo_custom_photo"); applySavedCustomPhoto();
-    }
-
-    let fluoChart = null, fluoSeries = null;
-    function initFluoLiveChart() {
-      const container = document.getElementById("fluoLiveChartContainer");
-      if (!container || !window.LightweightCharts) return;
-      container.innerHTML = "";
-      fluoChart = LightweightCharts.createChart(container, {
-        width: container.clientWidth || 800, height: 280,
+    let chart = null, series = null;
+    function initChart() {
+      const el = document.getElementById("fluoChartBox");
+      if (!el || !window.LightweightCharts) return;
+      chart = LightweightCharts.createChart(el, {
+        width: el.clientWidth || 800, height: 256,
         layout: { background: { color: "#050811" }, textColor: "#94a3b8", fontFamily: "JetBrains Mono, monospace" },
-        grid: { vertLines: { color: "rgba(0, 245, 212, 0.06)" }, horzLines: { color: "rgba(0, 187, 249, 0.06)" } },
-        rightPriceScale: { borderColor: "rgba(0, 245, 212, 0.25)", scaleMargins: { top: 0.15, bottom: 0.15 } },
-        timeScale: { borderColor: "rgba(0, 245, 212, 0.25)", timeVisible: true, secondsVisible: true }
+        grid: { vertLines: { color: "rgba(0,245,212,0.06)" }, horzLines: { color: "rgba(0,187,249,0.06)" } },
+        rightPriceScale: { borderColor: "rgba(0,245,212,0.25)" },
+        timeScale: { borderColor: "rgba(0,245,212,0.25)", timeVisible: true, secondsVisible: true }
       });
-      addFluoSeriesByMode();
-      new ResizeObserver(() => { if (fluoChart && container.clientWidth > 0) fluoChart.resize(container.clientWidth, 280); }).observe(container);
+      series = chart.addSeries(LightweightCharts.AreaSeries, {
+        lineColor: "#00f5d4", topColor: "rgba(0,245,212,0.34)", bottomColor: "rgba(155,93,229,0.02)",
+        lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 }
+      });
+      new ResizeObserver(() => { if (chart && el.clientWidth > 0) chart.resize(el.clientWidth, 256); }).observe(el);
     }
 
-    function addFluoSeriesByMode() {
-      if (!fluoChart) return;
-      if (fluoSeries) { fluoChart.removeSeries(fluoSeries); fluoSeries = null; }
-      fluoSeries = state.chartMode === "line"
-        ? fluoChart.addSeries(LightweightCharts.LineSeries, { color: "#00f5d4", lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } })
-        : fluoChart.addSeries(LightweightCharts.AreaSeries, { lineColor: "#00f5d4", topColor: "rgba(0, 245, 212, 0.34)", bottomColor: "rgba(155, 93, 229, 0.02)", lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } });
-      if (state.fluoHistory.length > 0) fluoSeries.setData(state.fluoHistory);
-    }
-
-    function switchFluoChartMode(mode) {
-      state.chartMode = mode;
-      document.getElementById("chartModeAreaBtn").className = mode === "area" ? "px-2.5 py-1 rounded-lg neon-btn-cyan font-bold" : "px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-700 font-bold";
-      document.getElementById("chartModeLineBtn").className = mode === "line" ? "px-2.5 py-1 rounded-lg neon-btn-cyan font-bold" : "px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-700 font-bold";
-      addFluoSeriesByMode();
-    }
-
-    function pushFluoPricePoint(priceUsd) {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const safePrice = priceUsd > 0 ? priceUsd : marketAssets[0].price;
-      const last = state.fluoHistory[state.fluoHistory.length - 1];
-      if (!last || nowSec > last.time) {
-        const pt = { time: nowSec, value: safePrice };
-        state.fluoHistory.push(pt);
-        if (state.fluoHistory.length > 120) state.fluoHistory.shift();
-        if (fluoSeries) fluoSeries.update(pt);
+    function pushChart(price) {
+      if (!series || !(price > 0)) return;
+      const now = Math.floor(Date.now() / 1000);
+      const last = state.history[state.history.length - 1];
+      if (!last || now > last.time) {
+        const pt = { time: now, value: price };
+        state.history.push(pt);
+        if (state.history.length > 150) state.history.shift();
+        series.update(pt);
       } else {
-        last.value = safePrice;
-        if (fluoSeries) fluoSeries.update(last);
+        last.value = price;
+        series.update(last);
       }
-      document.getElementById("fluoLastTickTime").textContent = new Date().toLocaleTimeString("it-IT");
     }
 
-    (function init4kFluoSynapses() {
-      const canvas = document.getElementById("synapseCanvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const nodes = Array.from({ length: 34 }, () => ({ x: 105 + Math.random() * 170, y: 44 + Math.random() * 124, vx: (Math.random() - 0.5) * 1.3, vy: (Math.random() - 0.5) * 1.3 }));
-      function step() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        for (let i = 0; i < nodes.length; i++) {
-          const n = nodes[i]; n.x += n.vx; n.y += n.vy;
-          if (n.x < 98 || n.x > 282) n.vx *= -1; if (n.y < 38 || n.y > 172) n.vy *= -1;
-          ctx.beginPath(); ctx.arc(n.x, n.y, 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = i % 2 === 0 ? "rgba(0, 245, 212, 0.9)" : "rgba(199, 125, 255, 0.85)";
-          ctx.fill();
-          for (let j = i + 1; j < nodes.length; j++) {
-            const m = nodes[j]; const dist = Math.hypot(n.x - m.x, n.y - m.y);
-            if (dist < 48) {
-              ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
-              ctx.strokeStyle = `rgba(0, 245, 212, ${0.42 * (1 - dist / 48)})`;
-              ctx.lineWidth = 1.15; ctx.stroke();
-            }
-          }
-        }
-        requestAnimationFrame(step);
-      }
-      step();
-    })();
-
-    function pushStream(msg, level = "info") {
-      const box = document.getElementById("signalStream");
+    function logMsg(text, tone = "info") {
+      const box = document.getElementById("liveLogBox");
       const ts = new Date().toLocaleTimeString("it-IT");
-      const color = level === "buy" ? "text-emerald-300" : level === "sell" ? "text-rose-400" : level === "err" ? "text-amber-300" : "text-cyan-300";
-      const row = document.createElement("div");
-      row.innerHTML = `<span class="text-slate-500">[${ts}]</span> <span class="${color}">${msg}</span>`;
-      box.prepend(row);
+      const cls = tone === "buy" ? "text-emerald-300" : tone === "sell" ? "text-rose-400" : tone === "err" ? "text-amber-300" : "text-cyan-300";
+      const line = document.createElement("div");
+      line.innerHTML = `<span class="text-slate-500">[${ts}]</span> <span class="${cls}">${text}</span>`;
+      box.prepend(line);
     }
 
-    function clearStream() { document.getElementById("signalStream").innerHTML = ""; }
-
-    function recalcHumanoidPlan() {
-      const cap = Math.max(0.001, parseFloat(document.getElementById("fluoOnlyCapitalInput").value || state.fluoDedicatedCapital));
-      const riskPct = Math.max(0.25, parseFloat(document.getElementById("riskPerTradePct").value || "2.0"));
-      const slPct = Math.max(0.25, parseFloat(document.getElementById("stopLossPct").value || "2.5"));
-      const trailPct = Math.max(0.25, parseFloat(document.getElementById("trailingStopPct").value || "1.8"));
-      const lev = Math.max(1, parseInt(document.getElementById("proLeverageInput").value || "15", 10));
-      const minRr = Math.max(1, parseFloat(document.getElementById("minRrInput").value || "2.5"));
-      const slip = parseFloat(document.getElementById("maxSlippageInput").value || "12.0");
-      const cd = parseInt(document.getElementById("tradeCooldownSec").value || "30", 10);
-
-      state.fluoDedicatedCapital = cap;
-      document.getElementById("fluoDedicatedCapDisplay").textContent = `${cap.toFixed(4)} SOL`;
-      const calcSolSize = Math.min(cap, (cap * (riskPct / 100)) / (slPct / 100));
-      document.getElementById("humanoidCalcSize").textContent = `${calcSolSize.toFixed(4)} SOL`;
-      document.getElementById("humanoidRRBadge").textContent = `R:R ${minRr.toFixed(1)}x | ${lev}x | Slip ${slip}% | CD ${cd}s`;
-      document.getElementById("tp1Val").textContent = `+${(slPct * 1.0).toFixed(1)}%`;
-      document.getElementById("tp2Val").textContent = `+${(slPct * 2.0).toFixed(1)}%`;
-      document.getElementById("tp3Val").textContent = `+${(slPct * Math.max(2.5, minRr * 1.4)).toFixed(1)}%`;
+    function recalcLevels() {
+      const sl = Math.max(0.5, parseFloat(document.getElementById("slPctInput").value || "3"));
+      const rr = Math.max(1, parseFloat(document.getElementById("minRrInput").value || "2.5"));
+      document.getElementById("levelTp1").textContent = `+${sl.toFixed(1)}%`;
+      document.getElementById("levelTp2").textContent = `+${(sl * 2).toFixed(1)}%`;
+      document.getElementById("levelTp3").textContent = `+${(sl * Math.max(2.5, rr)).toFixed(1)}%`;
     }
 
-    function resetDailyProtection() {
-      state.simulatedPnlUsd = 0; state.killSwitchTripped = false;
-      document.getElementById("dailyPnlDisplay").textContent = "PnL: +$0.00";
-      document.getElementById("dailyPnlDisplay").className = "text-sm font-bold mono text-emerald-300";
-      document.getElementById("killSwitchStatus").textContent = "Kill-Switch: ARMATO";
-      document.getElementById("killSwitchStatus").className = "text-[11px] mono text-emerald-300";
-    }
-
-    function updateTapWithdrawLabel() {
-      const baseAmt = parseFloat(document.getElementById("withdrawAmountInput").value || "500") || 500;
-      document.getElementById("tapWithdrawAmountLabel").textContent = `${(baseAmt + state.tapWithdrawBuffer).toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
-    }
-
-    async function tapFluoWithdrawPulse(andWithdraw = false) {
-      state.tapCount += 1;
-      const stepAmt = Math.max(1, parseFloat(document.getElementById("withdrawAmountInput").value || "500") * 0.25);
-      state.tapWithdrawBuffer = Number((state.tapWithdrawBuffer + stepAmt).toFixed(2));
-      localStorage.setItem("fluo_tap_count", String(state.tapCount));
-      localStorage.setItem("fluo_tap_withdraw_buf", String(state.tapWithdrawBuffer));
-      document.getElementById("fluoTapCount").textContent = state.tapCount;
-      document.getElementById("tapWithdrawBufferFluo").textContent = `${state.tapWithdrawBuffer.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
-      updateTapWithdrawLabel();
-      if (andWithdraw) await executeFluoWithdraw(document.getElementById("withdrawDestInput").value.trim() || FLUO_DEST_DEFAULT, state.tapWithdrawBuffer);
-    }
-
-    function saveWithdrawAddressRow() {
-      const label = (document.getElementById("withdrawLabelInput").value || "Wallet Prelievo FLUO").trim();
-      const address = document.getElementById("withdrawDestInput").value.trim();
-      const amount = parseFloat(document.getElementById("withdrawAmountInput").value || "500") || 500;
-      try { new solanaWeb3.PublicKey(address); } catch (e) { pushStream("Indirizzo Solana non valido.", "err"); return; }
-      const idx = state.withdrawAddresses.findIndex(w => w.address === address);
-      const row = { id: Date.now(), label, address, amount, lastStatus: "Salvato" };
-      if (idx >= 0) state.withdrawAddresses[idx] = row; else state.withdrawAddresses.unshift(row);
-      localStorage.setItem("fluo_withdraw_addrs", JSON.stringify(state.withdrawAddresses));
-      renderWithdrawAddressesTable();
-    }
-
-    function selectWithdrawRow(id) {
-      const row = state.withdrawAddresses.find(w => w.id === id);
-      if (!row) return;
-      document.getElementById("withdrawLabelInput").value = row.label;
-      document.getElementById("withdrawDestInput").value = row.address;
-      document.getElementById("withdrawAmountInput").value = row.amount;
-      updateTapWithdrawLabel();
-    }
-
-    function deleteWithdrawRow(id) {
-      state.withdrawAddresses = state.withdrawAddresses.filter(w => w.id !== id);
-      localStorage.setItem("fluo_withdraw_addrs", JSON.stringify(state.withdrawAddresses));
-      renderWithdrawAddressesTable();
-    }
-
-    function renderWithdrawAddressesTable() {
-      const tbody = document.getElementById("withdrawAddressesTableBody");
-      if (!state.withdrawAddresses.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400">Nessun indirizzo di prelievo FLUO salvato.</td></tr>`;
+    function applyFluoMint() {
+      state.mint = (document.getElementById("fluoMintInput").value || "").trim();
+      state.history = [];
+      if (!state.mint) {
+        document.getElementById("fluoFeedStatus").textContent = "Inserisci un Mint Address CA valido";
         return;
       }
-      tbody.innerHTML = state.withdrawAddresses.map(w => `
-        <tr>
-          <td class="py-2.5 px-3 font-bold text-white">${w.label}</td>
-          <td class="py-2.5 px-3 text-cyan-300">${w.address.slice(0, 8)}...${w.address.slice(-6)}</td>
-          <td class="py-2.5 px-3 font-bold text-emerald-300">${Number(w.amount).toLocaleString("en-US")} FLUO</td>
-          <td class="py-2.5 px-3 text-slate-300">${w.lastStatus}</td>
-          <td class="py-2.5 px-3 text-right space-x-1.5">
-            <button onclick="selectWithdrawRow(${w.id})" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-200 border border-cyan-400/30 font-semibold">Usa</button>
-            <button onclick="executeFluoWithdraw('${w.address}', ${w.amount}, ${w.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Preleva</button>
-            <button onclick="deleteWithdrawRow(${w.id})" class="px-2.5 py-1 rounded-lg bg-rose-950/60 text-rose-300 border border-rose-400/30 font-semibold">Elimina</button>
-          </td>
-        </tr>
-      `).join("");
+      document.getElementById("fluoFeedStatus").textContent = "Connessione live...";
+      subscribePumpPortalToken(state.mint);
+      pollFluoLive();
+      refreshWalletBalances();
+      logMsg(`Collegato Mint FLUO: ${state.mint}`, "buy");
     }
 
-    function findAssociatedTokenAddress(walletAddress, tokenMintAddress) {
-      return solanaWeb3.PublicKey.findProgramAddressSync([walletAddress.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), tokenMintAddress.toBuffer()], ASSOCIATED_TOKEN_PROGRAM_ID)[0];
-    }
-
-    function encodeSplTransferCheckedInstruction(sourceAta, mintPubkey, destAta, ownerPubkey, rawAmountBigInt, decimals) {
-      const data = new Uint8Array(10); data[0] = 12;
-      let val = rawAmountBigInt;
-      for (let i = 0; i < 8; i++) { data[1 + i] = Number(val & 0xffn); val >>= 8n; }
-      data[9] = decimals & 0xff;
-      return new solanaWeb3.TransactionInstruction({
-        programId: TOKEN_PROGRAM_ID,
-        keys: [
-          { pubkey: sourceAta, isSigner: false, isWritable: true },
-          { pubkey: mintPubkey, isSigner: false, isWritable: false },
-          { pubkey: destAta, isSigner: false, isWritable: true },
-          { pubkey: ownerPubkey, isSigner: true, isWritable: false }
-        ],
-        data: Buffer.from(data)
-      });
-    }
-
-    async function executeFluoWithdraw(destAddressStr, amountFluo, rowId = null) {
-      if (!destAddressStr || !amountFluo || amountFluo <= 0) { pushStream("Inserisci indirizzo e importo FLUO valido.", "err"); return; }
-      let destPubkey;
-      try { destPubkey = new solanaWeb3.PublicKey(destAddressStr); } catch (e) { pushStream("Indirizzo Solana non valido.", "err"); return; }
-      const provider = state.walletProvider || getSolanaProvider();
-      if (!provider || !provider.publicKey || !provider.signAndSendTransaction) {
-        pushStream(`Prelievo FLUO (${amountFluo} FLUO): collega il wallet Solana per firmare la transazione reale on-chain.`, "err");
-        return;
-      }
-      try {
-        const ownerPubkey = provider.publicKey;
-        const mintPubkey = new solanaWeb3.PublicKey(FLUO_MINT);
-        const conn = new solanaWeb3.Connection(SOLANA_RPC, "confirmed");
-        const tokenAccounts = await conn.getParsedTokenAccountsByOwner(ownerPubkey, { mint: mintPubkey });
-        if (!tokenAccounts.value.length) { pushStream("Nessun token account FLUO trovato sul wallet.", "err"); return; }
-        const info = tokenAccounts.value[0].account.data.parsed.info;
-        const decimals = Number(info.tokenAmount.decimals || 6);
-        const sourceAta = new solanaWeb3.PublicKey(tokenAccounts.value[0].pubkey);
-        const destAta = findAssociatedTokenAddress(destPubkey, mintPubkey);
-        const rawAmount = BigInt(Math.round(amountFluo * Math.pow(10, decimals)));
-        const tx = new solanaWeb3.Transaction();
-        const destInfo = await conn.getAccountInfo(destAta);
-        if (!destInfo) {
-          tx.add(new solanaWeb3.TransactionInstruction({
-            programId: ASSOCIATED_TOKEN_PROGRAM_ID,
-            keys: [
-              { pubkey: ownerPubkey, isSigner: true, isWritable: true }, { pubkey: destAta, isSigner: false, isWritable: true },
-              { pubkey: destPubkey, isSigner: false, isWritable: false }, { pubkey: mintPubkey, isSigner: false, isWritable: false },
-              { pubkey: solanaWeb3.SystemProgram.programId, isSigner: false, isWritable: false }, { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false }
-            ],
-            data: Buffer.from(new Uint8Array([1]))
-          }));
-        }
-        tx.add(encodeSplTransferCheckedInstruction(sourceAta, mintPubkey, destAta, ownerPubkey, rawAmount, decimals));
-        const latest = await conn.getLatestBlockhash("confirmed");
-        tx.recentBlockhash = latest.blockhash; tx.feePayer = ownerPubkey;
-        const sent = await provider.signAndSendTransaction(tx);
-        const sig = sent.signature || sent;
-        state.tapWithdrawBuffer = 0; localStorage.setItem("fluo_tap_withdraw_buf", "0");
-        document.getElementById("tapWithdrawBufferFluo").textContent = "0 FLUO"; updateTapWithdrawLabel();
-        if (rowId) {
-          const r = state.withdrawAddresses.find(x => x.id === rowId);
-          if (r) { r.lastStatus = `Inviato (${String(sig).slice(0, 8)}...)`; localStorage.setItem("fluo_withdraw_addrs", JSON.stringify(state.withdrawAddresses)); renderWithdrawAddressesTable(); }
-        }
-        pushStream(`Prelievo FLUO inviato! Firma: ${String(sig).slice(0, 16)}...`, "buy");
-        setTimeout(syncAllOpenPositions, 3500);
-      } catch (e) { pushStream(`Errore prelievo FLUO: ${e.message || e}`, "err"); }
-    }
-
-    async function syncAllOpenPositions() {
-      await refreshPortfolioBalances();
-      const list = [];
-      if (state.realFluoBalance > 0) {
-        const curPrice = marketAssets[0].price || 0.0000284;
-        list.push({
-          id: "fluo-spot", source: "SOLANA / PUMP.IT", asset: "FLUO", side: "LONG SPOT",
-          size: `${state.realFluoBalance.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`,
-          entry: curPrice, tp: "+8% / +15%", sl: state.holdLocked ? "HOLD LOCK" : "-2.5%",
-          pnlUsd: state.realFluoBalance * curPrice, status: state.holdLocked ? "HOLD LOCK" : "ATTIVA"
-        });
-      }
-      const bx = state.exchangeKeys.find(x => x.exchange === "BingX");
-      if (bx) {
+    function initPumpPortalWs() {
+      if (state.ws) { try { state.ws.close(); } catch (e) {} }
+      const ws = new WebSocket("wss://pumpportal.fun/api/data");
+      state.ws = ws;
+      ws.onopen = () => {
+        document.getElementById("wsStatusBadge").textContent = "PUMPPORTAL WS: LIVE";
+        document.getElementById("wsStatusBadge").className = "text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/40 font-bold";
+        if (state.mint) subscribePumpPortalToken(state.mint);
+      };
+      ws.onclose = () => {
+        document.getElementById("wsStatusBadge").textContent = "PUMPPORTAL WS: RICONNESSIONE";
+        setTimeout(initPumpPortalWs, 4000);
+      };
+      ws.onmessage = (ev) => {
         try {
-          const res = await fetch("/api/bingx/positions", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ apiKey: bx.apiKey, secretKey: bx.secretKey, envMode: bx.env })
-          });
-          const data = await res.json();
-          if (data.code === 0 && Array.isArray(data.data)) {
-            data.data.forEach((p, idx) => {
-              const amt = parseFloat(p.positionAmt || 0);
-              if (Math.abs(amt) > 0) {
-                list.push({
-                  id: `bx-${idx}`, source: `BINGX (${bx.env.toUpperCase()})`, asset: p.symbol || "ASSET",
-                  side: amt > 0 ? "LONG" : "SHORT", size: `${Math.abs(amt)} (${p.leverage || 1}x)`,
-                  entry: parseFloat(p.avgPrice || 0), tp: "TP1/TP2/TP3", sl: "SL Attivo",
-                  pnlUsd: parseFloat(p.unrealizedProfit || 0), status: "APERTA"
-                });
+          const msg = JSON.parse(ev.data);
+          if (msg.mint && state.mint && msg.mint === state.mint) {
+            const side = (msg.txType || "").toUpperCase();
+            if (side === "BUY") state.fluo.buys += 1;
+            if (side === "SELL") state.fluo.sells += 1;
+            if (msg.vSolInBondingCurve && msg.vTokensInBondingCurve) {
+              const solUsd = scannerRows.find(r => r.symbol === "SOL/USDT")?.price || 214.5;
+              const px = ((Number(msg.vSolInBondingCurve) / Number(msg.vTokensInBondingCurve)) * solUsd);
+              if (px > 0) {
+                state.fluo.price = px;
+                scannerRows[0].price = px;
+                document.getElementById("fluoLivePrice").textContent = `$${px.toFixed(8)}`;
+                pushChart(px);
               }
-            });
+            }
+            evaluateHumanoidBrain();
+            renderScanner();
           }
         } catch (e) {}
+      };
+    }
+
+    function subscribePumpPortalToken(mint) {
+      if (state.ws && state.ws.readyState === WebSocket.OPEN && mint) {
+        state.ws.send(JSON.stringify({ method: "subscribeTokenTrade", keys: [mint] }));
       }
-      state.openPositions = list;
-      renderOpenPositionsTable();
     }
 
-    function renderOpenPositionsTable() {
-      const tbody = document.getElementById("openPositionsTableBody");
-      if (!state.openPositions.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400">Nessuna posizione aperta rilevata.</td></tr>`;
-        return;
+    async function pollFluoLive() {
+      if (!state.mint) return;
+      try {
+        const res = await fetch(`/api/fluo/live?mint=${encodeURIComponent(state.mint)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById("fluoFeedStatus").textContent = data.error || "Non trovato";
+          return;
+        }
+        state.fluo = {
+          name: data.name || "FLUO",
+          symbol: data.symbol || "FLUO",
+          price: Number(data.priceUsd || 0),
+          change24h: Number(data.priceChange24h || 0),
+          liq: Number(data.liquidityUsd || 0),
+          mcap: Number(data.marketCap || 0),
+          vol: Number(data.volume24h || 0),
+          buys: Number(data.txns24h?.buys || 0),
+          sells: Number(data.txns24h?.sells || 0)
+        };
+        scannerRows[0].symbol = state.fluo.symbol;
+        scannerRows[0].name = `${state.fluo.name} (Pump.fun)`;
+        scannerRows[0].price = state.fluo.price;
+        scannerRows[0].change = state.fluo.change24h;
+
+        document.getElementById("fluoAssetTitle").textContent = `${state.fluo.name} (${state.fluo.symbol})`;
+        document.getElementById("fluoDexName").textContent = data.dexId || "pump";
+        document.getElementById("fluoFeedStatus").textContent = "LIVE VERIFICATO";
+        document.getElementById("fluoLivePrice").textContent = `$${state.fluo.price.toFixed(8)}`;
+
+        const chgEl = document.getElementById("fluoLiveChange");
+        chgEl.textContent = `${state.fluo.change24h >= 0 ? "+" : ""}${state.fluo.change24h.toFixed(2)}%`;
+        chgEl.className = `px-2.5 py-0.5 rounded-full text-xs font-bold border ${state.fluo.change24h >= 0 ? "bg-emerald-400/15 text-emerald-300 border-emerald-400/40" : "bg-rose-500/15 text-rose-300 border-rose-400/40"}`;
+
+        document.getElementById("fluoMcapVal").textContent = `$${state.fluo.mcap.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+        document.getElementById("fluoLiqVal").textContent = `$${state.fluo.liq.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+        document.getElementById("fluoVolVal").textContent = `$${state.fluo.vol.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+        document.getElementById("fluoTxnsVal").textContent = `${state.fluo.buys} / ${state.fluo.sells}`;
+
+        pushChart(state.fluo.price);
+        evaluateHumanoidBrain();
+        renderScanner();
+      } catch (e) {
+        logMsg(`Errore feed live FLUO: ${e.message}`, "err");
       }
-      tbody.innerHTML = state.openPositions.map(pos => {
-        const entryFmt = pos.entry < 0.01 ? `$${pos.entry.toFixed(8)}` : `$${pos.entry.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        const pnlColor = pos.pnlUsd >= 0 ? "text-emerald-300" : "text-rose-400";
-        return `
-          <tr>
-            <td class="py-2.5 px-3 font-bold text-white">${pos.asset} <span class="text-[10px] text-slate-400">(${pos.source})</span></td>
-            <td class="py-2.5 px-3 font-bold ${pos.side.includes("LONG") ? "text-emerald-300" : "text-rose-400"}">${pos.side} &bull; ${pos.size}</td>
-            <td class="py-2.5 px-3 text-cyan-200">${entryFmt}</td>
-            <td class="py-2.5 px-3 text-sky-300">${pos.tp} / SL: ${pos.sl}</td>
-            <td class="py-2.5 px-3 font-bold ${pnlColor}">${pos.pnlUsd >= 0 ? "+" : ""}$${pos.pnlUsd.toFixed(2)}</td>
-            <td class="py-2.5 px-3 font-bold text-purple-300">${pos.status}</td>
-            <td class="py-2.5 px-3 text-right space-x-1">
-              <button onclick="pushStream('Break-Even impostato su ${pos.asset}.', 'info')" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-200 border border-cyan-400/30 font-semibold">Break-Even</button>
-              <button onclick="runFluoAction('sell')" class="px-2 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold">Chiudi</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
     }
 
-    function exportPositionsCsv() {
-      const headers = ["Asset", "Origine", "Lato_Size", "Entry", "PnL_USD", "Stato"];
-      const rows = state.openPositions.map(p => [p.asset, p.source, `"${p.size}"`, p.entry, p.pnlUsd.toFixed(2), p.status].join(","));
-      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = "fluo_neural_positions.csv"; a.click(); URL.revokeObjectURL(url);
+    function evaluateHumanoidBrain() {
+      const totalTx = Math.max(1, state.fluo.buys + state.fluo.sells);
+      const buyRatio = state.fluo.buys / totalTx;
+      const flow = Math.min(99, Math.max(25, Math.round(buyRatio * 100)));
+      const struct = Math.min(98, Math.max(30, Math.round(45 + Math.min(45, state.fluo.liq / 2500))));
+      const risk = Math.min(96, Math.max(40, Math.round(70 + Math.min(25, Math.max(-20, state.fluo.change24h * 0.4)))));
+      const total = Math.round(flow * 0.4 + struct * 0.3 + risk * 0.3);
+
+      document.getElementById("scoreFlow").textContent = `${flow}%`;
+      document.getElementById("barFlow").style.width = `${flow}%`;
+      document.getElementById("scoreStruct").textContent = `${struct}%`;
+      document.getElementById("barStruct").style.width = `${struct}%`;
+      document.getElementById("scoreRisk").textContent = `${risk}%`;
+      document.getElementById("barRisk").style.width = `${risk}%`;
+      document.getElementById("scoreTotal").textContent = `${total}%`;
+      document.getElementById("barTotal").style.width = `${total}%`;
+
+      let signal = "HOLD";
+      if (state.mint && total >= 74 && buyRatio >= 0.55) signal = "BUY LONG";
+      else if (state.mint && total >= 72 && buyRatio <= 0.40) signal = "SELL";
+
+      document.getElementById("brainRegimePill").textContent = `${signal} • ${total}%`;
+      document.getElementById("brainThoughtBox").textContent =
+        `Cervello Umanoide [${state.fluo.symbol}]: ${signal} | Confluenza ${total}% | Buy/Sell ${state.fluo.buys}/${state.fluo.sells} | Liq $${Math.round(state.fluo.liq).toLocaleString("en-US")}.`;
+
+      if (state.autoTrade && signal === "BUY LONG" && document.getElementById("autoBuyFluoCheck").checked) {
+        executeFluoTrade("buy", true);
+      }
     }
 
-    function getSolanaProvider() {
+    function toggleAutoTrade() {
+      state.autoTrade = !state.autoTrade;
+      const btn = document.getElementById("autoTradeBtn");
+      btn.textContent = `AUTO-TRADE: ${state.autoTrade ? "ON" : "OFF"}`;
+      btn.className = state.autoTrade
+        ? "px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold"
+        : "px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold";
+      logMsg(`Auto-Trading ${state.autoTrade ? "ATTIVATO" : "DISATTIVATO"}`, state.autoTrade ? "buy" : "info");
+    }
+
+    function getProvider() {
       if (window.phantom?.solana?.isPhantom) return window.phantom.solana;
       return window.solana || window.solflare || null;
     }
 
-    async function connectPhantomWallet() {
-      const provider = getSolanaProvider();
-      if (!provider) { pushStream("Wallet Solana non trovato.", "err"); return; }
+    async function connectWallet() {
+      const p = getProvider();
+      if (!p) { logMsg("Installa o apri Phantom / Solflare per firmare transazioni reali.", "err"); return; }
       try {
-        const resp = await provider.connect();
-        state.walletProvider = provider;
-        const addr = resp.publicKey.toString();
-        state.portfolioAddress = addr; localStorage.setItem("fluo_portfolio_addr", addr);
-        document.getElementById("fluoPortfolioInput").value = addr;
-        document.getElementById("phantomConnectBtn").textContent = `${addr.slice(0, 4)}...${addr.slice(-4)}`;
-        await syncAllOpenPositions();
-      } catch (e) { pushStream(`Connessione annullata: ${e.message}`, "err"); }
+        const resp = await p.connect();
+        state.walletProvider = p;
+        state.walletPubkey = resp.publicKey.toString();
+        document.getElementById("connectWalletBtn").textContent = `${state.walletPubkey.slice(0, 4)}...${state.walletPubkey.slice(-4)}`;
+        logMsg(`Wallet collegato: ${state.walletPubkey}`, "buy");
+        await refreshWalletBalances();
+      } catch (e) {
+        logMsg(`Connessione wallet annullata: ${e.message}`, "err");
+      }
     }
 
-    async function applyFluoPortfolio() {
-      const addr = document.getElementById("fluoPortfolioInput").value.trim() || FLUO_DEST_DEFAULT;
-      const cap = Math.max(0.001, parseFloat(document.getElementById("fluoOnlyCapitalInput").value || "0.05"));
-      state.portfolioAddress = addr; state.fluoDedicatedCapital = cap;
-      localStorage.setItem("fluo_portfolio_addr", addr); localStorage.setItem("fluo_only_cap", String(cap));
-      recalcHumanoidPlan(); await syncAllOpenPositions();
-    }
-
-    async function refreshPortfolioBalances() {
-      if (!state.portfolioAddress || !window.solanaWeb3) return;
-      const t0 = performance.now();
+    async function refreshWalletBalances() {
+      if (!state.walletPubkey || !window.solanaWeb3) return;
       try {
-        const pubkey = new solanaWeb3.PublicKey(state.portfolioAddress);
         const conn = new solanaWeb3.Connection(SOLANA_RPC, "confirmed");
-        const solLamports = await conn.getBalance(pubkey);
-        document.getElementById("rpcLatencyBadge").textContent = `RPC: ${Math.round(performance.now() - t0)} ms`;
-        state.realSolBalance = solLamports / solanaWeb3.LAMPORTS_PER_SOL;
-        document.getElementById("walletSolBal").textContent = `${state.realSolBalance.toFixed(4)} SOL`;
-        const accounts = await conn.getParsedTokenAccountsByOwner(pubkey, { mint: new solanaWeb3.PublicKey(FLUO_MINT) });
-        let fluoAmt = 0;
-        accounts.value.forEach(a => { fluoAmt += a.account.data.parsed.info.tokenAmount.uiAmount || 0; });
-        state.realFluoBalance = fluoAmt;
-        const fmtFluo = `${fluoAmt.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
-        document.getElementById("walletFluoBal").textContent = fmtFluo;
-        document.getElementById("withdrawAvailFluo").textContent = fmtFluo;
+        const pk = new solanaWeb3.PublicKey(state.walletPubkey);
+        const lamports = await conn.getBalance(pk);
+        document.getElementById("walletSolBadge").textContent = `SOL: ${(lamports / solanaWeb3.LAMPORTS_PER_SOL).toFixed(4)}`;
+        if (state.mint) {
+          const accts = await conn.getParsedTokenAccountsByOwner(pk, { mint: new solanaWeb3.PublicKey(state.mint) });
+          let amt = 0;
+          accts.value.forEach(a => { amt += a.account.data.parsed.info.tokenAmount.uiAmount || 0; });
+          document.getElementById("walletFluoBadge").textContent = `${state.fluo.symbol}: ${amt.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+        }
       } catch (e) {}
     }
 
-    function toggleHoldLock() {
-      state.holdLocked = !state.holdLocked;
-      document.getElementById("holdLockBtn").textContent = `HOLD LOCK: ${state.holdLocked ? "ATTIVO" : "DISATTIVO"}`;
-      document.getElementById("holdPositionBadge").textContent = state.holdLocked ? "HOLD LOCK" : "LIBERA";
-      renderOpenPositionsTable();
-    }
-
-    async function forceFluoTick() { await pollFluoAndEvaluate(); }
-
-    async function pollFluoAndEvaluate() {
-      try {
-        const res = await fetch("/api/fluo/live");
-        const data = await res.json();
-        const price = Number(data.priceUsd || 0), chg = Number(data.priceChange24h || 0);
-        const buys = Number(data.txns24h?.buys || 0), sells = Number(data.txns24h?.sells || 0);
-        const liq = Number(data.liquidityUsd || 0), mcap = Number(data.marketCap || 0), vol = Number(data.volume24h || 0);
-        const activePrice = price > 0 ? price : marketAssets[0].price;
-        if (price > 0) { marketAssets[0].price = price; marketAssets[0].change = chg; }
-
-        document.getElementById("liveFluoBigPrice").textContent = `$${activePrice.toFixed(8)}`;
-        document.getElementById("fluoDataSource").textContent = data.source || "live-feed";
-        const badge = document.getElementById("liveFluoChangeBadge");
-        const dispChg = price > 0 ? chg : marketAssets[0].change;
-        badge.textContent = `${dispChg >= 0 ? "+" : ""}${dispChg.toFixed(2)}%`;
-        badge.className = `px-2.5 py-0.5 rounded-full text-xs mono font-bold ${dispChg >= 0 ? "bg-emerald-400/15 text-emerald-300 border border-emerald-400/40" : "bg-rose-500/15 text-rose-300 border border-rose-400/40"}`;
-        document.getElementById("liveFluoMcap").textContent = `$${mcap.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-        document.getElementById("liveFluoLiq").textContent = `$${liq.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-        document.getElementById("liveFluoVol").textContent = `$${vol.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-        document.getElementById("liveFluoTxns").textContent = `${buys} / ${sells}`;
-        pushFluoPricePoint(activePrice);
-
-        const sig = evolveBrainLobes(data);
-        const actEl = document.getElementById("signalActionDisplay");
-        actEl.textContent = sig.action;
-        actEl.className = `text-xl font-bold mono mt-0.5 ${sig.action.includes("BUY") || sig.action.includes("LONG") ? "text-emerald-300" : sig.action === "SELL" ? "text-rose-400" : "neon-text-cyan"}`;
-        document.getElementById("signalReasonDisplay").textContent = sig.reason;
-        document.getElementById("signalConfidenceDisplay").textContent = `${sig.confidence.toFixed(1)}%`;
-        document.getElementById("confidenceBar").style.width = `${sig.confidence}%`;
-        renderMultiMarketTable();
-
-        const cooldownMs = Math.max(0, parseInt(document.getElementById("tradeCooldownSec")?.value || "30", 10)) * 1000;
-        const cooldownOk = (Date.now() - state.lastTradeTs) >= cooldownMs;
-
-        if (state.autoTrading && !state.killSwitchTripped && cooldownOk && sig.confidence >= 76) {
-          if ((sig.action === "BUY" || sig.action === "EXECUTE LONG+") && document.getElementById("autoExecTxCheckbox").checked) {
-            state.lastTradeTs = Date.now();
-            await runFluoAction("buy", true);
-          } else if (sig.action === "SELL" && !state.holdLocked && document.getElementById("autoExecTxCheckbox").checked) {
-            state.lastTradeTs = Date.now();
-            await runFluoAction("sell", true);
-          }
-        }
-      } catch (e) { pushFluoPricePoint(marketAssets[0].price); }
-    }
-
-    async function runFluoAction(action, isAuto = false) {
-      if (action === "sell" && state.holdLocked && !isAuto) { pushStream("HOLD LOCK attivo: disattivalo per vendere FLUO.", "err"); return; }
-      const pubkey = state.portfolioAddress || FLUO_DEST_DEFAULT;
-      const amt = action === "buy" ? state.fluoDedicatedCapital : "100%";
-      const denom = document.getElementById("buyDenomSelect").value;
-      const slip = Math.max(1, parseFloat(document.getElementById("maxSlippageInput")?.value || "12"));
-      try {
-        const resp = await fetch("/api/fluo/build-tx", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ publicKey: pubkey, action, amount: amt, denominatedInSol: action === "buy" ? denom : "false", slippage: slip, priorityFee: 0.0005, pool: "auto" })
-        });
-        const data = await resp.json();
-        if (!resp.ok || !data.txBase64) { pushStream(data.error || "Errore transazione FLUO.", "err"); return; }
-        const provider = state.walletProvider || getSolanaProvider();
-        if (!provider || !provider.signAndSendTransaction) { pushStream("Transazione FLUO pronta. Collega wallet per firma on-chain.", "info"); return; }
-        const bytes = Uint8Array.from(atob(data.txBase64), c => c.charCodeAt(0));
-        const tx = solanaWeb3.VersionedTransaction.deserialize(bytes);
-        const signed = await provider.signAndSendTransaction(tx);
-        pushStream(`Tx FLUO inviata! Firma: ${String(signed.signature || signed).slice(0, 14)}...`, "buy");
-        setTimeout(syncAllOpenPositions, 4000);
-      } catch (e) { pushStream(`Errore esecuzione FLUO: ${e.message}`, "err"); }
-    }
-
-    function toggleAutoTrading() {
-      state.autoTrading = !state.autoTrading;
-      const btn = document.getElementById("autoTradeToggleBtn");
-      btn.textContent = `AUTO-TRADE: ${state.autoTrading ? "ON" : "OFF"}`;
-      btn.className = state.autoTrading
-        ? "px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition shadow-[0_0_16px_rgba(244,63,94,0.45)]"
-        : "px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-[0_0_16px_rgba(16,185,129,0.45)]";
-    }
-
-    function saveExchangeKeyRow() {
-      const exchange = document.getElementById("newExchangeName").value, env = document.getElementById("newExchangeEnv").value;
-      const apiKey = document.getElementById("newExchangeKey").value.trim(), secretKey = document.getElementById("newExchangeSecret").value.trim();
-      if (!apiKey || !secretKey) { pushStream("Inserisci API Key e Secret Key.", "err"); return; }
-      const idx = state.exchangeKeys.findIndex(item => item.exchange === exchange && item.env === env);
-      const record = { id: Date.now(), exchange, env, apiKey, secretKey, status: "Salvata" };
-      if (idx >= 0) state.exchangeKeys[idx] = record; else state.exchangeKeys.push(record);
-      localStorage.setItem("fluo_exchange_keys", JSON.stringify(state.exchangeKeys));
-      document.getElementById("newExchangeKey").value = ""; document.getElementById("newExchangeSecret").value = "";
-      renderExchangeApiTable(); connectExchangeRow(record.id);
-    }
-
-    async function connectExchangeRow(id) {
-      const item = state.exchangeKeys.find(x => x.id === id);
-      if (!item) return;
-      if (item.exchange === "BingX") {
-        try {
-          const res = await fetch("/api/bingx/balance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: item.apiKey, secretKey: item.secretKey, envMode: item.env }) });
-          const data = await res.json();
-          if (data.code === 0 && data.data?.balance) {
-            const bal = parseFloat(data.data.balance.balance || 0).toFixed(2);
-            item.status = `Collegato (${bal} USDT)`;
-            document.getElementById("apiDot").className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
-            document.getElementById("apiStatusText").textContent = `BingX ${item.env.toUpperCase()}: ${bal} USDT`;
-            await syncAllOpenPositions();
-          } else { item.status = `Errore: ${data.msg || "credenziali"}`; }
-        } catch (e) { item.status = "Errore rete"; }
-      } else { item.status = `Salvata (${item.env.toUpperCase()})`; }
-      localStorage.setItem("fluo_exchange_keys", JSON.stringify(state.exchangeKeys));
-      renderExchangeApiTable();
-    }
-
-    function deleteExchangeRow(id) {
-      state.exchangeKeys = state.exchangeKeys.filter(x => x.id !== id);
-      localStorage.setItem("fluo_exchange_keys", JSON.stringify(state.exchangeKeys));
-      renderExchangeApiTable();
-    }
-
-    function renderExchangeApiTable() {
-      const tbody = document.getElementById("exchangeApiTableBody");
-      if (!state.exchangeKeys.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-slate-400 text-center">Nessuna chiave API salvata.</td></tr>`;
+    async function executeFluoTrade(action, isAuto = false) {
+      if (!state.mint) { logMsg("Imposta prima il Mint Address (CA) di FLUO.", "err"); return; }
+      if (!state.walletPubkey || !state.walletProvider) {
+        logMsg("Collega il wallet Solana prima di inviare un ordine reale.", "err");
         return;
       }
-      tbody.innerHTML = state.exchangeKeys.map(item => `
-        <tr>
-          <td class="py-2.5 px-3 font-bold text-white">${item.exchange}</td>
-          <td class="py-2.5 px-3 uppercase text-cyan-300">${item.env}</td>
-          <td class="py-2.5 px-3 text-slate-400">${item.apiKey.slice(0, 4)}••••${item.apiKey.slice(-4)}</td>
-          <td class="py-2.5 px-3 font-semibold ${item.status.startsWith("Collegato") ? "text-emerald-300" : "text-sky-300"}">${item.status}</td>
-          <td class="py-2.5 px-3 text-right space-x-2">
-            <button onclick="connectExchangeRow(${item.id})" class="px-2.5 py-1 rounded-lg neon-btn-cyan text-xs font-bold">Collega</button>
-            <button onclick="deleteExchangeRow(${item.id})" class="px-2.5 py-1 rounded-lg bg-rose-950/60 text-rose-300 border border-rose-400/30 font-semibold">Elimina</button>
-          </td>
-        </tr>
-      `).join("");
-    }
-
-    async function executeExchangeOrder(symbol, side, quantity = 0.001) {
-      const bx = state.exchangeKeys.find(x => x.exchange === "BingX");
-      if (!bx) { pushStream("Collega prima una chiave API BingX.", "err"); return; }
-      const lev = Math.max(1, parseInt(document.getElementById("proLeverageInput")?.value || "15", 10));
+      const amt = action === "buy" ? parseFloat(document.getElementById("tradeSizeSol").value || "0.05") : "100%";
+      const slip = parseFloat(document.getElementById("slippageInput").value || "12");
       try {
-        const res = await fetch("/api/bingx/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: bx.apiKey, secretKey: bx.secretKey, envMode: bx.env, symbol, side, quantity, leverage: lev }) });
+        const res = await fetch("/api/fluo/build-tx", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mint: state.mint,
+            publicKey: state.walletPubkey,
+            action,
+            amount: amt,
+            denominatedInSol: action === "buy" ? "true" : "false",
+            slippage: slip,
+            priorityFee: 0.0005,
+            pool: "auto"
+          })
+        });
         const data = await res.json();
-        if (data.code === 0) { pushStream(`Ordine Exchange ${side} ${symbol} (${lev}x) eseguito!`, "buy"); setTimeout(syncAllOpenPositions, 1500); }
-        else { pushStream(`Ordine ${symbol}: ${data.msg || "risposta API"}`, "err"); }
-      } catch (e) { pushStream("Errore invio ordine Exchange.", "err"); }
+        if (!res.ok || !data.txBase64) { logMsg(data.error || "Errore build tx", "err"); return; }
+        const raw = Uint8Array.from(atob(data.txBase64), c => c.charCodeAt(0));
+        const tx = solanaWeb3.VersionedTransaction.deserialize(raw);
+        const sent = await state.walletProvider.signAndSendTransaction(tx);
+        logMsg(`${isAuto ? "[AUTO] " : ""}Ordine ${action.toUpperCase()} FLUO inviato! Tx: ${String(sent.signature || sent).slice(0, 14)}...`, action === "buy" ? "buy" : "sell");
+        setTimeout(refreshWalletBalances, 3500);
+      } catch (e) {
+        logMsg(`Errore firma/invio trade: ${e.message || e}`, "err");
+      }
     }
 
-    function setMarketFilter(cat) {
-      state.marketFilter = cat;
-      ["ALL", "CRYPTO", "STOCKS", "COMMODITIES", "INDICES"].forEach(c => {
-        const btn = document.getElementById(`filter-${c}`);
-        btn.className = c === cat ? "px-3 py-1.5 rounded-xl neon-btn-cyan font-bold" : "px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40";
+    function setCat(c) {
+      state.category = c;
+      ["ALL", "CRYPTO", "STOCKS", "COMMODITIES", "INDICES"].forEach(k => {
+        const b = document.getElementById(`cat-${k}`);
+        b.className = k === c ? "px-3 py-1.5 rounded-xl neon-btn-cyan font-bold" : "px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700";
       });
-      renderMultiMarketTable();
+      renderScanner();
     }
 
-    function renderMultiMarketTable() {
-      const tbody = document.getElementById("multiMarketTableBody");
-      const filtered = marketAssets.filter(a => state.marketFilter === "ALL" || a.category === state.marketFilter);
-      tbody.innerHTML = filtered.map(a => {
-        const sig = a.change >= 2 ? "BUY" : a.change <= -1.2 ? "SELL" : "HOLD";
-        const conf = Math.min(96, Math.max(58, Math.round(70 + Math.abs(a.change) * 2.2)));
-        const priceStr = a.price < 0.01 ? `$${a.price.toFixed(8)}` : `$${a.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        const actionBtn = a.isFluo
-          ? `<button onclick="runFluoAction('buy')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Compra FLUO</button>`
-          : `<button onclick="executeExchangeOrder('${a.exchangeSymbol}', '${sig === "SELL" ? "SELL" : "BUY"}', 0.001)" class="px-2.5 py-1 rounded-lg neon-btn-cyan text-xs font-bold">${sig === "SELL" ? "Vendi" : "Compra"}</button>`;
+    function renderScanner() {
+      const tbody = document.getElementById("scannerTableBody");
+      const sl = Math.max(0.5, parseFloat(document.getElementById("slPctInput").value || "3"));
+      const rr = Math.max(1, parseFloat(document.getElementById("minRrInput").value || "2.5"));
+      const tp = (sl * rr).toFixed(1);
+
+      const rows = scannerRows.filter(r => state.category === "ALL" || r.cat === state.category);
+      tbody.innerHTML = rows.map(r => {
+        const sig = r.change >= 2 ? "LONG" : r.change <= -1.5 ? "SHORT" : "WATCH";
+        const conf = Math.min(96, Math.max(55, Math.round(68 + Math.abs(r.change) * 2.5)));
+        const pxFmt = r.price > 0
+          ? (r.price < 0.01 ? `$${r.price.toFixed(8)}` : `$${r.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
+          : "In attesa Mint";
+        const btn = r.isFluo
+          ? `<button onclick="executeFluoTrade('buy')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Trade FLUO</button>`
+          : `<button onclick="logMsg('Segnale ${sig} su ${r.symbol} (TP +${tp}% / SL -${sl}%).', 'info')" class="px-2.5 py-1 rounded-lg neon-btn-cyan text-xs font-bold">Segnale</button>`;
         return `
           <tr>
-            <td class="py-2.5 px-3 font-bold text-white">${a.symbol} <span class="font-normal text-slate-400">(${a.name})</span></td>
-            <td class="py-2.5 px-3 text-slate-400">${a.category}</td>
-            <td class="py-2.5 px-3 font-semibold text-cyan-200">${priceStr}</td>
-            <td class="py-2.5 px-3 font-bold ${a.change >= 0 ? "text-emerald-300" : "text-rose-400"}">${a.change >= 0 ? "+" : ""}${a.change.toFixed(2)}%</td>
-            <td class="py-2.5 px-3 font-bold ${sig === "BUY" ? "text-emerald-300" : sig === "SELL" ? "text-rose-400" : "text-purple-300"}">${sig}</td>
-            <td class="py-2.5 px-3 text-sky-300 font-bold">${conf}%</td>
-            <td class="py-2.5 px-3 text-right">${actionBtn}</td>
+            <td class="py-2.5 px-3 font-bold text-white">${r.symbol} <span class="text-slate-400 font-normal">(${r.name})</span></td>
+            <td class="py-2.5 px-3 text-slate-400">${r.cat}</td>
+            <td class="py-2.5 px-3 text-cyan-200 font-semibold">${pxFmt}</td>
+            <td class="py-2.5 px-3 font-bold ${r.change >= 0 ? "text-emerald-300" : "text-rose-400"}">${r.change >= 0 ? "+" : ""}${Number(r.change || 0).toFixed(2)}%</td>
+            <td class="py-2.5 px-3 font-bold ${sig === "LONG" ? "text-emerald-300" : sig === "SHORT" ? "text-rose-400" : "text-purple-300"}">${sig}</td>
+            <td class="py-2.5 px-3 text-sky-300">+${tp}% / -${sl}%</td>
+            <td class="py-2.5 px-3 text-emerald-300 font-bold">${conf}%</td>
+            <td class="py-2.5 px-3 text-right">${btn}</td>
           </tr>
         `;
       }).join("");
     }
 
-    // Avvio completo
-    applySavedCustomPhoto();
-    initFluoLiveChart();
-    recalcHumanoidPlan();
-    updateTapWithdrawLabel();
-    document.getElementById("fluoTapCount").textContent = state.tapCount;
-    document.getElementById("tapWithdrawBufferFluo").textContent = `${state.tapWithdrawBuffer.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`;
-    selectGrokPrompt(1, false);
-    renderGrok38Prompts();
-    renderWithdrawAddressesTable();
-    renderOpenPositionsTable();
-    renderExchangeApiTable();
-    renderMultiMarketTable();
-    pollFluoAndEvaluate();
-    syncAllOpenPositions();
-    setInterval(pollFluoAndEvaluate, 4000);
-    setInterval(refreshPortfolioBalances, 12000);
-    pushStream("Dashboard Neon Fluo V4 avviata: 4 lobi cerebrali attivi, parametri pro e 38 prompt Grok.", "buy");
+    initChart();
+    recalcLevels();
+    initPumpPortalWs();
+    renderScanner();
+    if (state.mint) pollFluoLive();
+    setInterval(pollFluoLive, 4000);
+    setInterval(refreshWalletBalances, 12000);
   </script>
 </body>
 </html>
