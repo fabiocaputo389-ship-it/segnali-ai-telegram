@@ -6,6 +6,7 @@ require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const ACCESS_CODE = process.env.ACCESS_CODE || 'FLUO2026';
 
 app.use(cors());
 app.use(express.json());
@@ -28,34 +29,41 @@ function getBaseUrl(broker, testnet = false) {
   return 'https://fapi.binance.com';
 }
 
-// 1. PREZZO REALE DI MERCATO (es. BTCUSDT, ETHUSDT, SOLUSDT)
+// LOGIN JSON (evita sempre risposte HTML su /api/login)
+app.post('/api/login', (req, res) => {
+  const { password } = req.body || {};
+  if (!password || String(password).trim() !== ACCESS_CODE) {
+    return res.status(401).json({ ok: false, error: 'Codice di accesso non valido' });
+  }
+  const token = crypto.createHash('sha256').update(ACCESS_CODE + ':hodlie').digest('hex');
+  return res.json({ ok: true, token });
+});
+
+// PREZZO REALE DI MERCATO
 app.get('/api/ticker', async (req, res) => {
   try {
-    const symbol = (req.query.symbol || 'BTCUSDT').replace('/', '').toUpperCase();
+    const symbol = String(req.query.symbol || 'BTCUSDT').replace('/', '').toUpperCase();
     const r = await fetch(`https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=${symbol}`);
-    if (!r.ok) {
-      return res.status(r.status).json({ error: 'Errore lettura ticker reale' });
-    }
     const data = await r.json();
-    res.json({
+    if (!r.ok) {
+      return res.status(r.status).json({ error: data.msg || 'Errore lettura ticker' });
+    }
+    return res.json({
       symbol,
       price: parseFloat(data.lastPrice),
-      change24h: parseFloat(data.priceChangePercent),
-      high24h: parseFloat(data.highPrice),
-      low24h: parseFloat(data.lowPrice),
-      volume24h: parseFloat(data.volume)
+      change24h: parseFloat(data.priceChangePercent)
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: err.message });
   }
 });
 
-// 2. VERIFICA ACCOUNT E SALDO REALE
+// SALDO E POSIZIONI REALI
 app.post('/api/account', async (req, res) => {
   try {
-    const { broker = 'BINANCE', apiKey, apiSecret, testnet = false } = req.body;
+    const { broker = 'BINANCE', apiKey, apiSecret, testnet = false } = req.body || {};
     if (!apiKey || !apiSecret) {
-      return res.status(400).json({ error: 'API Key e API Secret sono obbligatorie' });
+      return res.status(400).json({ error: 'Inserisci API Key e API Secret' });
     }
 
     const baseUrl = getBaseUrl(broker, testnet);
@@ -64,24 +72,21 @@ app.post('/api/account', async (req, res) => {
       const timestamp = Date.now();
       const query = `timestamp=${timestamp}`;
       const signature = signHmacSha256(apiSecret, query);
-      const url = `${baseUrl}/fapi/v2/account?${query}&signature=${signature}`;
-
-      const r = await fetch(url, {
+      const r = await fetch(`${baseUrl}/fapi/v2/account?${query}&signature=${signature}`, {
         headers: { 'X-MBX-APIKEY': apiKey }
       });
       const data = await r.json();
       if (!r.ok) {
         return res.status(r.status).json({ error: data.msg || 'Credenziali Binance non valide' });
       }
-
-      const usdtAsset = (data.assets || []).find(a => a.asset === 'USDT');
+      const usdt = (data.assets || []).find(a => a.asset === 'USDT');
       const activePositions = (data.positions || []).filter(p => parseFloat(p.positionAmt) !== 0);
 
       return res.json({
         connected: true,
         broker,
-        availableBalance: usdtAsset ? parseFloat(usdtAsset.availableBalance) : 0,
-        walletBalance: usdtAsset ? parseFloat(usdtAsset.walletBalance) : 0,
+        availableBalance: usdt ? parseFloat(usdt.availableBalance) : 0,
+        walletBalance: usdt ? parseFloat(usdt.walletBalance) : 0,
         unrealizedPnl: parseFloat(data.totalUnrealizedProfit || 0),
         positions: activePositions.map(p => ({
           symbol: p.symbol,
@@ -97,9 +102,7 @@ app.post('/api/account', async (req, res) => {
       const timestamp = Date.now().toString();
       const recvWindow = '5000';
       const queryString = 'accountType=UNIFIED';
-      const preSign = timestamp + apiKey + recvWindow + queryString;
-      const signature = signHmacSha256(apiSecret, preSign);
-
+      const signature = signHmacSha256(apiSecret, timestamp + apiKey + recvWindow + queryString);
       const r = await fetch(`${baseUrl}/v5/account/wallet-balance?${queryString}`, {
         headers: {
           'X-BAPI-API-KEY': apiKey,
@@ -112,7 +115,6 @@ app.post('/api/account', async (req, res) => {
       if (data.retCode !== 0) {
         return res.status(400).json({ error: data.retMsg || 'Errore Bybit API' });
       }
-
       const acc = data.result?.list?.[0];
       const usdt = (acc?.coin || []).find(c => c.coin === 'USDT');
       return res.json({
@@ -129,9 +131,7 @@ app.post('/api/account', async (req, res) => {
       const timestamp = Date.now();
       const params = `timestamp=${timestamp}`;
       const signature = signHmacSha256(apiSecret, params);
-      const url = `${baseUrl}/openApi/swap/v2/user/balance?${params}&signature=${signature}`;
-
-      const r = await fetch(url, {
+      const r = await fetch(`${baseUrl}/openApi/swap/v2/user/balance?${params}&signature=${signature}`, {
         headers: { 'X-BX-APIKEY': apiKey }
       });
       const data = await r.json();
@@ -149,13 +149,13 @@ app.post('/api/account', async (req, res) => {
       });
     }
 
-    return res.status(400).json({ error: 'Broker non supportato in questo endpoint' });
+    return res.status(400).json({ error: 'Broker non supportato' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: err.message });
   }
 });
 
-// 3. INVIO ORDINE REALE SULL'EXCHANGE
+// INVIO ORDINE REALE
 app.post('/api/order', async (req, res) => {
   try {
     const {
@@ -164,15 +164,15 @@ app.post('/api/order', async (req, res) => {
       apiSecret,
       testnet = false,
       symbol,
-      side, // 'BUY' o 'SELL'
+      side,
       quantity
-    } = req.body;
+    } = req.body || {};
 
     if (!apiKey || !apiSecret || !symbol || !side || !quantity) {
       return res.status(400).json({ error: 'Parametri ordine o chiavi API mancanti' });
     }
 
-    const cleanSymbol = symbol.replace('/', '').toUpperCase();
+    const cleanSymbol = String(symbol).replace('/', '').toUpperCase();
     const baseUrl = getBaseUrl(broker, testnet);
 
     if (broker === 'BINANCE') {
@@ -197,16 +197,14 @@ app.post('/api/order', async (req, res) => {
     if (broker === 'BYBIT') {
       const timestamp = Date.now().toString();
       const recvWindow = '5000';
-      const bodyObj = {
+      const bodyStr = JSON.stringify({
         category: 'linear',
         symbol: cleanSymbol,
         side: side.toUpperCase() === 'BUY' ? 'Buy' : 'Sell',
         orderType: 'Market',
         qty: String(quantity)
-      };
-      const bodyStr = JSON.stringify(bodyObj);
-      const preSign = timestamp + apiKey + recvWindow + bodyStr;
-      const signature = signHmacSha256(apiSecret, preSign);
+      });
+      const signature = signHmacSha256(apiSecret, timestamp + apiKey + recvWindow + bodyStr);
 
       const r = await fetch(`${baseUrl}/v5/order/create`, {
         method: 'POST',
@@ -226,20 +224,21 @@ app.post('/api/order', async (req, res) => {
       return res.json({ success: true, exchangeOrder: data.result });
     }
 
-    return res.status(400).json({ error: 'Esecuzione ordine non configurata per questo broker' });
+    return res.status(400).json({ error: 'Ordini reali non ancora configurati per questo broker' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: err.message });
   }
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ONLINE', engine: 'FLUO CRIPTO REAL API BRIDGE' });
+  res.json({ status: 'ONLINE', system: 'HODLIE AI — FLUO CRIPTO 4K' });
 });
 
+// SEMPRE IN FONDO DOPO TUTTE LE ROTTE /api/*
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 app.listen(PORT, () => {
-  console.log(`⚡ FLUO CRIPTO Real API Server attivo su http://localhost:${PORT}`);
+  console.log(`⚡ HODLIE AI / FLUO CRIPTO attivo su http://localhost:${PORT}`);
 });
