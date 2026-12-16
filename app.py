@@ -6,7 +6,7 @@ from flask import Flask, jsonify, render_template, request
 app = Flask(__name__)
 
 # Sostituisci con il Mint Address (CA) esatto del tuo token FLUO su pump.fun
-FLUO_MINT_DEFAULT = os.getenv("FLUO_MINT", "")
+FLUO_MINT_DEFAULT = os.getenv("FLUO_MINT", "3R4Zb1aSDmZtPsdL4beUfM5ZiC37d3pUxspfJxiipump")
 FLUO_DEST_DEFAULT = os.getenv("FLUO_DEST_DEFAULT", "")
 
 
