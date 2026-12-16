@@ -1,76 +1,647 @@
-let apiConfig = {
-  broker: 'BINANCE',
-  apiKey: '',
-  apiSecret: '',
-  testnet: true,
-  connected: false
-};
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLUO CRIPTO — HODLIE HUMANOID AI 4K</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #04060b;
+      --bg-panel: rgba(10, 15, 28, 0.88);
+      --bg-card: rgba(14, 21, 38, 0.94);
+      --neon-cyan: #00f3ff;
+      --neon-green: #00ff88;
+      --neon-pink: #ff007f;
+      --neon-purple: #b829ff;
+      --neon-amber: #ffbe0b;
+      --text-main: #e6f1ff;
+      --text-muted: #7a8ba8;
+      --border-glow: rgba(0, 243, 255, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(0, 243, 255, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(184, 41, 255, 0.08) 0%, transparent 40%),
+        linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+    }
 
-async function connectRealAccount() {
-  apiConfig.broker = document.getElementById('brokerSelect').value;
-  apiConfig.apiKey = document.getElementById('apiKeyInput').value.trim();
-  apiConfig.apiSecret = document.getElementById('apiSecretInput').value.trim();
-  apiConfig.testnet = document.getElementById('accountModeSelect').value === 'TESTNET';
+    /* GATE DI ACCESSO */
+    #loginGate {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(10, 16, 30, 0.96);
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 0 40px rgba(0, 243, 255, 0.15);
+    }
+    .login-card h2 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--neon-cyan);
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+    .login-card p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #060a14;
+      border: 1px solid rgba(0, 243, 255, 0.28);
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+    }
+    button {
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+    .btn-login {
+      margin-top: 14px;
+      padding: 10px 18px;
+      background: #147c8a;
+      color: #fff;
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+    }
+    .btn-login:hover { background: #1ca3b5; }
+    #loginError {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--neon-pink);
+      min-height: 18px;
+    }
 
-  const res = await fetch('/api/account', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(apiConfig)
-  });
-  const data = await res.json();
+    /* APP PRINCIPALE */
+    #appShell { display: none; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: rgba(6, 9, 19, 0.95);
+      border-bottom: 1px solid var(--border-glow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      display: grid; place-items: center;
+      font-family: 'Orbitron', sans-serif; font-weight: 900; color: #04060b;
+    }
+    .brand h1 {
+      font-family: 'Orbitron', sans-serif; font-size: 1.4rem; font-weight: 900;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .header-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px; border-radius: 6px; font-size: 0.78rem;
+      border: 1px solid var(--border-glow); background: rgba(0, 243, 255, 0.06);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .led {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--neon-green); box-shadow: 0 0 10px var(--neon-green);
+    }
+    .btn-neon {
+      background: linear-gradient(90deg, var(--neon-cyan), #00b8ff);
+      color: #04060b; padding: 8px 16px;
+    }
+    .btn-auto {
+      padding: 8px 16px; background: rgba(0, 255, 136, 0.14);
+      color: var(--neon-green); border: 1px solid var(--neon-green);
+    }
+    .btn-auto.off {
+      background: rgba(255, 0, 127, 0.14);
+      color: var(--neon-pink); border-color: var(--neon-pink);
+    }
+    .ticker-wrap {
+      width: 100%; overflow: hidden; background: rgba(0, 243, 255, 0.04);
+      border-bottom: 1px solid rgba(0, 243, 255, 0.15); padding: 6px 0; white-space: nowrap;
+    }
+    .ticker-move { display: inline-block; animation: ticker 30s linear infinite; }
+    .ticker-item { display: inline-block; margin: 0 20px; font-size: 0.8rem; }
+    @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
-  if (!res.ok) {
-    alert('Errore connessione API: ' + (data.error || 'Verifica chiavi e permessi'));
-    return;
-  }
+    .container { max-width: 1920px; margin: 0 auto; padding: 18px; display: grid; gap: 18px; }
+    .panel {
+      background: var(--bg-panel); border: 1px solid var(--border-glow);
+      border-radius: 12px; padding: 16px;
+    }
+    .panel-title {
+      font-family: 'Orbitron', sans-serif; font-size: 0.9rem; letter-spacing: 1.5px;
+      color: var(--neon-cyan); margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .gauges-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .gauge-card { background: var(--bg-card); border: 1px solid rgba(0, 243, 255, 0.18); border-radius: 10px; padding: 14px; text-align: center; }
+    .gauge-svg { width: 100%; max-width: 200px; height: auto; }
+    .gauge-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
 
-  apiConfig.connected = true;
-  balance = data.availableBalance;
-  document.getElementById('balanceDisplay').textContent = '$' + balance.toFixed(2);
-  document.getElementById('modeBadge').textContent = apiConfig.testnet ? 'TESTNET LIVE' : 'REAL LIVE';
-  document.getElementById('brokerStatusText').innerHTML =
-    `Connesso a <strong class="green">${apiConfig.broker}</strong> — Saldo reale: <strong>$${balance.toFixed(2)}</strong>`;
-  closeApiModal();
-}
+    .workspace-grid { display: grid; grid-template-columns: 2.2fr 1fr 1.1fr; gap: 18px; }
+    @media (max-width: 1280px) { .workspace-grid { grid-template-columns: 1fr; } }
+    #chartCanvas { width: 100%; height: 340px; background: #050811; border-radius: 8px; display: block; }
+    .ob-row { display: flex; justify-content: space-between; font-size: 0.78rem; padding: 4px 8px; border-radius: 4px; margin-bottom: 3px; }
+    .ob-ask { color: var(--neon-pink); }
+    .ob-bid { color: var(--neon-green); }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+    .trade-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .btn-buy { background: var(--neon-green); color: #04060b; padding: 11px; }
+    .btn-sell { background: var(--neon-pink); color: #fff; padding: 11px; }
 
-async function sendRealOrder(symbol, side, margin, leverage) {
-  if (!apiConfig.connected) {
-    alert('Collega prima le chiavi API dal pulsante CHIAVI API & BROKER.');
-    return;
-  }
-  const asset = assets.find(a => a.symbol === symbol);
-  const notional = margin * leverage;
-  const rawQty = notional / asset.price;
-  const quantity = asset.price > 1000 ? rawQty.toFixed(3) : rawQty.toFixed(2);
+    .robots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .robot-card { background: var(--bg-card); border: 1px solid rgba(184, 41, 255, 0.35); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .robot-header { display: flex; align-items: center; gap: 12px; }
+    .robot-avatar { width: 52px; height: 52px; border-radius: 10px; background: rgba(0, 243, 255, 0.08); border: 1px solid var(--neon-cyan); display: grid; place-items: center; }
+    .robot-log { font-size: 0.74rem; color: var(--neon-cyan); background: rgba(0, 243, 255, 0.05); padding: 6px 8px; border-left: 2px solid var(--neon-cyan); }
 
-  const res = await fetch('/api/order', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ...apiConfig,
-      symbol,
-      side: side === 'LONG' ? 'BUY' : 'SELL',
-      quantity
-    })
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    alert('Errore invio ordine reale: ' + (data.error || 'Controlla margine o simboli'));
-    return;
-  }
-  alert('Ordine inviato all\'exchange! ID: ' + JSON.stringify(data.exchangeOrder.orderId || 'OK'));
-  await connectRealAccount(); // Aggiorna saldo e posizioni reali
-}
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    th { color: var(--text-muted); font-size: 0.75rem; }
+    .chip { padding: 4px 10px; border-radius: 4px; font-size: 0.74rem; background: rgba(255,255,255,0.06); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.12); }
+    .chip.active { background: rgba(0, 243, 255, 0.16); color: var(--neon-cyan); border-color: var(--neon-cyan); }
+    .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
+    .sig-buy { background: rgba(0, 255, 136, 0.18); color: var(--neon-green); }
+    .sig-sell { background: rgba(255, 0, 127, 0.18); color: var(--neon-pink); }
 
-async function syncRealPrices() {
-  for (const a of assets.filter(x => x.type === 'CRYPTO')) {
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 4, 10, 0.85); display: none; place-items: center; z-index: 999; padding: 16px; }
+    .modal-backdrop.open { display: grid; }
+    .modal-box { width: 100%; max-width: 460px; background: #0b1120; border: 1px solid var(--neon-cyan); border-radius: 12px; padding: 22px; }
+    .green { color: var(--neon-green); }
+    .pink { color: var(--neon-pink); }
+    .cyan { color: var(--neon-cyan); }
+  </style>
+</head>
+<body>
+
+<!-- SCHERMATA DI ACCESSO -->
+<div id="loginGate">
+  <div class="login-card">
+    <h2>HODLIE AI</h2>
+    <p>Accesso protetto alla sala operativa</p>
+    <input type="password" id="accessPassword" placeholder="Codice di accesso (es. FLUO2026)" onkeydown="if(event.key==='Enter') handleLogin()" />
+    <button class="btn-login" onclick="handleLogin()">ACCEDI</button>
+    <div id="loginError"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD FLUO CRIPTO -->
+<div id="appShell">
+  <header>
+    <div class="brand">
+      <div class="brand-logo">FC</div>
+      <div>
+        <h1>FLUO CRIPTO</h1>
+        <div style="font-size:0.7rem;color:var(--text-muted);">HODLIE HUMANOID AI 4K</div>
+      </div>
+    </div>
+    <div class="header-controls">
+      <div class="pill"><span class="led"></span><span>LIVE</span></div>
+      <div class="pill"><span>SALDO:</span><strong id="balanceDisplay" class="green">$25,000.00</strong></div>
+      <div class="pill"><span>PnL:</span><strong id="pnlDisplay" class="green">+$0.00</strong></div>
+      <button id="autoTradeBtn" class="btn-auto" onclick="toggleAutoTrade()">AUTO AI: ON</button>
+      <button class="btn-neon" onclick="openApiModal()">🔑 API & ACCOUNT</button>
+    </div>
+  </header>
+
+  <div class="ticker-wrap"><div class="ticker-move" id="tickerBar"></div></div>
+
+  <div class="container">
+    <section class="panel">
+      <div class="panel-title"><span>⚡ TACHIMETRI 4K</span><span id="selectedAssetBadge" class="cyan">BTC/USDT</span></div>
+      <div class="gauges-grid" id="gaugesContainer"></div>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="panel">
+        <div class="panel-title"><span>📈 GRAFICO CANDLESTICK 4K</span></div>
+        <canvas id="chartCanvas"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span>📊 ORDER BOOK</span></div>
+        <div id="orderBookAsks"></div>
+        <div style="text-align:center;padding:8px 0;font-weight:800;" id="midPriceDisplay" class="cyan">$0.00</div>
+        <div id="orderBookBids"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span>🎯 ORDINI</span><span id="modeBadge" class="cyan">PAPER</span></div>
+        <div class="form-group">
+          <label>Asset</label>
+          <select id="assetSelect" onchange="changeAsset(this.value)"></select>
+        </div>
+        <div class="form-group">
+          <label>Margine (USDT)</label>
+          <input type="number" id="orderAmount" value="500" min="10" />
+        </div>
+        <div class="form-group">
+          <label>Leva (1x - 100x)</label>
+          <input type="number" id="orderLeverage" value="10" min="1" max="100" />
+        </div>
+        <div class="trade-btns">
+          <button class="btn-buy" onclick="executeOrder('LONG')">LONG / BUY</button>
+          <button class="btn-sell" onclick="executeOrder('SHORT')">SHORT / SELL</button>
+        </div>
+        <div id="brokerStatusText" style="margin-top:12px;font-size:0.75rem;color:var(--text-muted);">Modalità simulata attiva</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><span>🤖 ROBOT UMANOIDI AI</span></div>
+      <div class="robots-grid" id="robotsContainer"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><span>📡 SCANNER MULTI-MERCATO</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Asset</th><th>Mercato</th><th>Prezzo</th><th>24h %</th><th>RSI</th><th>Segnale</th><th>Azione</th></tr></thead>
+          <tbody id="scannerBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><span>💼 POSIZIONI</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Asset</th><th>Lato</th><th>Margine</th><th>Ingresso</th><th>Attuale</th><th>PnL</th><th>Chiudi</th></tr></thead>
+          <tbody id="positionsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- MODAL API -->
+<div class="modal-backdrop" id="apiModal">
+  <div class="modal-box">
+    <div class="panel-title"><span>🔑 COLLEGA ACCOUNT REALE</span><button class="chip" onclick="closeApiModal()">✕</button></div>
+    <div class="form-group">
+      <label>Exchange</label>
+      <select id="brokerSelect">
+        <option value="BINANCE">Binance Futures</option>
+        <option value="BYBIT">Bybit Unified</option>
+        <option value="BINGX">BingX Perpetual</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Ambiente</label>
+      <select id="accountModeSelect">
+        <option value="TESTNET">Testnet / Demo</option>
+        <option value="REAL">Real Account</option>
+      </select>
+    </div>
+    <div class="form-group"><label>API Key</label><input type="password" id="apiKeyInput" /></div>
+    <div class="form-group"><label>API Secret</label><input type="password" id="apiSecretInput" /></div>
+    <button class="btn-neon" style="width:100%;margin-top:10px;" onclick="connectRealAccount()">CONNETTI ACCOUNT</button>
+  </div>
+</div>
+
+<script>
+  // PARSER SICURO PER EVITARE "Unexpected token '<'"
+  async function safePostJson(url, payload) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const rawText = await res.text();
+    let data = {};
     try {
-      const r = await fetch(`/api/ticker?symbol=${encodeURIComponent(a.symbol)}`);
-      if (r.ok) {
-        const t = await r.json();
-        a.price = t.price;
-        a.change = t.change24h;
-      }
-    } catch (_) {}
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      throw new Error(`Risposta non JSON (${res.status}): controlla il server su /api`);
+    }
+    if (!res.ok) {
+      throw new Error(data.error || `Errore HTTP ${res.status}`);
+    }
+    return data;
   }
-}
+
+  async function handleLogin() {
+    const errEl = document.getElementById('loginError');
+    const password = document.getElementById('accessPassword').value;
+    errEl.textContent = '';
+    try {
+      const data = await safePostJson('/api/login', { password });
+      if (data.ok) {
+        sessionStorage.setItem('hodlie_auth', data.token);
+        document.getElementById('loginGate').style.display = 'none';
+        document.getElementById('appShell').style.display = 'block';
+        startDashboard();
+      }
+    } catch (err) {
+      errEl.textContent = err.message;
+    }
+  }
+
+  const assets = [
+    { symbol: 'BTC/USDT', type: 'CRYPTO', price: 96420.50, change: 3.42, vol: 0.002 },
+    { symbol: 'ETH/USDT', type: 'CRYPTO', price: 3485.20, change: 2.18, vol: 0.0025 },
+    { symbol: 'SOL/USDT', type: 'CRYPTO', price: 214.80, change: 5.64, vol: 0.003 },
+    { symbol: 'EUR/USD', type: 'FOREX', price: 1.0842, change: 0.34, vol: 0.0005 },
+    { symbol: 'NVDA', type: 'STOCK', price: 142.60, change: 4.15, vol: 0.0018 },
+    { symbol: 'XAU/USD', type: 'COMMODITY', price: 2742.30, change: 1.75, vol: 0.0011 }
+  ];
+
+  const robots = [
+    { id: 'AETHER-X9', role: 'Scalper HFT', color: '#00f3ff', active: true, log: 'Scansione spread e liquidità...' },
+    { id: 'VALKYRIE-V7', role: 'Trend Hunter', color: '#00ff88', active: true, log: 'Rilevamento breakout direzionale...' },
+    { id: 'NEXUS-01', role: 'Risk Guardian', color: '#b829ff', active: true, log: 'Controllo leva e margine...' },
+    { id: 'ORACLE-PRIME', role: 'Macro Neural', color: '#ffbe0b', active: true, log: 'Analisi volatilità e sentiment...' }
+  ];
+
+  let selectedSymbol = 'BTC/USDT';
+  let autoTradeEnabled = true;
+  let balance = 25000;
+  let realizedPnl = 0;
+  let positions = [];
+  let candles = [];
+  let apiConfig = { broker: 'BINANCE', apiKey: '', apiSecret: '', testnet: true, connected: false };
+
+  function initCandles(basePrice) {
+    candles = [];
+    let p = basePrice * 0.99;
+    for (let i = 0; i < 50; i++) {
+      const open = p;
+      const close = open * (1 + (Math.random() - 0.48) * 0.007);
+      const high = Math.max(open, close) * (1 + Math.random() * 0.003);
+      const low = Math.min(open, close) * (1 - Math.random() * 0.003);
+      candles.push({ open, high, low, close });
+      p = close;
+    }
+  }
+
+  function renderGauges(s, v, t, r) {
+    const items = [
+      { label: 'SENTIMENT', val: s, color: '#00ff88' },
+      { label: 'VOLATILITÀ', val: v, color: '#00f3ff' },
+      { label: 'TREND AI', val: t, color: '#b829ff' },
+      { label: 'RISCHIO', val: r, color: '#ff007f' }
+    ];
+    document.getElementById('gaugesContainer').innerHTML = items.map(g => {
+      const c = Math.max(0, Math.min(100, g.val));
+      const angle = -90 + (c / 100) * 180;
+      const dash = (c / 100) * 251;
+      return `<div class="gauge-card"><svg class="gauge-svg" viewBox="0 0 200 120">
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="${g.color}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${dash} 251"/>
+        <g transform="translate(100,100) rotate(${angle})"><polygon points="-3,0 3,0 0,-66" fill="#fff"/><circle cx="0" cy="0" r="6" fill="${g.color}"/></g>
+        <text x="100" y="88" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">${Math.round(c)}%</text>
+      </svg><div class="gauge-label">${g.label}</div></div>`;
+    }).join('');
+  }
+
+  function drawChart() {
+    const canvas = document.getElementById('chartCanvas');
+    const dpr = window.devicePixelRatio || 2;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+    if (!candles.length) return;
+    const maxP = Math.max(...candles.map(c => c.high));
+    const minP = Math.min(...candles.map(c => c.low));
+    const range = maxP - minP || 1;
+    const yOf = p => h - 24 - ((p - minP) / range) * (h - 48);
+    const stepX = (w - 40) / candles.length;
+    candles.forEach((c, i) => {
+      const x = 20 + i * stepX + stepX / 2;
+      const up = c.close >= c.open;
+      const col = up ? '#00ff88' : '#ff007f';
+      ctx.strokeStyle = col; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(x, yOf(c.high)); ctx.lineTo(x, yOf(c.low)); ctx.stroke();
+      const top = yOf(Math.max(c.open, c.close));
+      const bot = yOf(Math.min(c.open, c.close));
+      ctx.fillRect(x - stepX * 0.3, top, stepX * 0.6, Math.max(2, bot - top));
+    });
+  }
+
+  function updateOrderBook(price) {
+    const dec = price < 10 ? 4 : 2;
+    let asks = '', bids = '';
+    for (let i = 4; i >= 1; i--) asks += `<div class="ob-row ob-ask"><span>${(price * (1 + i * 0.0004)).toFixed(dec)}</span><span>${(Math.random()*3+0.1).toFixed(2)}</span></div>`;
+    for (let i = 1; i <= 4; i++) bids += `<div class="ob-row ob-bid"><span>${(price * (1 - i * 0.0004)).toFixed(dec)}</span><span>${(Math.random()*3+0.1).toFixed(2)}</span></div>`;
+    document.getElementById('orderBookAsks').innerHTML = asks;
+    document.getElementById('orderBookBids').innerHTML = bids;
+    document.getElementById('midPriceDisplay').textContent = '$' + price.toFixed(dec);
+  }
+
+  function renderRobots() {
+    document.getElementById('robotsContainer').innerHTML = robots.map((r, idx) => `
+      <div class="robot-card" style="border-color:${r.color}55;">
+        <div class="robot-header">
+          <div class="robot-avatar" style="border-color:${r.color};">🤖</div>
+          <div style="flex:1;"><div style="font-weight:800;color:${r.color};">${r.id}</div><div style="font-size:0.74rem;color:var(--text-muted);">${r.role}</div></div>
+          <button class="chip ${r.active ? 'active' : ''}" onclick="robots[${idx}].active=!robots[${idx}].active;renderRobots();">${r.active ? 'ON' : 'OFF'}</button>
+        </div>
+        <div class="robot-log">${r.log}</div>
+      </div>`).join('');
+  }
+
+  function renderScanner() {
+    document.getElementById('scannerBody').innerHTML = assets.map(a => {
+      const dec = a.price < 10 ? 4 : 2;
+      const rsi = Math.min(85, Math.max(20, Math.round(50 + a.change * 4)));
+      const side = rsi < 50 ? 'LONG' : 'SHORT';
+      return `<tr>
+        <td><strong>${a.symbol}</strong></td>
+        <td>${a.type}</td>
+        <td>$${a.price.toFixed(dec)}</td>
+        <td class="${a.change >= 0 ? 'green' : 'pink'}">${a.change >= 0 ? '+' : ''}${a.change.toFixed(2)}%</td>
+        <td>${rsi}</td>
+        <td><span class="badge ${rsi < 50 ? 'sig-buy' : 'sig-sell'}">${rsi < 50 ? 'BUY' : 'SELL'}</span></td>
+        <td><button class="chip active" onclick="changeAsset('${a.symbol}')">GRAFICO</button> <button class="chip" onclick="executeOrder('${side}','${a.symbol}')">TRADE</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function executeOrder(side, sym = selectedSymbol) {
+    const margin = parseFloat(document.getElementById('orderAmount').value) || 250;
+    const lev = parseFloat(document.getElementById('orderLeverage').value) || 10;
+    const asset = assets.find(a => a.symbol === sym);
+    if (!asset) return;
+
+    if (apiConfig.connected) {
+      try {
+        const qty = ((margin * lev) / asset.price).toFixed(asset.price > 1000 ? 3 : 2);
+        await safePostJson('/api/order', {
+          ...apiConfig,
+          symbol: sym,
+          side: side === 'LONG' ? 'BUY' : 'SELL',
+          quantity: qty
+        });
+        await connectRealAccount();
+        alert(`Ordine ${side} inviato su ${sym}`);
+      } catch (e) {
+        alert('Errore ordine reale: ' + e.message);
+      }
+      return;
+    }
+
+    if (balance < margin) return;
+    balance -= margin;
+    positions.unshift({ id: 'ORD-' + Math.floor(1000 + Math.random()*9000), symbol: sym, side, margin, lev, entry: asset.price });
+    updatePortfolio();
+  }
+
+  function closePosition(idx) {
+    const pos = positions[idx];
+    const asset = assets.find(a => a.symbol === pos.symbol);
+    const diff = (asset.price - pos.entry) / pos.entry;
+    const pnl = pos.margin * pos.lev * (pos.side === 'LONG' ? diff : -diff);
+    balance += pos.margin + pnl;
+    realizedPnl += pnl;
+    positions.splice(idx, 1);
+    updatePortfolio();
+  }
+
+  function updatePortfolio() {
+    let floating = 0;
+    document.getElementById('positionsBody').innerHTML = positions.map((p, idx) => {
+      const asset = assets.find(a => a.symbol === p.symbol);
+      const dec = asset.price < 10 ? 4 : 2;
+      const diff = (asset.price - p.entry) / p.entry;
+      const pnl = p.margin * p.lev * (p.side === 'LONG' ? diff : -diff);
+      floating += pnl;
+      return `<tr><td>${p.id}</td><td>${p.symbol}</td><td>${p.side}</td><td>$${p.margin} (${p.lev}x)</td><td>$${p.entry.toFixed(dec)}</td><td>$${asset.price.toFixed(dec)}</td><td class="${pnl>=0?'green':'pink'}">${pnl>=0?'+':''}$${pnl.toFixed(2)}</td><td><button class="chip" onclick="closePosition(${idx})">CHIUDI</button></td></tr>`;
+    }).join('');
+    const total = realizedPnl + floating;
+    document.getElementById('balanceDisplay').textContent = '$' + balance.toFixed(2);
+    const pnlEl = document.getElementById('pnlDisplay');
+    pnlEl.textContent = (total >= 0 ? '+$' : '-$') + Math.abs(total).toFixed(2);
+    pnlEl.className = total >= 0 ? 'green' : 'pink';
+  }
+
+  function changeAsset(sym) {
+    selectedSymbol = sym;
+    document.getElementById('assetSelect').value = sym;
+    document.getElementById('selectedAssetBadge').textContent = sym;
+    const asset = assets.find(a => a.symbol === sym);
+    initCandles(asset.price);
+    drawChart();
+    updateOrderBook(asset.price);
+  }
+
+  function toggleAutoTrade() {
+    autoTradeEnabled = !autoTradeEnabled;
+    const b = document.getElementById('autoTradeBtn');
+    b.textContent = autoTradeEnabled ? 'AUTO AI: ON' : 'AUTO AI: OFF';
+    b.classList.toggle('off', !autoTradeEnabled);
+  }
+
+  function openApiModal() { document.getElementById('apiModal').classList.add('open'); }
+  function closeApiModal() { document.getElementById('apiModal').classList.remove('open'); }
+
+  async function connectRealAccount() {
+    apiConfig.broker = document.getElementById('brokerSelect').value;
+    apiConfig.testnet = document.getElementById('accountModeSelect').value === 'TESTNET';
+    apiConfig.apiKey = document.getElementById('apiKeyInput').value.trim();
+    apiConfig.apiSecret = document.getElementById('apiSecretInput').value.trim();
+    try {
+      const data = await safePostJson('/api/account', apiConfig);
+      apiConfig.connected = true;
+      balance = data.availableBalance;
+      document.getElementById('modeBadge').textContent = apiConfig.testnet ? 'TESTNET' : 'REAL';
+      document.getElementById('brokerStatusText').innerHTML = `Connesso a <strong class="green">${apiConfig.broker}</strong>`;
+      updatePortfolio();
+      closeApiModal();
+    } catch (e) {
+      alert('Errore API: ' + e.message);
+    }
+  }
+
+  async function syncRealTickers() {
+    for (const a of assets.filter(x => x.type === 'CRYPTO')) {
+      try {
+        const r = await fetch(`/api/ticker?symbol=${encodeURIComponent(a.symbol)}`);
+        if (r.ok) {
+          const t = await r.json();
+          if (t.price) { a.price = t.price; a.change = t.change24h; }
+        }
+      } catch {}
+    }
+  }
+
+  function tick() {
+    assets.forEach(a => {
+      const d = (Math.random() - 0.495) * a.vol;
+      a.price = Math.max(0.0001, a.price * (1 + d));
+      a.change += d * 100;
+    });
+    const tHtml = assets.map(a => `<span class="ticker-item"><strong>${a.symbol}</strong> $${a.price.toFixed(a.price<10?4:2)} <span class="${a.change>=0?'green':'pink'}">(${a.change>=0?'+':''}${a.change.toFixed(2)}%)</span></span>`).join('');
+    document.getElementById('tickerBar').innerHTML = tHtml + tHtml;
+
+    const active = assets.find(a => a.symbol === selectedSymbol);
+    const last = candles[candles.length - 1];
+    if (last) {
+      last.close = active.price;
+      last.high = Math.max(last.high, active.price);
+      last.low = Math.min(last.low, active.price);
+    }
+    if (autoTradeEnabled && !apiConfig.connected && positions.length < 4 && Math.random() > 0.78) {
+      const bot = robots.filter(r => r.active)[0];
+      const target = assets[Math.floor(Math.random() * assets.length)];
+      const side = Math.random() > 0.5 ? 'LONG' : 'SHORT';
+      if (bot) { bot.log = `${side} su ${target.symbol} @ ${target.price.toFixed(2)}`; renderRobots(); }
+      balance -= 200;
+      positions.unshift({ id: 'AI-' + Math.floor(100+Math.random()*900), symbol: target.symbol, side, margin: 200, lev: 10, entry: target.price });
+    }
+
+    renderGauges(65 + Math.sin(Date.now()/2500)*15, 40 + Math.cos(Date.now()/2000)*15, 78, Math.min(90, positions.length*15+10));
+    drawChart();
+    updateOrderBook(active.price);
+    renderScanner();
+    updatePortfolio();
+  }
+
+  function startDashboard() {
+    document.getElementById('assetSelect').innerHTML = assets.map(a => `<option value="${a.symbol}">${a.symbol}</option>`).join('');
+    initCandles(assets[0].price);
+    renderRobots();
+    syncRealTickers();
+    tick();
+    setInterval(tick, 1000);
+    setInterval(syncRealTickers, 5000);
+  }
+
+  window.addEventListener('resize', drawChart);
+</script>
+</body>
+</html>
