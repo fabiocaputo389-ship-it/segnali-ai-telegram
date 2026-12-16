@@ -1,12 +1,16 @@
 {
-  "name": "token-fluo-cripto-full",
-  "version": "8.0.0",
-  "description": "Dashboard completa Token FLUO Cripto con sincronizzazione reale DEX/Pump.fun, API exchange, staking e account",
+  "name": "fluo-cripto-terminal",
+  "version": "1.0.0",
+  "description": "FLUO CRIPTO - Piattaforma Quantitativa & AI Trading Terminal 4K",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
