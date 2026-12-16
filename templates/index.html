@@ -1,38 +1,92 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FLUO NEURAL A.I — Grok Bot Live, 38 Pro Prompts, Real FLUO Withdraw &amp; Open Positions</title>
+  <title>FLUO NEURAL A.I — Neon Fluo Pro Dashboard, Evolved Brain &amp; Grok Bot</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --neon-cyan: #00f5d4;
+      --neon-blue: #00bbf9;
+      --neon-violet: #9b5de5;
+      --neon-pink: #f15bb5;
+      --neon-lime: #aacc00;
+    }
     body {
-      background-color: #f8fafc;
+      background-color: #030508;
       background-image:
-        radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.14), transparent 36%),
-        radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.12), transparent 40%),
-        linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
-      background-size: auto, auto, 32px 32px, 32px 32px;
-      color: #0f172a;
+        radial-gradient(circle at 12% 10%, rgba(0, 245, 212, 0.11), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(0, 187, 249, 0.12), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(155, 93, 229, 0.10), transparent 44%),
+        linear-gradient(to right, rgba(0, 245, 212, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 187, 249, 0.03) 1px, transparent 1px);
+      background-size: auto, auto, auto, 32px 32px, 32px 32px;
+      color: #e6edf3;
       font-family: 'Space Grotesk', sans-serif;
     }
     .mono { font-family: 'JetBrains Mono', monospace; }
-    .card-white {
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(15, 23, 42, 0.09);
-      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+    .neon-card {
+      background: linear-gradient(155deg, rgba(10, 15, 26, 0.94), rgba(5, 8, 16, 0.96));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 245, 212, 0.22);
+      box-shadow:
+        0 0 24px -6px rgba(0, 245, 212, 0.16),
+        inset 0 0 18px -12px rgba(0, 187, 249, 0.25);
+    }
+    .neon-card-violet {
+      border-color: rgba(155, 93, 229, 0.34);
+      box-shadow:
+        0 0 26px -6px rgba(155, 93, 229, 0.22),
+        inset 0 0 18px -12px rgba(0, 245, 212, 0.18);
+    }
+    .neon-text-cyan {
+      color: #00f5d4;
+      text-shadow: 0 0 12px rgba(0, 245, 212, 0.55);
+    }
+    .neon-text-blue {
+      color: #00bbf9;
+      text-shadow: 0 0 12px rgba(0, 187, 249, 0.55);
+    }
+    .neon-text-violet {
+      color: #c77dff;
+      text-shadow: 0 0 12px rgba(155, 93, 229, 0.55);
+    }
+    .neon-btn-cyan {
+      background: linear-gradient(135deg, #00f5d4, #00bbf9);
+      color: #030712;
+      box-shadow: 0 0 16px rgba(0, 245, 212, 0.38);
+    }
+    .neon-btn-cyan:hover {
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.65);
+    }
+    .neon-btn-violet {
+      background: linear-gradient(135deg, #9b5de5, #00bbf9);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(155, 93, 229, 0.4);
+    }
+    .neon-btn-violet:hover {
+      box-shadow: 0 0 24px rgba(155, 93, 229, 0.68);
+    }
+    .neon-input {
+      background: rgba(3, 7, 14, 0.9);
+      border: 1px solid rgba(0, 187, 249, 0.28);
+      color: #f0f9ff;
+    }
+    .neon-input:focus {
+      outline: none;
+      border-color: #00f5d4;
+      box-shadow: 0 0 10px rgba(0, 245, 212, 0.3);
     }
     @keyframes fluoBrainPulse {
       0%, 100% {
-        filter: drop-shadow(0 0 8px rgba(14, 165, 233, 0.55)) drop-shadow(0 0 18px rgba(56, 189, 248, 0.35));
+        filter: drop-shadow(0 0 10px rgba(0, 245, 212, 0.65)) drop-shadow(0 0 22px rgba(0, 187, 249, 0.4));
       }
       50% {
-        filter: drop-shadow(0 0 16px rgba(14, 165, 233, 0.95)) drop-shadow(0 0 28px rgba(79, 70, 229, 0.55));
+        filter: drop-shadow(0 0 18px rgba(0, 245, 212, 1)) drop-shadow(0 0 34px rgba(155, 93, 229, 0.65));
       }
     }
     .fluo-brain-4k {
@@ -45,117 +99,325 @@
 </head>
 <body class="min-h-screen pb-16">
 
-  <!-- HEADER -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3">
+  <!-- HEADER NEON -->
+  <header class="sticky top-0 z-40 bg-[#050811]/95 backdrop-blur-md border-b border-cyan-400/20 px-4 py-3">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg shadow">
-          <span class="text-sky-400">F</span>
+        <div class="w-10 h-10 rounded-xl bg-black border border-cyan-400/60 text-cyan-300 flex items-center justify-center font-bold text-lg shadow-[0_0_16px_rgba(0,245,212,0.35)]">
+          F
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-xl font-bold tracking-tight text-slate-900">FLUO <span class="text-sky-600">NEURAL A.I</span></h1>
-            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">GROK BOT ACTIVE</span>
+            <h1 class="text-xl font-bold tracking-tight text-white">FLUO <span class="neon-text-cyan">NEURAL A.I</span></h1>
+            <span class="text-[10px] mono uppercase px-2 py-0.5 rounded-full bg-cyan-400/10 text-cyan-300 border border-cyan-400/40 font-semibold">NEON PRO V4</span>
           </div>
-          <p class="text-xs text-slate-500">Grok Bot Live &bull; 38 Prompt Pro &bull; Grafico Live FLUO &bull; Prelievo Reale &amp; Posizioni</p>
+          <p class="text-xs text-slate-400">Evolved Neural Brain &bull; Pro Quant Params &bull; Grok Bot &amp; 38 Prompts &bull; Live FLUO</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button onclick="scrollToSection('grokBotLiveSection')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
-          Grok Bot Console
+        <button onclick="scrollToSection('grokBotLiveSection')" class="px-3 py-2 rounded-xl neon-btn-violet text-xs font-bold transition">
+          Grok Bot (38)
         </button>
-        <span id="rpcLatencyBadge" class="px-2.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] mono text-slate-600">RPC: -- ms</span>
-        <div id="apiStatusPill" class="px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs mono flex items-center gap-2">
-          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span id="apiStatusText">Exchange: Non collegato</span>
+        <span id="rpcLatencyBadge" class="px-2.5 py-1.5 rounded-full bg-black/70 border border-cyan-400/25 text-[11px] mono text-cyan-300">RPC: -- ms</span>
+        <div id="apiStatusPill" class="px-3 py-1.5 rounded-full bg-black/70 border border-slate-700 text-xs mono flex items-center gap-2">
+          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+          <span id="apiStatusText" class="text-slate-200">Exchange: Non collegato</span>
         </div>
-        <button onclick="exportPositionsCsv()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold transition">Esporta CSV</button>
-        <button onclick="connectPhantomWallet()" id="phantomConnectBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">Collega Wallet Reale</button>
+        <button onclick="exportPositionsCsv()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-200 border border-cyan-400/30 text-xs font-semibold transition">CSV</button>
+        <button onclick="connectPhantomWallet()" id="phantomConnectBtn" class="px-3.5 py-2 rounded-xl neon-btn-cyan text-xs font-bold transition">Collega Wallet</button>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
 
-    <!-- RIGA 1: GRAFICO LIVE COIN FLUO -->
-    <section class="card-white rounded-2xl p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+    <!-- RIGA 1: GRAFICO LIVE COIN FLUO NEON -->
+    <section class="neon-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-cyan-400/15 pb-4">
         <div>
           <div class="flex items-center gap-2">
-            <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">LIVE FLUO COIN TERMINAL</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">LIVE FEED</span>
+            <span class="text-[11px] mono uppercase tracking-wider neon-text-cyan font-bold">LIVE FLUO COIN TERMINAL</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/40">REAL-TIME STREAM</span>
           </div>
           <div class="flex flex-wrap items-baseline gap-3 mt-1">
-            <h2 class="text-2xl font-bold text-slate-900">FLUO / USD</h2>
-            <span id="liveFluoBigPrice" class="text-2xl font-bold mono text-sky-600">$0.00000000</span>
-            <span id="liveFluoChangeBadge" class="px-2.5 py-0.5 rounded-full text-xs mono font-bold bg-slate-100 text-slate-700">0.00%</span>
+            <h2 class="text-2xl font-bold text-white">FLUO / USD</h2>
+            <span id="liveFluoBigPrice" class="text-2xl font-bold mono neon-text-cyan">$0.00000000</span>
+            <span id="liveFluoChangeBadge" class="px-2.5 py-0.5 rounded-full text-xs mono font-bold bg-slate-900 text-cyan-200 border border-cyan-400/30">0.00%</span>
           </div>
-          <p class="text-[11px] mono text-slate-500 mt-1">
-            Mint: <span class="text-slate-800">{{ fluo_mint }}</span> &bull; Fonte: <span id="fluoDataSource" class="text-sky-700 font-semibold">caricamento...</span>
+          <p class="text-[11px] mono text-slate-400 mt-1">
+            Mint: <span class="text-cyan-200">{{ fluo_mint }}</span> &bull; Fonte: <span id="fluoDataSource" class="text-emerald-300 font-semibold">caricamento...</span>
           </p>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] text-slate-500">MARKET CAP</div>
-            <div id="liveFluoMcap" class="text-sm font-bold text-slate-900 mt-0.5">$0</div>
+          <div class="p-3 rounded-xl bg-black/60 border border-cyan-400/20">
+            <div class="text-[10px] text-slate-400">MARKET CAP</div>
+            <div id="liveFluoMcap" class="text-sm font-bold text-white mt-0.5">$0</div>
           </div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] text-slate-500">LIQUIDITÀ</div>
-            <div id="liveFluoLiq" class="text-sm font-bold text-slate-900 mt-0.5">$0</div>
+          <div class="p-3 rounded-xl bg-black/60 border border-cyan-400/20">
+            <div class="text-[10px] text-slate-400">LIQUIDITÀ</div>
+            <div id="liveFluoLiq" class="text-sm font-bold text-cyan-300 mt-0.5">$0</div>
           </div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] text-slate-500">VOLUME 24H</div>
-            <div id="liveFluoVol" class="text-sm font-bold text-slate-900 mt-0.5">$0</div>
+          <div class="p-3 rounded-xl bg-black/60 border border-cyan-400/20">
+            <div class="text-[10px] text-slate-400">VOLUME 24H</div>
+            <div id="liveFluoVol" class="text-sm font-bold text-sky-300 mt-0.5">$0</div>
           </div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] text-slate-500">BUY / SELL 24H</div>
-            <div id="liveFluoTxns" class="text-sm font-bold text-emerald-700 mt-0.5">0 / 0</div>
+          <div class="p-3 rounded-xl bg-black/60 border border-cyan-400/20">
+            <div class="text-[10px] text-slate-400">BUY / SELL 24H</div>
+            <div id="liveFluoTxns" class="text-sm font-bold text-emerald-300 mt-0.5">0 / 0</div>
           </div>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs mono">
         <div class="flex items-center gap-2">
-          <button onclick="switchFluoChartMode('area')" id="chartModeAreaBtn" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">Area Live</button>
-          <button onclick="switchFluoChartMode('line')" id="chartModeLineBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">Linea Precisione</button>
+          <button onclick="switchFluoChartMode('area')" id="chartModeAreaBtn" class="px-2.5 py-1 rounded-lg neon-btn-cyan font-bold">Area Neon</button>
+          <button onclick="switchFluoChartMode('line')" id="chartModeLineBtn" class="px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-700 font-bold">Linea Precisione</button>
         </div>
         <div class="flex items-center gap-3">
-          <span class="text-slate-500">Ultimo tick: <strong id="fluoLastTickTime" class="text-slate-800">--:--:--</strong></span>
-          <button onclick="forceFluoTick()" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold">Aggiorna Ora</button>
+          <span class="text-slate-400">Ultimo tick: <strong id="fluoLastTickTime" class="text-cyan-300">--:--:--</strong></span>
+          <button onclick="forceFluoTick()" class="px-3 py-1 rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 text-cyan-200 border border-cyan-400/40 font-bold">Aggiorna Ora</button>
         </div>
       </div>
 
-      <div id="fluoLiveChartContainer" class="w-full h-72 rounded-2xl border border-slate-200 bg-white overflow-hidden"></div>
+      <div id="fluoLiveChartContainer" class="w-full h-72 rounded-2xl border border-cyan-400/25 bg-[#050811] overflow-hidden"></div>
     </section>
 
-    <!-- RIGA 2: GROK BOT LIVE EXECUTION CONSOLE + TUTTI I 38 PROMPT PRO -->
-    <section id="grokBotLiveSection" class="card-white rounded-2xl p-6 space-y-5 border-2 border-indigo-200/80">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+    <!-- RIGA 2: CERVELLO OPERATIVO EVOLUTO (4 LOBI) + PARAMETRI & ESECUZIONE PRO -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Cervello Operativo Evoluto -->
+      <section class="lg:col-span-5 neon-card neon-card-violet rounded-2xl p-5 flex flex-col justify-between space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-400/20 pb-3">
+          <div>
+            <span class="text-[11px] mono uppercase tracking-wider neon-text-violet font-bold">EVOLVED OPERATIONAL CORTEX V4</span>
+            <h2 id="visualCoreTitle" class="text-lg font-bold text-white">Cervello Operativo Evoluto</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label class="px-2.5 py-1.5 rounded-xl neon-btn-cyan text-xs font-bold cursor-pointer transition">
+              Carica Foto
+              <input id="customPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event)" />
+            </label>
+            <button id="resetBrainBtn" onclick="resetToDefaultBrain()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-900 text-cyan-200 border border-cyan-400/30 text-xs font-bold">Cervello 4K</button>
+          </div>
+        </div>
+
+        <div class="relative flex flex-col items-center justify-center bg-gradient-to-b from-cyan-950/35 via-[#060913] to-purple-950/30 rounded-2xl border border-cyan-400/25 py-2 overflow-hidden min-h-[224px]">
+          <canvas id="synapseCanvas" width="380" height="220" class="w-full max-w-[380px] h-52 pointer-events-none z-10"></canvas>
+          <img id="customUserPhotoImg" alt="Foto personalizzata" class="hidden w-48 h-48 object-cover rounded-2xl border-2 border-cyan-400 shadow-[0_0_24px_rgba(0,245,212,0.5)] -mt-52 z-0" />
+          <svg id="defaultBrainSvg" viewBox="0 0 380 220" class="w-full max-w-[380px] h-52 -mt-52 fluo-brain-4k pointer-events-none z-0" shape-rendering="geometricPrecision">
+            <defs>
+              <linearGradient id="fluoCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00f5d4"/><stop offset="50%" stop-color="#00bbf9"/><stop offset="100%" stop-color="#9b5de5"/>
+              </linearGradient>
+              <linearGradient id="fluoGlowFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.24"/><stop offset="100%" stop-color="#9b5de5" stop-opacity="0.22"/>
+              </linearGradient>
+            </defs>
+            <g stroke="#00f5d4" stroke-width="1.3" fill="none" opacity="0.8">
+              <polyline points="24,60 62,60 78,76"/><circle cx="24" cy="60" r="3" fill="#00f5d4"/>
+              <polyline points="22,122 58,122 74,108"/><circle cx="22" cy="122" r="3" fill="#00bbf9"/>
+              <polyline points="356,56 318,56 302,74"/><circle cx="356" cy="56" r="3" fill="#00f5d4"/>
+              <polyline points="358,128 322,128 306,112"/><circle cx="358" cy="128" r="3" fill="#c77dff"/>
+            </g>
+            <path d="M186,34 C138,30 94,56 92,96 C90,122 104,142 122,154 C130,172 150,180 176,180 L186,180 Z"
+                  fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M194,34 C242,30 286,56 288,96 C290,122 276,142 258,154 C250,172 230,180 204,180 L194,180 Z"
+                  fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M112,80 Q144,66 174,84 M106,108 Q142,96 176,114 M122,134 Q150,126 176,142"
+                  fill="none" stroke="#00f5d4" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+            <path d="M268,80 Q236,66 206,84 M274,108 Q238,96 204,114 M258,134 Q230,126 204,142"
+                  fill="none" stroke="#c77dff" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+            <line x1="190" y1="30" x2="190" y2="188" stroke="#00bbf9" stroke-width="2.2" stroke-dasharray="5 3"/>
+            <path d="M176,180 L180,208 M204,180 L200,208 M180,194 L200,194"
+                  fill="none" stroke="#00f5d4" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="190" cy="108" r="9" fill="#00f5d4"/>
+            <circle cx="190" cy="108" r="16" fill="none" stroke="#c77dff" stroke-width="1.8" opacity="0.8"/>
+          </svg>
+        </div>
+
+        <!-- 4 Lobi Operativi del Cervello Evoluto -->
+        <div class="grid grid-cols-2 gap-2 text-[11px] mono">
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/25">
+            <div class="flex justify-between"><span class="text-slate-400">LOBO FLUSSO &amp; X</span><span id="lobeFlowScore" class="font-bold text-cyan-300">91%</span></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden"><div id="lobeFlowBar" class="bg-cyan-400 h-full" style="width:91%"></div></div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-sky-400/25">
+            <div class="flex justify-between"><span class="text-slate-400">STRUTTURA &amp; LIQ</span><span id="lobeStructScore" class="font-bold text-sky-300">87%</span></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden"><div id="lobeStructBar" class="bg-sky-400 h-full" style="width:87%"></div></div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-purple-400/25">
+            <div class="flex justify-between"><span class="text-slate-400">KELLY &amp; RISCHIO</span><span id="lobeRiskScore" class="font-bold text-purple-300">94%</span></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden"><div id="lobeRiskBar" class="bg-purple-400 h-full" style="width:94%"></div></div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-emerald-400/25">
+            <div class="flex justify-between"><span class="text-slate-400">REGIME &amp; GUARD</span><span id="lobeRegimeScore" class="font-bold text-emerald-300">TREND+</span></div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden"><div id="lobeRegimeBar" class="bg-emerald-400 h-full" style="width:89%"></div></div>
+          </div>
+        </div>
+
+        <!-- Picchiettamento Prelievo FLUO -->
+        <div class="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-400/35 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-emerald-200">Picchietta FLUO &rarr; Wallet Prelievo</div>
+            <div class="text-[11px] mono text-emerald-300/90">
+              Tap: <span id="fluoTapCount" class="font-bold">0</span> &bull; Buffer: <span id="tapWithdrawBufferFluo" class="font-bold">0 FLUO</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="tapFluoWithdrawPulse(false)" class="tap-pop px-3 py-2 rounded-xl neon-btn-cyan text-xs font-bold cursor-pointer">+ TAP</button>
+            <button onclick="tapFluoWithdrawPulse(true)" class="tap-pop px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer">PRELEVA</button>
+          </div>
+        </div>
+
+        <p id="brainThought" class="text-xs mono text-cyan-200 bg-black/75 border border-cyan-400/25 rounded-xl p-2.5">
+          Cortex Decision: Inizializzazione 4 lobi operativi e parametri quantitativi...
+        </p>
+      </section>
+
+      <!-- Parametri Pro & Motore Esecutivo Evoluto -->
+      <section class="lg:col-span-7 neon-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/15 pb-3">
+          <div>
+            <span class="text-[11px] mono uppercase tracking-wider neon-text-cyan font-bold">PRO QUANT PARAMETERS &amp; HUMANOID EXECUTION</span>
+            <h2 class="text-lg font-bold text-white">Controlli Livello Professionale &amp; Auto-Trading</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-cyan-200 bg-black/70 px-2.5 py-1.5 rounded-xl border border-cyan-400/30 cursor-pointer">
+              <input id="autoExecTxCheckbox" type="checkbox" class="rounded accent-cyan-400" />
+              <span>Auto Pump.it</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-purple-200 bg-black/70 px-2.5 py-1.5 rounded-xl border border-purple-400/30 cursor-pointer">
+              <input id="autoExecExchangeCheckbox" type="checkbox" class="rounded accent-purple-400" />
+              <span>Auto Exchange</span>
+            </label>
+            <button id="autoTradeToggleBtn" onclick="toggleAutoTrading()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-[0_0_16px_rgba(16,185,129,0.45)]">
+              AUTO-TRADE: OFF
+            </button>
+          </div>
+        </div>
+
+        <!-- Parametri Pro (8 controlli istituzionali) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs mono">
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <label class="text-[10px] text-slate-400 block">RISCHIO / TRADE (%)</label>
+            <input id="riskPerTradePct" type="number" step="0.25" min="0.25" max="25" value="2.0" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-cyan-300" onchange="recalcHumanoidPlan()" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-rose-400/25">
+            <label class="text-[10px] text-slate-400 block">STOP LOSS ATR/FIXED (%)</label>
+            <input id="stopLossPct" type="number" step="0.25" min="0.25" max="50" value="2.5" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-rose-400" onchange="recalcHumanoidPlan()" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-purple-400/25">
+            <label class="text-[10px] text-slate-400 block">TRAILING STOP (%)</label>
+            <input id="trailingStopPct" type="number" step="0.25" min="0.25" max="30" value="1.8" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-purple-300" onchange="recalcHumanoidPlan()" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-amber-400/25">
+            <label class="text-[10px] text-slate-400 block">MAX LOSS GIORNO (%)</label>
+            <input id="maxDailyLossPct" type="number" step="0.5" min="1" max="50" value="6.0" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-amber-300" onchange="recalcHumanoidPlan()" />
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <label class="text-[10px] text-slate-400 block">LEVA DINAMICA (X)</label>
+            <input id="proLeverageInput" type="number" step="1" min="1" max="100" value="15" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-sky-300" onchange="recalcHumanoidPlan()" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <label class="text-[10px] text-slate-400 block">R:R MINIMO (1:X)</label>
+            <input id="minRrInput" type="number" step="0.25" min="1" max="10" value="2.5" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-emerald-300" onchange="recalcHumanoidPlan()" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <label class="text-[10px] text-slate-400 block">MAX SLIPPAGE (%)</label>
+            <input id="maxSlippageInput" type="number" step="0.5" min="0.5" max="35" value="12.0" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-cyan-200" onchange="recalcHumanoidPlan()" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-black/65 border border-cyan-400/20">
+            <label class="text-[10px] text-slate-400 block">COOLDOWN TRADE (SEC)</label>
+            <input id="tradeCooldownSec" type="number" step="5" min="0" max="600" value="30" class="w-full mt-1 neon-input rounded-lg px-2 py-1 font-bold text-purple-200" onchange="recalcHumanoidPlan()" />
+          </div>
+        </div>
+
+        <!-- Size & Multi-TP Ladder -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs mono">
+          <div class="p-3 rounded-2xl bg-cyan-950/35 border border-cyan-400/35">
+            <div class="text-[10px] text-cyan-300 font-bold">SIZE / KELLY (SOL)</div>
+            <div id="humanoidCalcSize" class="text-base font-bold text-white mt-0.5">0.0400 SOL</div>
+            <div id="humanoidRRBadge" class="text-[10px] text-cyan-300/90 mt-0.5">R:R Min 1:2.5 | 15x</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-950/30 border border-emerald-400/30">
+            <div class="text-[10px] text-emerald-300 font-bold">TP1 (40% CHIUSURA)</div>
+            <div id="tp1Val" class="text-sm font-bold text-emerald-300 mt-0.5">+2.5%</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">SL &rarr; Break-Even</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-sky-950/30 border border-sky-400/30">
+            <div class="text-[10px] text-sky-300 font-bold">TP2 (35% CHIUSURA)</div>
+            <div id="tp2Val" class="text-sm font-bold text-sky-300 mt-0.5">+5.0%</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Attiva Trailing</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-purple-950/30 border border-purple-400/30">
+            <div class="text-[10px] text-purple-300 font-bold">TP3 RUNNER (25%)</div>
+            <div id="tp3Val" class="text-sm font-bold text-purple-300 mt-0.5">+8.8%</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Trend Runner</div>
+          </div>
+        </div>
+
+        <!-- Segnale Cervello Evoluto, Confidenza & Kill-Switch -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-black/70 border border-cyan-400/25">
+            <div class="text-[10px] mono uppercase text-slate-400">Decisione Cervello Pro</div>
+            <div id="signalActionDisplay" class="text-xl font-bold mono neon-text-cyan mt-0.5">HOLD</div>
+            <div id="signalReasonDisplay" class="text-xs text-slate-400 mt-0.5">Valutazione multi-lobo...</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-black/70 border border-cyan-400/25">
+            <div class="text-[10px] mono uppercase text-slate-400">Confluenza Neurale</div>
+            <div id="signalConfidenceDisplay" class="text-xl font-bold mono neon-text-blue mt-0.5">0.0%</div>
+            <div class="w-full bg-slate-800 h-2 rounded-full mt-2 overflow-hidden">
+              <div id="confidenceBar" class="bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-black/70 border border-cyan-400/25 flex flex-col justify-between">
+            <div class="text-[10px] mono uppercase text-slate-400">Kill-Switch &amp; PnL</div>
+            <div class="flex items-center justify-between mt-1">
+              <span id="dailyPnlDisplay" class="text-sm font-bold mono text-emerald-300">PnL: +$0.00</span>
+              <button onclick="resetDailyProtection()" class="text-[11px] mono underline text-cyan-300 hover:text-white">Reset</button>
+            </div>
+            <div id="killSwitchStatus" class="text-[11px] mono text-emerald-300">Kill-Switch: ARMATO</div>
+          </div>
+        </div>
+
+        <div class="bg-black/90 text-slate-100 rounded-2xl p-3.5 border border-cyan-400/20">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] mono uppercase neon-text-cyan font-bold">Neural Brain &amp; Execution Telemetry</span>
+            <button onclick="clearStream()" class="text-[11px] mono text-slate-400 hover:text-cyan-300">Pulisci</button>
+          </div>
+          <div id="signalStream" class="mono text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGA 3: GROK BOT LIVE + TUTTI I 38 PROMPT PRO -->
+    <section id="grokBotLiveSection" class="neon-card neon-card-violet rounded-2xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-400/20 pb-3">
         <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">GROK BOT LIVE ENGINE &bull; 38 PRO PROMPTS</span>
-          <h2 class="text-xl font-bold text-slate-900">Grok Bot Operativo: Esecuzione Reale Prompt, Segnali &amp; Piano Multi-TP</h2>
-          <p class="text-xs text-slate-500">Scegli uno dei 38 prompt pro, imposta asset/timeframe e avvia Grok Bot per generare ed eseguire segnali sull'umanoide.</p>
+          <span class="text-[11px] mono uppercase tracking-wider neon-text-violet font-bold">GROK BOT LIVE ENGINE &bull; 38 PRO PROMPTS</span>
+          <h2 class="text-xl font-bold text-white">Grok Bot Operativo: Esecuzione Reale Prompt &amp; Piano Multi-TP</h2>
+          <p class="text-xs text-slate-400">Seleziona uno dei 38 prompt pro, imposta asset/timeframe ed esegui l'analisi per inviarla al cervello operativo.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs mono">
-          <span id="grokEngineBadge" class="px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">GROK BOT: PRONTO</span>
-          <button onclick="runActiveGrokPrompt()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow transition">
+          <span id="grokEngineBadge" class="px-3 py-1.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/40 font-bold">GROK BOT: PRONTO</span>
+          <button onclick="runActiveGrokPrompt()" class="px-4 py-2 rounded-xl neon-btn-violet font-bold transition">
             Esegui Grok Bot Ora
           </button>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-7 space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+        <div class="lg:col-span-7 space-y-3 bg-black/65 p-4 rounded-2xl border border-cyan-400/20">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs mono">
             <div>
-              <label class="text-[10px] text-slate-500 font-bold block mb-1">ASSET / SYMBOL</label>
-              <input id="grokTargetSymbol" type="text" value="FLUO" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900" />
+              <label class="text-[10px] text-slate-400 font-bold block mb-1">ASSET / SYMBOL</label>
+              <input id="grokTargetSymbol" type="text" value="FLUO" class="w-full neon-input rounded-xl px-3 py-2 font-bold text-cyan-300" />
             </div>
             <div>
-              <label class="text-[10px] text-slate-500 font-bold block mb-1">TIMEFRAME</label>
-              <select id="grokTargetTf" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900">
+              <label class="text-[10px] text-slate-400 font-bold block mb-1">TIMEFRAME</label>
+              <select id="grokTargetTf" class="w-full neon-input rounded-xl px-3 py-2 font-bold text-sky-300">
                 <option value="1m">1m</option>
                 <option value="5m">5m</option>
                 <option value="15m" selected>15m</option>
@@ -164,25 +426,25 @@
               </select>
             </div>
             <div>
-              <label class="text-[10px] text-slate-500 font-bold block mb-1">PORTFOLIO</label>
-              <input id="grokTargetPortfolio" type="text" value="FLUO/BINGX" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-slate-900" />
+              <label class="text-[10px] text-slate-400 font-bold block mb-1">PORTFOLIO</label>
+              <input id="grokTargetPortfolio" type="text" value="FLUO/BINGX" class="w-full neon-input rounded-xl px-3 py-2 font-bold text-purple-300" />
             </div>
           </div>
 
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label id="grokActivePromptLabel" class="text-xs font-bold text-slate-800">Prompt Attivo #01: Live X Crowd Mood &amp; Conviction</label>
-              <span id="grokActivePromptIdBadge" class="text-[11px] mono text-indigo-700 font-bold">#01 / 38</span>
+              <label id="grokActivePromptLabel" class="text-xs font-bold text-cyan-200">Prompt Attivo #01: Live X Crowd Mood &amp; Conviction</label>
+              <span id="grokActivePromptIdBadge" class="text-[11px] mono text-purple-300 font-bold">#01 / 38</span>
             </div>
             <textarea id="grokActivePromptTextarea" rows="3"
-                      class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs mono text-slate-900 focus:outline-none focus:border-indigo-500"></textarea>
+                      class="w-full neon-input rounded-xl p-3 text-xs mono text-slate-100"></textarea>
           </div>
         </div>
 
-        <div class="lg:col-span-5 flex flex-col justify-between bg-slate-950 text-slate-100 rounded-2xl p-4 space-y-3">
+        <div class="lg:col-span-5 flex flex-col justify-between bg-black/85 text-slate-100 rounded-2xl p-4 space-y-3 border border-purple-400/30">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Risultato Grok Bot</span>
-            <span id="grokLastSignalPill" class="px-2.5 py-0.5 rounded-full text-[11px] mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            <span class="text-[11px] mono uppercase neon-text-cyan font-bold">Risultato Grok Bot</span>
+            <span id="grokLastSignalPill" class="px-2.5 py-0.5 rounded-full text-[11px] mono font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/40">
               BUY &bull; 88%
             </span>
           </div>
@@ -191,221 +453,47 @@
             Clicca "Esegui Grok Bot Ora" oppure seleziona uno dei 38 prompt pro qui sotto per generare il piano operativo.
           </p>
 
-          <div class="grid grid-cols-4 gap-2 text-center text-[11px] mono bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-            <div><div class="text-slate-400 text-[9px]">TP1</div><div id="grokOutTp1" class="text-emerald-400 font-bold">+3.5%</div></div>
-            <div><div class="text-slate-400 text-[9px]">TP2</div><div id="grokOutTp2" class="text-emerald-400 font-bold">+7.5%</div></div>
-            <div><div class="text-slate-400 text-[9px]">TP3</div><div id="grokOutTp3" class="text-sky-400 font-bold">+13.5%</div></div>
+          <div class="grid grid-cols-4 gap-2 text-center text-[11px] mono bg-[#070b14] p-2.5 rounded-xl border border-cyan-400/20">
+            <div><div class="text-slate-400 text-[9px]">TP1</div><div id="grokOutTp1" class="text-emerald-300 font-bold">+3.5%</div></div>
+            <div><div class="text-slate-400 text-[9px]">TP2</div><div id="grokOutTp2" class="text-sky-300 font-bold">+7.5%</div></div>
+            <div><div class="text-slate-400 text-[9px]">TP3</div><div id="grokOutTp3" class="text-purple-300 font-bold">+13.5%</div></div>
             <div><div class="text-slate-400 text-[9px]">SL</div><div id="grokOutSl" class="text-rose-400 font-bold">-2.2%</div></div>
           </div>
 
-          <button onclick="applyGrokResultToHumanoid()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-            Applica Segnale Grok all'Umanoide
+          <button onclick="applyGrokResultToHumanoid()" class="w-full py-2.5 px-4 rounded-xl neon-btn-cyan text-xs font-bold transition">
+            Applica Segnale Grok al Cervello Operativo
           </button>
         </div>
       </div>
 
       <div class="pt-2 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-slate-900">Libreria Completa 38 Prompt Pro Grok Bot</h3>
+          <h3 class="text-sm font-bold text-white">Libreria Completa 38 Prompt Pro Grok Bot</h3>
           <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-            <button onclick="setPromptCategory('ALL')" id="pcat-ALL" class="px-3 py-1 rounded-xl bg-slate-900 text-white">Tutti (38)</button>
-            <button onclick="setPromptCategory('SOCIAL')" id="pcat-SOCIAL" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">X &amp; Sentiment</button>
-            <button onclick="setPromptCategory('ENTRY')" id="pcat-ENTRY" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Entry &amp; Struttura</button>
-            <button onclick="setPromptCategory('RISK')" id="pcat-RISK" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Rischio &amp; Size</button>
-            <button onclick="setPromptCategory('MASTER')" id="pcat-MASTER" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Sale Master &amp; Bot</button>
+            <button onclick="setPromptCategory('ALL')" id="pcat-ALL" class="px-3 py-1 rounded-xl neon-btn-cyan font-bold">Tutti (38)</button>
+            <button onclick="setPromptCategory('SOCIAL')" id="pcat-SOCIAL" class="px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">X &amp; Sentiment</button>
+            <button onclick="setPromptCategory('ENTRY')" id="pcat-ENTRY" class="px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Entry &amp; Struttura</button>
+            <button onclick="setPromptCategory('RISK')" id="pcat-RISK" class="px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Rischio &amp; Size</button>
+            <button onclick="setPromptCategory('MASTER')" id="pcat-MASTER" class="px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Sale Master &amp; Bot</button>
           </div>
         </div>
         <div id="grok38PromptsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1"></div>
       </div>
     </section>
 
-    <!-- RIGA 3: CERVELLO 4K / FOTO PERSONALIZZATA + UMANOIDE POTENTE AUTO-TRADING -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <section class="lg:col-span-5 card-white rounded-2xl p-5 flex flex-col justify-between space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div>
-            <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">CORTEX // CUSTOM AVATAR</span>
-            <h2 id="visualCoreTitle" class="text-lg font-bold text-slate-900">Cervello Umanoide 4K Fluo</h2>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <label class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer transition">
-              Carica Foto
-              <input id="customPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event)" />
-            </label>
-            <button id="resetBrainBtn" onclick="resetToDefaultBrain()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cervello 4K</button>
-          </div>
-        </div>
-
-        <div class="relative flex flex-col items-center justify-center bg-gradient-to-b from-sky-50/70 via-white to-indigo-50/50 rounded-2xl border border-sky-200/80 py-2 overflow-hidden min-h-[224px]">
-          <canvas id="synapseCanvas" width="380" height="220" class="w-full max-w-[380px] h-52 pointer-events-none z-10"></canvas>
-          <img id="customUserPhotoImg" alt="Foto personalizzata" class="hidden w-48 h-48 object-cover rounded-2xl border-2 border-sky-400 shadow-lg -mt-52 z-0" />
-          <svg id="defaultBrainSvg" viewBox="0 0 380 220" class="w-full max-w-[380px] h-52 -mt-52 fluo-brain-4k pointer-events-none z-0" shape-rendering="geometricPrecision">
-            <defs>
-              <linearGradient id="fluoCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#6366f1"/>
-              </linearGradient>
-              <linearGradient id="fluoGlowFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24"/><stop offset="100%" stop-color="#818cf8" stop-opacity="0.16"/>
-              </linearGradient>
-            </defs>
-            <g stroke="#38bdf8" stroke-width="1.3" fill="none" opacity="0.75">
-              <polyline points="24,60 62,60 78,76"/><circle cx="24" cy="60" r="3" fill="#38bdf8"/>
-              <polyline points="22,122 58,122 74,108"/><circle cx="22" cy="122" r="3" fill="#0284c7"/>
-              <polyline points="356,56 318,56 302,74"/><circle cx="356" cy="56" r="3" fill="#38bdf8"/>
-              <polyline points="358,128 322,128 306,112"/><circle cx="358" cy="128" r="3" fill="#6366f1"/>
-            </g>
-            <path d="M186,34 C138,30 94,56 92,96 C90,122 104,142 122,154 C130,172 150,180 176,180 L186,180 Z"
-                  fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
-            <path d="M194,34 C242,30 286,56 288,96 C290,122 276,142 258,154 C250,172 230,180 204,180 L194,180 Z"
-                  fill="url(#fluoGlowFill)" stroke="url(#fluoCyanGrad)" stroke-width="3.4" stroke-linecap="round"/>
-            <path d="M112,80 Q144,66 174,84 M106,108 Q142,96 176,114 M122,134 Q150,126 176,142"
-                  fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
-            <path d="M268,80 Q236,66 206,84 M274,108 Q238,96 204,114 M258,134 Q230,126 204,142"
-                  fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
-            <line x1="190" y1="30" x2="190" y2="188" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="5 3"/>
-            <path d="M176,180 L180,208 M204,180 L200,208 M180,194 L200,194"
-                  fill="none" stroke="#0369a1" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="190" cy="108" r="9" fill="#38bdf8"/>
-            <circle cx="190" cy="108" r="16" fill="none" stroke="#0284c7" stroke-width="1.8" opacity="0.7"/>
-          </svg>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3 text-xs mono">
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="flex justify-between"><span class="text-slate-500">SYNAPSE POWER</span><span id="synapsePct" class="font-bold text-sky-600">98.6%</span></div>
-            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden"><div id="synapseBar" class="bg-sky-500 h-full" style="width: 98.6%"></div></div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="flex justify-between"><span class="text-slate-500">COGNITIVE LOAD</span><span id="cogLoadPct" class="font-bold text-indigo-600">52%</span></div>
-            <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden"><div id="cogLoadBar" class="bg-indigo-500 h-full" style="width: 52%"></div></div>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-200 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-bold text-emerald-950">Picchietta FLUO &rarr; Wallet Prelievo</div>
-            <div class="text-[11px] mono text-emerald-800">
-              Tap: <span id="fluoTapCount" class="font-bold">0</span> &bull; Buffer: <span id="tapWithdrawBufferFluo" class="font-bold">0 FLUO</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="tapFluoWithdrawPulse(false)" class="tap-pop px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow cursor-pointer">PICCHIETTA</button>
-            <button onclick="tapFluoWithdrawPulse(true)" class="tap-pop px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow cursor-pointer">TAP + PRELEVA</button>
-          </div>
-        </div>
-
-        <p id="brainThought" class="text-xs mono text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-          Neural Thought Feed: Grok Bot collegato all'umanoide.
-        </p>
-      </section>
-
-      <section class="lg:col-span-7 card-white rounded-2xl p-5 flex flex-col justify-between space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div>
-            <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">POWER HUMANOID EXECUTION CORE</span>
-            <h2 class="text-lg font-bold text-slate-900">Trading Automatico Umanoide Avanzato</h2>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
-              <input id="autoExecTxCheckbox" type="checkbox" class="rounded text-sky-600" />
-              <span>Auto Pump.it</span>
-            </label>
-            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
-              <input id="autoExecExchangeCheckbox" type="checkbox" class="rounded text-indigo-600" />
-              <span>Auto Exchange</span>
-            </label>
-            <button id="autoTradeToggleBtn" onclick="toggleAutoTrading()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">
-              AUTO-TRADE: OFF
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mono">
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <label class="text-[10px] text-slate-500 block">RISCHIO / TRADE (%)</label>
-            <input id="riskPerTradePct" type="number" step="0.5" min="0.5" max="25" value="2.5" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-slate-900" onchange="recalcHumanoidPlan()" />
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <label class="text-[10px] text-slate-500 block">STOP LOSS (%)</label>
-            <input id="stopLossPct" type="number" step="0.5" min="0.5" max="50" value="3.0" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-rose-700" onchange="recalcHumanoidPlan()" />
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <label class="text-[10px] text-slate-500 block">TRAILING STOP (%)</label>
-            <input id="trailingStopPct" type="number" step="0.5" min="0.5" max="30" value="2.0" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-indigo-700" onchange="recalcHumanoidPlan()" />
-          </div>
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <label class="text-[10px] text-slate-500 block">MAX LOSS GIORNO (%)</label>
-            <input id="maxDailyLossPct" type="number" step="1" min="1" max="50" value="8" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-amber-700" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs mono">
-          <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200">
-            <div class="text-[10px] text-sky-700 font-bold">SIZE UMANOIDE (SOL)</div>
-            <div id="humanoidCalcSize" class="text-base font-bold text-slate-900 mt-0.5">0.0417 SOL</div>
-            <div id="humanoidRRBadge" class="text-[10px] text-sky-700 mt-0.5">R:R Target 1:3.0</div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-            <div class="text-[10px] text-emerald-700 font-bold">TP1 (40%)</div>
-            <div id="tp1Val" class="text-sm font-bold text-emerald-800 mt-0.5">+3.0%</div>
-            <div class="text-[10px] text-slate-600 mt-0.5">SL &rarr; Break-Even</div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-            <div class="text-[10px] text-emerald-700 font-bold">TP2 (35%)</div>
-            <div id="tp2Val" class="text-sm font-bold text-emerald-800 mt-0.5">+6.0%</div>
-            <div class="text-[10px] text-slate-600 mt-0.5">Attiva Trailing</div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200">
-            <div class="text-[10px] text-indigo-700 font-bold">TP3 (25%)</div>
-            <div id="tp3Val" class="text-sm font-bold text-indigo-800 mt-0.5">+10.0%</div>
-            <div class="text-[10px] text-slate-600 mt-0.5">Trend Runner</div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] mono uppercase text-slate-500">Segnale Umanoide</div>
-            <div id="signalActionDisplay" class="text-xl font-bold mono text-slate-900 mt-0.5">HOLD</div>
-            <div id="signalReasonDisplay" class="text-xs text-slate-600 mt-0.5">Confluenza in valutazione...</div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <div class="text-[10px] mono uppercase text-slate-500">Confidenza Neurale</div>
-            <div id="signalConfidenceDisplay" class="text-xl font-bold mono text-sky-600 mt-0.5">0.0%</div>
-            <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden"><div id="confidenceBar" class="bg-sky-600 h-full transition-all duration-300" style="width: 0%"></div></div>
-          </div>
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-            <div class="text-[10px] mono uppercase text-slate-500">Kill-Switch &amp; PnL</div>
-            <div class="flex items-center justify-between mt-1">
-              <span id="dailyPnlDisplay" class="text-sm font-bold mono text-emerald-600">PnL: +$0.00</span>
-              <button onclick="resetDailyProtection()" class="text-[11px] mono underline text-slate-600 hover:text-slate-900">Reset</button>
-            </div>
-            <div id="killSwitchStatus" class="text-[11px] mono text-emerald-700">Kill-Switch: ARMATO</div>
-          </div>
-        </div>
-
-        <div class="bg-slate-950 text-slate-100 rounded-2xl p-3.5">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] mono uppercase text-sky-400 font-bold">Real Execution &amp; Grok Bot Log</span>
-            <button onclick="clearStream()" class="text-[11px] mono text-slate-400 hover:text-white">Pulisci</button>
-          </div>
-          <div id="signalStream" class="mono text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
-        </div>
-      </section>
-    </div>
-
     <!-- RIGA 4: POSIZIONI APERTE -->
-    <section class="card-white rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+    <section class="neon-card rounded-2xl p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-3">
         <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">OPEN POSITIONS DESK</span>
-          <h2 class="text-xl font-bold text-slate-900">Tabella Posizioni Aperte (FLUO On-Chain &amp; Exchange)</h2>
+          <span class="text-[11px] mono uppercase tracking-wider neon-text-blue font-bold">OPEN POSITIONS DESK</span>
+          <h2 class="text-xl font-bold text-white">Tabella Posizioni Aperte (FLUO On-Chain &amp; Exchange)</h2>
         </div>
-        <button onclick="syncAllOpenPositions()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Sincronizza Posizioni Reali</button>
+        <button onclick="syncAllOpenPositions()" class="px-3.5 py-2 rounded-xl neon-btn-cyan text-xs font-bold">Sincronizza Posizioni</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs mono">
           <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+            <tr class="border-b border-cyan-400/20 text-slate-400 uppercase text-[11px]">
               <th class="py-2.5 px-3">Origine / Asset</th>
               <th class="py-2.5 px-3">Lato / Size</th>
               <th class="py-2.5 px-3">Prezzo Medio</th>
@@ -415,56 +503,56 @@
               <th class="py-2.5 px-3 text-right">Gestione</th>
             </tr>
           </thead>
-          <tbody id="openPositionsTableBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="openPositionsTableBody" class="divide-y divide-slate-800/80"></tbody>
         </table>
       </div>
     </section>
 
     <!-- RIGA 5: TABELLA PRELIEVO TRAMITE INDIRIZZO PER TOKEN FLUO + PICCHIETTAMENTO -->
-    <section class="card-white rounded-2xl p-6 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+    <section class="neon-card rounded-2xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-4">
         <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-emerald-600 font-bold">REAL SPL TOKEN WITHDRAWAL — FLUO</span>
-          <h2 class="text-xl font-bold text-slate-900">Tabella Prelievo Token FLUO tramite Indirizzo Wallet</h2>
-          <p class="text-xs mono text-slate-500 mt-0.5">
-            Mint FLUO: <span class="text-slate-800">{{ fluo_mint }}</span> &bull; Saldo Reale FLUO: <span id="withdrawAvailFluo" class="text-emerald-700 font-bold">0.00 FLUO</span>
+          <span class="text-[11px] mono uppercase tracking-wider text-emerald-300 font-bold">REAL SPL TOKEN WITHDRAWAL — FLUO</span>
+          <h2 class="text-xl font-bold text-white">Tabella Prelievo Token FLUO tramite Indirizzo Wallet</h2>
+          <p class="text-xs mono text-slate-400 mt-0.5">
+            Mint FLUO: <span class="text-cyan-200">{{ fluo_mint }}</span> &bull; Saldo Reale FLUO: <span id="withdrawAvailFluo" class="text-emerald-300 font-bold">0.00 FLUO</span>
           </p>
         </div>
-        <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-2xl">
+        <div class="flex items-center gap-3 bg-emerald-950/35 border border-emerald-400/35 px-4 py-2.5 rounded-2xl">
           <div class="text-xs mono">
-            <div class="text-emerald-800 font-bold">Picchiettamento Prelievo FLUO</div>
-            <div class="text-emerald-700">Carico: <strong id="tapWithdrawAmountLabel">500 FLUO</strong></div>
+            <div class="text-emerald-200 font-bold">Picchiettamento Prelievo FLUO</div>
+            <div class="text-emerald-300">Carico: <strong id="tapWithdrawAmountLabel">500 FLUO</strong></div>
           </div>
-          <button onclick="tapFluoWithdrawPulse(false)" class="tap-pop px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">+ PICCHIETTA</button>
+          <button onclick="tapFluoWithdrawPulse(false)" class="tap-pop px-3 py-2 rounded-xl neon-btn-cyan text-xs font-bold cursor-pointer">+ PICCHIETTA</button>
           <button onclick="executeFluoWithdraw(document.getElementById('withdrawDestInput').value.trim(), parseFloat(document.getElementById('withdrawAmountInput').value || 0))"
-                  class="tap-pop px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-300 text-xs font-bold cursor-pointer">PRELEVA ORA</button>
+                  class="tap-pop px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer">PRELEVA ORA</button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-black/65 p-4 rounded-2xl border border-cyan-400/20">
         <div class="md:col-span-2">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Etichetta</label>
-          <input id="withdrawLabelInput" type="text" value="Wallet Prelievo FLUO" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono" />
+          <label class="block text-xs font-bold text-slate-300 mb-1">Etichetta</label>
+          <input id="withdrawLabelInput" type="text" value="Wallet Prelievo FLUO" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono" />
         </div>
         <div class="md:col-span-5">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Indirizzo Solana di Prelievo FLUO</label>
-          <input id="withdrawDestInput" type="text" value="{{ fluo_dest }}" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs mono text-slate-900" />
+          <label class="block text-xs font-bold text-slate-300 mb-1">Indirizzo Solana di Prelievo FLUO</label>
+          <input id="withdrawDestInput" type="text" value="{{ fluo_dest }}" class="w-full neon-input rounded-xl px-3.5 py-2 text-xs mono text-cyan-200" />
         </div>
         <div class="md:col-span-2">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Importo FLUO</label>
-          <input id="withdrawAmountInput" type="number" step="1" min="0.000001" value="500" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono font-bold text-slate-900" oninput="updateTapWithdrawLabel()" />
+          <label class="block text-xs font-bold text-slate-300 mb-1">Importo FLUO</label>
+          <input id="withdrawAmountInput" type="number" step="1" min="0.000001" value="500" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono font-bold text-emerald-300" oninput="updateTapWithdrawLabel()" />
         </div>
         <div class="md:col-span-3 flex gap-2">
-          <button onclick="saveWithdrawAddressRow()" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Salva Indirizzo</button>
+          <button onclick="saveWithdrawAddressRow()" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-200 border border-cyan-400/35 text-xs font-bold transition">Salva</button>
           <button onclick="executeFluoWithdraw(document.getElementById('withdrawDestInput').value.trim(), parseFloat(document.getElementById('withdrawAmountInput').value || 0))"
-                  class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Invia Prelievo</button>
+                  class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">Invia</button>
         </div>
       </div>
 
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs mono">
           <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+            <tr class="border-b border-cyan-400/20 text-slate-400 uppercase text-[11px]">
               <th class="py-2.5 px-3">Etichetta</th>
               <th class="py-2.5 px-3">Indirizzo Prelievo FLUO</th>
               <th class="py-2.5 px-3">Importo Default</th>
@@ -472,96 +560,96 @@
               <th class="py-2.5 px-3 text-right">Azioni</th>
             </tr>
           </thead>
-          <tbody id="withdrawAddressesTableBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="withdrawAddressesTableBody" class="divide-y divide-slate-800/80"></tbody>
         </table>
       </div>
     </section>
 
     <!-- RIGA 6: PUMP.IT FLUO ONLY-CAPITAL DESK -->
-    <section class="card-white rounded-2xl p-6 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+    <section class="neon-card rounded-2xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-4">
         <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">PUMP.IT FLUO ONLY-CAPITAL DESK</span>
-          <h2 class="text-xl font-bold text-slate-900">Capitale Esclusivo Cripto FLUO su Pump.it</h2>
-          <p class="text-xs mono text-slate-500 mt-0.5">
-            Mint FLUO: <span class="text-slate-800 font-semibold">{{ fluo_mint }}</span> &bull; Indirizzo: <span class="text-sky-700 font-semibold">{{ fluo_dest }}</span>
+          <span class="text-[11px] mono uppercase tracking-wider neon-text-cyan font-bold">PUMP.IT FLUO ONLY-CAPITAL DESK</span>
+          <h2 class="text-xl font-bold text-white">Capitale Esclusivo Cripto FLUO su Pump.it</h2>
+          <p class="text-xs mono text-slate-400 mt-0.5">
+            Mint FLUO: <span class="text-cyan-200 font-semibold">{{ fluo_mint }}</span> &bull; Indirizzo: <span class="text-purple-300 font-semibold">{{ fluo_dest }}</span>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-4 text-right mono">
           <div>
-            <div class="text-[11px] text-slate-500">Capitale FLUO Dedicato</div>
-            <div id="fluoDedicatedCapDisplay" class="text-sm font-bold text-emerald-600">0.0500 SOL</div>
+            <div class="text-[11px] text-slate-400">Capitale FLUO Dedicato</div>
+            <div id="fluoDedicatedCapDisplay" class="text-sm font-bold text-emerald-300">0.0500 SOL</div>
           </div>
           <div>
-            <div class="text-[11px] text-slate-500">Saldo SOL Wallet</div>
-            <div id="walletSolBal" class="text-sm font-bold text-slate-900">0.0000 SOL</div>
+            <div class="text-[11px] text-slate-400">Saldo SOL Wallet</div>
+            <div id="walletSolBal" class="text-sm font-bold text-white">0.0000 SOL</div>
           </div>
           <div>
-            <div class="text-[11px] text-slate-500">Saldo Reale FLUO</div>
-            <div id="walletFluoBal" class="text-sm font-bold text-sky-600">0.00 FLUO</div>
+            <div class="text-[11px] text-slate-400">Saldo Reale FLUO</div>
+            <div id="walletFluoBal" class="text-sm font-bold neon-text-cyan">0.00 FLUO</div>
           </div>
           <div>
-            <div class="text-[11px] text-slate-500">Posizione Hold</div>
-            <div id="holdPositionBadge" class="text-sm font-bold text-indigo-600">HOLD LOCK</div>
+            <div class="text-[11px] text-slate-400">Posizione Hold</div>
+            <div id="holdPositionBadge" class="text-sm font-bold neon-text-violet">HOLD LOCK</div>
           </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-black/65 p-4 rounded-2xl border border-cyan-400/20">
         <div class="md:col-span-6">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Indirizzo Portafoglio FLUO</label>
-          <input id="fluoPortfolioInput" type="text" value="{{ fluo_dest }}" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono text-slate-900" />
+          <label class="block text-xs font-bold text-slate-300 mb-1">Indirizzo Portafoglio FLUO</label>
+          <input id="fluoPortfolioInput" type="text" value="{{ fluo_dest }}" class="w-full neon-input rounded-xl px-3.5 py-2.5 text-xs mono" />
         </div>
         <div class="md:col-span-3">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Capitale Solo FLUO (SOL)</label>
-          <input id="fluoOnlyCapitalInput" type="number" step="0.01" min="0.001" value="0.05" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs mono font-bold text-slate-900" onchange="recalcHumanoidPlan()" />
+          <label class="block text-xs font-bold text-slate-300 mb-1">Capitale Solo FLUO (SOL)</label>
+          <input id="fluoOnlyCapitalInput" type="number" step="0.01" min="0.001" value="0.05" class="w-full neon-input rounded-xl px-3.5 py-2.5 text-xs mono font-bold text-emerald-300" onchange="recalcHumanoidPlan()" />
         </div>
         <div class="md:col-span-3">
-          <button onclick="applyFluoPortfolio()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Collega Solo Capitale FLUO</button>
+          <button onclick="applyFluoPortfolio()" class="w-full py-2.5 px-4 rounded-xl neon-btn-cyan text-xs font-bold transition">Collega Capitale FLUO</button>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+        <div class="p-4 rounded-2xl bg-emerald-950/25 border border-emerald-400/30 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase text-emerald-800">1. Compra FLUO (Pump.it)</span>
-            <select id="buyDenomSelect" class="bg-white border border-emerald-300 rounded-lg px-2 py-1 text-xs mono text-slate-900">
+            <span class="text-xs font-bold uppercase text-emerald-300">1. Compra FLUO (Pump.it)</span>
+            <select id="buyDenomSelect" class="neon-input rounded-lg px-2 py-1 text-xs mono">
               <option value="true">Usa Capitale SOL</option>
               <option value="false">Quantità FLUO</option>
             </select>
           </div>
-          <button onclick="runFluoAction('buy')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">COMPRA FLUO SU PUMP.IT</button>
+          <button onclick="runFluoAction('buy')" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">COMPRA FLUO SU PUMP.IT</button>
         </div>
 
-        <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-3 flex flex-col justify-between">
+        <div class="p-4 rounded-2xl bg-purple-950/25 border border-purple-400/30 space-y-3 flex flex-col justify-between">
           <div>
-            <span class="text-xs font-bold uppercase text-indigo-800">2. Tieni (Hold Lock)</span>
-            <p class="text-xs text-slate-600 mt-1">Protegge la posizione <b>FLUO</b> impedendo vendite automatiche durante le oscillazioni.</p>
+            <span class="text-xs font-bold uppercase neon-text-violet">2. Tieni (Hold Lock)</span>
+            <p class="text-xs text-slate-400 mt-1">Protegge la posizione <b class="text-cyan-200">FLUO</b> impedendo vendite automatiche durante le oscillazioni.</p>
           </div>
-          <button id="holdLockBtn" onclick="toggleHoldLock()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">HOLD LOCK: ATTIVO</button>
+          <button id="holdLockBtn" onclick="toggleHoldLock()" class="w-full py-2.5 rounded-xl neon-btn-violet text-xs font-bold transition">HOLD LOCK: ATTIVO</button>
         </div>
 
-        <div class="p-4 rounded-2xl bg-rose-50/60 border border-rose-200 space-y-3">
+        <div class="p-4 rounded-2xl bg-rose-950/25 border border-rose-400/30 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase text-rose-800">3. Vendi FLUO</span>
-            <span class="text-[11px] mono text-rose-700">100% POSIZIONE</span>
+            <span class="text-xs font-bold uppercase text-rose-300">3. Vendi FLUO</span>
+            <span class="text-[11px] mono text-rose-300">100% POSIZIONE</span>
           </div>
-          <div class="text-xs text-slate-600 py-1.5">Liquida il 100% dei token FLUO del capitale collegato su Pump.it / Solana.</div>
-          <button onclick="runFluoAction('sell')" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">VENDI 100% FLUO</button>
+          <div class="text-xs text-slate-400 py-1.5">Liquida il 100% dei token FLUO del capitale collegato su Pump.it / Solana.</div>
+          <button onclick="runFluoAction('sell')" class="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition">VENDI 100% FLUO</button>
         </div>
       </div>
     </section>
 
     <!-- RIGA 7: TABELLA CHIAVI API EXCHANGE -->
-    <section id="apiKeysTableSection" class="card-white rounded-2xl p-6 space-y-4">
-      <div class="border-b border-slate-100 pb-3">
-        <span class="text-[11px] mono uppercase tracking-wider text-indigo-600 font-bold">EXCHANGE API VAULT</span>
-        <h2 class="text-xl font-bold text-slate-900">Tabella Chiavi API Collegate all'Exchange</h2>
+    <section id="apiKeysTableSection" class="neon-card rounded-2xl p-6 space-y-4">
+      <div class="border-b border-cyan-400/15 pb-3">
+        <span class="text-[11px] mono uppercase tracking-wider neon-text-violet font-bold">EXCHANGE API VAULT</span>
+        <h2 class="text-xl font-bold text-white">Tabella Chiavi API Collegate all'Exchange</h2>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-black/65 p-4 rounded-2xl border border-cyan-400/20">
         <div class="md:col-span-2">
-          <label class="text-xs font-bold text-slate-700 block mb-1">Exchange</label>
-          <select id="newExchangeName" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono font-semibold">
+          <label class="text-xs font-bold text-slate-300 block mb-1">Exchange</label>
+          <select id="newExchangeName" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono font-semibold">
             <option value="BingX">BingX</option>
             <option value="Bybit">Bybit</option>
             <option value="Binance">Binance</option>
@@ -569,28 +657,28 @@
           </select>
         </div>
         <div class="md:col-span-2">
-          <label class="text-xs font-bold text-slate-700 block mb-1">Ambiente</label>
-          <select id="newExchangeEnv" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono">
+          <label class="text-xs font-bold text-slate-300 block mb-1">Ambiente</label>
+          <select id="newExchangeEnv" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono">
             <option value="live">REAL MAINNET</option>
             <option value="vst">DEMO / VST</option>
           </select>
         </div>
         <div class="md:col-span-3">
-          <label class="text-xs font-bold text-slate-700 block mb-1">API Key</label>
-          <input id="newExchangeKey" type="password" placeholder="Inserisci API Key" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono" />
+          <label class="text-xs font-bold text-slate-300 block mb-1">API Key</label>
+          <input id="newExchangeKey" type="password" placeholder="Inserisci API Key" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono" />
         </div>
         <div class="md:col-span-3">
-          <label class="text-xs font-bold text-slate-700 block mb-1">Secret Key</label>
-          <input id="newExchangeSecret" type="password" placeholder="Inserisci Secret Key" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs mono" />
+          <label class="text-xs font-bold text-slate-300 block mb-1">Secret Key</label>
+          <input id="newExchangeSecret" type="password" placeholder="Inserisci Secret Key" class="w-full neon-input rounded-xl px-3 py-2 text-xs mono" />
         </div>
         <div class="md:col-span-2">
-          <button onclick="saveExchangeKeyRow()" class="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">Salva &amp; Collega</button>
+          <button onclick="saveExchangeKeyRow()" class="w-full py-2 px-3 rounded-xl neon-btn-cyan text-xs font-bold transition">Salva &amp; Collega</button>
         </div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs mono">
           <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+            <tr class="border-b border-cyan-400/20 text-slate-400 uppercase text-[11px]">
               <th class="py-2.5 px-3">Exchange</th>
               <th class="py-2.5 px-3">Ambiente</th>
               <th class="py-2.5 px-3">API Key</th>
@@ -598,30 +686,30 @@
               <th class="py-2.5 px-3 text-right">Azioni</th>
             </tr>
           </thead>
-          <tbody id="exchangeApiTableBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="exchangeApiTableBody" class="divide-y divide-slate-800/80"></tbody>
         </table>
       </div>
     </section>
 
     <!-- RIGA 8: MERCATO GLOBALE -->
-    <section id="multiMarketSection" class="card-white rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+    <section id="multiMarketSection" class="neon-card rounded-2xl p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-400/15 pb-3">
         <div>
-          <span class="text-[11px] mono uppercase tracking-wider text-sky-600 font-bold">GLOBAL MULTI-ASSET SCANNER</span>
-          <h2 class="text-xl font-bold text-slate-900">Mercato Globale: Cripto, Azioni, Materie Prime &amp; Indici</h2>
+          <span class="text-[11px] mono uppercase tracking-wider neon-text-cyan font-bold">GLOBAL MULTI-ASSET SCANNER</span>
+          <h2 class="text-xl font-bold text-white">Mercato Globale: Cripto, Azioni, Materie Prime &amp; Indici</h2>
         </div>
         <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-          <button onclick="setMarketFilter('ALL')" id="filter-ALL" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white">Tutti</button>
-          <button onclick="setMarketFilter('CRYPTO')" id="filter-CRYPTO" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Cripto</button>
-          <button onclick="setMarketFilter('STOCKS')" id="filter-STOCKS" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Azioni</button>
-          <button onclick="setMarketFilter('COMMODITIES')" id="filter-COMMODITIES" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Materie Prime</button>
-          <button onclick="setMarketFilter('INDICES')" id="filter-INDICES" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">Indici / FX</button>
+          <button onclick="setMarketFilter('ALL')" id="filter-ALL" class="px-3 py-1.5 rounded-xl neon-btn-cyan font-bold">Tutti</button>
+          <button onclick="setMarketFilter('CRYPTO')" id="filter-CRYPTO" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Cripto</button>
+          <button onclick="setMarketFilter('STOCKS')" id="filter-STOCKS" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Azioni</button>
+          <button onclick="setMarketFilter('COMMODITIES')" id="filter-COMMODITIES" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Materie Prime</button>
+          <button onclick="setMarketFilter('INDICES')" id="filter-INDICES" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40">Indici / FX</button>
         </div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs mono">
           <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+            <tr class="border-b border-cyan-400/20 text-slate-400 uppercase text-[11px]">
               <th class="py-2.5 px-3">Asset</th>
               <th class="py-2.5 px-3">Mercato</th>
               <th class="py-2.5 px-3">Prezzo</th>
@@ -631,7 +719,7 @@
               <th class="py-2.5 px-3 text-right">Esegui</th>
             </tr>
           </thead>
-          <tbody id="multiMarketTableBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="multiMarketTableBody" class="divide-y divide-slate-800/80"></tbody>
         </table>
       </div>
     </section>
@@ -695,6 +783,7 @@
       holdLocked: true,
       autoTrading: false,
       killSwitchTripped: false,
+      lastTradeTs: 0,
       tapCount: parseInt(localStorage.getItem("fluo_tap_count") || "0", 10),
       tapWithdrawBuffer: parseFloat(localStorage.getItem("fluo_tap_withdraw_buf") || "0"),
       marketFilter: "ALL",
@@ -731,6 +820,53 @@
       document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     }
 
+    // Cervello Operativo Evoluto a 4 lobi
+    function evolveBrainLobes(live) {
+      const buys = Number(live.txns24h?.buys || 0);
+      const sells = Number(live.txns24h?.sells || 0);
+      const totalTx = Math.max(1, buys + sells);
+      const buyRatio = buys / totalTx;
+      const chg = Number(live.priceChange24h || 0);
+      const liq = Number(live.liquidityUsd || 0);
+      const minRr = Math.max(1, parseFloat(document.getElementById("minRrInput")?.value || "2.5"));
+      const rrTarget = parseFloat((document.getElementById("tp3Val")?.textContent || "+8.8%").replace("%", "")) / Math.max(0.25, parseFloat(document.getElementById("stopLossPct")?.value || "2.5"));
+
+      const flowScore = Math.min(99, Math.max(35, Math.round(45 + buyRatio * 48 + Math.min(12, Math.max(-10, chg * 0.5)))));
+      const structScore = Math.min(98, Math.max(40, Math.round(55 + Math.min(30, liq / 2000) + (Math.abs(chg) > 2 ? 10 : 0))));
+      const riskScore = rrTarget >= minRr ? Math.min(99, Math.round(78 + (rrTarget - minRr) * 6)) : Math.max(35, Math.round(65 - (minRr - rrTarget) * 15));
+      const regimeLabel = Math.abs(chg) >= 6 ? "EXPANSION+" : (chg >= 0 ? "TREND+" : "DEFENSIVE");
+      const regimePct = Math.min(97, Math.max(45, Math.round(62 + Math.abs(chg) * 1.4)));
+
+      document.getElementById("lobeFlowScore").textContent = `${flowScore}%`;
+      document.getElementById("lobeFlowBar").style.width = `${flowScore}%`;
+      document.getElementById("lobeStructScore").textContent = `${structScore}%`;
+      document.getElementById("lobeStructBar").style.width = `${structScore}%`;
+      document.getElementById("lobeRiskScore").textContent = `${riskScore}%`;
+      document.getElementById("lobeRiskBar").style.width = `${riskScore}%`;
+      document.getElementById("lobeRegimeScore").textContent = regimeLabel;
+      document.getElementById("lobeRegimeBar").style.width = `${regimePct}%`;
+
+      const confluenza = Number(((flowScore * 0.35) + (structScore * 0.25) + (riskScore * 0.25) + (regimePct * 0.15)).toFixed(1));
+      let decision = "HOLD";
+      let reason = `Regime ${regimeLabel} | R:R ${rrTarget.toFixed(1)}x vs min ${minRr.toFixed(1)}x`;
+
+      if (state.killSwitchTripped) {
+        decision = "DEFENSIVE LOCK";
+        reason = "Kill-Switch giornaliero attivato: protezione capitale";
+      } else if (confluenza >= 76 && buyRatio >= 0.54 && chg >= -5) {
+        decision = confluenza >= 88 ? "EXECUTE LONG+" : "BUY";
+        reason = `4 Lobi allineati (${buys}B/${sells}S, R:R ${rrTarget.toFixed(1)}x)`;
+      } else if (confluenza >= 74 && (buyRatio <= 0.42 || chg <= -15)) {
+        decision = "SELL";
+        reason = `Pressione distributiva (${chg.toFixed(1)}%, R:R ${rrTarget.toFixed(1)}x)`;
+      }
+
+      document.getElementById("brainThought").textContent =
+        `Evolved Cortex [${regimeLabel}]: ${decision} (${confluenza}%) — Flusso ${flowScore}% | Struttura ${structScore}% | Kelly/Rischio ${riskScore}%.`;
+
+      return { action: decision, confidence: confluenza, reason };
+    }
+
     function selectGrokPrompt(id, autoRun = false) {
       const item = GROK_38_PROMPTS.find(p => p.id === id);
       if (!item) return;
@@ -755,14 +891,7 @@
         const res = await fetch("/api/grok/run", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            promptId: item.id,
-            title: item.title,
-            prompt: promptText,
-            symbol,
-            timeframe,
-            portfolio
-          })
+          body: JSON.stringify({ promptId: item.id, title: item.title, prompt: promptText, symbol, timeframe, portfolio })
         });
         const data = await res.json();
         state.lastGrokResult = data;
@@ -789,8 +918,7 @@
       document.getElementById("signalConfidenceDisplay").textContent = `${Number(r.confidence || 85).toFixed(1)}%`;
       document.getElementById("confidenceBar").style.width = `${r.confidence || 85}%`;
       document.getElementById("signalReasonDisplay").textContent = `Grok Bot ${r.symbol} (${r.tp1}/${r.tp2}/${r.tp3}, SL ${r.sl})`;
-      pushStream(`Piano Grok Bot (${r.side} ${r.symbol}) applicato all'umanoide.`, "buy");
-
+      pushStream(`Piano Grok Bot (${r.side} ${r.symbol}) applicato al cervello operativo.`, "buy");
       if (state.autoTrading && (r.symbol || "").includes("FLUO") && r.side === "BUY" && document.getElementById("autoExecTxCheckbox").checked) {
         await runFluoAction("buy", true);
       }
@@ -800,7 +928,7 @@
       state.promptCategory = cat;
       ["ALL", "SOCIAL", "ENTRY", "RISK", "MASTER"].forEach(c => {
         const btn = document.getElementById(`pcat-${c}`);
-        btn.className = c === cat ? "px-3 py-1 rounded-xl bg-slate-900 text-white" : "px-3 py-1 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200";
+        btn.className = c === cat ? "px-3 py-1 rounded-xl neon-btn-cyan font-bold" : "px-3 py-1 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40";
       });
       renderGrok38Prompts();
     }
@@ -811,18 +939,18 @@
 
       grid.innerHTML = items.map(p => {
         const num = String(p.id).padStart(2, "0");
-        const activeBorder = p.id === state.activePromptId ? "border-indigo-500 ring-2 ring-indigo-200" : "border-slate-200";
+        const activeStyle = p.id === state.activePromptId ? "border-cyan-400 shadow-[0_0_14px_rgba(0,245,212,0.22)]" : "border-cyan-400/15";
         return `
-          <div class="p-3.5 rounded-2xl bg-slate-50 border ${activeBorder} flex flex-col justify-between space-y-2.5">
+          <div class="p-3.5 rounded-2xl bg-black/70 border ${activeStyle} flex flex-col justify-between space-y-2.5">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] mono font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">#${num} &bull; ${p.cat}</span>
-                <button onclick="copyGrokPrompt(${p.id})" class="text-[11px] mono text-slate-600 hover:text-slate-900 underline">Copia</button>
+                <span class="text-[10px] mono font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 border border-purple-400/30">#${num} &bull; ${p.cat}</span>
+                <button onclick="copyGrokPrompt(${p.id})" class="text-[11px] mono text-cyan-300 hover:text-white underline">Copia</button>
               </div>
-              <div class="text-xs font-bold text-slate-900 mt-1.5">${p.title}</div>
-              <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">${p.prompt}</p>
+              <div class="text-xs font-bold text-white mt-1.5">${p.title}</div>
+              <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${p.prompt}</p>
             </div>
-            <button onclick="selectGrokPrompt(${p.id}, true)" class="w-full py-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
+            <button onclick="selectGrokPrompt(${p.id}, true)" class="w-full py-1.5 px-3 rounded-xl bg-cyan-400/15 hover:bg-cyan-400/25 text-cyan-200 border border-cyan-400/35 text-[11px] font-bold transition">
               Carica &amp; Esegui con Grok Bot
             </button>
           </div>
@@ -847,9 +975,9 @@
       const resetBtn = document.getElementById("resetBrainBtn");
       const titleEl = document.getElementById("visualCoreTitle");
       if (state.customPhotoDataUrl) {
-        imgEl.src = state.customPhotoDataUrl; imgEl.classList.remove("hidden"); svgEl.classList.add("hidden"); resetBtn.classList.remove("hidden"); titleEl.textContent = "Foto Core Attiva";
+        imgEl.src = state.customPhotoDataUrl; imgEl.classList.remove("hidden"); svgEl.classList.add("hidden"); resetBtn.classList.remove("hidden"); titleEl.textContent = "Foto Core Neon Attiva";
       } else {
-        imgEl.classList.add("hidden"); svgEl.classList.remove("hidden"); resetBtn.classList.add("hidden"); titleEl.textContent = "Cervello Umanoide 4K Fluo";
+        imgEl.classList.add("hidden"); svgEl.classList.remove("hidden"); resetBtn.classList.add("hidden"); titleEl.textContent = "Cervello Operativo Evoluto";
       }
     }
 
@@ -861,7 +989,7 @@
         state.customPhotoDataUrl = String(reader.result || "");
         try { localStorage.setItem("fluo_custom_photo", state.customPhotoDataUrl); } catch (e) {}
         applySavedCustomPhoto();
-        pushStream(`Foto caricata al posto del cervello (${file.name}).`, "buy");
+        pushStream(`Foto caricata nel core neon (${file.name}).`, "buy");
       };
       reader.readAsDataURL(file);
     }
@@ -877,10 +1005,10 @@
       container.innerHTML = "";
       fluoChart = LightweightCharts.createChart(container, {
         width: container.clientWidth || 800, height: 280,
-        layout: { background: { color: "#ffffff" }, textColor: "#334155", fontFamily: "JetBrains Mono, monospace" },
-        grid: { vertLines: { color: "#f1f5f9" }, horzLines: { color: "#f1f5f9" } },
-        rightPriceScale: { borderColor: "#e2e8f0", scaleMargins: { top: 0.15, bottom: 0.15 } },
-        timeScale: { borderColor: "#e2e8f0", timeVisible: true, secondsVisible: true }
+        layout: { background: { color: "#050811" }, textColor: "#94a3b8", fontFamily: "JetBrains Mono, monospace" },
+        grid: { vertLines: { color: "rgba(0, 245, 212, 0.06)" }, horzLines: { color: "rgba(0, 187, 249, 0.06)" } },
+        rightPriceScale: { borderColor: "rgba(0, 245, 212, 0.25)", scaleMargins: { top: 0.15, bottom: 0.15 } },
+        timeScale: { borderColor: "rgba(0, 245, 212, 0.25)", timeVisible: true, secondsVisible: true }
       });
       addFluoSeriesByMode();
       new ResizeObserver(() => { if (fluoChart && container.clientWidth > 0) fluoChart.resize(container.clientWidth, 280); }).observe(container);
@@ -890,15 +1018,15 @@
       if (!fluoChart) return;
       if (fluoSeries) { fluoChart.removeSeries(fluoSeries); fluoSeries = null; }
       fluoSeries = state.chartMode === "line"
-        ? fluoChart.addSeries(LightweightCharts.LineSeries, { color: "#0284c7", lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } })
-        : fluoChart.addSeries(LightweightCharts.AreaSeries, { lineColor: "#0284c7", topColor: "rgba(56, 189, 248, 0.35)", bottomColor: "rgba(56, 189, 248, 0.02)", lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } });
+        ? fluoChart.addSeries(LightweightCharts.LineSeries, { color: "#00f5d4", lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } })
+        : fluoChart.addSeries(LightweightCharts.AreaSeries, { lineColor: "#00f5d4", topColor: "rgba(0, 245, 212, 0.34)", bottomColor: "rgba(155, 93, 229, 0.02)", lineWidth: 2.5, priceFormat: { type: "price", precision: 8, minMove: 0.00000001 } });
       if (state.fluoHistory.length > 0) fluoSeries.setData(state.fluoHistory);
     }
 
     function switchFluoChartMode(mode) {
       state.chartMode = mode;
-      document.getElementById("chartModeAreaBtn").className = mode === "area" ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold" : "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold";
-      document.getElementById("chartModeLineBtn").className = mode === "line" ? "px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold" : "px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold";
+      document.getElementById("chartModeAreaBtn").className = mode === "area" ? "px-2.5 py-1 rounded-lg neon-btn-cyan font-bold" : "px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-700 font-bold";
+      document.getElementById("chartModeLineBtn").className = mode === "line" ? "px-2.5 py-1 rounded-lg neon-btn-cyan font-bold" : "px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-700 font-bold";
       addFluoSeriesByMode();
     }
 
@@ -922,16 +1050,22 @@
       const canvas = document.getElementById("synapseCanvas");
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
-      const nodes = Array.from({ length: 30 }, () => ({ x: 105 + Math.random() * 170, y: 44 + Math.random() * 124, vx: (Math.random() - 0.5) * 1.2, vy: (Math.random() - 0.5) * 1.2 }));
+      const nodes = Array.from({ length: 34 }, () => ({ x: 105 + Math.random() * 170, y: 44 + Math.random() * 124, vx: (Math.random() - 0.5) * 1.3, vy: (Math.random() - 0.5) * 1.3 }));
       function step() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         for (let i = 0; i < nodes.length; i++) {
           const n = nodes[i]; n.x += n.vx; n.y += n.vy;
           if (n.x < 98 || n.x > 282) n.vx *= -1; if (n.y < 38 || n.y > 172) n.vy *= -1;
-          ctx.beginPath(); ctx.arc(n.x, n.y, 2.5, 0, Math.PI * 2); ctx.fillStyle = "rgba(14, 165, 233, 0.85)"; ctx.fill();
+          ctx.beginPath(); ctx.arc(n.x, n.y, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 === 0 ? "rgba(0, 245, 212, 0.9)" : "rgba(199, 125, 255, 0.85)";
+          ctx.fill();
           for (let j = i + 1; j < nodes.length; j++) {
             const m = nodes[j]; const dist = Math.hypot(n.x - m.x, n.y - m.y);
-            if (dist < 46) { ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y); ctx.strokeStyle = `rgba(56, 189, 248, ${0.38 * (1 - dist / 46)})`; ctx.lineWidth = 1.15; ctx.stroke(); }
+            if (dist < 48) {
+              ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(m.x, m.y);
+              ctx.strokeStyle = `rgba(0, 245, 212, ${0.42 * (1 - dist / 48)})`;
+              ctx.lineWidth = 1.15; ctx.stroke();
+            }
           }
         }
         requestAnimationFrame(step);
@@ -942,34 +1076,40 @@
     function pushStream(msg, level = "info") {
       const box = document.getElementById("signalStream");
       const ts = new Date().toLocaleTimeString("it-IT");
-      const color = level === "buy" ? "text-emerald-400" : level === "sell" ? "text-rose-400" : level === "err" ? "text-amber-400" : "text-sky-300";
+      const color = level === "buy" ? "text-emerald-300" : level === "sell" ? "text-rose-400" : level === "err" ? "text-amber-300" : "text-cyan-300";
       const row = document.createElement("div");
       row.innerHTML = `<span class="text-slate-500">[${ts}]</span> <span class="${color}">${msg}</span>`;
       box.prepend(row);
-      document.getElementById("brainThought").textContent = `Neural Thought Feed: ${msg}`;
     }
 
     function clearStream() { document.getElementById("signalStream").innerHTML = ""; }
 
     function recalcHumanoidPlan() {
       const cap = Math.max(0.001, parseFloat(document.getElementById("fluoOnlyCapitalInput").value || state.fluoDedicatedCapital));
-      const riskPct = Math.max(0.5, parseFloat(document.getElementById("riskPerTradePct").value || "2.5"));
-      const slPct = Math.max(0.5, parseFloat(document.getElementById("stopLossPct").value || "3.0"));
-      const trailPct = Math.max(0.5, parseFloat(document.getElementById("trailingStopPct").value || "2.0"));
+      const riskPct = Math.max(0.25, parseFloat(document.getElementById("riskPerTradePct").value || "2.0"));
+      const slPct = Math.max(0.25, parseFloat(document.getElementById("stopLossPct").value || "2.5"));
+      const trailPct = Math.max(0.25, parseFloat(document.getElementById("trailingStopPct").value || "1.8"));
+      const lev = Math.max(1, parseInt(document.getElementById("proLeverageInput").value || "15", 10));
+      const minRr = Math.max(1, parseFloat(document.getElementById("minRrInput").value || "2.5"));
+      const slip = parseFloat(document.getElementById("maxSlippageInput").value || "12.0");
+      const cd = parseInt(document.getElementById("tradeCooldownSec").value || "30", 10);
+
       state.fluoDedicatedCapital = cap;
       document.getElementById("fluoDedicatedCapDisplay").textContent = `${cap.toFixed(4)} SOL`;
-      document.getElementById("humanoidCalcSize").textContent = `${Math.min(cap, (cap * (riskPct / 100)) / (slPct / 100)).toFixed(4)} SOL`;
-      document.getElementById("humanoidRRBadge").textContent = `R:R Target 1:3.0 | Trail ${trailPct}%`;
+      const calcSolSize = Math.min(cap, (cap * (riskPct / 100)) / (slPct / 100));
+      document.getElementById("humanoidCalcSize").textContent = `${calcSolSize.toFixed(4)} SOL`;
+      document.getElementById("humanoidRRBadge").textContent = `R:R ${minRr.toFixed(1)}x | ${lev}x | Slip ${slip}% | CD ${cd}s`;
       document.getElementById("tp1Val").textContent = `+${(slPct * 1.0).toFixed(1)}%`;
       document.getElementById("tp2Val").textContent = `+${(slPct * 2.0).toFixed(1)}%`;
-      document.getElementById("tp3Val").textContent = `+${(slPct * 3.5).toFixed(1)}%`;
+      document.getElementById("tp3Val").textContent = `+${(slPct * Math.max(2.5, minRr * 1.4)).toFixed(1)}%`;
     }
 
     function resetDailyProtection() {
       state.simulatedPnlUsd = 0; state.killSwitchTripped = false;
       document.getElementById("dailyPnlDisplay").textContent = "PnL: +$0.00";
-      document.getElementById("dailyPnlDisplay").className = "text-sm font-bold mono text-emerald-600";
+      document.getElementById("dailyPnlDisplay").className = "text-sm font-bold mono text-emerald-300";
       document.getElementById("killSwitchStatus").textContent = "Kill-Switch: ARMATO";
+      document.getElementById("killSwitchStatus").className = "text-[11px] mono text-emerald-300";
     }
 
     function updateTapWithdrawLabel() {
@@ -1019,19 +1159,19 @@
     function renderWithdrawAddressesTable() {
       const tbody = document.getElementById("withdrawAddressesTableBody");
       if (!state.withdrawAddresses.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-500">Nessun indirizzo di prelievo FLUO salvato.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400">Nessun indirizzo di prelievo FLUO salvato.</td></tr>`;
         return;
       }
       tbody.innerHTML = state.withdrawAddresses.map(w => `
         <tr>
-          <td class="py-2.5 px-3 font-bold text-slate-900">${w.label}</td>
-          <td class="py-2.5 px-3 text-sky-700">${w.address.slice(0, 8)}...${w.address.slice(-6)}</td>
-          <td class="py-2.5 px-3 font-bold text-slate-900">${Number(w.amount).toLocaleString("en-US")} FLUO</td>
-          <td class="py-2.5 px-3 text-emerald-700">${w.lastStatus}</td>
+          <td class="py-2.5 px-3 font-bold text-white">${w.label}</td>
+          <td class="py-2.5 px-3 text-cyan-300">${w.address.slice(0, 8)}...${w.address.slice(-6)}</td>
+          <td class="py-2.5 px-3 font-bold text-emerald-300">${Number(w.amount).toLocaleString("en-US")} FLUO</td>
+          <td class="py-2.5 px-3 text-slate-300">${w.lastStatus}</td>
           <td class="py-2.5 px-3 text-right space-x-1.5">
-            <button onclick="selectWithdrawRow(${w.id})" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">Usa</button>
-            <button onclick="executeFluoWithdraw('${w.address}', ${w.amount}, ${w.id})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Preleva FLUO</button>
-            <button onclick="deleteWithdrawRow(${w.id})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Elimina</button>
+            <button onclick="selectWithdrawRow(${w.id})" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-200 border border-cyan-400/30 font-semibold">Usa</button>
+            <button onclick="executeFluoWithdraw('${w.address}', ${w.amount}, ${w.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Preleva</button>
+            <button onclick="deleteWithdrawRow(${w.id})" class="px-2.5 py-1 rounded-lg bg-rose-950/60 text-rose-300 border border-rose-400/30 font-semibold">Elimina</button>
           </td>
         </tr>
       `).join("");
@@ -1115,7 +1255,7 @@
         list.push({
           id: "fluo-spot", source: "SOLANA / PUMP.IT", asset: "FLUO", side: "LONG SPOT",
           size: `${state.realFluoBalance.toLocaleString("en-US", { maximumFractionDigits: 2 })} FLUO`,
-          entry: curPrice, tp: "+8% / +15%", sl: state.holdLocked ? "HOLD LOCK" : "-3.0%",
+          entry: curPrice, tp: "+8% / +15%", sl: state.holdLocked ? "HOLD LOCK" : "-2.5%",
           pnlUsd: state.realFluoBalance * curPrice, status: state.holdLocked ? "HOLD LOCK" : "ATTIVA"
         });
       }
@@ -1149,23 +1289,23 @@
     function renderOpenPositionsTable() {
       const tbody = document.getElementById("openPositionsTableBody");
       if (!state.openPositions.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-500">Nessuna posizione aperta rilevata.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400">Nessuna posizione aperta rilevata.</td></tr>`;
         return;
       }
       tbody.innerHTML = state.openPositions.map(pos => {
         const entryFmt = pos.entry < 0.01 ? `$${pos.entry.toFixed(8)}` : `$${pos.entry.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-        const pnlColor = pos.pnlUsd >= 0 ? "text-emerald-600" : "text-rose-600";
+        const pnlColor = pos.pnlUsd >= 0 ? "text-emerald-300" : "text-rose-400";
         return `
           <tr>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${pos.asset} <span class="text-[10px] text-slate-500">(${pos.source})</span></td>
-            <td class="py-2.5 px-3 font-bold ${pos.side.includes("LONG") ? "text-emerald-600" : "text-rose-600"}">${pos.side} &bull; ${pos.size}</td>
-            <td class="py-2.5 px-3 text-slate-800">${entryFmt}</td>
-            <td class="py-2.5 px-3 text-sky-700">${pos.tp} / SL: ${pos.sl}</td>
+            <td class="py-2.5 px-3 font-bold text-white">${pos.asset} <span class="text-[10px] text-slate-400">(${pos.source})</span></td>
+            <td class="py-2.5 px-3 font-bold ${pos.side.includes("LONG") ? "text-emerald-300" : "text-rose-400"}">${pos.side} &bull; ${pos.size}</td>
+            <td class="py-2.5 px-3 text-cyan-200">${entryFmt}</td>
+            <td class="py-2.5 px-3 text-sky-300">${pos.tp} / SL: ${pos.sl}</td>
             <td class="py-2.5 px-3 font-bold ${pnlColor}">${pos.pnlUsd >= 0 ? "+" : ""}$${pos.pnlUsd.toFixed(2)}</td>
-            <td class="py-2.5 px-3 font-bold text-indigo-700">${pos.status}</td>
+            <td class="py-2.5 px-3 font-bold text-purple-300">${pos.status}</td>
             <td class="py-2.5 px-3 text-right space-x-1">
-              <button onclick="pushStream('Break-Even impostato su ${pos.asset}.', 'info')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">Break-Even</button>
-              <button onclick="runFluoAction('sell')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Chiudi</button>
+              <button onclick="pushStream('Break-Even impostato su ${pos.asset}.', 'info')" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-200 border border-cyan-400/30 font-semibold">Break-Even</button>
+              <button onclick="runFluoAction('sell')" class="px-2 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold">Chiudi</button>
             </td>
           </tr>
         `;
@@ -1234,20 +1374,6 @@
       renderOpenPositionsTable();
     }
 
-    function computePrecisionSignal(live) {
-      const buys = Number(live.txns24h?.buys || 0), sells = Number(live.txns24h?.sells || 0);
-      const buyRatio = buys / Math.max(1, buys + sells), chg = Number(live.priceChange24h || 0);
-      let action = "HOLD", confidence = 68, reason = "Confluenza neutra — monitoraggio TP/SL";
-      if (buyRatio >= 0.56 || chg > 4) {
-        action = "BUY"; confidence = Math.min(97, Math.round(72 + Math.max(0, buyRatio - 0.5) * 60 + Math.max(0, chg) * 0.4));
-        reason = `Momentum FLUO (${buys}B/${sells}S, var ${chg >= 0 ? "+" : ""}${chg.toFixed(1)}%)`;
-      } else if (buyRatio <= 0.42 || chg < -18) {
-        action = "SELL"; confidence = Math.min(95, Math.round(70 + Math.abs(Math.min(0, chg)) * 0.5));
-        reason = `Pressione ribassista (${chg.toFixed(1)}%)`;
-      }
-      return { action, confidence, reason };
-    }
-
     async function forceFluoTick() { await pollFluoAndEvaluate(); }
 
     async function pollFluoAndEvaluate() {
@@ -1265,25 +1391,33 @@
         const badge = document.getElementById("liveFluoChangeBadge");
         const dispChg = price > 0 ? chg : marketAssets[0].change;
         badge.textContent = `${dispChg >= 0 ? "+" : ""}${dispChg.toFixed(2)}%`;
-        badge.className = `px-2.5 py-0.5 rounded-full text-xs mono font-bold ${dispChg >= 0 ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`;
+        badge.className = `px-2.5 py-0.5 rounded-full text-xs mono font-bold ${dispChg >= 0 ? "bg-emerald-400/15 text-emerald-300 border border-emerald-400/40" : "bg-rose-500/15 text-rose-300 border border-rose-400/40"}`;
         document.getElementById("liveFluoMcap").textContent = `$${mcap.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
         document.getElementById("liveFluoLiq").textContent = `$${liq.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
         document.getElementById("liveFluoVol").textContent = `$${vol.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
         document.getElementById("liveFluoTxns").textContent = `${buys} / ${sells}`;
         pushFluoPricePoint(activePrice);
 
-        const sig = computePrecisionSignal(data);
+        const sig = evolveBrainLobes(data);
         const actEl = document.getElementById("signalActionDisplay");
         actEl.textContent = sig.action;
-        actEl.className = `text-xl font-bold mono mt-0.5 ${sig.action === "BUY" ? "text-emerald-600" : sig.action === "SELL" ? "text-rose-600" : "text-indigo-600"}`;
+        actEl.className = `text-xl font-bold mono mt-0.5 ${sig.action.includes("BUY") || sig.action.includes("LONG") ? "text-emerald-300" : sig.action === "SELL" ? "text-rose-400" : "neon-text-cyan"}`;
         document.getElementById("signalReasonDisplay").textContent = sig.reason;
         document.getElementById("signalConfidenceDisplay").textContent = `${sig.confidence.toFixed(1)}%`;
         document.getElementById("confidenceBar").style.width = `${sig.confidence}%`;
         renderMultiMarketTable();
 
-        if (state.autoTrading && !state.killSwitchTripped && sig.confidence >= 72) {
-          if (sig.action === "BUY" && document.getElementById("autoExecTxCheckbox").checked) await runFluoAction("buy", true);
-          else if (sig.action === "SELL" && !state.holdLocked && document.getElementById("autoExecTxCheckbox").checked) await runFluoAction("sell", true);
+        const cooldownMs = Math.max(0, parseInt(document.getElementById("tradeCooldownSec")?.value || "30", 10)) * 1000;
+        const cooldownOk = (Date.now() - state.lastTradeTs) >= cooldownMs;
+
+        if (state.autoTrading && !state.killSwitchTripped && cooldownOk && sig.confidence >= 76) {
+          if ((sig.action === "BUY" || sig.action === "EXECUTE LONG+") && document.getElementById("autoExecTxCheckbox").checked) {
+            state.lastTradeTs = Date.now();
+            await runFluoAction("buy", true);
+          } else if (sig.action === "SELL" && !state.holdLocked && document.getElementById("autoExecTxCheckbox").checked) {
+            state.lastTradeTs = Date.now();
+            await runFluoAction("sell", true);
+          }
         }
       } catch (e) { pushFluoPricePoint(marketAssets[0].price); }
     }
@@ -1293,10 +1427,11 @@
       const pubkey = state.portfolioAddress || FLUO_DEST_DEFAULT;
       const amt = action === "buy" ? state.fluoDedicatedCapital : "100%";
       const denom = document.getElementById("buyDenomSelect").value;
+      const slip = Math.max(1, parseFloat(document.getElementById("maxSlippageInput")?.value || "12"));
       try {
         const resp = await fetch("/api/fluo/build-tx", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ publicKey: pubkey, action, amount: amt, denominatedInSol: action === "buy" ? denom : "false", slippage: 15, priorityFee: 0.0005, pool: "auto" })
+          body: JSON.stringify({ publicKey: pubkey, action, amount: amt, denominatedInSol: action === "buy" ? denom : "false", slippage: slip, priorityFee: 0.0005, pool: "auto" })
         });
         const data = await resp.json();
         if (!resp.ok || !data.txBase64) { pushStream(data.error || "Errore transazione FLUO.", "err"); return; }
@@ -1314,7 +1449,9 @@
       state.autoTrading = !state.autoTrading;
       const btn = document.getElementById("autoTradeToggleBtn");
       btn.textContent = `AUTO-TRADE: ${state.autoTrading ? "ON" : "OFF"}`;
-      btn.className = state.autoTrading ? "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shadow" : "px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow";
+      btn.className = state.autoTrading
+        ? "px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition shadow-[0_0_16px_rgba(244,63,94,0.45)]"
+        : "px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-[0_0_16px_rgba(16,185,129,0.45)]";
     }
 
     function saveExchangeKeyRow() {
@@ -1339,7 +1476,7 @@
           if (data.code === 0 && data.data?.balance) {
             const bal = parseFloat(data.data.balance.balance || 0).toFixed(2);
             item.status = `Collegato (${bal} USDT)`;
-            document.getElementById("apiDot").className = "w-2 h-2 rounded-full bg-emerald-500";
+            document.getElementById("apiDot").className = "w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
             document.getElementById("apiStatusText").textContent = `BingX ${item.env.toUpperCase()}: ${bal} USDT`;
             await syncAllOpenPositions();
           } else { item.status = `Errore: ${data.msg || "credenziali"}`; }
@@ -1358,18 +1495,18 @@
     function renderExchangeApiTable() {
       const tbody = document.getElementById("exchangeApiTableBody");
       if (!state.exchangeKeys.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-slate-500 text-center">Nessuna chiave API salvata.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 px-3 text-slate-400 text-center">Nessuna chiave API salvata.</td></tr>`;
         return;
       }
       tbody.innerHTML = state.exchangeKeys.map(item => `
         <tr>
-          <td class="py-2.5 px-3 font-bold text-slate-900">${item.exchange}</td>
-          <td class="py-2.5 px-3 uppercase text-slate-600">${item.env}</td>
-          <td class="py-2.5 px-3 text-slate-600">${item.apiKey.slice(0, 4)}••••${item.apiKey.slice(-4)}</td>
-          <td class="py-2.5 px-3 font-semibold ${item.status.startsWith("Collegato") ? "text-emerald-600" : "text-sky-700"}">${item.status}</td>
+          <td class="py-2.5 px-3 font-bold text-white">${item.exchange}</td>
+          <td class="py-2.5 px-3 uppercase text-cyan-300">${item.env}</td>
+          <td class="py-2.5 px-3 text-slate-400">${item.apiKey.slice(0, 4)}••••${item.apiKey.slice(-4)}</td>
+          <td class="py-2.5 px-3 font-semibold ${item.status.startsWith("Collegato") ? "text-emerald-300" : "text-sky-300"}">${item.status}</td>
           <td class="py-2.5 px-3 text-right space-x-2">
-            <button onclick="connectExchangeRow(${item.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold">Collega</button>
-            <button onclick="deleteExchangeRow(${item.id})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Elimina</button>
+            <button onclick="connectExchangeRow(${item.id})" class="px-2.5 py-1 rounded-lg neon-btn-cyan text-xs font-bold">Collega</button>
+            <button onclick="deleteExchangeRow(${item.id})" class="px-2.5 py-1 rounded-lg bg-rose-950/60 text-rose-300 border border-rose-400/30 font-semibold">Elimina</button>
           </td>
         </tr>
       `).join("");
@@ -1378,10 +1515,11 @@
     async function executeExchangeOrder(symbol, side, quantity = 0.001) {
       const bx = state.exchangeKeys.find(x => x.exchange === "BingX");
       if (!bx) { pushStream("Collega prima una chiave API BingX.", "err"); return; }
+      const lev = Math.max(1, parseInt(document.getElementById("proLeverageInput")?.value || "15", 10));
       try {
-        const res = await fetch("/api/bingx/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: bx.apiKey, secretKey: bx.secretKey, envMode: bx.env, symbol, side, quantity, leverage: 20 }) });
+        const res = await fetch("/api/bingx/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: bx.apiKey, secretKey: bx.secretKey, envMode: bx.env, symbol, side, quantity, leverage: lev }) });
         const data = await res.json();
-        if (data.code === 0) { pushStream(`Ordine Exchange ${side} ${symbol} eseguito!`, "buy"); setTimeout(syncAllOpenPositions, 1500); }
+        if (data.code === 0) { pushStream(`Ordine Exchange ${side} ${symbol} (${lev}x) eseguito!`, "buy"); setTimeout(syncAllOpenPositions, 1500); }
         else { pushStream(`Ordine ${symbol}: ${data.msg || "risposta API"}`, "err"); }
       } catch (e) { pushStream("Errore invio ordine Exchange.", "err"); }
     }
@@ -1390,7 +1528,7 @@
       state.marketFilter = cat;
       ["ALL", "CRYPTO", "STOCKS", "COMMODITIES", "INDICES"].forEach(c => {
         const btn = document.getElementById(`filter-${c}`);
-        btn.className = c === cat ? "px-3 py-1.5 rounded-xl bg-slate-900 text-white" : "px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200";
+        btn.className = c === cat ? "px-3 py-1.5 rounded-xl neon-btn-cyan font-bold" : "px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 hover:border-cyan-400/40";
       });
       renderMultiMarketTable();
     }
@@ -1403,16 +1541,16 @@
         const conf = Math.min(96, Math.max(58, Math.round(70 + Math.abs(a.change) * 2.2)));
         const priceStr = a.price < 0.01 ? `$${a.price.toFixed(8)}` : `$${a.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         const actionBtn = a.isFluo
-          ? `<button onclick="runFluoAction('buy')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">Compra FLUO</button>`
-          : `<button onclick="executeExchangeOrder('${a.exchangeSymbol}', '${sig === "SELL" ? "SELL" : "BUY"}', 0.001)" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">${sig === "SELL" ? "Vendi" : "Compra"}</button>`;
+          ? `<button onclick="runFluoAction('buy')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Compra FLUO</button>`
+          : `<button onclick="executeExchangeOrder('${a.exchangeSymbol}', '${sig === "SELL" ? "SELL" : "BUY"}', 0.001)" class="px-2.5 py-1 rounded-lg neon-btn-cyan text-xs font-bold">${sig === "SELL" ? "Vendi" : "Compra"}</button>`;
         return `
           <tr>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${a.symbol} <span class="font-normal text-slate-500">(${a.name})</span></td>
-            <td class="py-2.5 px-3 text-slate-600">${a.category}</td>
-            <td class="py-2.5 px-3 font-semibold text-slate-900">${priceStr}</td>
-            <td class="py-2.5 px-3 font-bold ${a.change >= 0 ? "text-emerald-600" : "text-rose-600"}">${a.change >= 0 ? "+" : ""}${a.change.toFixed(2)}%</td>
-            <td class="py-2.5 px-3 font-bold ${sig === "BUY" ? "text-emerald-600" : sig === "SELL" ? "text-rose-600" : "text-indigo-600"}">${sig}</td>
-            <td class="py-2.5 px-3 text-sky-700 font-bold">${conf}%</td>
+            <td class="py-2.5 px-3 font-bold text-white">${a.symbol} <span class="font-normal text-slate-400">(${a.name})</span></td>
+            <td class="py-2.5 px-3 text-slate-400">${a.category}</td>
+            <td class="py-2.5 px-3 font-semibold text-cyan-200">${priceStr}</td>
+            <td class="py-2.5 px-3 font-bold ${a.change >= 0 ? "text-emerald-300" : "text-rose-400"}">${a.change >= 0 ? "+" : ""}${a.change.toFixed(2)}%</td>
+            <td class="py-2.5 px-3 font-bold ${sig === "BUY" ? "text-emerald-300" : sig === "SELL" ? "text-rose-400" : "text-purple-300"}">${sig}</td>
+            <td class="py-2.5 px-3 text-sky-300 font-bold">${conf}%</td>
             <td class="py-2.5 px-3 text-right">${actionBtn}</td>
           </tr>
         `;
@@ -1436,7 +1574,7 @@
     syncAllOpenPositions();
     setInterval(pollFluoAndEvaluate, 4000);
     setInterval(refreshPortfolioBalances, 12000);
-    pushStream("Grok Bot Console e 38 Prompt Pro attivi e pronti all'esecuzione.", "buy");
+    pushStream("Dashboard Neon Fluo V4 avviata: 4 lobi cerebrali attivi, parametri pro e 38 prompt Grok.", "buy");
   </script>
 </body>
 </html>
