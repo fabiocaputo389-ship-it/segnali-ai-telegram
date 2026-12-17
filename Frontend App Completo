@@ -1,0 +1,393 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+Wallet, Plus, ArrowDownToLine, Gift, Repeat2, Mail, BarChart2,
+History, Flame, Copy, Check, Lock, Unlock, AlertCircle
+} from 'lucide-react';
+​const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:10000';
+​const NETWORKS = [
+{ id: 'solana', name: 'Solana', symbol: 'SOL' },
+{ id: 'ethereum', name: 'Ethereum', symbol: 'ETH' },
+{ id: 'base', name: 'Base', symbol: 'BASE' },
+{ id: 'bnb', name: 'BNB Chain', symbol: 'BNB' },
+{ id: 'polygon', name: 'Polygon', symbol: 'POL' }
+];
+​const LEVELS = [
+{ level: 1, name: 'Bonding Curve', maxMcap: 69000, exchanges: 'PromoCripto' },
+{ level: 2, name: 'DEX', maxMcap: 250000, exchanges: 'Raydium / Uniswap' },
+{ level: 3, name: 'Tier-2 CEX', maxMcap: 1000000, exchanges: 'MEXC / Gate' },
+{ level: 4, name: 'Tier-1 CEX', maxMcap: 10000000, exchanges: 'Bybit / OKX' },
+{ level: 5, name: 'Colossi', maxMcap: 50000000, exchanges: 'Binance / Coinbase' }
+];
+​export default function App() {
+const [view, setView] = useState('home');
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState('');
+const [toast, setToast] = useState('');
+const [copied, setCopied] = useState(false);
+​const [market, setMarket] = useState({
+SOL: { priceEur: 185.5, change24h: 2.4 },
+ETH: { priceEur: 3250, change24h: 1.8 },
+BASE: { priceEur: 3250, change24h: 1.8 },
+BNB: { priceEur: 610, change24h: -0.6 },
+POL: { priceEur: 0.58, change24h: 3.1 }
+});
+​const [currentUser, setCurrentUser] = useState('marco_sol');
+const [accounts, setAccounts] = useState({});
+const [tokens, setTokens] = useState([]);
+const [posts, setPosts] = useState([]);
+const [messages, setMessages] = useState([]);
+const [orders, setOrders] = useState([]);
+​const [newToken, setNewToken] = useState({
+name: '', ticker: '', network: 'solana', description: '',
+extraFeePct: 2, holderSplitPct: 50, devBuy: 0.2
+});
+​const [regForm, setRegForm] = useState({ handle: '', name: '', refCode: '' });
+const [withdrawForm, setWithdrawForm] = useState({ symbol: 'SOL', address: '', amount: '0.5' });
+const [postText, setPostText] = useState('');
+const [dmTo, setDmTo] = useState('napoli_100x');
+const [dmText, setDmText] = useState('');
+​const notify = (msg) => {
+setToast(msg);
+setTimeout(() => setToast(''), 3200);
+};
+​async function api(path, options = {}) {
+const res = await fetch(${API_URL}${path}, {
+headers: { 'Content-Type': 'application/json', 'x-user-handle': currentUser },
+...options
+});
+const data = await res.json();
+if (!res.ok) throw new Error(data.detail || data.error || 'Errore API');
+return data;
+}
+​async function loadBootstrap() {
+try {
+setError('');
+const params = new URLSearchParams(window.location.search);
+const ref = params.get('ref');
+if (ref) setRegForm(prev => ({ ...prev, refCode: ref.toUpperCase() }));
+​const [boot, mkt] = await Promise.all([
+fetch(${API_URL}/api/bootstrap).then(r => r.json()),
+fetch(${API_URL}/api/market).then(r => r.json()).catch(() => null)
+]);
+setAccounts(boot.accounts || {});
+setTokens(boot.tokens || []);
+setPosts(boot.posts || []);
+setMessages(boot.messages || []);
+setOrders(boot.orders || []);
+if (mkt?.market) setMarket(mkt.market);
+} catch (e) {
+setError(Backend non raggiungibile (${API_URL}): ${e.message});
+} finally {
+setLoading(false);
+}
+}
+​useEffect(() => {
+loadBootstrap();
+const timer = setInterval(() => {
+fetch(${API_URL}/api/market)
+.then(r => r.json())
+.then(d => d?.market && setMarket(d.market))
+.catch(() => {});
+}, 10000);
+return () => clearInterval(timer);
+}, []);
+​const activeAcc = accounts[currentUser] || {
+handle: currentUser,
+name: currentUser,
+referralCode: 'PROMO100',
+referrals: [],
+rewards: [],
+following: [],
+balances: { SOL: 0, ETH: 0, BASE: 0, BNB: 0, POL: 0 },
+withdrawals: []
+};
+​const referralLink = ${window.location.origin}/?ref=${activeAcc.referralCode};
+​const portfolioValueEur = useMemo(() => {
+return Object.entries(activeAcc.balances || {}).reduce((sum, [sym, bal]) => {
+return sum + Number(bal || 0) * (market[sym]?.priceEur || 0);
+}, 0);
+}, [activeAcc, market]);
+​async function handleCreateToken(e) {
+e.preventDefault();
+try {
+await api('/api/tokens', { method: 'POST', body: JSON.stringify(newToken) });
+setNewToken({ name: '', ticker: '', network: 'solana', description: '', extraFeePct: 2, holderSplitPct: 50, devBuy: 0.2 });
+notify('Token creato e salvato su DB!');
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​async function handleTrade(tokenId, side, amount = 0.5) {
+try {
+await api(/api/tokens/${tokenId}/trade, { method: 'POST', body: JSON.stringify({ side, amount }) });
+notify(${side === 'buy' ? 'Acquisto' : 'Vendita'} eseguito!);
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​async function handlePromote(tokenId) {
+try {
+await api(/api/tokens/${tokenId}/promote, { method: 'POST' });
+notify('Token promosso al livello successivo!');
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​async function handleWithdraw(e) {
+e.preventDefault();
+try {
+await api('/api/withdrawals', { method: 'POST', body: JSON.stringify(withdrawForm) });
+notify('Prelievo completato!');
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​async function handleRegister(e) {
+e.preventDefault();
+try {
+const res = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(regForm) });
+setCurrentUser(res.handle);
+setRegForm({ handle: '', name: '', refCode: '' });
+notify(Account @${res.handle} registrato!);
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​async function handleCreatePost(e) {
+e.preventDefault();
+if (!postText.trim()) return;
+try {
+await api('/api/posts', { method: 'POST', body: JSON.stringify({ text: postText }) });
+setPostText('');
+notify('Post pubblicato!');
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​async function handleSendDm(e) {
+e.preventDefault();
+if (!dmText.trim()) return;
+try {
+await api('/api/messages', { method: 'POST', body: JSON.stringify({ to: dmTo, text: dmText }) });
+setDmText('');
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​async function handleFollow(target) {
+try {
+await api('/api/follow', { method: 'POST', body: JSON.stringify({ target }) });
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​async function handleClaimReward(rewardId) {
+try {
+await api('/api/referrals/claim', { method: 'POST', body: JSON.stringify({ rewardId }) });
+notify('Bonus referral riscattato!');
+await loadBootstrap();
+} catch (e) { notify(e.message); }
+}
+​return (
+<div className="min-h-screen bg-[#15161e] text-slate-100 pb-16">
+{toast && (
+<div className="fixed bottom-4 right-4 z-50 bg-emerald-950 border border-green-500 text-green-200 px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl">
+{toast}
+</div>
+)}
+​<header className="sticky top-0 z-40 bg-[#15161e]/95 border-b border-slate-800">
+<div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+<button onClick={() => setView('home')} className="font-black text-lg text-white">
+Promo<span className="text-green-400">Cripto</span>.it
+</button>
+<nav className="flex items-center gap-1 text-xs font-bold overflow-x-auto">
+{[
+['home', 'Esplora', Flame],
+['create', 'Crea', Plus],
+['feed', 'Post', Repeat2],
+['messages', 'DM', Mail],
+['portfolio', 'Portafoglio', BarChart2],
+['referrals', 'Inviti', Gift],
+['withdraw', 'Preleva', ArrowDownToLine],
+['account', 'Account', Wallet],
+['orders', 'Ordini', History]
+].map(([id, label, Icon]) => (
+<button key={id} onClick={() => setView(id)} className={px-2.5 py-1.5 rounded-lg flex items-center gap-1 ${view === id ? 'bg-green-500 text-black' : 'bg-slate-900 text-slate-300'}}>
+<Icon className="w-3.5 h-3.5" /> {label}
+</button>
+))}
+</nav>
+<div className="text-xs font-mono text-green-400 whitespace-nowrap">
+@{currentUser} • {(activeAcc.balances?.SOL || 0).toFixed(2)} SOL
+</div>
+</div>
+<div className="bg-[#0d0e14] border-t border-slate-800 px-4 py-1 text-[11px] font-mono flex gap-4 overflow-x-auto">
+{Object.entries(market).map(([sym, m]) => (
+<span key={sym}><strong>{sym}</strong> €{m.priceEur} <span className={m.change24h >= 0 ? 'text-green-400' : 'text-red-400'}>({m.change24h}%)</span></span>
+))}
+</div>
+</header>
+​<main className="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+{error && (
+<div className="bg-red-950/70 border border-red-500/50 text-red-200 p-3 rounded-xl text-xs font-mono flex items-center gap-2">
+<AlertCircle className="w-4 h-4 shrink-0" /> {error}
+</div>
+)}
+​{loading ? (
+<div className="text-sm font-mono text-slate-400">Caricamento dati dal server...</div>
+) : view === 'home' ? (
+<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+{tokens.map(t => {
+const lvl = LEVELS[(t.current_level || 1) - 1] || LEVELS[0];
+const nextLvl = LEVELS[t.current_level] || null;
+const progress = nextLvl ? Math.min(100, (t.market_cap_eur / lvl.maxMcap) * 100) : 100;
+const canPromote = Boolean(nextLvl && progress >= 100);
+return (
+<div key={t.id} className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-4 space-y-3">
+<div className="flex items-center justify-between">
+<div>
+<div className="font-black text-white">{t.name} <span className="text-amber-400 font-mono text-xs">${t.ticker}</span></div>
+<div className="text-[11px] font-mono text-slate-400">{t.network.toUpperCase()} • {t.contract_address.slice(0, 10)}...</div>
+</div>
+<span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-green-400">LV.{t.current_level}</span>
+</div>
+<p className="text-xs text-slate-300">{t.description}</p>
+<div className="text-[11px] font-mono flex justify-between">
+<span>MC: €{Number(t.market_cap_eur).toLocaleString('it-IT')}</span>
+<span>Split: {t.holder_split_pct}% H / {100 - t.holder_split_pct}% Dev</span>
+</div>
+<div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+<div className="h-full bg-green-500" style={{ width: ${progress}% }} />
+</div>
+<div className="flex gap-2">
+<button onClick={() => handleTrade(t.id, 'buy', 0.5)} className="flex-1 bg-green-500 text-black font-black text-xs py-2 rounded-lg">Compra 0.5</button>
+<button onClick={() => handleTrade(t.id, 'sell', 1000000)} className="flex-1 bg-red-500 text-white font-black text-xs py-2 rounded-lg">Vendi 1M</button>
+{nextLvl && (
+<button onClick={() => handlePromote(t.id)} className={px-2.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1 ${canPromote ? 'bg-amber-400 text-black' : 'bg-slate-800 text-slate-500'}}>
+{canPromote ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />} Promo
+</button>
+)}
+</div>
+</div>
+);
+})}
+</div>
+) : view === 'create' ? (
+<form onSubmit={handleCreateToken} className="max-w-lg bg-[#1b1d28] border border-slate-800 rounded-2xl p-5 space-y-3">
+<h1 className="text-lg font-black">Crea Cripto Multi-Chain</h1>
+<input required value={newToken.name} onChange={e => setNewToken({ ...newToken, name: e.target.value })} placeholder="Nome" className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+<input required value={newToken.ticker} onChange={e => setNewToken({ ...newToken, ticker: e.target.value.toUpperCase() })} placeholder="Ticker" className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" />
+<select value={newToken.network} onChange={e => setNewToken({ ...newToken, network: e.target.value })} className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm">
+{NETWORKS.map(n => <option key={n.id} value={n.id}>{n.name} ({n.symbol})</option>)}
+</select>
+<textarea value={newToken.description} onChange={e => setNewToken({ ...newToken, description: e.target.value })} placeholder="Descrizione" className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+<div className="grid grid-cols-2 gap-3 text-xs font-mono">
+<label>Fee Extra: {newToken.extraFeePct}%<input type="range" min="0" max="5" step="0.5" value={newToken.extraFeePct} onChange={e => setNewToken({ ...newToken, extraFeePct: Number(e.target.value) })} className="w-full" /></label>
+<label>Split Holders: {newToken.holderSplitPct}%<input type="range" min="0" max="100" step="10" value={newToken.holderSplitPct} onChange={e => setNewToken({ ...newToken, holderSplitPct: Number(e.target.value) })} className="w-full" /></label>
+</div>
+<button className="w-full bg-green-500 text-black font-black py-2.5 rounded-xl text-sm">Lancia Token</button>
+</form>
+) : view === 'portfolio' ? (
+<div className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-5 space-y-3">
+<h1 className="text-xl font-black">Portafoglio • Controvalore Live: €{portfolioValueEur.toFixed(2)}</h1>
+<div className="grid grid-cols-2 sm:grid-cols-5 gap-3 font-mono text-xs">
+{Object.entries(activeAcc.balances || {}).map(([sym, bal]) => (
+<div key={sym} className="bg-[#0e0f14] border border-slate-800 rounded-xl p-3">
+<div className="text-slate-400">{sym}</div>
+<div className="text-base font-black text-white">{Number(bal).toFixed(4)}</div>
+<div className="text-green-400">≈ €{(Number(bal) * (market[sym]?.priceEur || 0)).toFixed(2)}</div>
+</div>
+))}
+</div>
+</div>
+) : view === 'withdraw' ? (
+<form onSubmit={handleWithdraw} className="max-w-md bg-[#1b1d28] border border-slate-800 rounded-2xl p-5 space-y-3">
+<h1 className="text-lg font-black">Preleva Fondi</h1>
+<select value={withdrawForm.symbol} onChange={e => setWithdrawForm({ ...withdrawForm, symbol: e.target.value })} className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono">
+{NETWORKS.map(n => <option key={n.symbol} value={n.symbol}>{n.symbol} ({Number(activeAcc.balances?.[n.symbol] || 0).toFixed(4)})</option>)}
+</select>
+<input required value={withdrawForm.address} onChange={e => setWithdrawForm({ ...withdrawForm, address: e.target.value })} placeholder="Indirizzo wallet destinazione" className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" />
+<input required type="number" step="any" value={withdrawForm.amount} onChange={e => setWithdrawForm({ ...withdrawForm, amount: e.target.value })} className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" />
+<button className="w-full bg-amber-400 text-black font-black py-2.5 rounded-xl text-sm">Conferma Prelievo</button>
+</form>
+) : view === 'referrals' ? (
+<div className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-5 space-y-4">
+<h1 className="text-xl font-black">Inviti & Referral</h1>
+<div className="flex gap-2">
+<input readOnly value={referralLink} className="flex-1 bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono" />
+<button onClick={() => { navigator.clipboard?.writeText(referralLink); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="bg-slate-800 px-4 rounded-lg text-xs font-bold flex items-center gap-1">
+{copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />} Copia
+</button>
+</div>
+<div className="space-y-2">
+{(activeAcc.rewards || []).map(r => (
+<div key={r.id} className="flex items-center justify-between bg-[#0e0f14] border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono">
+<span>{r.type} +{r.sol} SOL (da @{r.from_handle})</span>
+{r.claimed ? <span className="text-green-400">Accredito OK</span> : <button onClick={() => handleClaimReward(r.id)} className="bg-amber-400 text-black font-bold px-2.5 py-1 rounded">Riscatta</button>}
+</div>
+))}
+</div>
+</div>
+) : view === 'feed' ? (
+<div className="max-w-2xl space-y-4">
+<form onSubmit={handleCreatePost} className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-4 flex gap-2">
+<input value={postText} onChange={e => setPostText(e.target.value)} placeholder="Scrivi un post per tutti gli utenti..." className="flex-1 bg-[#0e0f14] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+<button className="bg-green-500 text-black font-black px-4 rounded-xl text-xs">Pubblica</button>
+</form>
+{posts.map(p => (
+<div key={p.id} className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-4 space-y-2">
+<div className="flex justify-between text-xs font-mono">
+<strong className="text-green-400">@{p.author}</strong>
+{p.author !== currentUser && (
+<button onClick={() => handleFollow(p.author)} className="text-amber-300">{activeAcc.following?.includes(p.author) ? 'Seguito' : '+ Segui'}</button>
+)}
+</div>
+<p className="text-sm">{p.text}</p>
+</div>
+))}
+</div>
+) : view === 'messages' ? (
+<div className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-4 space-y-3">
+<div className="flex gap-2 items-center">
+<span className="text-xs font-mono text-slate-400">Destinatario:</span>
+<select value={dmTo} onChange={e => setDmTo(e.target.value)} className="bg-[#0e0f14] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono">
+{Object.keys(accounts).filter(h => h !== currentUser).map(h => <option key={h} value={h}>@{h}</option>)}
+</select>
+</div>
+<div className="space-y-2 max-h-72 overflow-y-auto">
+{messages.filter(m => (m.from_handle === currentUser && m.to_handle === dmTo) || (m.from_handle === dmTo && m.to_handle === currentUser)).map(m => (
+<div key={m.id} className={text-xs px-3 py-2 rounded-xl max-w-md ${m.from_handle === currentUser ? 'bg-green-500 text-black ml-auto font-bold' : 'bg-[#0e0f14] border border-slate-800'}}>
+{m.text}
+</div>
+))}
+</div>
+<form onSubmit={handleSendDm} className="flex gap-2">
+<input value={dmText} onChange={e => setDmText(e.target.value)} placeholder="Scrivi un messaggio..." className="flex-1 bg-[#0e0f14] border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+<button className="bg-green-500 text-black font-black px-4 rounded-xl text-xs">Invia</button>
+</form>
+</div>
+) : view === 'account' ? (
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-4 space-y-2">
+<h2 className="font-black">Cambia Account</h2>
+{Object.keys(accounts).map(h => (
+<button key={h} onClick={() => { setCurrentUser(h); notify(Accesso come @${h}); }} className={w-full text-left px-3 py-2 rounded-xl border text-xs font-mono ${h === currentUser ? 'border-green-500 bg-green-500/10' : 'border-slate-800 bg-[#0e0f14]'}}>
+@{h}
+</button>
+))}
+</div>
+<form onSubmit={handleRegister} className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-4 space-y-2.5">
+<h2 className="font-black">Registra Nuovo Account</h2>
+<input required value={regForm.handle} onChange={e => setRegForm({ ...regForm, handle: e.target.value })} placeholder="handle (es. roma_trader)" className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+<input required value={regForm.name} onChange={e => setRegForm({ ...regForm, name: e.target.value })} placeholder="Nome" className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+<input value={regForm.refCode} onChange={e => setRegForm({ ...regForm, refCode: e.target.value.toUpperCase() })} placeholder="Codice invito (opzionale)" className="w-full bg-[#0e0f14] border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" />
+<button className="w-full bg-green-500 text-black font-black py-2.5 rounded-xl text-sm">Crea Account (+1.5 SOL con invito)</button>
+</form>
+</div>
+) : (
+<div className="bg-[#1b1d28] border border-slate-800 rounded-2xl p-4">
+<h2 className="font-black mb-2">Storico Ordini</h2>
+{orders.map(o => (
+<div key={o.id} className="text-xs font-mono py-2 border-b border-slate-800 flex justify-between">
+<span>@{o.user_handle} • {o.side.toUpperCase()} {o.ticker}</span>
+<span>{Number(o.amount_native).toFixed(3)} {o.symbol}</span>
+</div>
+))}
+</div>
+)}
+</main>
+</div>
+);
+}
