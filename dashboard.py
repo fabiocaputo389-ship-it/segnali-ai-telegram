@@ -4,6 +4,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Scanner Trading VIP Fabio — Dashboard</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg: #0b0f17;
@@ -13,7 +14,6 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       --muted: #8fa1b8;
       --green: #16a34a;
       --green-soft: rgba(22, 163, 74, 0.16);
-      --red-soft: rgba(220, 38, 38, 0.16);
     }
     * { box-sizing: border-box; }
     body {
@@ -21,50 +21,50 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       font-family: Inter, system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px;
+      padding: 16px;
     }
     .wrap { max-width: 1200px; margin: 0 auto; }
     .top {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; margin-bottom: 20px;
+      gap: 12px; margin-bottom: 18px;
     }
-    h1 { margin: 0; font-size: 1.4rem; }
-    .sub { color: var(--muted); font-size: 0.9rem; }
+    h1 { margin: 0; font-size: 1.3rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
     .badge {
-      padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+      padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.8rem;
       border: 1px solid var(--border);
     }
     .live { background: var(--green-soft); color: #4ade80; border-color: rgba(74, 222, 128, 0.35); }
     .sim { background: rgba(217, 119, 6, 0.18); color: #fbbf24; }
     .grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px; margin-bottom: 20px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 18px;
     }
     .card {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px;
+      border-radius: 12px; padding: 12px;
     }
-    .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .val { font-size: 1.35rem; font-weight: 700; margin-top: 6px; }
+    .label { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .val { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
     .pos { color: #4ade80; }
     .neg { color: #f87171; }
     .panel {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 16px; margin-bottom: 18px;
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
     }
-    .panel h2 { margin: 0 0 12px; font-size: 1.05rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+    .panel h2 { margin: 0 0 10px; font-size: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; }
     .bar-wrap {
-      width: 110px; height: 9px; background: #1e293b; border-radius: 999px; overflow: hidden;
+      width: 90px; height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden;
     }
     .bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #16a34a); }
     .kv {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 10px; font-size: 0.88rem;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 8px; font-size: 0.82rem;
     }
-    .kv div { background: #0e1420; padding: 10px; border-radius: 8px; border: 1px solid #1d2738; }
+    .kv div { background: #0e1420; padding: 8px; border-radius: 8px; border: 1px solid #1d2738; }
     code { color: #93c5fd; }
     .table-scroll { overflow-x: auto; }
   </style>
@@ -98,10 +98,10 @@ DASHBOARD_HTML = """<!DOCTYPE html>
               <th>Lato</th>
               <th>Conf.</th>
               <th>Entry</th>
-              <th>TP1 / TP2 / TP3</th>
+              <th>TP1/TP2/TP3</th>
               <th>SL</th>
               <th>ROE</th>
-              <th>Avanzamento TP3</th>
+              <th>Avanzamento</th>
               <th>Stato</th>
             </tr>
           </thead>
@@ -119,6 +119,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   </div>
 
   <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      const tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+    }
+
     function fmt(n) {
       if (n === null || n === undefined || Number.isNaN(Number(n))) return "-";
       const v = Number(n);
@@ -142,7 +148,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         }
 
         document.getElementById("meta").textContent =
-          `Servizio: ${d.config.render.service} · TF: ${d.config.trading.timeframe} · Ultimo agg.: ${new Date().toLocaleTimeString()}`;
+          `Servizio: ${d.config.render.service} · TF: ${d.config.trading.timeframe} · Agg.: ${new Date().toLocaleTimeString()}`;
 
         document.getElementById("balance").textContent = `${Number(d.balance_usdt || 0).toFixed(2)} USDT`;
         document.getElementById("activeCount").textContent = d.active_signals.length;
