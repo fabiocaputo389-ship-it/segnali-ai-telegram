@@ -3,7 +3,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BingX Pro Scanner — Dashboard</title>
+  <title>Scanner Trading VIP Fabio — Dashboard</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -73,7 +73,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>BingX Pro Scanner &amp; Auto-Trader</h1>
+        <h1>Scanner Trading VIP Fabio</h1>
         <div class="sub" id="meta">Caricamento stato...</div>
       </div>
       <div class="badge sim" id="modeBadge">STATO</div>
