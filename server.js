@@ -4,7 +4,16 @@ const path = require("path");
 
 const PORT = process.env.PORT || 10000;
 const HOST = "0.0.0.0";
-const INDEX_PATH = path.join(__dirname, "index.html");
+
+const CANDIDATES = [
+  path.join(__dirname, "index.html"),
+  path.join(__dirname, "public", "index.html"),
+  path.join(__dirname, "dist", "index.html")
+];
+
+function findIndexFile() {
+  return CANDIDATES.find((p) => fs.existsSync(p));
+}
 
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || "/").split("?")[0];
@@ -15,8 +24,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  fs.readFile(INDEX_PATH, (err, data) => {
+  const indexPath = findIndexFile();
+  if (!indexPath) {
+    console.error("index.html non trovato. File in __dirname:", fs.readdirSync(__dirname));
+    res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Errore nel caricamento di index.html");
+    return;
+  }
+
+  fs.readFile(indexPath, (err, data) => {
     if (err) {
+      console.error("Errore lettura index.html:", err.message);
       res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Errore nel caricamento di index.html");
       return;
