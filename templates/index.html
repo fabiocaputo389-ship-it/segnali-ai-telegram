@@ -1,12 +1,756 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PromoCripto.it — Launchpad Multi-Chain & Social</title>
+<title>VIP Trading Scanner & Sala Segnali Pro — 4K Ultra 3D Edition</title>
+<style>
+  :root {
+    --bg: #03050a;
+    --bg-2: #070b14;
+    --card: rgba(10, 16, 30, 0.78);
+    --border: rgba(0, 240, 255, 0.18);
+    --cyan: #00f0ff;
+    --purple: #8b5cf6;
+    --green: #00ff9d;
+    --red: #ff3366;
+    --gold: #ffbe0b;
+    --text: #e6f1ff;
+    --muted: #7f92b0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  html, body {
+    background: radial-gradient(circle at 15% 15%, rgba(139,92,246,0.14), transparent 35%),
+                radial-gradient(circle at 85% 20%, rgba(0,240,255,0.12), transparent 35%),
+                radial-gradient(circle at 50% 90%, rgba(0,255,157,0.08), transparent 40%),
+                var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: linear-gradient(rgba(0,240,255,0.03) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(0,240,255,0.03) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(circle at center, black 40%, transparent 95%);
+  }
+  .app { position: relative; z-index: 1; max-width: 1680px; margin: 0 auto; padding: 14px; }
+
+  /* Header */
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 18px; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(12,20,38,0.9), rgba(6,10,20,0.85));
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+    backdrop-filter: blur(14px);
+    margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    display: grid; place-items: center; font-weight: 900; color: #03050a;
+    box-shadow: 0 0 24px rgba(0,240,255,0.45);
+  }
+  .brand h1 { font-size: 1.05rem; letter-spacing: 0.6px; }
+  .brand h1 span { color: var(--cyan); }
+  .brand small { color: var(--muted); font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; }
+  .header-stats { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .pill {
+    padding: 6px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* Tabs */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tab-btn {
+    padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(10,16,30,0.7); color: var(--muted); cursor: pointer; font-weight: 600;
+    font-size: 0.84rem; transition: all 0.2s ease; backdrop-filter: blur(8px);
+  }
+  .tab-btn:hover { color: var(--text); border-color: rgba(0,240,255,0.4); }
+  .tab-btn.active {
+    color: #03050a; background: linear-gradient(135deg, var(--cyan), #4cc9f0);
+    border-color: var(--cyan); box-shadow: 0 0 22px rgba(0,240,255,0.4);
+  }
+
+  /* 3D Glass Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+    transform-style: preserve-3d;
+    transition: transform 0.16s ease, border-color 0.2s ease;
+  }
+  .card:hover { border-color: rgba(0,240,255,0.38); }
+  .card h2 {
+    font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--cyan); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Layouts */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  .grid-terminal { display: grid; grid-template-columns: 280px 1fr 310px; gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 1200px) {
+    .grid-terminal { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) { .grid-4 { grid-template-columns: 1fr; } }
+
+  /* Buttons & Inputs */
+  .btn {
+    padding: 8px 14px; border-radius: 10px; border: none; cursor: pointer;
+    font-weight: 700; font-size: 0.8rem; transition: all 0.18s ease;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--cyan), var(--purple)); color: #fff; }
+  .btn-green { background: linear-gradient(135deg, #00ff9d, #00c47a); color: #03150e; }
+  .btn-red { background: linear-gradient(135deg, #ff3366, #d91448); color: #fff; }
+  .btn-ghost { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid rgba(255,255,255,0.14); }
+  .btn-turbo {
+    background: linear-gradient(135deg, #ffbe0b, #ff3366); color: #03050a;
+    box-shadow: 0 0 22px rgba(255,190,11,0.4);
+  }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+  input, select {
+    width: 100%; padding: 8px 10px; border-radius: 9px;
+    background: rgba(3,6,14,0.85); color: var(--text);
+    border: 1px solid rgba(0,240,255,0.22); font-size: 0.82rem; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--cyan); }
+
+  /* Lists & Tables */
+  .list-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 10px; border-radius: 10px; margin-bottom: 6px;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .list-item:hover, .list-item.active {
+    background: rgba(0,240,255,0.1); border-color: rgba(0,240,255,0.45);
+  }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .gold { color: var(--gold); }
+  .muted { color: var(--muted); }
+  .badge {
+    padding: 2px 7px; border-radius: 6px; font-size: 0.68rem; font-weight: 700;
+    text-transform: uppercase; display: inline-block;
+  }
+  .badge-long { background: rgba(0,255,157,0.16); color: var(--green); border: 1px solid rgba(0,255,157,0.35); }
+  .badge-short { background: rgba(255,51,102,0.16); color: var(--red); border: 1px solid rgba(255,51,102,0.35); }
+  .badge-pump { background: rgba(139,92,246,0.2); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.4); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  th, td { padding: 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.7rem; }
+
+  canvas#chartCanvas {
+    width: 100%; height: 320px; display: block; border-radius: 12px;
+    background: linear-gradient(180deg, rgba(4,8,18,0.95), rgba(6,12,26,0.98));
+    border: 1px solid rgba(0,240,255,0.16);
+  }
+
+  .progress { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 4px; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.3s ease; }
+
+  .log-box {
+    max-height: 220px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 0.74rem;
+    background: rgba(2,5,12,0.8); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;
+  }
+  .log-line { margin-bottom: 4px; line-height: 1.4; }
+  .bot-avatar {
+    width: 78px; height: 78px; margin: 0 auto 10px; display: grid; place-items: center;
+    border-radius: 50%; background: radial-gradient(circle, rgba(0,240,255,0.18), transparent 70%);
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi {
+    padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .kpi .lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; }
+  .kpi .val { font-size: 1.2rem; font-weight: 800; margin-top: 4px; }
+  .ob-row { display: flex; justify-content: space-between; font-family: ui-monospace, monospace; font-size: 0.73rem; padding: 2px 6px; position: relative; }
+  footer { text-align: center; padding: 16px; color: var(--muted); font-size: 0.72rem; }
+</style>
 </head>
-<body class="bg-[#15161e] text-slate-100">
-<div id="root"></div>
-<script type="module" src="/src/main.jsx"></script>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-badge">4K</div>
+      <div>
+        <h1>VIP TRADING SCANNER <span>& SALA SEGNALI PRO</span></h1>
+        <small>Ultra 3D Edition • Paper Trading Simulato &amp; HFT Engine</small>
+      </div>
+    </div>
+    <div class="header-stats">
+      <span class="pill"><span class="dot"></span> LIVE FEED</span>
+      <span class="pill">Saldo: <strong id="hdrBalance" class="green">$25,000.00</strong></span>
+      <span class="pill">PnL: <strong id="hdrPnl">$0.00</strong></span>
+      <button id="btnAutoBot" class="btn btn-green" onclick="toggleBot()">Auto-Bot: ON</button>
+      <button id="btnTurbo" class="btn btn-ghost" onclick="toggleTurbo()">TURBO: OFF</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('terminal', this)">📊 Terminale 3D</button>
+    <button class="tab-btn" onclick="switchTab('pump', this)">🚀 Pump.fun &amp; Ricerca CA</button>
+    <button class="tab-btn" onclick="switchTab('humanoids', this)">🤖 Umanoidi AI Trading</button>
+    <button class="tab-btn" onclick="switchTab('turbo', this)">⚡ Turbo Auto-Trade &amp; Pro</button>
+    <button class="tab-btn" onclick="switchTab('api', this)">🔑 Chiavi API &amp; Exchange</button>
+  </nav>
+
+  <!-- TAB 1: TERMINALE 3D -->
+  <section id="tab-terminal" class="tab-panel active">
+    <div class="grid-terminal">
+      <div class="card tilt">
+        <h2>Scanner Mercati <span class="muted">Live</span></h2>
+        <div id="assetList"></div>
+      </div>
+
+      <div class="card tilt">
+        <h2 id="chartTitle">BTC/USDT — $94,250.00 <span class="green">+2.14%</span></h2>
+        <canvas id="chartCanvas"></canvas>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <input type="number" id="orderSize" value="1000" min="50" step="50" style="max-width:140px" placeholder="Size $" />
+          <select id="orderLev" style="max-width:110px">
+            <option value="1">1x Spot</option>
+            <option value="5">5x</option>
+            <option value="10" selected>10x</option>
+            <option value="20">20x</option>
+            <option value="50">50x</option>
+          </select>
+          <button class="btn btn-green" onclick="manualTrade('LONG')">▲ LONG</button>
+          <button class="btn btn-red" onclick="manualTrade('SHORT')">▼ SHORT</button>
+          <button class="btn btn-ghost" onclick="closeAllPositions()">Chiudi Tutte</button>
+        </div>
+      </div>
+
+      <div class="card tilt">
+        <h2>Order Book &amp; Segnali VIP</h2>
+        <div id="orderBook" style="margin-bottom:12px;"></div>
+        <h2>Sala Segnali Live</h2>
+        <div id="signalFeed" style="max-height:190px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <div class="card tilt" style="margin-top:14px;">
+      <h2>Posizioni Aperte (<span id="openCount">0</span>)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Asset</th><th>Lato</th><th>Leva</th><th>Size</th><th>Entry</th><th>Mark</th><th>TP / SL</th><th>PnL</th><th>Azione</th></tr>
+          </thead>
+          <tbody id="positionsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PUMP.FUN & RICERCA CA -->
+  <section id="tab-pump" class="tab-panel">
+    <div class="card tilt" style="margin-bottom:14px;">
+      <h2>Ricerca Token per Indirizzo Contratto (Contract Address / CA)</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="caInput" placeholder="Incolla indirizzo Solana / Pump.fun (es. 7xKX...pump) o nome token" style="flex:1;min-width:260px;" />
+        <button class="btn btn-primary" onclick="scanCA()">Scansiona &amp; Anti-Rug</button>
+      </div>
+      <div id="caResult" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card tilt">
+      <h2>Radar Pump.fun — Nuovi Lanci &amp; Bonding Curve</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Token</th><th>CA</th><th>Prezzo</th><th>MCap</th><th>Bonding Curve</th><th>Sicurezza</th><th>Azione</th></tr>
+          </thead>
+          <tbody id="pumpBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: UMANOIDI AI TRADING -->
+  <section id="tab-humanoids" class="tab-panel">
+    <div class="grid-4" id="humanoidsGrid"></div>
+    <div class="card tilt" style="margin-top:14px;">
+      <h2>Log Operativo Squadra Umanoidi AI <button class="btn btn-turbo" onclick="boostHumanoids()">⚡ Potenzia Tutti (+Boost)</button></h2>
+      <div class="log-box" id="humanoidLog"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: TURBO AUTO-TRADE & PRO -->
+  <section id="tab-turbo" class="tab-panel">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="lbl">Win Rate</div><div class="val green" id="kpiWin">0%</div></div>
+      <div class="kpi"><div class="lbl">Profit Factor</div><div class="val" id="kpiPF">0.00</div></div>
+      <div class="kpi"><div class="lbl">Sharpe Ratio (est.)</div><div class="val gold" id="kpiSharpe">0.00</div></div>
+      <div class="kpi"><div class="lbl">Trade Chiusi</div><div class="val" id="kpiTrades">0</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card tilt">
+        <h2>Motore Turbo Auto-Trade HFT</h2>
+        <label class="muted">Frequenza Esecuzione (ms)</label>
+        <input type="number" id="cfgSpeed" value="1800" min="400" step="200" style="margin:6px 0 10px;" />
+        <label class="muted">Capitale per Trade ($)</label>
+        <input type="number" id="cfgSize" value="600" min="50" step="50" style="margin:6px 0 10px;" />
+        <label class="muted">Take Profit % / Stop Loss %</label>
+        <div style="display:flex;gap:8px;margin:6px 0 12px;">
+          <input type="number" id="cfgTP" value="1.8" step="0.1" />
+          <input type="number" id="cfgSL" value="0.9" step="0.1" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-turbo" onclick="toggleTurbo()">Attiva / Disattiva TURBO</button>
+          <button class="btn btn-primary" onclick="exportCSV()">Esporta Storico CSV</button>
+        </div>
+      </div>
+
+      <div class="card tilt">
+        <h2>Storico Trade Recenti</h2>
+        <div style="max-height:240px;overflow-y:auto;">
+          <table>
+            <thead><tr><th>Asset</th><th>Lato</th><th>PnL</th><th>Motivo</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: CHIAVI API & EXCHANGE -->
+  <section id="tab-api" class="tab-panel">
+    <div class="card tilt" style="margin-bottom:14px;">
+      <h2>Aggiungi Chiave API Exchange / RPC</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+        <select id="apiExchange">
+          <option>BingX</option><option>Binance</option><option>Bybit</option>
+          <option>OKX</option><option>Solana RPC (Helius)</option><option>Pump.fun API</option>
+        </select>
+        <input type="text" id="apiLabel" placeholder="Etichetta (es. Main HFT)" />
+        <input type="password" id="apiKey" placeholder="API Key" />
+        <input type="password" id="apiSecret" placeholder="API Secret" />
+        <button class="btn btn-primary" onclick="addApiKey()">+ Salva Chiave (Locale)</button>
+      </div>
+      <p class="muted" style="font-size:0.72rem;margin-top:8px;">Nota sicurezza: le chiavi inserite qui vengono salvate solo in modo locale nel tuo browser (simulazione dimostrativa, non inviano ordini reali).</p>
+    </div>
+
+    <div class="card tilt">
+      <h2>Tabella Chiavi API Configurate</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Exchange / RPC</th><th>Etichetta</th><th>API Key</th><th>Latenza</th><th>Stato</th><th>Azioni</th></tr></thead>
+          <tbody id="apiBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>VIP Trading Scanner &amp; Sala Segnali Pro — 4K Ultra 3D Edition • Simulatore Paper-Trading a scopo educativo.</footer>
+</div>
+
+<script>
+const assets = [
+  { symbol: 'BTC/USDT', price: 94250, change: 2.14, hist: [] },
+  { symbol: 'ETH/USDT', price: 3420, change: 1.48, hist: [] },
+  { symbol: 'SOL/USDT', price: 218.4, change: 5.82, hist: [] },
+  { symbol: 'BNB/USDT', price: 695.2, change: -0.64, hist: [] },
+  { symbol: 'XRP/USDT', price: 2.41, change: 3.12, hist: [] },
+  { symbol: 'PEPE/USDT', price: 0.0000215, change: 9.40, hist: [] }
+];
+assets.forEach(a => {
+  let p = a.price * 0.985;
+  for (let i = 0; i < 48; i++) {
+    const o = p;
+    const c = o * (1 + (Math.random() - 0.49) * 0.012);
+    const h = Math.max(o, c) * (1 + Math.random() * 0.004);
+    const l = Math.min(o, c) * (1 - Math.random() * 0.004);
+    a.hist.push({ o, h, l, c });
+    p = c;
+  }
+  a.price = p;
+});
+
+let selected = 0;
+let balance = 25000;
+let realizedPnl = 0;
+let botOn = true;
+let turboOn = false;
+let positions = [];
+let history = [];
+let signals = [];
+let apiKeys = [
+  { exchange: 'BingX', label: 'VIP HFT Demo', key: 'bx_live_****9a4f', latency: '24ms', status: 'Connessa' },
+  { exchange: 'Solana RPC (Helius)', label: 'Pump Radar', key: 'hel_rpc_****31c2', latency: '19ms', status: 'Connessa' }
+];
+const pumpTokens = [
+  { name: 'CYBERDOG', ca: '7xKXp9...pump', price: 0.00042, mcap: '$420K', curve: 88, safe: 'SICURO 92/100' },
+  { name: 'SOLBOT3D', ca: '9mTRq2...pump', price: 0.00018, mcap: '$180K', curve: 64, safe: 'MEDIO 71/100' },
+  { name: 'HYPERAI', ca: '4vBNz8...pump', price: 0.00091, mcap: '$910K', curve: 96, safe: 'SICURO 95/100' },
+  { name: 'NEONCAT', ca: '2wPLm5...pump', price: 0.00009, mcap: '$90K', curve: 39, safe: 'ATTENZIONE 54/100' }
+];
+const humanoids = [
+  { name: 'APEX-01', role: 'Scalper HFT', color: '#00f0ff', eff: 96, pnl: 1420 },
+  { name: 'NEBULA-X', role: 'Trend Hunter', color: '#8b5cf6', eff: 93, pnl: 980 },
+  { name: 'VORTEX-7', role: 'Pump.fun Sniper', color: '#00ff9d', eff: 91, pnl: 2150 },
+  { name: 'AEGIS-AI', role: 'Risk Guardian', color: '#ffbe0b', eff: 98, pnl: 640 }
+];
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'terminal') drawChart();
+}
+
+function fmt(n) {
+  if (n < 0.01) return n.toFixed(7);
+  if (n < 10) return n.toFixed(4);
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderAssets() {
+  const el = document.getElementById('assetList');
+  el.innerHTML = assets.map((a, i) => `
+    <div class="list-item ${i === selected ? 'active' : ''}" onclick="selected=${i};renderAssets();drawChart();">
+      <div><strong>${a.symbol}</strong><br><small class="muted">$${fmt(a.price)}</small></div>
+      <div class="${a.change >= 0 ? 'green' : 'red'}" style="font-weight:700;">${a.change >= 0 ? '+' : ''}${a.change.toFixed(2)}%</div>
+    </div>
+  `).join('');
+  const cur = assets[selected];
+  document.getElementById('chartTitle').innerHTML = `${cur.symbol} — $${fmt(cur.price)} <span class="${cur.change>=0?'green':'red'}">${cur.change>=0?'+':''}${cur.change.toFixed(2)}%</span>`;
+}
+
+function drawChart() {
+  const canvas = document.getElementById('chartCanvas');
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const data = assets[selected].hist;
+  const maxP = Math.max(...data.map(d => d.h));
+  const minP = Math.min(...data.map(d => d.l));
+  const pad = 16;
+  const y = p => pad + (1 - (p - minP) / (maxP - minP || 1)) * (h - pad * 2);
+
+  ctx.strokeStyle = 'rgba(0,240,255,0.08)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    const yy = pad + i * ((h - pad * 2) / 4);
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(w, yy); ctx.stroke();
+  }
+
+  const cw = (w - 20) / data.length;
+  data.forEach((d, i) => {
+    const x = 10 + i * cw + cw * 0.5;
+    const up = d.c >= d.o;
+    ctx.strokeStyle = up ? '#00ff9d' : '#ff3366';
+    ctx.fillStyle = up ? '#00ff9d' : '#ff3366';
+    ctx.beginPath(); ctx.moveTo(x, y(d.h)); ctx.lineTo(x, y(d.l)); ctx.stroke();
+    const top = Math.min(y(d.o), y(d.c));
+    const bh = Math.max(2, Math.abs(y(d.o) - y(d.c)));
+    ctx.fillRect(x - cw * 0.3, top, cw * 0.6, bh);
+  });
+}
+
+function renderOrderBook() {
+  const p = assets[selected].price;
+  let html = '';
+  for (let i = 4; i >= 1; i--) {
+    html += `<div class="ob-row"><span class="red">${fmt(p * (1 + i * 0.0008))}</span><span>${(Math.random()*4+0.2).toFixed(2)}</span></div>`;
+  }
+  html += `<div class="ob-row" style="background:rgba(0,240,255,0.12);font-weight:700;"><span>${fmt(p)}</span><span class="muted">SPREAD 0.02%</span></div>`;
+  for (let i = 1; i <= 4; i++) {
+    html += `<div class="ob-row"><span class="green">${fmt(p * (1 - i * 0.0008))}</span><span>${(Math.random()*4+0.2).toFixed(2)}</span></div>`;
+  }
+  document.getElementById('orderBook').innerHTML = html;
+}
+
+function openPosition(symbol, side, size, lev, reason = 'Manuale') {
+  const asset = assets.find(a => a.symbol === symbol) || assets[0];
+  const tpPct = parseFloat(document.getElementById('cfgTP').value) || 1.8;
+  const slPct = parseFloat(document.getElementById('cfgSL').value) || 0.9;
+  const entry = asset.price;
+  const tp = side === 'LONG' ? entry * (1 + tpPct / 100) : entry * (1 - tpPct / 100);
+  const sl = side === 'LONG' ? entry * (1 - slPct / 100) : entry * (1 + slPct / 100);
+  positions.unshift({ id: Date.now() + Math.random(), symbol, side, size, lev, entry, tp, sl, reason });
+  renderPositions();
+}
+
+function manualTrade(side) {
+  const size = parseFloat(document.getElementById('orderSize').value) || 500;
+  const lev = parseInt(document.getElementById('orderLev').value) || 10;
+  openPosition(assets[selected].symbol, side, size, lev, 'Manuale VIP');
+}
+
+function closePosition(id, reason = 'Chiuso') {
+  const idx = positions.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const pos = positions[idx];
+  const asset = assets.find(a => a.symbol === pos.symbol);
+  const diff = pos.side === 'LONG' ? (asset.price - pos.entry) / pos.entry : (pos.entry - asset.price) / pos.entry;
+  const pnl = diff * pos.size * pos.lev;
+  realizedPnl += pnl;
+  balance += pnl;
+  history.unshift({ symbol: pos.symbol, side: pos.side, pnl, reason });
+  positions.splice(idx, 1);
+  updateHeader(); renderPositions(); renderHistory(); updateKPI();
+}
+
+function closeAllPositions() {
+  [...positions].forEach(p => closePosition(p.id, 'Close All'));
+}
+
+function renderPositions() {
+  document.getElementById('openCount').textContent = positions.length;
+  document.getElementById('positionsBody').innerHTML = positions.map(p => {
+    const asset = assets.find(a => a.symbol === p.symbol);
+    const diff = p.side === 'LONG' ? (asset.price - p.entry) / p.entry : (p.entry - asset.price) / p.entry;
+    const pnl = diff * p.size * p.lev;
+    return `<tr>
+      <td><strong>${p.symbol}</strong></td>
+      <td><span class="badge ${p.side==='LONG'?'badge-long':'badge-short'}">${p.side}</span></td>
+      <td>${p.lev}x</td><td>$${p.size}</td>
+      <td>$${fmt(p.entry)}</td><td>$${fmt(asset.price)}</td>
+      <td class="muted">${fmt(p.tp)} / ${fmt(p.sl)}</td>
+      <td class="${pnl>=0?'green':'red'}"><strong>${pnl>=0?'+':''}$${pnl.toFixed(2)}</strong></td>
+      <td><button class="btn btn-ghost" onclick="closePosition(${p.id},'Manuale')">Chiudi</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" class="muted">Nessuna posizione aperta.</td></tr>';
+}
+
+function renderHistory() {
+  document.getElementById('historyBody').innerHTML = history.slice(0, 30).map(h => `
+    <tr>
+      <td>${h.symbol}</td>
+      <td><span class="badge ${h.side==='LONG'?'badge-long':'badge-short'}">${h.side}</span></td>
+      <td class="${h.pnl>=0?'green':'red'}">${h.pnl>=0?'+':''}$${h.pnl.toFixed(2)}</td>
+      <td class="muted">${h.reason}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" class="muted">Nessun trade chiuso.</td></tr>';
+}
+
+function updateKPI() {
+  const n = history.length;
+  const wins = history.filter(h => h.pnl > 0);
+  const losses = history.filter(h => h.pnl <= 0);
+  const wr = n ? (wins.length / n * 100) : 0;
+  const gp = wins.reduce((s, h) => s + h.pnl, 0);
+  const gl = Math.abs(losses.reduce((s, h) => s + h.pnl, 0));
+  const pf = gl ? gp / gl : (gp > 0 ? 9.99 : 0);
+  document.getElementById('kpiWin').textContent = wr.toFixed(1) + '%';
+  document.getElementById('kpiPF').textContent = pf.toFixed(2);
+  document.getElementById('kpiSharpe').textContent = (n ? (pf * 0.85).toFixed(2) : '0.00');
+  document.getElementById('kpiTrades').textContent = n;
+}
+
+function updateHeader() {
+  document.getElementById('hdrBalance').textContent = '$' + balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const hp = document.getElementById('hdrPnl');
+  hp.textContent = (realizedPnl >= 0 ? '+$' : '-$') + Math.abs(realizedPnl).toFixed(2);
+  hp.className = realizedPnl >= 0 ? 'green' : 'red';
+}
+
+function renderPump() {
+  document.getElementById('pumpBody').innerHTML = pumpTokens.map(t => `
+    <tr>
+      <td><strong>${t.name}</strong> <span class="badge badge-pump">PUMP</span></td>
+      <td class="muted">${t.ca}</td>
+      <td>$${fmt(t.price)}</td><td>${t.mcap}</td>
+      <td style="min-width:120px;">${t.curve}% <div class="progress"><div style="width:${t.curve}%"></div></div></td>
+      <td class="${t.curve>60?'green':'gold'}">${t.safe}</td>
+      <td><button class="btn btn-green" onclick="openPosition('SOL/USDT','LONG',350,10,'Pump ${t.name}')">Snipe</button></td>
+    </tr>
+  `).join('');
+}
+
+function scanCA() {
+  const val = document.getElementById('caInput').value.trim();
+  if (!val) return;
+  const score = Math.floor(62 + Math.random() * 35);
+  document.getElementById('caResult').innerHTML = `
+    <div style="padding:12px;border-radius:12px;background:rgba(0,240,255,0.08);border:1px solid rgba(0,240,255,0.3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;">
+      <div><strong>Risultato Analisi Contratto:</strong> <span class="muted">${val}</span><br>
+      Anti-Rug Score: <strong class="green">${score}/100</strong> • Mint Authority: <strong class="green">Revocata</strong> • LP Locked: <strong>99%</strong></div>
+      <button class="btn btn-green" onclick="openPosition('SOL/USDT','LONG',500,5,'CA Scan')">Trade Veloce</button>
+    </div>
+  `;
+}
+
+function renderHumanoids() {
+  document.getElementById('humanoidsGrid').innerHTML = humanoids.map(h => `
+    <div class="card tilt" style="text-align:center;">
+      <div class="bot-avatar">
+        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="22" r="12" stroke="${h.color}" stroke-width="2.5" fill="rgba(0,0,0,0.4)"/>
+          <circle cx="27" cy="21" r="2.5" fill="${h.color}"/>
+          <circle cx="37" cy="21" r="2.5" fill="${h.color}"/>
+          <path d="M16 54C16 42 22 36 32 36C42 36 48 42 48 54" stroke="${h.color}" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <strong>${h.name}</strong>
+      <div class="muted" style="font-size:0.75rem;margin-bottom:8px;">${h.role}</div>
+      <div>Efficienza: <strong class="green">${h.eff}%</strong></div>
+      <div style="margin-top:4px;">Profitto AI: <strong class="green">+$${h.pnl.toFixed(0)}</strong></div>
+    </div>
+  `).join('');
+}
+
+function boostHumanoids() {
+  humanoids.forEach(h => { h.eff = Math.min(99, h.eff + 1); h.pnl += Math.floor(Math.random() * 120 + 40); });
+  renderHumanoids();
+  addLog('⚡ BOOST ATTIVATO: Tutti gli umanoidi AI sincronizzati in modalità High-Profit.');
+}
+
+function addLog(msg) {
+  const box = document.getElementById('humanoidLog');
+  const t = new Date().toLocaleTimeString('it-IT');
+  box.innerHTML = `<div class="log-line"><span class="muted">[${t}]</span> ${msg}</div>` + box.innerHTML;
+}
+
+function renderApiKeys() {
+  document.getElementById('apiBody').innerHTML = apiKeys.map((k, i) => `
+    <tr>
+      <td><strong>${k.exchange}</strong></td><td>${k.label}</td>
+      <td class="muted">${k.key}</td><td class="green">${k.latency}</td>
+      <td><span class="badge badge-long">${k.status}</span></td>
+      <td><button class="btn btn-red" onclick="apiKeys.splice(${i},1);renderApiKeys();">Rimuovi</button></td>
+    </tr>
+  `).join('');
+}
+
+function addApiKey() {
+  const ex = document.getElementById('apiExchange').value;
+  const label = document.getElementById('apiLabel').value.trim() || 'New Key';
+  const raw = document.getElementById('apiKey').value.trim();
+  if (!raw) return;
+  const masked = raw.slice(0, 4) + '****' + raw.slice(-4);
+  apiKeys.push({ exchange: ex, label, key: masked, latency: Math.floor(15 + Math.random()*25)+'ms', status: 'Connessa' });
+  document.getElementById('apiKey').value = '';
+  document.getElementById('apiSecret').value = '';
+  renderApiKeys();
+}
+
+function toggleBot() {
+  botOn = !botOn;
+  const b = document.getElementById('btnAutoBot');
+  b.textContent = 'Auto-Bot: ' + (botOn ? 'ON' : 'OFF');
+  b.className = 'btn ' + (botOn ? 'btn-green' : 'btn-ghost');
+}
+
+function toggleTurbo() {
+  turboOn = !turboOn;
+  const b = document.getElementById('btnTurbo');
+  b.textContent = 'TURBO: ' + (turboOn ? 'ON' : 'OFF');
+  b.className = 'btn ' + (turboOn ? 'btn-turbo' : 'btn-ghost');
+  addLog(turboOn ? '🔥 TURBO HFT ATTIVATO: Esecuzione ad alta frequenza.' : 'TURBO HFT disattivato.');
+}
+
+function exportCSV() {
+  let csv = 'Asset,Lato,PnL,Motivo\n';
+  history.forEach(h => { csv += `${h.symbol},${h.side},${h.pnl.toFixed(2)},${h.reason}\n`; });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'vip-trading-storico.csv';
+  a.click();
+}
+
+// 3D Card Tilt Effect
+document.addEventListener('mousemove', e => {
+  document.querySelectorAll('.tilt').forEach(card => {
+    const r = card.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `perspective(900px) rotateY(${x * 3.5}deg) rotateX(${-y * 3.5}deg)`;
+    } else {
+      card.style.transform = 'perspective(900px) rotateY(0deg) rotateX(0deg)';
+    }
+  });
+});
+
+// Market Tick Loop
+setInterval(() => {
+  assets.forEach(a => {
+    const o = a.price;
+    const c = o * (1 + (Math.random() - 0.495) * 0.004);
+    const h = Math.max(o, c) * (1 + Math.random() * 0.0015);
+    const l = Math.min(o, c) * (1 - Math.random() * 0.0015);
+    a.price = c;
+    a.change += (c - o) / o * 100;
+    a.hist.push({ o, h, l, c });
+    if (a.hist.length > 52) a.hist.shift();
+  });
+
+  // Check TP/SL
+  [...positions].forEach(p => {
+    const asset = assets.find(a => a.symbol === p.symbol);
+    if (!asset) return;
+    if (p.side === 'LONG' && asset.price >= p.tp) closePosition(p.id, 'Take Profit');
+    else if (p.side === 'LONG' && asset.price <= p.sl) closePosition(p.id, 'Stop Loss');
+    else if (p.side === 'SHORT' && asset.price <= p.tp) closePosition(p.id, 'Take Profit');
+    else if (p.side === 'SHORT' && asset.price >= p.sl) closePosition(p.id, 'Stop Loss');
+  });
+
+  renderAssets();
+  renderOrderBook();
+  renderPositions();
+  if (document.getElementById('tab-terminal').classList.contains('active')) drawChart();
+}, 1200);
+
+// Auto-Bot & Signals Loop
+setInterval(() => {
+  if (!botOn && !turboOn) return;
+  const prob = turboOn ? 0.85 : 0.35;
+  if (Math.random() < prob && positions.length < (turboOn ? 10 : 4)) {
+    const a = assets[Math.floor(Math.random() * assets.length)];
+    const side = Math.random() > 0.45 ? 'LONG' : 'SHORT';
+    const sz = parseFloat(document.getElementById('cfgSize').value) || 600;
+    const h = humanoids[Math.floor(Math.random() * humanoids.length)];
+    openPosition(a.symbol, side, sz, turboOn ? 20 : 10, `${h.name}${turboOn ? ' TURBO' : ''}`);
+    signals.unshift(`<div class="list-item" style="cursor:default;"><span><strong>${a.symbol}</strong> <span class="badge ${side==='LONG'?'badge-long':'badge-short'}">${side}</span></span><small class="muted">${h.name}</small></div>`);
+    if (signals.length > 10) signals.pop();
+    document.getElementById('signalFeed').innerHTML = signals.join('');
+    addLog(`${h.name} ha aperto <strong>${side} ${a.symbol}</strong> ($${sz}${turboOn ? ' • TURBO' : ''}).`);
+  }
+}, 2200);
+
+// Init
+renderAssets();
+renderOrderBook();
+renderPump();
+renderHumanoids();
+renderApiKeys();
+renderPositions();
+renderHistory();
+updateHeader();
+drawChart();
+addLog('Sistema VIP Trading Scanner 4K Ultra 3D avviato. 4 Umanoidi AI online.');
+</script>
 </body>
 </html>
