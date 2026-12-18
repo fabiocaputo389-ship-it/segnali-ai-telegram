@@ -1,4 +1,3 @@
-import os
 import hmac
 import hashlib
 import json
@@ -19,6 +18,7 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 
 from config_render import RenderConfig
+from dashboard import DASHBOARD_HTML
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger("BingXProBot")
@@ -48,6 +48,7 @@ DAILY_REPORT_MINUTE_UTC = CFG.daily_report_minute_utc
 
 # Stato in memoria
 ACTIVE_SIGNALS = {}
+LAST_BALANCE_USDT = 0.0
 
 DAILY_STATS = {
     "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
@@ -384,8 +385,34 @@ def build_signal_text(sig: dict, current_price: float = None, status: str = "ATT
     )
 
 
+def serialize_active_signals() -> list:
+    out = []
+    for sym, data in ACTIVE_SIGNALS.items():
+        sig = data["sig"]
+        cur = data.get("last_price", sig["price"])
+        total_dist = (sig["tp3"] - sig["price"]) if sig["direction"] == "LONG" else (sig["price"] - sig["tp3"])
+        done_dist = (cur - sig["price"]) if sig["direction"] == "LONG" else (sig["price"] - cur)
+        progress = (done_dist / total_dist * 100.0) if total_dist > 0 else 0.0
+        out.append({
+            "symbol": sym,
+            "direction": sig["direction"],
+            "confidence": sig["confidence"],
+            "price": sig["price"],
+            "current_price": cur,
+            "tp1": sig["tp1"],
+            "tp2": sig["tp2"],
+            "tp3": sig["tp3"],
+            "sl": sig["sl"],
+            "roe_pct": calc_roe_pct(sig, cur),
+            "progress_pct": max(0.0, min(100.0, progress)),
+            "status": data.get("status", "IN CORSO"),
+        })
+    return out
+
+
 # ==================== LOOP SCANNER & MONITORAGGIO ====================
 async def scanner_loop(app: Application):
+    global LAST_BALANCE_USDT
     logger.info("Avvio Scanner Multi-Mercato BingX...")
     async with aiohttp.ClientSession() as session:
         contracts = await bingx.get_all_contracts(session)
@@ -394,6 +421,9 @@ async def scanner_loop(app: Application):
         while True:
             try:
                 reset_daily_stats_if_needed()
+
+                if LIVE_TRADING and BINGX_API_KEY and BINGX_SECRET_KEY:
+                    LAST_BALANCE_USDT = await bingx.get_balance(session)
 
                 # 1. Monitoraggio TP1 / TP2 / TP3 / SL / Break-Even
                 for sym, data in list(ACTIVE_SIGNALS.items()):
@@ -452,6 +482,9 @@ async def scanner_loop(app: Application):
                     if not closed and state["be_active"]:
                         status = "✅ TP1 PRESO (SL a Break-Even)"
 
+                    data["last_price"] = cur_price
+                    data["status"] = status
+
                     if SIGNAL_CHAT_ID:
                         try:
                             await app.bot.edit_message_text(
@@ -485,11 +518,16 @@ async def scanner_loop(app: Application):
                             parse_mode="Markdown",
                             reply_markup=InlineKeyboardMarkup(keyboard),
                         )
-                        ACTIVE_SIGNALS[symbol] = {"sig": signal, "msg_id": msg.message_id}
+                        ACTIVE_SIGNALS[symbol] = {
+                            "sig": signal,
+                            "msg_id": msg.message_id,
+                            "last_price": signal["price"],
+                            "status": "ATTIVO",
+                        }
                         DAILY_STATS["signals_sent"] += 1
 
                         if LIVE_TRADING and BINGX_API_KEY and BINGX_SECRET_KEY:
-                            bal = await bingx.get_balance(session)
+                            bal = LAST_BALANCE_USDT
                             if bal >= CFG.min_balance_usdt:
                                 margin = bal * (RISK_PER_TRADE_PCT / 100.0)
                                 notional = margin * DEFAULT_LEVERAGE
@@ -528,8 +566,10 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def cmd_saldo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    global LAST_BALANCE_USDT
     async with aiohttp.ClientSession() as session:
         bal = await bingx.get_balance(session)
+    LAST_BALANCE_USDT = bal
     await update.message.reply_text(f"💰 **Saldo Disponibile BingX:** `{bal:,.2f} USDT`", parse_mode="Markdown")
 
 
@@ -582,19 +622,35 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.message.reply_text(f"⚡ Richiesta esecuzione manuale ricevuta per **{symbol} ({direction})**.", parse_mode="Markdown")
 
 
-# ==================== KEEP-ALIVE SERVER PER RENDER ====================
+# ==================== KEEP-ALIVE SERVER & DASHBOARD ====================
 async def health_check(request):
     return web.Response(text="BingX Pro Bot Online")
+
+
+async def dashboard_handler(request):
+    return web.Response(text=DASHBOARD_HTML, content_type="text/html")
+
+
+async def api_state_handler(request):
+    reset_daily_stats_if_needed()
+    return web.json_response({
+        "config": CFG.to_safe_dict(),
+        "balance_usdt": LAST_BALANCE_USDT,
+        "daily_stats": DAILY_STATS,
+        "active_signals": serialize_active_signals(),
+    })
 
 
 async def start_web_server():
     app = web.Application()
     app.router.add_get("/", health_check)
+    app.router.add_get("/dashboard", dashboard_handler)
+    app.router.add_get("/api/state", api_state_handler)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", CFG.port)
     await site.start()
-    logger.info(f"Server Keep-Alive attivo sulla porta {CFG.port}")
+    logger.info(f"Server Keep-Alive e Dashboard attivi su porta {CFG.port}")
 
 
 # ==================== MAIN ====================
