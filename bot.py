@@ -14,7 +14,7 @@ from ta.trend import EMAIndicator, MACD, ADXIndicator
 from ta.momentum import RSIIndicator
 from ta.volatility import AverageTrueRange
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 
 from config_render import RenderConfig
@@ -36,6 +36,12 @@ SIGNAL_CHAT_ID = CFG.signal_chat_id
 BINGX_API_KEY = CFG.bingx_api_key
 BINGX_SECRET_KEY = CFG.bingx_secret_key
 BASE_URL = CFG.bingx_base_url
+
+DASHBOARD_URL = (
+    f"{CFG.render_external_url.rstrip('/')}/dashboard"
+    if CFG.render_external_url
+    else "https://scanner-trading-preciso.onrender.com/dashboard"
+)
 
 LIVE_TRADING = CFG.live_trading
 RISK_PER_TRADE_PCT = CFG.risk_per_trade_pct
@@ -557,12 +563,31 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"Modalità: **{mode}**\n"
         f"Timeframe: `{TIMEFRAME}` | Rischio/Trade: `{RISK_PER_TRADE_PCT}%`\n\n"
         f"**Comandi:**\n"
+        f"/dashboard - Apri Dashboard Live in Telegram\n"
         f"/saldo - Controlla saldo reale BingX\n"
         f"/attivi - Segnali attivi con barre avanzamento\n"
         f"/report - Report giornaliero immediato\n"
         f"/env - Verifica variabili Render (mascherate)"
     )
-    await update.message.reply_text(text, parse_mode="Markdown")
+    keyboard = [
+        [InlineKeyboardButton("📊 Apri Dashboard Live", web_app=WebAppInfo(url=DASHBOARD_URL))]
+    ]
+    await update.message.reply_text(
+        text,
+        parse_mode="Markdown",
+        reply_markup=InlineKeyboardMarkup(keyboard),
+    )
+
+
+async def cmd_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    keyboard = [
+        [InlineKeyboardButton("📊 Apri Dashboard Live", web_app=WebAppInfo(url=DASHBOARD_URL))]
+    ]
+    await update.message.reply_text(
+        "📊 **Scanner Trading VIP Fabio — Dashboard**\nTocca il pulsante qui sotto per aprirla dentro Telegram:",
+        parse_mode="Markdown",
+        reply_markup=InlineKeyboardMarkup(keyboard),
+    )
 
 
 async def cmd_saldo(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -624,7 +649,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # ==================== KEEP-ALIVE SERVER & DASHBOARD ====================
 async def health_check(request):
-    return web.Response(text="Scanner Trading VIP Fabio Online")
+    raise web.HTTPFound("/dashboard")
 
 
 async def dashboard_handler(request):
@@ -663,6 +688,7 @@ async def main():
 
     app = Application.builder().token(TELEGRAM_TOKEN).build()
     app.add_handler(CommandHandler("start", cmd_start))
+    app.add_handler(CommandHandler("dashboard", cmd_dashboard))
     app.add_handler(CommandHandler("saldo", cmd_saldo))
     app.add_handler(CommandHandler("attivi", cmd_attivi))
     app.add_handler(CommandHandler("report", cmd_report))
