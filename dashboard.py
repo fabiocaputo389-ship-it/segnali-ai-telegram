@@ -13,10 +13,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       --muted: #8fa1b8;
       --green: #16a34a;
       --green-soft: rgba(22, 163, 74, 0.16);
-      --red: #dc2626;
       --red-soft: rgba(220, 38, 38, 0.16);
-      --amber: #d97706;
-      --blue: #2563eb;
     }
     * { box-sizing: border-box; }
     body {
