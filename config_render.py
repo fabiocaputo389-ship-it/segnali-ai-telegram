@@ -58,25 +58,21 @@ def mask_secret(value: str) -> str:
 
 @dataclass
 class RenderConfig:
-    # Render / Runtime
     render_service_name: str
     render_instance_id: str
     render_external_url: str
     render_git_commit: str
     port: int
 
-    # Telegram
     telegram_token: str
     signal_chat_id: str
     admin_chat_ids: List[str]
 
-    # BingX API & Modalità Reale
     bingx_api_key: str
     bingx_secret_key: str
     bingx_base_url: str
     live_trading: bool
 
-    # Scanner & Mercati
     timeframe: str
     scan_interval_sec: int
     max_contracts_scan: int
@@ -84,18 +80,15 @@ class RenderConfig:
     priority_symbols: List[str]
     excluded_symbols: List[str]
 
-    # Risk Management & Esecuzione
     risk_per_trade_pct: float
     default_leverage: int
     max_open_trades: int
     min_balance_usdt: float
     auto_breakeven_on_tp1: bool
 
-    # Report Giornaliero
     daily_report_hour_utc: int
     daily_report_minute_utc: int
 
-    # Variabili extra su Render
     extra_env: Dict[str, str] = field(default_factory=dict)
 
     @classmethod
@@ -111,10 +104,7 @@ class RenderConfig:
             "DAILY_REPORT_HOUR_UTC", "DAILY_REPORT_MINUTE_UTC",
         }
 
-        extra = {
-            k: v for k, v in sorted(os.environ.items())
-            if k not in known_keys
-        }
+        extra = {k: v for k, v in sorted(os.environ.items()) if k not in known_keys}
 
         return cls(
             render_service_name=_env_str("RENDER_SERVICE_NAME", "local"),
