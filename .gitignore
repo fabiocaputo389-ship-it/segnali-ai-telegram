@@ -1,6 +1,4 @@
-node_modules/
-dist/
-pycache/
-*.pyc
-*.db
+.DS_Store
+Thumbs.db
+*.log
 .env
