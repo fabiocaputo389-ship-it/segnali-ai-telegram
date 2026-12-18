@@ -21,7 +21,7 @@ from config_render import RenderConfig
 from dashboard import DASHBOARD_HTML
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
-logger = logging.getLogger("BingXProBot")
+logger = logging.getLogger("ScannerTradingVIPFabio")
 
 # ==================== CARICAMENTO VARIABILI RENDER ====================
 CFG = RenderConfig.from_render_env()
@@ -139,7 +139,7 @@ def build_daily_report_text() -> str:
     )
 
     return (
-        f"🧾 **REPORT GIORNALIERO BINGX | {DAILY_STATS['date']}**\n"
+        f"🧾 **REPORT GIORNALIERO — SCANNER TRADING VIP FABIO | {DAILY_STATS['date']}**\n"
         f"━━━━━━━━━━━━━━━━━━\n"
         f"📡 Segnali inviati: **{DAILY_STATS['signals_sent']}**\n"
         f"🟢 Trade chiusi in profitto: **{DAILY_STATS['wins']}**\n"
@@ -365,7 +365,7 @@ def build_signal_text(sig: dict, current_price: float = None, status: str = "ATT
     roe_pct = calc_roe_pct(sig, cur)
 
     return (
-        f"⚡ **SEGNALE PRO BINGX | {sig['symbol']}**\n"
+        f"⚡ **SCANNER TRADING VIP FABIO | {sig['symbol']}**\n"
         f"━━━━━━━━━━━━━━━━━━\n"
         f"📊 Direzione: **{icon}** (Leva {DEFAULT_LEVERAGE}x)\n"
         f"🎯 Confidenza AI/Tech: **{sig['confidence']}%**\n"
@@ -413,7 +413,7 @@ def serialize_active_signals() -> list:
 # ==================== LOOP SCANNER & MONITORAGGIO ====================
 async def scanner_loop(app: Application):
     global LAST_BALANCE_USDT
-    logger.info("Avvio Scanner Multi-Mercato BingX...")
+    logger.info("Avvio Scanner Trading VIP Fabio...")
     async with aiohttp.ClientSession() as session:
         contracts = await bingx.get_all_contracts(session)
         logger.info(f"Mercati caricati da BingX: {len(contracts)} coppie.")
@@ -553,7 +553,7 @@ async def scanner_loop(app: Application):
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     mode = "🟢 REALE (LIVE)" if LIVE_TRADING else "🟡 SOLO SEGNALI"
     text = (
-        f"🤖 **BINGX PRO SCANNER & AUTO-TRADER**\n"
+        f"🤖 **SCANNER TRADING VIP FABIO**\n"
         f"Modalità: **{mode}**\n"
         f"Timeframe: `{TIMEFRAME}` | Rischio/Trade: `{RISK_PER_TRADE_PCT}%`\n\n"
         f"**Comandi:**\n"
@@ -624,7 +624,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # ==================== KEEP-ALIVE SERVER & DASHBOARD ====================
 async def health_check(request):
-    return web.Response(text="BingX Pro Bot Online")
+    return web.Response(text="Scanner Trading VIP Fabio Online")
 
 
 async def dashboard_handler(request):
